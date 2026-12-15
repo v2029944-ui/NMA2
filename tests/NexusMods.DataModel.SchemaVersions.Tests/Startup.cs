@@ -1,0 +1,39 @@
+using Microsoft.Extensions.DependencyInjection;
+using NexusMods.App;
+using NexusMods.Paths;
+using NexusMods.Sdk;
+using NexusMods.Sdk.Settings;
+
+namespace NexusMods.DataModel.SchemaVersions.Tests;
+
+public class Startup
+{
+    /// <summary>
+    /// Why are Cyberpunk tests in a generic DataModel project, well it's, so we can test something that's close to real-world data. 
+    /// </summary>
+    /// <param name="container"></param>
+    public void ConfigureServices(IServiceCollection container)
+    {
+        var mode = StartupMode.Parse(["--self-test"]);
+        
+        const KnownPath baseKnownPath = KnownPath.EntryDirectory;
+        var baseDirectory = $"NexusMods.UI.Tests.Tests-{Guid.NewGuid()}";
+        
+        var path = FileSystem.Shared.GetKnownPath(KnownPath.EntryDirectory).Combine("temp").Combine(Guid.NewGuid().ToString());
+        path.CreateDirectory();
+
+        container
+            .AddApp(addStandardGameLocators: false, startupMode: mode)
+            .OverrideSettingsForTests<DataModelSettings>(settings => settings with
+                {
+                    UseInMemoryDataModel = true,
+                    MnemonicDBPath = new ConfigurablePath(baseKnownPath, $"{baseDirectory}/MnemonicDB.rocksdb"),
+                    ArchiveLocations =
+                    [
+                        new ConfigurablePath(baseKnownPath, $"{baseDirectory}/Archives"),
+                    ],
+                }
+            );
+    }
+}
+

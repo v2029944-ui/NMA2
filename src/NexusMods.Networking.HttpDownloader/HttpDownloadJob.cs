@@ -1,0 +1,302 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Sockets;
+using DynamicData.Kernel;
+using JetBrains.Annotations;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using NexusMods.Abstractions.HttpDownloads;
+using NexusMods.MnemonicDB.Abstractions;
+using NexusMods.Paths;
+using Polly;
+using Polly.Retry;
+using System.ComponentModel;
+using NexusMods.Sdk.Jobs;
+using NexusMods.Sdk.Library;
+using ReactiveUI;
+using ReactiveUI.Fody.Helpers;
+
+namespace NexusMods.Networking.HttpDownloader;
+
+/// <summary>
+/// Download job.
+/// </summary>
+[PublicAPI]
+public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, AbsolutePath>, IHttpDownloadJob
+{
+    private static readonly ResiliencePipeline<AbsolutePath> ResiliencePipeline = BuildResiliencePipeline();
+
+    /// <summary>
+    /// Client.
+    /// </summary>
+    public required HttpClient Client { get; init; }
+
+    /// <summary>
+    /// Logger.
+    /// </summary>
+    public required ILogger Logger { get; init; }
+
+    /// <summary>
+    /// The uri of the download page.
+    /// </summary>
+    public required Uri Uri { get; init; }
+    
+    /// <summary>
+    /// The uri of the download page.
+    /// </summary>
+    public required Uri DownloadPageUri { get; init; }
+    
+    /// <summary>
+    /// The destination of the download.
+    /// </summary>
+    public required AbsolutePath Destination { get; init; }
+    
+    /// <summary>
+    /// Only exists for extension by derived classes.
+    /// </summary>
+    public virtual ValueTask AddMetadata(ITransaction transaction, LibraryFile.New libraryFile)
+    {
+        return ValueTask.CompletedTask;
+    }
+
+    private readonly HttpDownloadState _state = new();
+
+    // UI progress is sampled by a timer. Only the writer owns the retry position.
+    private long _resumeOffset;
+    
+    public bool SupportsPausing => true;
+    /// <summary>
+    /// Implementation for external job state data access
+    /// </summary>
+    public IPublicJobStateData? GetJobStateData() => _state;
+    
+    /// <summary>
+    /// Constructor for the job
+    /// </summary>
+    public static IJobTask<HttpDownloadJob, AbsolutePath> Create(
+        IServiceProvider provider,
+        Uri uri,
+        Uri downloadPage,
+        AbsolutePath destination)
+    {
+        var monitor = provider.GetRequiredService<IJobMonitor>();
+        var job = new HttpDownloadJob
+        {
+            Uri = uri,
+            DownloadPageUri = downloadPage,
+            Destination = destination,
+            Logger = provider.GetRequiredService<ILogger<HttpDownloadJob>>(),
+            Client = provider.GetRequiredService<HttpClient>(),
+        };
+
+        return monitor.Begin<HttpDownloadJob, AbsolutePath>(job);
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask<AbsolutePath> StartAsync(IJobContext<HttpDownloadJob> context)
+    {
+        var result = await ResiliencePipeline.ExecuteAsync(
+            callback: static (tuple, _) =>
+            {
+                var (self, context) = tuple;
+                return self.StartAsyncImpl(context);
+            },
+            state: (this, context),
+            cancellationToken: context.CancellationToken
+        );
+
+        return result;
+    }
+
+    internal async ValueTask<AbsolutePath> StartAsyncImpl(IJobContext<HttpDownloadJob> context)
+    {
+        await context.YieldAsync();
+        await FetchMetadata(context);
+        await context.YieldAsync();
+        await using var file = Destination.Open(FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+        if (!_state.AcceptRanges.Value || file.Length < _resumeOffset ||
+            (_state.ContentLength.HasValue && (ulong)_resumeOffset >= _state.ContentLength.Value.Value))
+            _resumeOffset = 0;
+
+        // A partially downloaded file must never appear complete just because it was preallocated.
+        file.SetLength(_resumeOffset);
+        file.Position = _resumeOffset;
+        _state.TotalBytesDownloaded = Size.FromLong(_resumeOffset);
+
+        using var request = PrepareRequest();
+        using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.CancellationToken);
+        response.EnsureSuccessStatusCode();
+        var length = response.Content.Headers.ContentLength;
+        var expected = _state.ContentLength.HasValue ? (long?)_state.ContentLength.Value.Value : null;
+
+        if (response.StatusCode == HttpStatusCode.PartialContent)
+        {
+            var range = response.Content.Headers.ContentRange;
+            expected ??= range?.Length;
+            if (request.Headers.Range is null || range?.From != _resumeOffset ||
+                !string.Equals(range.Unit, "bytes", StringComparison.OrdinalIgnoreCase) ||
+                expected is null || range.To != expected - 1 ||
+                (range.Length.HasValue && range.Length != expected) ||
+                (length.HasValue && length != expected - _resumeOffset) ||
+                (_state.ETag.HasValue && response.Headers.ETag is { } etag && !etag.Equals(_state.ETag.Value)))
+            {
+                _resumeOffset = 0;
+                _state.TotalBytesDownloaded = Size.Zero;
+                throw new HttpIOException(HttpRequestError.InvalidResponse, "Unexpected download range");
+            }
+        }
+        else if (response.StatusCode == HttpStatusCode.OK)
+        {
+            // A server may ignore Range or return an updated object after If-Range.
+            var wasResuming = _resumeOffset > 0;
+            _resumeOffset = 0;
+            file.Position = 0;
+            file.SetLength(0);
+            _state.TotalBytesDownloaded = Size.Zero;
+            if (wasResuming)
+            {
+                _state.ETag = response.Headers.ETag;
+                _state.LastModified = response.Content.Headers.LastModified;
+                expected = length;
+            }
+            if (length.HasValue && expected.HasValue && length != expected)
+                throw new HttpIOException(HttpRequestError.InvalidResponse, "Inconsistent download size");
+            expected ??= length;
+        }
+        else
+        {
+            throw new HttpIOException(HttpRequestError.InvalidResponse, "Unexpected download status");
+        }
+
+        _state.ContentLength = expected.HasValue ? Size.FromLong(expected.Value) : Optional<Size>.None;
+        var output = new StreamProgressWrapper<IJobContext<HttpDownloadJob>>(file, context, (state, progress) =>
+        {
+            var (written, speed) = progress;
+            _state.TotalBytesDownloaded = written;
+            if (expected is > 0) state.SetPercent(written, Size.FromLong(expected.Value));
+            state.SetRateOfProgress(speed);
+        });
+
+        try
+        {
+            await response.Content.CopyToAsync(output, context.CancellationToken);
+            if (expected.HasValue && output.Position != expected.Value)
+            {
+                if (output.Position > expected.Value)
+                {
+                    output.Position = 0;
+                    output.SetLength(0);
+                }
+                throw new HttpIOException(HttpRequestError.ResponseEnded, "Incomplete download");
+            }
+            await file.FlushAsync(context.CancellationToken);
+        }
+        finally
+        {
+            _resumeOffset = output.Position;
+            // Wait for any pending progress notification before publishing the exact final position.
+            await output.DisposeAsync();
+            _state.TotalBytesDownloaded = Size.FromLong(_resumeOffset);
+        }
+
+        var size = _resumeOffset > 0 ? Size.FromLong(_resumeOffset) : Size.One;
+        context.SetPercent(size, size);
+        return Destination;
+    }
+
+    private HttpRequestMessage PrepareRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, Uri);
+        if (_resumeOffset == 0)
+        {
+            if (_state.ETag.HasValue && !_state.ETag.Value.IsWeak) request.Headers.IfMatch.Add(_state.ETag.Value);
+            return request;
+        }
+
+        if (_state.ETag.HasValue && !_state.ETag.Value.IsWeak)
+            request.Headers.IfRange = new RangeConditionHeaderValue(_state.ETag.Value);
+        else if (_state.LastModified is { } lastModified)
+            request.Headers.IfRange = new RangeConditionHeaderValue(lastModified);
+
+        // The last byte position is inclusive.
+        var end = _state.ContentLength.HasValue ? (long?)_state.ContentLength.Value.Value - 1 : null;
+        request.Headers.Range = new RangeHeaderValue(_resumeOffset, end);
+        return request;
+    }
+
+    private async ValueTask FetchMetadata(IJobContext context)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Head, Uri);
+        using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.CancellationToken).ConfigureAwait(false);
+        if (response.StatusCode is HttpStatusCode.MethodNotAllowed or HttpStatusCode.NotImplemented)
+        {
+            _state.AcceptRanges = false;
+            _state.ETag = Optional<EntityTagHeaderValue>.None;
+            _state.LastModified = null;
+            _state.ContentLength = Optional<Size>.None;
+            return;
+        }
+        response.EnsureSuccessStatusCode();
+        var length = response.Content.Headers.ContentLength;
+        var tag = response.Headers.ETag;
+        var modified = response.Content.Headers.LastModified;
+        if (_resumeOffset != 0)
+        {
+            var sameEntity = _state.ETag.HasValue && !_state.ETag.Value.IsWeak
+                ? _state.ETag.Value.Equals(tag)
+                : _state.LastModified.HasValue && _state.LastModified == modified;
+            if (!sameEntity || (length.HasValue && _state.ContentLength.HasValue && (ulong)length.Value != _state.ContentLength.Value.Value))
+                _resumeOffset = 0;
+        }
+        _state.AcceptRanges = response.Headers.AcceptRanges.Contains("bytes");
+        _state.ETag = tag;
+        _state.LastModified = modified;
+        _state.ContentLength = length.HasValue ? Size.FromLong(length.Value) : Optional<Size>.None;
+    }
+
+    private static ResiliencePipeline<AbsolutePath> BuildResiliencePipeline()
+    {
+        var pipeline = new ResiliencePipelineBuilder<AbsolutePath>()
+            .AddRetry(new RetryStrategyOptions<AbsolutePath>
+            {
+                ShouldHandle = args => ValueTask.FromResult(args.Outcome.Exception is
+                    HttpIOException or SocketException or HttpRequestException { StatusCode: null }),
+                BackoffType = DelayBackoffType.Exponential,
+                UseJitter = true,
+                MaxRetryAttempts = 3,
+                Delay = TimeSpan.FromSeconds(3),
+            })
+            .Build();
+
+        return pipeline;
+    }
+}
+
+/// <summary>
+/// Public interface for external access to download information
+/// </summary>
+[PublicAPI]
+public interface IHttpDownloadState : IPublicJobStateData, INotifyPropertyChanged
+{
+    /// <summary>
+    /// Content length from HTTP headers
+    /// </summary>
+    Optional<Size> ContentLength { get; }
+    
+    /// <summary>
+    /// Total bytes downloaded so far
+    /// </summary>
+    Size TotalBytesDownloaded { get; }
+}
+
+/// <summary>
+/// Internal mutable state that persists across pause/resume cycles
+/// </summary>
+internal sealed class HttpDownloadState : ReactiveObject, IHttpDownloadState
+{
+    [Reactive] public Optional<Size> ContentLength { get; set; }
+    [Reactive] public Size TotalBytesDownloaded { get; set; }
+    public Optional<EntityTagHeaderValue> ETag { get; set; }
+    public DateTimeOffset? LastModified { get; set; }
+    public Optional<bool> AcceptRanges { get; set; }
+}

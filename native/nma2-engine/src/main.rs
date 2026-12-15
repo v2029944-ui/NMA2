@@ -1,0 +1,69 @@
+mod archive;
+mod manifest;
+mod paths;
+mod report;
+
+use archive::scan;
+use report::{Issue, Report};
+use serde::Deserialize;
+use std::io::{self, Read, Write};
+use std::path::PathBuf;
+
+const PROTOCOL: u8 = 1;
+const MAX_INPUT: u64 = 1024 * 1024;
+const MAX_PACKAGES: usize = 128;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct Request {
+    version: u8,
+    paths: Vec<PathBuf>,
+}
+
+fn analyze(request: &Request, mut progress: impl FnMut(usize)) -> Report {
+    let mut report = Report::new(request.paths.len());
+    let mut budget = archive::Budget::default();
+    let mut files = archive::FileIndex::new();
+    for (i, path) in request.paths.iter().enumerate() {
+        progress(i);
+        match scan(path, i, &mut files, &mut budget, &mut report) {
+            Ok(package) => report.packages[i] = package,
+            Err(code) => report.add(Issue::error(code, i, "")),
+        }
+    }
+    progress(request.paths.len());
+    manifest::check(&mut report);
+    archive::compare(files, &mut report);
+    report
+}
+
+fn run(input: impl Read, mut output: impl Write) -> Result<(), &'static str> {
+    let mut bytes = Vec::new();
+    input
+        .take(MAX_INPUT + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| "input")?;
+    if bytes.len() > MAX_INPUT as usize {
+        return Err("inputLimit");
+    }
+    let request: Request = serde_json::from_slice(&bytes).map_err(|_| "json")?;
+    if request.version != PROTOCOL || !(1..=MAX_PACKAGES).contains(&request.paths.len()) {
+        return Err("request");
+    }
+    // Keep stdout as a single JSON document. Only a numeric queue index is
+    // exposed on the progress channel, never a path or manifest value.
+    let result = analyze(&request, |i| eprintln!("progress {i}"));
+    serde_json::to_writer(&mut output, &result).map_err(|_| "output")?;
+    output.flush().map_err(|_| "output")
+}
+
+fn main() {
+    // No paths, manifests or other user data in diagnostics.
+    if let Err(code) = run(io::stdin().lock(), io::BufWriter::new(io::stdout().lock())) {
+        eprintln!("nma2-engine: {code}");
+        std::process::exit(2);
+    }
+}
+
+#[cfg(test)]
+mod tests;

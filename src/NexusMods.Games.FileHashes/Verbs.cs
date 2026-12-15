@@ -1,0 +1,56 @@
+using NexusMods.Sdk.Localization;
+using Microsoft.Extensions.DependencyInjection;
+using NexusMods.Abstractions.Cli;
+
+using NexusMods.Abstractions.Games.FileHashes;
+using NexusMods.Abstractions.Games.FileHashes.Models;
+using NexusMods.Games.FileHashes.VerbImpls;
+using NexusMods.Paths;
+using NexusMods.Sdk.Games;
+using NexusMods.Sdk.ProxyConsole;
+
+namespace NexusMods.Games.FileHashes;
+
+public static class Verbs
+{
+    internal static IServiceCollection AddFileHashesVerbs(this IServiceCollection collection) =>
+        collection
+            .AddModule("game-hashes-db", UiText.CliModuleGameHashesDb)
+            .AddVerb(() => UpdateDb)
+            .AddVerb(() => BuildDb);
+    
+    [Verb("game-hashes-db build", nameof(UiText.CliVerbGameHashesDbBuild))]
+    private static async Task<int> BuildDb([Injected] IRenderer renderer,
+        [Option("p", "path", nameof(UiText.CliOptionHashRepo))] AbsolutePath path,
+        [Option("o", "output", nameof(UiText.CliOptionDatabase))] AbsolutePath output,
+        [Injected] TemporaryFileManager temporaryFileManager,
+        [Injected] IGameRegistry gameRegistry,
+        [Injected] IServiceProvider serviceProvider,
+        [Injected] CancellationToken token)
+    {
+        await using var builder = new BuildHashesDb(renderer, serviceProvider, temporaryFileManager, gameRegistry);
+        
+        await builder.BuildFrom(path, output);
+        return 0;
+    }
+    
+    [Verb("game-hashes-db update", nameof(UiText.CliVerbGameHashesDbUpdate))]
+    private static async Task<int> UpdateDb([Injected] IRenderer renderer,
+        [Injected] IFileHashesService fileHashesService,
+        [Injected] CancellationToken token)
+    {
+        await fileHashesService.CheckForUpdate(forceUpdate: true);
+
+        var db = await fileHashesService.GetFileHashesDb();
+
+        await new (string, int)[]
+        {
+            ("Hash Relations", HashRelation.All(db).Count),
+            ("Path Hash Relations", PathHashRelation.All(db).Count),
+            ("Gog Builds", GogBuild.All(db).Count),
+            ("Steam Manifests", SteamManifest.All(db).Count),
+        }.RenderTable(renderer, "Statistic", "Value");
+        
+        return 0;
+    }
+}

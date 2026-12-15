@@ -1,0 +1,9 @@
+<Project>
+  <!-- Weave is a private dependency of MnemonicDB's generator. Do not run its
+       unrelated template generator in consumers without any Weave templates. -->
+  <Target Name="SkipUnusedWeaveGenerator" BeforeTargets="CoreCompile" Condition="'@(WeaveTemplate)' == ''">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'Weave'" />
+    </ItemGroup>
+  </Target>
+</Project>

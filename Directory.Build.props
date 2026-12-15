@@ -1,0 +1,78 @@
+<Project>
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Version>0.1.0</Version>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+        <!-- 
+            Listing of all build flags.
+            i.e. for `dotnet build -p:DefineConstants="FLAGS"`
+        
+            Functionality:
+
+                NEXUSMODS_APP_USE_SYSTEM_EXTRACTOR: Use system `7z` binary for extraction.
+                    - This is intended for Linux package maintainers.
+                    - Alternatively, this is available with `-p:UseSystemExtractor=true`
+                
+            Deployment:
+                
+                Note: These are set during CI and should not be set here.
+                      This is just for completeness.
+            
+                INSTALLATION_METHOD_ARCHIVE: App should have been installed via archive.
+                INSTALLATION_METHOD_INNO_SETUP: Installed via InnoSetup (Windows)
+                INSTALLATION_METHOD_PACKAGE_MANAGER: Installed with a package manager.
+                INSTALLATION_METHOD_APPIMAGE: Running via AppImage (Linux)
+
+            ________________
+
+            When defining constants with newlines, you need to suffix with ';'
+            This isn't common knowledge - Sewer
+        -->
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+        <!-- https://github.com/dotnet/sourcelink/tree/main/docs#continuousintegrationbuild -->
+        <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+
+        <!-- https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-options/code-generation#deterministic -->
+        <Deterministic>true</Deterministic>
+
+        <!-- https://github.com/dotnet/sourcelink/tree/main/docs#deterministicsourcepaths -->
+        <DeterministicSourcePaths>true</DeterministicSourcePaths>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <!-- SYSLIB1006: Multiple logging methods cannot use the same event ID -->
+        <!-- CS0419: Ambiguous reference in cref attribute -->
+        <!-- CS1571: XML comment has a duplicate param tag -->
+        <!-- CS1572: XML comment has a param tag, but there is no parameter by that name -->
+        <!-- CS1573: Parameter has no matching param tag in the XML comment (but other parameters do) -->
+        <!-- CS1574: XML comment has cref attribute that could not be resolved -->
+        <!-- CS1591: Missing XML comment for publicly visible type or member -->
+        <NoWarn>$(NoWarn);SYSLIB1006;CS0419;CS1571;CS1572;CS1573;CS1574;CS1591</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="JetBrains.Annotations" />
+    </ItemGroup>
+    <PropertyGroup>
+        <Nma2WorkerName Condition="'$(OS)' == 'Windows_NT'">nma2-engine.exe</Nma2WorkerName>
+        <Nma2WorkerName Condition="'$(Nma2WorkerName)' == ''">nma2-engine</Nma2WorkerName>
+        <Nma2MatcherName Condition="'$(OS)' == 'Windows_NT'">nma2_match.dll</Nma2MatcherName>
+        <Nma2MatcherName Condition="$([MSBuild]::IsOSPlatform('OSX'))">libnma2_match.dylib</Nma2MatcherName>
+        <Nma2MatcherName Condition="'$(Nma2MatcherName)' == ''">libnma2_match.so</Nma2MatcherName>
+        <Nma2Matcher>$(MSBuildThisFileDirectory)native/nma2-engine/target/release/$(Nma2MatcherName)</Nma2Matcher>
+        <Nma2Worker>$(MSBuildThisFileDirectory)native/nma2-engine/target/release/$(Nma2WorkerName)</Nma2Worker>
+    </PropertyGroup>
+</Project>

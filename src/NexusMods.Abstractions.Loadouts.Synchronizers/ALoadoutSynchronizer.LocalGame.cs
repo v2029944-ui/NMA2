@@ -1,0 +1,106 @@
+using NexusMods.Hashing.xxHash3;
+using NexusMods.MnemonicDB.Abstractions;
+using NexusMods.Paths;
+using NexusMods.Sdk.Games;
+using NexusMods.Sdk.Loadouts;
+
+namespace NexusMods.Abstractions.Loadouts.Synchronizers;
+
+public partial class ALoadoutSynchronizer
+{
+    private bool HasManifest(GameStore store, LocatorId[] ids) =>
+        ids.Length != 0 && _fileHashService.GetGameFiles((store, ids)).Any();
+
+    /// <summary>Use the recorded first index as a base if the store has no file list.</summary>
+    private Dictionary<GamePath, SyncNodePart> LocalGameFiles(GameInstallMetadata.ReadOnly metadata)
+    {
+        if (!GameInstallMetadata.InitialDiskStateTransactionId.TryGetValue(metadata, out var scan))
+            return [];
+
+        var original = ((ILoadoutSynchronizer)this).GetDiskStateForGameAsOf(metadata, TxId.From(scan.Value));
+        var result = new Dictionary<GamePath, SyncNodePart>(original.Count);
+        foreach (var (path, part) in original)
+            result[path] = FilePart(part.Hash, part.Size);
+        foreach (var change in LocalGameChange.FindByGame(metadata.Db, metadata))
+        {
+            GamePath path = change.Path;
+            if (change.Removed) result.Remove(path);
+            else result[path] = FilePart(change.Hash, change.Size);
+        }
+        return result;
+    }
+
+    private static SyncNodePart FilePart(Hash hash, Size size) =>
+        new() { Hash = hash, Size = size, LastModifiedTicks = 0 };
+
+    private static SyncNode GameFile(SyncNodePart part) =>
+        new() { Loadout = part, SourceItemType = LoadoutSourceItemType.Game };
+
+    private void MergeLocalGameFiles(Loadout.ReadOnly loadout, Dictionary<GamePath, SyncNode> tree,
+        HashSet<GamePath> deleted)
+    {
+        var installation = GameInstallMetadata.Load(Connection.Db, loadout.InstallationId);
+        if (!installation.IsValid() || HasManifest(installation.Store, loadout.LocatorIds.ToArray())) return;
+
+        foreach (var (path, part) in LocalGameFiles(installation))
+        {
+            // Explicit removals, mods and generated files have priority over originals.
+            if (!deleted.Contains(path)) tree.TryAdd(path, GameFile(part));
+        }
+    }
+
+    /// <summary>
+    /// Indexing observes changes made outside NMA2. Capture additions, replacements and removals
+    /// only for paths not owned by the profile that was actually applied. Looking at that
+    /// transaction rather than today's editor state keeps a disabled mod out of the baseline.
+    /// </summary>
+    private void RecordLocalChanges(ITransaction tx, GameInstallMetadata.ReadOnly metadata,
+        GameInstallation installation, IndexGameResult index)
+    {
+        if (!metadata.Contains(GameInstallMetadata.InitialDiskStateTransactionId) ||
+            HasManifest(installation.LocatorResult.Store, installation.LocatorResult.LocatorIds.ToArray()))
+            return;
+
+        HashSet<GamePath> owned = [];
+        if (GameInstallMetadata.LastSyncedLoadoutTransactionId.TryGetValue(metadata, out var appliedAt) &&
+            GameInstallMetadata.LastSyncedLoadoutId.TryGetValue(metadata, out var appliedId))
+        {
+            var applied = Connection.AsOf(TxId.From(appliedAt.Value));
+            var profile = Loadout.Load(applied, appliedId);
+            if (!profile.IsValid())
+                throw new InvalidDataException("Missing applied profile history");
+            foreach (var file in WinningFilesQuery(applied, profile))
+                if (ToItemType(file.ItemType) != LoadoutSourceItemType.Game)
+                    owned.Add(new GamePath(file.Location, file.Path));
+            owned.UnionWith(IntrinsicFiles(profile).Keys);
+        }
+
+        var changes = LocalGameChange.FindByGame(metadata.Db, metadata)
+            .ToDictionary(file => (GamePath)file.Path);
+        foreach (var (path, file) in index.NewFiles) Update(path, file.Hash, file.Size, false);
+        foreach (var (path, file) in index.ModifiedFiles) Update(path, file.Hash, file.Size, false);
+        foreach (var path in index.RemovedFiles) Update(path, Hash.Zero, Size.Zero, true);
+
+        void Update(GamePath path, Hash hash, Size size, bool removed)
+        {
+            if (owned.Contains(path)) return;
+            if (changes.TryGetValue(path, out var entry))
+            {
+                tx.Add(entry.Id, LocalGameChange.Hash, hash);
+                tx.Add(entry.Id, LocalGameChange.Size, size);
+                tx.Add(entry.Id, LocalGameChange.Removed, removed);
+            }
+            else
+            {
+                _ = new LocalGameChange.New(tx)
+                {
+                    GameId = metadata.Id,
+                    Path = path.ToGamePathParentTuple(metadata.Id),
+                    Hash = hash,
+                    Size = size,
+                    Removed = removed,
+                };
+            }
+        }
+    }
+}

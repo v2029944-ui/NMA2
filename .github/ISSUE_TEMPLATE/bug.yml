@@ -1,0 +1,24 @@
+name: Ошибка в NMA2
+description: Проблема с интерфейсом, профилем или установкой модов
+body:
+  - type: input
+    id: build
+    attributes:
+      label: Версия NMA2 и Windows
+      description: Укажите номер версии, режим запуска и по возможности ревизию из BUILD-DATA.txt.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как повторить ошибку
+      description: Укажите игру, формат архива и последовательность действий.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Ожидаемый и фактический результат
+      description: Если добавляете фрагмент журнала или снимок экрана, уберите личные данные, полные пути и данные учётной записи.
+    validations:
+      required: true

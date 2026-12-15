@@ -1,0 +1,143 @@
+<root>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>1.3</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+    </resheader>
+    <data name="Footer_CANCEL" xml:space="preserve">
+        <value>Отмена</value>
+    </data>
+    <data name="Footer_INSTALL" xml:space="preserve">
+        <value>Установить</value>
+    </data>
+    <data name="OverlayHeaderText_Advanced_Installer" xml:space="preserve">
+        <value>Расширенная установка</value>
+    </data>
+    <data name="InstallerNameText" xml:space="preserve">
+        <value>Ручная установка мода</value>
+    </data>
+    <data name="SubHeadingText_Please_select_files" xml:space="preserve">
+        <value>Выберите файлы мода и папки для их установки.</value>
+    </data>
+    <data name="ModContentTitle_MOD_CONTENT" xml:space="preserve">
+        <value>СОДЕРЖИМОЕ МОДА</value>
+    </data>
+    <data name="ModContentSubHeading_Files_with_no" xml:space="preserve">
+        <value>Файлы без папки назначения не будут установлены.</value>
+    </data>
+    <data name="CreateFolderButton_Create_new_folder" xml:space="preserve">
+        <value>Создать папку</value>
+    </data>
+    <data name="NewFilePill_NEW" xml:space="preserve">
+        <value>НОВЫЙ</value>
+    </data>
+    <data name="Pill_DUPE_FOLDER" xml:space="preserve">
+        <value>ДУБЛИКАТ ПАПКИ</value>
+    </data>
+    <data name="Pill_FOLDER_MERGED" xml:space="preserve">
+        <value>ПАПКИ ОБЪЕДИНЕНЫ</value>
+    </data>
+    <data name="SelectLocationButton_Select_location" xml:space="preserve">
+        <value>Выбрать папку</value>
+    </data>
+    <data name="SelectButton_Select" xml:space="preserve">
+        <value>Выбрать</value>
+    </data>
+    <data name="DeleteCreatedFolderButton_Delete" xml:space="preserve">
+        <value>Удалить</value>
+    </data>
+    <data name="CancelCreateFolderButton_Cancel" xml:space="preserve">
+        <value>Отмена</value>
+    </data>
+    <data name="SaveCreatedFolderButton_Save" xml:space="preserve">
+        <value>Сохранить</value>
+    </data>
+    <data name="EmptyPreviewText_Select_files_to_install" xml:space="preserve">
+        <value>Слева выберите файлы из архива мода, которые хотите установить.</value>
+    </data>
+    <data name="SelectLocationHeaderText_SELECT_INSTALL_LOCATION" xml:space="preserve">
+        <value>ПАПКА УСТАНОВКИ</value>
+    </data>
+    <data name="SelectLocationSubHeadingText_Select_where_to" xml:space="preserve">
+        <value>Выберите, куда установить файл или папку мода.</value>
+    </data>
+    <data name="SuggestedHeaderText_SUGGESTED" xml:space="preserve">
+        <value>РЕКОМЕНДУЕМЫЕ</value>
+    </data>
+    <data name="AllFoldersAreaHeaderText_ALL_FOLDERS" xml:space="preserve">
+        <value>ВСЕ ПАПКИ</value>
+    </data>
+    <data name="AllFoldersAreaSubHeaderText_Select_from_full" xml:space="preserve">
+        <value>Выбрать папку в дереве каталогов</value>
+    </data>
+    <data name="FileTree_ALL_MOD_FILES" xml:space="preserve">
+        <value>Все файлы мода</value>
+    </data>
+    <data name="PreviewHeader_INSTALL_LOCATION_PREVIEW" xml:space="preserve">
+        <value>ПРЕДПРОСМОТР УСТАНОВКИ</value>
+    </data>
+    <data name="PreviewSubHeading_Files_labelled_as_new" xml:space="preserve">
+        <value>Файлы и папки с пометкой «Новый» будут добавлены при установке.</value>
+    </data>
+    <data name="UnsupportedModHeader_Unsupported_mod" xml:space="preserve">
+        <value>Неподдерживаемый мод</value>
+    </data>
+    <data name="UnsupportedTitleTextBlock_This_mod_is_not_supported" xml:space="preserve">
+        <value>Автоматическая установка недоступна</value>
+    </data>
+    <data name="UnsupportedDescriptionTextBlock_This_mod_is_structured" xml:space="preserve">
+        <value>Менеджер не распознал структуру папок или типы файлов этого мода.</value>
+    </data>
+    <data name="ExtraDescriptionTextBlock_If_you_are_confident" xml:space="preserve">
+        <value>Если вы доверяете источнику мода и знаете, куда поместить файлы, попробуйте установить его вручную.</value>
+    </data>
+    <data name="UnsupportedOverlayFooter_ADVANCED_INSTALL" xml:space="preserve">
+        <value>Расширенная установка</value>
+    </data>
+    <data name="UnsupportedOverlayFooter_CLOSE" xml:space="preserve">
+        <value>Закрыть</value>
+    </data>
+    <data name="TreeEntryView_FileNameTextBlock_All_mod_files" xml:space="preserve">
+        <value>Все файлы мода</value>
+    </data>
+    <data name="TreeEntryView_InstallRoundedButtonTextBlock_Install_all" xml:space="preserve">
+        <value>Установить всё</value>
+    </data>
+    <data name="TreeEntryView_InstallRoundedButtonTextBlock_Install_folder" xml:space="preserve">
+        <value>Установить папку</value>
+    </data>
+    <data name="TreeEntryView_InstallRoundedButtonTextBlock_Install" xml:space="preserve">
+        <value>Установить</value>
+    </data>
+    <data name="TreeEntryView_IncludeTransitionButtonTextBlock_Include_folder" xml:space="preserve">
+        <value>Включить папку</value>
+    </data>
+    <data name="TreeEntryView_IncludeTransitionButtonTextBlock_Include_with_folder" xml:space="preserve">
+        <value>Включить вместе с папкой</value>
+    </data>
+    <data name="TreeEntryView_IncludedRemoveButtonTextBlock_Included_folder" xml:space="preserve">
+        <value>Папка включена</value>
+    </data>
+    <data name="TreeEntryView_IncludedRemoveButtonTextBlock_Included_with_folder" xml:space="preserve">
+        <value>Включено вместе с папкой</value>
+    </data>
+    <data name="TreeEntryView_IncludeTransitionButtonTextBlock_Include" xml:space="preserve">
+        <value>Включить</value>
+    </data>
+    <data name="TreeEntryView_IncludedRemoveButtonTextBlock_Included" xml:space="preserve">
+        <value>Включено</value>
+    </data>
+    <data name="AdvancedInstaller_Manual_Mod" xml:space="preserve">
+        <value>Мод для ручной установки</value>
+    </data>
+    <data name="SelectLocationViewModel_SuggestedLocationsSubtitle" xml:space="preserve">
+        <value>Моды для {0} обычно устанавливают в следующие папки игры.</value>
+    </data>
+</root>

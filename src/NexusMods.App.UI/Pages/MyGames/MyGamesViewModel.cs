@@ -1,0 +1,419 @@
+using NexusMods.Sdk.Localization;
+using NexusMods.App.UI.Overlays.Generic.MessageBox.Ok;
+using System.Collections.ObjectModel;
+using System.Reactive.Disposables;
+using Avalonia.Threading;
+using DynamicData;
+using DynamicData.Binding;
+using DynamicData.Kernel;
+using JetBrains.Annotations;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection;
+using NexusMods.Abstractions.Games;
+using NexusMods.Abstractions.Loadouts;
+using NexusMods.Abstractions.Loadouts.Synchronizers;
+using NexusMods.App.UI.Controls.GameWidget;
+using NexusMods.App.UI.Resources;
+using NexusMods.App.UI.Windows;
+using NexusMods.App.UI.WorkspaceSystem;
+using NexusMods.UI.Sdk.Icons;
+using NexusMods.MnemonicDB.Abstractions;
+using OneOf;
+using OneOf.Types;
+using ReactiveUI;
+using System.Reactive;
+using System.Reactive.Linq;
+using DynamicData.Aggregation;
+using NexusMods.Abstractions.Library;
+using NexusMods.Abstractions.NexusModsLibrary.Models;
+using NexusMods.Sdk.Settings;
+using NexusMods.App.UI.Controls.MarkdownRenderer;
+using NexusMods.App.UI.Controls.MiniGameWidget.Standard;
+using NexusMods.App.UI.Dialog;
+using NexusMods.App.UI.Dialog.Enums;
+using NexusMods.App.UI.Extensions;
+using NexusMods.App.UI.Overlays;
+using NexusMods.App.UI.Pages.LibraryPage;
+using NexusMods.App.UI.Settings;
+using NexusMods.Collections;
+using NexusMods.MnemonicDB.Abstractions.TxFunctions;
+using NexusMods.Paths;
+using NexusMods.Sdk;
+using NexusMods.Sdk.Games;
+using NexusMods.Sdk.Jobs;
+using NexusMods.Sdk.Library;
+using NexusMods.Sdk.Loadouts;
+using NexusMods.UI.Sdk;
+using NexusMods.UI.Sdk.Dialog;
+using NexusMods.UI.Sdk.Dialog.Enums;
+using GameInstallMetadata = NexusMods.Sdk.Games.GameInstallMetadata;
+
+namespace NexusMods.App.UI.Pages.MyGames;
+
+[UsedImplicitly]
+public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewModel
+{
+
+    private readonly ILibraryService _libraryService;
+    private readonly CollectionDownloader _collectionDownloader;
+    private readonly IWindowManager _windowManager;
+    private readonly IJobMonitor _jobMonitor;
+    private readonly IOverlayController _overlayController;
+    private readonly IConnection _connection;
+    private readonly IServiceProvider _serviceProvider;
+    private readonly ISynchronizerService _syncService;
+    private readonly ILoadoutManager _loadoutManager;
+    private readonly IGameRegistry _gameRegistry;
+
+    private ReadOnlyObservableCollection<IViewModelInterface> _supportedGames = new([]);
+    private ReadOnlyObservableCollection<IGameWidgetViewModel> _installedGames = new([]);
+
+    public ReadOnlyObservableCollection<IGameWidgetViewModel> InstalledGames => _installedGames;
+    public ReadOnlyObservableCollection<IViewModelInterface> SupportedGames => _supportedGames;
+
+    public MyGamesViewModel(
+        IWindowManager windowManager,
+        IServiceProvider serviceProvider,
+        IConnection conn,
+        ILogger<MyGamesViewModel> logger,
+        IOverlayController overlayController,
+        ISynchronizerService syncService,
+        IGameRegistry gameRegistry) : base(windowManager)
+    {
+        var settingsManager = serviceProvider.GetRequiredService<ISettingsManager>();
+        var experimentalSettings = settingsManager.Get<ExperimentalSettings>();
+
+        var libraryDataProviders = serviceProvider.GetServices<ILibraryDataProvider>().ToArray();
+
+        _collectionDownloader = serviceProvider.GetRequiredService<CollectionDownloader>();
+        _libraryService = serviceProvider.GetRequiredService<ILibraryService>();
+        _jobMonitor = serviceProvider.GetRequiredService<IJobMonitor>();
+        _overlayController = overlayController;
+        _connection = conn;
+        _loadoutManager = serviceProvider.GetRequiredService<ILoadoutManager>();
+        _gameRegistry = gameRegistry;
+
+        TabTitle = Language.MyGames;
+        TabIcon = IconValues.GamepadOutline;
+
+        _serviceProvider = serviceProvider;
+        _syncService = syncService;
+        _windowManager = windowManager;
+
+        var folders = serviceProvider.GetRequiredService<IManualGameFolders>();
+        var picker = serviceProvider.GetRequiredService<IAvaloniaInterop>();
+        var notifications = serviceProvider.GetRequiredService<IWindowNotificationService>();
+        bool Supported(IGameData g) => experimentalSettings.EnableAllGames || experimentalSettings.SupportedGames.Contains(g.GameId);
+
+        this.WhenActivated(d =>
+            {
+                var detected = new SourceList<GameInstallation>().DisposeWith(d);
+                var available = new ObservableCollection<IViewModelInterface>();
+                _supportedGames = new ReadOnlyObservableCollection<IViewModelInterface>(available);
+                detected.Connect()
+                    .Transform(installation =>
+                        {
+                            var vm = _serviceProvider.GetRequiredService<IGameWidgetViewModel>();
+                            vm.Installation = installation;
+
+                            vm.ForgetFolderCommand = ReactiveCommand.CreateFromTask(() =>
+                                ChangeFolder(async () => await folders.ForgetAsync(installation)));
+                            vm.AddGameCommand = ReactiveCommand.CreateFromTask(async () =>
+                            {
+                                try { await AddGameHandler(installation, vm); }
+                                catch (Exception ex)
+                                {
+                                    logger.LogError(ex, "Could not manage {Game}", installation.Game.DisplayName);
+                                    vm.State = GetLoadout(conn, installation).HasValue ? GameWidgetState.ManagedGame : GameWidgetState.DetectedGame;
+                                    await MessageBoxOkViewModel.Show(serviceProvider, installation.Game.DisplayName, UiText.GameAddFailed);
+                                }
+                            });
+
+                            vm.RemoveAllLoadoutsCommand = ReactiveCommand.CreateFromTask(async () =>
+                            {
+                                if (GetJobRunningForGameInstallation(installation).IsT2) return;
+
+                                var filesToDelete = libraryDataProviders.SelectMany(dataProvider => dataProvider.GetAllFiles(installation.Game.GameId)).ToArray();
+                                var totalSize = filesToDelete.Sum(static Size (file) => file.Size);
+
+                                var collections = CollectionDownloader.GetCollections(conn.Db, installation.Game.NexusModsGameId.Value);
+
+                                var overlay = new RemoveGameOverlayViewModel
+                                {
+                                    GameName = installation.Game.DisplayName,
+                                    NumDownloads = filesToDelete.Length,
+                                    SumDownloadsSize = totalSize,
+                                    NumCollections = collections.Length,
+                                };
+
+                                var result = await overlayController.EnqueueAndWait(overlay);
+                                if (!result.ShouldRemoveGame) return;
+
+                                vm.State = GameWidgetState.RemovingGame;
+                                await Task.Run(async () => await RemoveGame(installation, shouldDeleteDownloads: result.ShouldDeleteDownloads, filesToDelete, collections));
+                                vm.State = GameWidgetState.DetectedGame;
+                            });
+
+                            vm.ViewGameCommand = ReactiveCommand.Create(() =>
+                            {
+                                NavigateToLoadoutLibrary(conn, installation);
+                            });
+
+                            vm.IsManagedObservable = Loadout.ObserveAll(conn)
+                                .Filter(l => l.IsVisible() && l.InstallationInstance.Game.GameId == installation.Game.GameId && l.InstallationInstance.LocatorResult.Store == installation.LocatorResult.Store)
+                                .Count()
+                                .Select(c => c > 0);
+
+                            var job = GetJobRunningForGameInstallation(installation);
+
+                            // fixes when the page loads and a job is still running
+                            vm.State = job.Value switch
+                            {
+                                CreateLoadoutJob _ => GameWidgetState.AddingGame,
+                                UnmanageGameJob _ => GameWidgetState.RemovingGame,
+                                _ => GameWidgetState.DetectedGame,
+                            };
+
+                            return vm;
+                        }
+                    )
+                    .OnUI()
+                    .Bind(out _installedGames)
+                    .SubscribeWithErrorLogging()
+                    .DisposeWith(d);
+
+                void Populate(IReadOnlyList<GameInstallation> games)
+                {
+                    var enabled = games.Where(i => Supported(i.Game)).ToArray();
+                    detected.Edit(items =>
+                    {
+                        items.Clear();
+                        items.AddRange(enabled);
+                    });
+                    available.Clear();
+                    foreach (var game in serviceProvider.GetServices<IGameData>().OfType<IGame>()
+                                 .Where(Supported).DistinctBy(g => g.GameId).OrderBy(g => g.DisplayName))
+                    {
+                        if (enabled.Any(i => i.Game.GameId == game.GameId)) continue;
+                        var vm = serviceProvider.GetRequiredService<IMiniGameWidgetViewModel>();
+                        vm.Game = game;
+                        vm.Name = game.DisplayName;
+                        vm.GameInstallations = [];
+                        vm.LocateFolderCommand = ReactiveCommand.CreateFromTask(async () =>
+                        {
+                            await ChangeFolder(async () =>
+                            {
+                                var selected = await picker.PickFolderAsync(string.Format(UiText.PickGameFolder, game.DisplayName));
+                                return selected is { } path ? await folders.RememberAsync(game, path) : null;
+                            });
+                        });
+                        available.Add(vm);
+                    }
+                }
+
+                async Task ChangeFolder(Func<Task<GameFolderResult?>> change)
+                {
+                    try
+                    {
+                        if (await change() is not { } result) return;
+                        if (result.Status is GameFolderStatus.Saved or GameFolderStatus.Forgotten)
+                        {
+                            var installations = await Task.Run(() => gameRegistry.LocateGameInstallations());
+                            if (d.IsDisposed) return;
+                            Populate(installations);
+                            var message = result.Status == GameFolderStatus.Saved ? UiText.ManualFolderSaved : UiText.ManualFolderForgotten;
+                            notifications.ShowToast(message, ToastNotificationVariant.Success);
+                            return;
+                        }
+                        var problem = result.Status switch
+                        {
+                            GameFolderStatus.AlreadyKnown => UiText.AlreadyDetected,
+                            GameFolderStatus.InUse => UiText.GameFolderBusy,
+                            _ when result.ExpectedFile.Length > 0 => string.Format(UiText.MissingGameFile, result.ExpectedFile),
+                            _ => UiText.ManualFolderFailed,
+                        };
+                        await MessageBoxOkViewModel.Show(serviceProvider, UiText.IncorrectFolder, problem);
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarning(ex, "Could not update manual game location");
+                        notifications.ShowToast(UiText.ManualFolderFailed, ToastNotificationVariant.Failure);
+                    }
+                }
+
+                Populate(gameRegistry.LocateGameInstallations());
+            }
+        );
+    }
+
+    private OneOf<None, CreateLoadoutJob, UnmanageGameJob> GetJobRunningForGameInstallation(GameInstallation installation)
+    {
+        foreach (var job in _jobMonitor.Jobs)
+        {
+            if (job.Status != JobStatus.Running) continue;
+
+            if (job.Definition is CreateLoadoutJob createLoadoutJob && createLoadoutJob.Installation.Equals(installation)) return createLoadoutJob;
+            if (job.Definition is UnmanageGameJob unmanageGameJob && unmanageGameJob.Installation.Equals(installation)) return unmanageGameJob;
+        }
+
+        return OneOf<None, CreateLoadoutJob, UnmanageGameJob>.FromT0(new None());
+    }
+
+    private async Task RemoveGame(GameInstallation installation, bool shouldDeleteDownloads, LibraryFile.ReadOnly[] filesToDelete, CollectionMetadata.ReadOnly[] collections)
+    {
+        await _syncService.UnManage(installation);
+
+        if (!shouldDeleteDownloads) return;
+        await _libraryService.RemoveLibraryItems(filesToDelete.Select(file => file.AsLibraryItem()));
+
+        foreach (var collection in collections)
+        {
+            await _collectionDownloader.DeleteCollection(collection);
+        }
+    }
+    
+    private async Task AddGameHandler(GameInstallation installation, IGameWidgetViewModel vm)
+    {
+        if (GetJobRunningForGameInstallation(installation).IsT1) return;
+
+        vm.State = GameWidgetState.AddingGame;
+        var loadout = await Task.Run(async () => await ManageGame(installation));
+        
+        // Check if there are external changes
+        var changeEntries = await GetExternalChangesItems(loadout);
+        vm.State = GameWidgetState.ManagedGame;
+        
+        // Offer to clean them up
+        if (changeEntries.Length > 0)
+        {
+            var (revert, doNothing, clean) = (ButtonDefinitionId.Cancel, ButtonDefinitionId.From("doNothing"), ButtonDefinitionId.Accept);
+            var result = await ShowCleanGameFolderDialog(revert,
+                doNothing,
+                clean,
+                changeEntries,
+                installation
+            );
+            
+            if (result == revert)
+            {
+                // Revert the loadout creation
+                vm.State = GameWidgetState.RemovingGame;
+                await Task.Run(async () => await _syncService.UnManage(installation, cleanGameFolder: false));
+                vm.State = GameWidgetState.DetectedGame;
+                return;
+            }
+            if (result == clean)
+            {
+                vm.State = GameWidgetState.AddingGame;
+                await CleanGameFolder(installation, loadout);
+                vm.State = GameWidgetState.ManagedGame;
+            }
+            
+            // do nothing, so keep the files
+        }
+        NavigateToLoadoutLibrary(_connection, installation);
+    }
+    
+    private ValueTask<LoadoutItemWithTargetPath.ReadOnly[]> GetExternalChangesItems(Loadout.ReadOnly loadout)
+    {
+        var db = _connection.Db;
+        if (!LoadoutOverridesGroup.FindByOverridesFor(db, loadout.Id).TryGetFirst(out var overrideGroup))
+            return ValueTask.FromResult<LoadoutItemWithTargetPath.ReadOnly[]>([]);
+
+        return ValueTask.FromResult(overrideGroup.AsLoadoutItemGroup().Children.OfTypeLoadoutItemWithTargetPath().ToArray());
+    }
+    
+    private async Task<ButtonDefinitionId> ShowCleanGameFolderDialog(
+        ButtonDefinitionId revert,
+        ButtonDefinitionId doNothing,
+        ButtonDefinitionId clean,
+        LoadoutItemWithTargetPath.ReadOnly[] changeEntries,
+        GameInstallation installation)
+    {
+        var markdownVm = _serviceProvider.GetRequiredService<IMarkdownRendererViewModel>();
+        markdownVm.Contents = string.Format(UiText.ExistingFiles, changeEntries.Length);
+        
+        var dialog = DialogFactory.CreateStandardDialog(
+            title: string.Format(UiText.UncleanFolder, installation.Game.DisplayName),
+            new StandardDialogParameters()
+            {
+                Markdown = markdownVm,
+            },
+            buttonDefinitions:
+            [
+                new DialogButtonDefinition(UiText.Cancel, revert),
+                new DialogButtonDefinition(UiText.KeepExisting, doNothing, ButtonAction.Reject),
+                new DialogButtonDefinition(UiText.CleanFolder, clean, ButtonAction.Accept, ButtonStyling.Primary),
+            ]
+        );
+        
+        return (await _windowManager.ShowDialog(dialog, DialogWindowType.Modal)).ButtonId;
+    }
+    
+    private async Task CleanGameFolder(GameInstallation installation, Loadout.ReadOnly loadout)
+    {
+        var db = _connection.Db;
+        var tx = _connection.BeginTransaction();
+        var changeEntries = await GetExternalChangesItems(loadout.Rebase()); 
+        
+        // Remove items from External Changes mod
+        foreach (var entry in changeEntries)
+        {
+            tx.Delete(entry.Id, recursive: false);
+        }
+        await tx.Commit();
+
+        loadout = loadout.Rebase();
+        var game = installation.GetGame();
+        var syncer = game.Synchronizer;
+        
+        // Apply clean state to game folder
+        await syncer.Synchronize(Loadout.Load(db, loadout));
+    }
+
+    private async Task<Loadout.ReadOnly> ManageGame(GameInstallation installation)
+    {
+        return await _loadoutManager.CreateLoadout(installation);
+    }
+
+    private Optional<LoadoutId> GetLoadout(IConnection conn, GameInstallation installation)
+    {
+        if (!_gameRegistry.TryGetMetadata(installation, out var metadata)) return Optional<LoadoutId>.None;
+        if (metadata.Contains(GameInstallMetadata.LastSyncedLoadout))
+        {
+            return metadata.LastSyncedLoadout.LoadoutId;
+        }
+
+        // no applied loadout, return the first one
+        var loadout = Loadout.All(conn.Db).FirstOrOptional(loadout => loadout.IsVisible() && loadout.InstallationInstance.Equals(installation));
+        return loadout.HasValue ? loadout.Value.LoadoutId : Optional<LoadoutId>.None;
+    }
+    
+    private void NavigateToLoadoutLibrary(IConnection conn, GameInstallation installation)
+    {
+        var fistLoadout = GetLoadout(conn, installation);
+        if (!fistLoadout.HasValue) return;
+        var loadoutId = fistLoadout.Value;
+        Dispatcher.UIThread.Invoke(() =>
+            {
+                var workspaceController = _windowManager.ActiveWorkspaceController;
+                
+                workspaceController.ChangeOrCreateWorkspaceByContext(
+                    context => context.LoadoutId == loadoutId,
+                    () => new PageData
+                    {
+                        FactoryId = LibraryPageFactory.StaticId,
+                        Context = new LibraryPageContext()
+                        {
+                            LoadoutId = loadoutId,
+                        },
+                    },
+                    () => new LoadoutContext
+                    {
+                        LoadoutId = loadoutId,
+                    }
+                );
+            }
+        );
+    }
+}

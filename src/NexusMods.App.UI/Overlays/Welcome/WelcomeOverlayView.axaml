@@ -1,0 +1,131 @@
+<reactive:ReactiveUserControl
+    x:TypeArguments="overlays:IWelcomeOverlayViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:reactive="http://reactiveui.net"
+    xmlns:overlays="clr-namespace:NexusMods.App.UI.Overlays"
+    xmlns:controls="clr-namespace:NexusMods.App.UI.Controls"
+    xmlns:icons="clr-namespace:NexusMods.UI.Sdk.Icons;assembly=NexusMods.UI.Sdk"
+    mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+    x:Class="NexusMods.App.UI.Overlays.WelcomeOverlayView">
+    
+    <!-- Design view doesn't refresh the Height when the Expander is open like it does when built -->
+    
+    <reactive:ReactiveUserControl.Styles>
+        <Style Selector="Expander#PrivacyPolicyExpander">
+            <Style Selector="^ /template/ ToggleButton#ExpanderHeader">
+                <Setter Property="Background" Value="{StaticResource SurfaceTransparentBrush}" />
+            </Style>
+        </Style>
+    </reactive:ReactiveUserControl.Styles>
+
+    <Border MinWidth="576" MaxWidth="576"
+            Background="{StaticResource SurfaceLowBrush}"
+            CornerRadius="8"
+            Padding="24"
+            BorderBrush="{StaticResource StrokeTranslucentWeakBrush}"
+            BorderThickness="2"
+            BoxShadow="{StaticResource DropShadowMD}">
+
+        <StackPanel HorizontalAlignment="Center" Spacing="32">
+            <StackPanel Spacing="8">
+                <icons:UnifiedIcon Value="{x:Static icons:IconValues.PictogramCelebrate}"
+                                   Size="56" />
+
+                <StackPanel>
+                    <TextBlock Theme="{StaticResource BodyXLBoldTheme}"
+                               TextAlignment="Center"
+                               Foreground="{StaticResource NeutralStrongBrush}"
+                               Text="{x:Static loc:UiText.Community}"/>
+                    <TextBlock Theme="{StaticResource BodyXLBoldTheme}"
+                               TextAlignment="Center"
+                               Foreground="{StaticResource AppLinearGradientBrush}"
+                               Text="NMA2"/>
+                </StackPanel>
+                
+
+                <TextBlock Theme="{StaticResource BodyMDNormalTheme}"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           Foreground="{StaticResource NeutralSubduedBrush}"
+                           Text="{x:Static loc:UiText.IndependentData}" />
+            </StackPanel>
+
+            <StackPanel Spacing="8">
+                <TextBlock Theme="{StaticResource BodyMDNormalTheme}"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           Foreground="{StaticResource NeutralSubduedBrush}"
+                           Text="{x:Static loc:UiText.ProjectLinks}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Spacing-4}" HorizontalAlignment="Center">
+                    <controls:StandardButton x:Name="ButtonOpenDiscord"
+                                             Text="Discord"
+                                             Type="Secondary"
+                                             Fill="None"
+                                             Size="Small"
+                                             ShowIcon="Left"
+                                             LeftIcon="{x:Static icons:IconValues.Discord}"
+                                             ToolTip.Tip="{x:Static loc:UiText.OpenDiscord}" />
+
+                    <controls:StandardButton x:Name="ButtonOpenForum"
+                                             Text="{x:Static loc:UiText.Forums}"
+                                             Type="Secondary"
+                                             Fill="None"
+                                             Size="Small"
+                                             ShowIcon="Left"
+                                             LeftIcon="{x:Static icons:IconValues.Forum}"
+                                             ToolTip.Tip="{x:Static loc:UiText.OpenForums}" />
+
+                    <controls:StandardButton x:Name="ButtonOpenGitHub"
+                                             Text="GitHub"
+                                             Type="Secondary"
+                                             Fill="None"
+                                             Size="Small"
+                                             ShowIcon="Left"
+                                             LeftIcon="{x:Static icons:IconValues.GitHub}"
+                                             ToolTip.Tip="{x:Static loc:UiText.OpenGitHub}" />
+                </StackPanel>
+            </StackPanel>
+
+
+            <StackPanel Spacing="16">
+                <TextBlock Theme="{StaticResource BodyMDNormalTheme}"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap"
+                           Foreground="{StaticResource NeutralSubduedBrush}"
+                           Text="{x:Static loc:UiText.LocalAccess}" />
+                <Border Height="1" Background="{StaticResource SurfaceMidBrush}" />
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
+                            Spacing="{StaticResource Spacing-4}">
+
+                    <controls:StandardButton x:Name="ButtonClose"
+                                             Text="{x:Static loc:UiText.Close}"
+                                             Type="Tertiary"
+                                             Fill="Weak"
+                                             Size="Small" />
+
+                    <controls:StandardButton x:Name="ButtonLogIn"
+                                             Text="{x:Static loc:UiText.Login}"
+                                             Type="Primary"
+                                             Fill="Strong"
+                                             Size="Small" />
+
+                    <controls:StandardButton x:Name="ButtonLogOut"
+                                             Text="{x:Static loc:UiText.Logout}"
+                                             Type="Secondary"
+                                             Fill="Strong"
+                                             Size="Small" />
+                </StackPanel>
+            </StackPanel>
+            
+            
+        </StackPanel>
+
+    </Border>
+
+</reactive:ReactiveUserControl>

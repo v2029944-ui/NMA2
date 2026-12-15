@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+# Version=1.5
+# Commented out because PupNet needs updating to recognise 1.5, so letting it default to latest is ideal.
+Name=NMA2
+GenericName=Mod Manager
+GenericName[ru]=Менеджер модов
+Comment=Mod Manager for your games
+Comment[ru]=Менеджер модов для ваших игр
+Categories=Game
+Terminal=false
+StartupWMClass=NMA2
+MimeType=x-scheme-handler/nxm
+Icon=io.github.v2029944_ui.NMA2
+Exec=${INSTALL_EXEC} %u
+TryExec=${INSTALL_TRYEXEC}
+X-AppImage-Integrate=true
+X-AppImage-Name=NMA2
+X-AppImage-Arch=x86_64

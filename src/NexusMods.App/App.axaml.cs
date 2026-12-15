@@ -1,0 +1,88 @@
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
+using NexusMods.App.UI.Workbench;
+using Avalonia.Markup.Xaml;
+using JetBrains.Annotations;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using NexusMods.App.UI;
+using NexusMods.App.UI.Settings;
+using NexusMods.App.UI.Windows;
+using NexusMods.Sdk.Settings;
+using ReactiveUI;
+using Splat;
+using Splat.Microsoft.Extensions.Logging;
+
+namespace NexusMods.App;
+
+public class App : Application
+{
+    private readonly IServiceProvider _provider;
+    private readonly ISettingsManager _settingsManager;
+
+    [UsedImplicitly]
+    public App(IServiceProvider provider)
+    {
+        _provider = provider;
+        _settingsManager = provider.GetRequiredService<ISettingsManager>();
+    }
+
+    public App()
+    {
+        throw new UnreachableException("We don't use the Runtime Loader, so this should never be called.");
+    }
+
+    public override void Initialize()
+    {
+        var culture = _settingsManager.Get<LanguageSettings>().UICulture;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culture;
+        System.Globalization.CultureInfo.CurrentUICulture = culture;
+        AvaloniaXamlLoader.Load(this);
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        var loggerFactory = _provider.GetRequiredService<ILoggerFactory>();
+        var logger = loggerFactory.CreateLogger<App>();
+
+        var uiCulture = _settingsManager.Get<LanguageSettings>().UICulture;
+        logger.LogInformation("Using UI Culture {Culture}", uiCulture.Name);
+
+        Thread.CurrentThread.CurrentUICulture = uiCulture;
+
+        Locator.CurrentMutable.UnregisterCurrent(typeof(IViewLocator));
+        Locator.CurrentMutable.Register(() => _provider.GetRequiredService<InjectedViewLocator>(), typeof(IViewLocator));
+
+        Locator.CurrentMutable.UseMicrosoftExtensionsLoggingWithWrappingFullLogger(loggerFactory);
+
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var reactiveWindow = _provider.GetRequiredService<MainWindow>();
+            reactiveWindow.ViewModel = _provider.GetRequiredService<MainWindowViewModel>();
+            desktop.MainWindow = reactiveWindow;
+            var mode = _provider.GetRequiredService<StartupMode>();
+            if (mode.SelfTest)
+            {
+                reactiveWindow.ShowActivated = false;
+                reactiveWindow.ShowInTaskbar = false;
+                reactiveWindow.Opacity = 0;
+                reactiveWindow.Opened += (_, _) => Dispatcher.UIThread.Post(() =>
+                {
+                    var workshop = reactiveWindow.FindControl<WorkbenchView>("Workshop");
+                    mode.WindowReady = reactiveWindow.IsVisible && workshop is { IsVisible: true } &&
+                                       workshop.Bounds.Width > 0 && workshop.Bounds.Height > 0;
+                    if (mode.WindowReady)
+                        logger.LogInformation("NMA2 main window ready ({Culture})", uiCulture.Name);
+                    else
+                        logger.LogError("NMA2 failed to lay out the workbench");
+                    reactiveWindow.Close();
+                }, DispatcherPriority.Background);
+            }
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+}

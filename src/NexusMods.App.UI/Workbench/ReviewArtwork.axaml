@@ -1,0 +1,98 @@
+<UserControl x:Class="NexusMods.App.UI.Workbench.ReviewArtwork"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Viewbox Stretch="Uniform">
+        <Canvas Width="425" Height="264">
+            <Ellipse Width="425" Height="264">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#5A8658F8" Offset="0"/>
+                        <GradientStop Color="#008658F8" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Path Opacity="0.17" Stroke="#A99EF6" StrokeThickness="1"
+                  Data="M10 148L249 262M50 133L313 258M120 119L371 238M170 100L410 214M207 75L420 176
+                        M27 198L292 72M56 219L392 60M87 241L419 84M139 253L397 130M204 260L418 157"/>
+            <Path Stroke="#A18CDE" StrokeThickness="1.1" Opacity="0.55" StrokeDashArray="4,5"
+                  Data="M54 91V164L205 236L357 164V54 M54 92L205 20L357 92M54 92L205 164V239"/>
+            <Path Fill="#56170C36" Data="M69 188L204 123L339 188L204 253Z"/>
+            <Canvas Canvas.Top="90">
+                <Path Fill="#4C398A" Data="M95 75L205 125V144L95 94C89 91 89 88 89 83V69Z"/>
+                <Path Fill="#2B225F" Data="M205 125L315 75L321 69V83C321 88 321 91 315 94L205 144Z"/>
+                <Path Stroke="#7158DC" StrokeThickness="1.2" Data="M96 83L205 134L314 83" Opacity="0.55"/>
+                <Path Stroke="#7158DC" StrokeThickness="1" Data="M99 61L193 16Q205 10 217 16L311 61Q331 70 311 79L217 124Q205 130 193 124L99 79Q79 70 99 61Z">
+                    <Path.Fill>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="80%,100%">
+                            <GradientStop Color="#7158DC" Offset="0"/>
+                            <GradientStop Color="#392B77" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Path.Fill>
+                </Path>
+                <Path Stroke="#FAF7FF" Opacity="0.62" StrokeThickness="1.3" Data="M95 76L193 123Q205 129 217 123L315 76"/>
+                <Path Fill="#FFF5E3" Data="M276 108L295 99V104L276 113Z" Opacity="0.5"/>
+                <Path Fill="#FFBF6A" Data="M299 97L305 94V99L299 102Z"/>
+            </Canvas>
+            <Canvas Canvas.Top="47">
+                <Path Fill="#7658DE" Data="M95 75L205 125V144L95 94C89 91 89 88 89 83V69Z"/>
+                <Path Fill="#4C32BA" Data="M205 125L315 75L321 69V83C321 88 321 91 315 94L205 144Z"/>
+                <Path Stroke="#AC99FF" StrokeThickness="1.2" Data="M96 83L205 134L314 83" Opacity="0.55"/>
+                <Path Stroke="#AC99FF" StrokeThickness="1" Data="M99 61L193 16Q205 10 217 16L311 61Q331 70 311 79L217 124Q205 130 193 124L99 79Q79 70 99 61Z">
+                    <Path.Fill>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="80%,100%">
+                            <GradientStop Color="#AC99FF" Offset="0"/>
+                            <GradientStop Color="#7657DB" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Path.Fill>
+                </Path>
+                <Path Stroke="#FAF7FF" Opacity="0.62" StrokeThickness="1.3" Data="M95 76L193 123Q205 129 217 123L315 76"/>
+                <Path Fill="#FFF5E3" Data="M276 108L295 99V104L276 113Z" Opacity="0.5"/>
+                <Path Fill="#FFBF6A" Data="M299 97L305 94V99L299 102Z"/>
+            </Canvas>
+            <Canvas Canvas.Top="4">
+                <Path Fill="#A78EFF" Data="M95 75L205 125V144L95 94C89 91 89 88 89 83V69Z"/>
+                <Path Fill="#6950D2" Data="M205 125L315 75L321 69V83C321 88 321 91 315 94L205 144Z"/>
+                <Path Stroke="#E1D9FF" StrokeThickness="1.2" Data="M96 83L205 134L314 83" Opacity="0.55"/>
+                <Path Stroke="#E1D9FF" StrokeThickness="1" Data="M99 61L193 16Q205 10 217 16L311 61Q331 70 311 79L217 124Q205 130 193 124L99 79Q79 70 99 61Z">
+                    <Path.Fill>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="80%,100%">
+                            <GradientStop Color="#E1D9FF" Offset="0"/>
+                            <GradientStop Color="#B7A1FF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Path.Fill>
+                </Path>
+                <Path Stroke="#FAF7FF" Opacity="0.62" StrokeThickness="1.3" Data="M95 76L193 123Q205 129 217 123L315 76"/>
+                <Path Fill="#FFF5E3" Data="M276 108L295 99V104L276 113Z" Opacity="1"/>
+                <Path Fill="#FFBF6A" Data="M299 97L305 94V99L299 102Z"/>
+            </Canvas>
+            <Path Fill="#5636B9" Data="M146 72L195 49L207 55L158 78Z M184 54L199 48L225 88L210 95Z M210 95L260 71L247 65L207 84Z"/>
+            <Path Fill="#F6C076" Data="M235 91L249 84L261 90L247 97Z"/>
+            <Path Stroke="#D2C1FF" StrokeThickness="1.5" StrokeLineCap="Round"
+                  Data="M88 28H100M94 22V34 M331 128H343M337 122V134 M69 205H77M73 201V209 M269 230H277M273 226V234"/>
+            <Viewbox Canvas.Left="37" Canvas.Top="73" Width="34" Height="34">
+                <Canvas Width="32" Height="32">
+                    <Path Fill="#C0ABFF" Data="M1 8L16 1L31 8L16 15Z"/>
+                    <Path Fill="#8863E8" Data="M1 8L16 15V31L1 24Z"/>
+                    <Path Fill="#533CAF" Data="M16 15L31 8V24L16 31Z"/>
+                </Canvas>
+            </Viewbox>
+            <Viewbox Canvas.Left="343" Canvas.Top="25" Width="28" Height="28">
+                <Canvas Width="32" Height="32">
+                    <Path Fill="#C0ABFF" Data="M1 8L16 1L31 8L16 15Z"/>
+                    <Path Fill="#8863E8" Data="M1 8L16 15V31L1 24Z"/>
+                    <Path Fill="#533CAF" Data="M16 15L31 8V24L16 31Z"/>
+                </Canvas>
+            </Viewbox>
+            <Viewbox Canvas.Left="105" Canvas.Top="204" Width="17" Height="17">
+                <Canvas Width="32" Height="32">
+                    <Path Fill="#C0ABFF" Data="M1 8L16 1L31 8L16 15Z"/>
+                    <Path Fill="#8863E8" Data="M1 8L16 15V31L1 24Z"/>
+                    <Path Fill="#533CAF" Data="M16 15L31 8V24L16 31Z"/>
+                </Canvas>
+            </Viewbox>
+            <Ellipse Canvas.Left="285" Canvas.Top="149" Width="62" Height="62" Fill="#29203F" Stroke="#433361" StrokeThickness="3"/>
+            <Ellipse Canvas.Left="291" Canvas.Top="155" Width="50" Height="50" Fill="#87E4C7"/>
+            <Path Data="M305 180L313 188L328 172" Stroke="#163D39" StrokeThickness="4.3" StrokeLineCap="Round" StrokeJoin="Round"/>
+        </Canvas>
+    </Viewbox>
+</UserControl>

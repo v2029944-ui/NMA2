@@ -193,7 +193,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 var copy = results.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CopyFindingButton" && b.IsEffectivelyVisible);
                 copy.DataContext.Should().BeSameAs(results.SelectedItem);
                 var selected = (FindingRow)results.SelectedItem!;
-                results.GetVisualDescendants().OfType<TextBlock>().Where(b => b.DataContext == selected && b.IsEffectivelyVisible)
+                results.GetVisualDescendants().OfType<TextBlock>().Where(b => ReferenceEquals(b.DataContext, selected) && b.IsEffectivelyVisible)
                     .Should().NotContain(b => b.Text == selected.Summary);
                 var issue = FindingRow.Create(new Finding("error", "empty", "", [0], ""), [a]);
                 issue.Label.Should().Contain("Осенние текстуры.zip");
@@ -479,7 +479,19 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             ready.Preview.Should().NotBeNull();
             ready.Preview!.PixelSize.Width.Should().BeGreaterThan(100);
             await VerifyViewer(window, workshop, ready);
-            versions.SelectedItem = Rows().Single(v => v.Name == "Городские огни");
+            // The chevron is also available on unselected rows. Its action must follow the clicked mod.
+            var city = Rows().Single(v => v.Name == "Городские огни");
+            versions.SelectedItem.Should().NotBeSameAs(city);
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            window.UpdateLayout();
+            var arrow = versions.GetVisualDescendants().OfType<Button>().Single(b =>
+                b.Name == "RowDetailsButton" && b.IsEffectivelyVisible && b.DataContext == city);
+            var center = arrow.TranslatePoint(new Point(arrow.Bounds.Width / 2, arrow.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            View<Border>("DetailHeader").DataContext.Should().BeSameAs(city);
+            Click("BackToVersionsButton");
+            versions.SelectedItem.Should().BeSameAs(city);
             RowAction(versions, "RowPreviewButton");
             await Frame(window, "preview-empty");
             View<StackPanel>("PreviewEmpty").IsEffectivelyVisible.Should().BeTrue();

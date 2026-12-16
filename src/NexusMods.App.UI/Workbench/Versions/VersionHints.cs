@@ -1,4 +1,5 @@
 using System.Reactive.Linq;
+using System.Runtime.CompilerServices;
 using DynamicData.Kernel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -39,18 +40,45 @@ public sealed class VersionHintComponent(VersionHint value, R3.Observable<Versio
     };
 }
 
-/// <summary>Build one shared index per open list, never scan the library once per cell.</summary>
+/// <summary>Local and Nexus providers, including simultaneous tabs, share one live index per profile.</summary>
 internal sealed class VersionHints
 {
     internal sealed record ArtworkHint(ModDetails Info, EntityId Page);
     private sealed record Index(Dictionary<EntityId, VersionHint> Hints, Dictionary<EntityId, ArtworkHint> Images);
     private readonly IObservable<Index> _changes;
+    private sealed class Session(IObservable<Index> changes)
+    {
+        public readonly IObservable<Index> Changes = changes;
+        public int Readers;
+    }
+    private static readonly ConditionalWeakTable<IConnection, Dictionary<LoadoutId, Session>> Sessions = new();
 
     public VersionHints(IServiceProvider services, LoadoutId profile)
     {
         var conn = services.GetRequiredService<IConnection>();
+        var sessions = Sessions.GetOrCreateValue(conn);
+        _changes = Observable.Defer(() =>
+        {
+            Session session;
+            lock (sessions)
+            {
+                if (!sessions.TryGetValue(profile, out session!))
+                    sessions.Add(profile, session = new Session(Build(services, conn, profile)));
+                session.Readers++;
+            }
+            return session.Changes.Finally(() =>
+            {
+                // Never replay a stale update or deletion action when reopening a closed list.
+                lock (sessions)
+                    if (--session.Readers == 0) sessions.Remove(profile);
+            });
+        });
+    }
+
+    private static IObservable<Index> Build(IServiceProvider services, IConnection conn, LoadoutId profile)
+    {
         var catalog = VersionCatalog.For(services);
-        _changes = Observable.Merge(
+        return Observable.Merge(
                 UpdateDocument.ObserveAll(conn).Select(_ => 0),
                 LocalFile.ObserveAll(conn).Select(_ => 0),
                 NexusModsLibraryItem.ObserveAll(conn).Select(_ => 0),

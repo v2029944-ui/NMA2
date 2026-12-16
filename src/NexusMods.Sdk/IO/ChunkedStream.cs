@@ -15,6 +15,7 @@ public class ChunkedStream<T> : Stream where T : IChunkedStreamSource
     private readonly MemoryPool<byte> _pool;
     private readonly Dictionary<ulong, Task<IMemoryOwner<byte>>> _preFetchingTasks = new();
     private readonly int _preFetch;
+    private bool _disposed;
 
     /// <summary>
     /// Main constructor, creates a new Chunked stream from the given source, and with an LRU cache of the given size. If preFetch is greater than 0,
@@ -253,9 +254,12 @@ public class ChunkedStream<T> : Stream where T : IChunkedStreamSource
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !_disposed)
         {
+            _disposed = true;
             _cache.Dispose();
+            if (_source is IDisposable owned) owned.Dispose();
         }
+        base.Dispose(disposing);
     }
 }

@@ -30,10 +30,25 @@ public partial class SettingEntryView : ReactiveUserControl<ISettingEntryViewMod
                 .BindToView(this, view => view.RequiresRestartBanner.IsVisible)
                 .DisposeWith(disposables);
             
-            this.OneWayBind(ViewModel, vm => vm.DescriptionMarkdownRenderer, v => v.DescriptionMarkdownRendererViewModelViewHost.ViewModel)
+            this.WhenAnyValue(x => x.ViewModel!.DescriptionMarkdownRenderer.Contents)
+                .Subscribe(text =>
+                {
+                    // A Markdown viewer creates its own styles, scroll host and plugin pipeline.
+                    // Keep the full renderer for rich descriptions and links only.
+                    var formatted = NeedsMarkdown(text);
+                    Description.IsVisible = !formatted;
+                    Description.Text = formatted ? null : text;
+                    FormattedDescription.IsVisible = formatted;
+                    FormattedDescription.ViewModel = formatted ? ViewModel?.DescriptionMarkdownRenderer : null;
+                })
                 .DisposeWith(disposables);
         });
     }
+
+    internal static bool NeedsMarkdown(string? text) => !string.IsNullOrEmpty(text) &&
+        (text.AsSpan().ContainsAny("\r\n*_#[]<>~|\x60\\".AsSpan()) || text.Contains("://", StringComparison.Ordinal) ||
+         text.StartsWith("- ", StringComparison.Ordinal) || text.StartsWith("+ ", StringComparison.Ordinal) ||
+         text.StartsWith("1. ", StringComparison.Ordinal));
 
     private void PopulateFromViewModel(ISettingEntryViewModel viewModel)
     {

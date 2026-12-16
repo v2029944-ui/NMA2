@@ -103,7 +103,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
         this.WhenActivated(d =>
             {
                 var detected = new SourceList<GameInstallation>().DisposeWith(d);
-                var available = new ObservableCollection<IViewModelInterface>();
+                var available = new ObservableCollectionExtended<IViewModelInterface>();
                 _supportedGames = new ReadOnlyObservableCollection<IViewModelInterface>(available);
                 detected.Connect()
                     .Transform(installation =>
@@ -155,9 +155,13 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                             });
 
                             vm.IsManagedObservable = Loadout.ObserveAll(conn)
-                                .Filter(l => l.IsVisible() && l.InstallationInstance.Game.GameId == installation.Game.GameId && l.InstallationInstance.LocatorResult.Store == installation.LocatorResult.Store)
+                                .Filter(l => l.IsVisible() && _gameRegistry.TryGetGameInstallation(l, out var match) &&
+                                             match.Game.GameId == installation.Game.GameId &&
+                                             match.LocatorResult.Store == installation.LocatorResult.Store &&
+                                             match.LocatorResult.Path == installation.LocatorResult.Path)
                                 .Count()
-                                .Select(c => c > 0);
+                                .Select(c => c > 0)
+                                .DistinctUntilChanged();
 
                             var job = GetJobRunningForGameInstallation(installation);
 
@@ -185,6 +189,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                         items.Clear();
                         items.AddRange(games);
                     });
+                    using var batch = available.SuspendNotifications();
                     available.Clear();
                     foreach (var game in serviceProvider.GetServices<IGameData>().OfType<IGame>()
                                  .DistinctBy(g => g.GameId).OrderBy(g => g.DisplayName))

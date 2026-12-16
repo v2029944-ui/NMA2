@@ -22,8 +22,10 @@
                                Foreground="{StaticResource NeutralStrongBrush}"
                                TextWrapping="Wrap" />
                     
-                    <reactiveUi:ViewModelViewHost x:Name="DescriptionMarkdownRendererViewModelViewHost"
-                                                  Margin="0,4,0,0"/>
+                    <TextBlock x:Name="Description" Margin="0,4,0,0" TextWrapping="Wrap"
+                               FontFamily="{StaticResource FontBodyRegular}" Foreground="{StaticResource NeutralModerateBrush}"
+                               FontSize="12" LineHeight="17"/>
+                    <reactiveUi:ViewModelViewHost x:Name="FormattedDescription" IsVisible="False" Margin="0,4,0,0"/>
                     
                     <reactiveUi:ViewModelViewHost x:Name="LinkViewModel" IsVisible="True" Margin="0,8,0,0" />
                 </StackPanel>

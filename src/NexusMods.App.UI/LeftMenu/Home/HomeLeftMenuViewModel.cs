@@ -21,6 +21,7 @@ public class HomeLeftMenuViewModel : AViewModel<IHomeLeftMenuViewModel>, IHomeLe
     public ILeftMenuItemViewModel VersionsItem { get; }
     public ILeftMenuItemViewModel ScanItem { get; }
     public ILeftMenuItemViewModel PointsItem { get; }
+    public ILeftMenuItemViewModel ImportItem { get; }
 
     public ILeftMenuItemViewModel LeftMenuItemMyGames { get; }
     public ILeftMenuItemViewModel LeftMenuItemMyLoadouts { get; }
@@ -34,6 +35,7 @@ public class HomeLeftMenuViewModel : AViewModel<IHomeLeftMenuViewModel>, IHomeLe
         VersionsItem = new ModToolContext { Tool = ModTool.Versions }.Menu(workspaceController, workspaceId);
         ScanItem = new ModToolContext { Tool = ModTool.Scan }.Menu(workspaceController, workspaceId);
         PointsItem = new ModToolContext { Tool = ModTool.Points }.Menu(workspaceController, workspaceId);
+        ImportItem = new ModToolContext { Tool = ModTool.Import }.Menu(workspaceController, workspaceId);
 
         LeftMenuItemMyGames = new LeftMenuItemViewModel(
             workspaceController,

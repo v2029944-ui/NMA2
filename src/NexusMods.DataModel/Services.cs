@@ -9,6 +9,7 @@ using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Abstractions.Serialization.ExpressionGenerator;
 using NexusMods.DataModel.CommandLine.Verbs;
 using NexusMods.DataModel.Diagnostics;
+using NexusMods.DataModel.Import;
 using NexusMods.DataModel.JsonConverters;
 using NexusMods.DataModel.SchemaVersions;
 using NexusMods.DataModel.Sorting;
@@ -24,6 +25,7 @@ using NexusMods.MnemonicDB.Storage.RocksDbBackend;
 using NexusMods.Sdk;
 using NexusMods.Sdk.FileStore;
 using NexusMods.Sdk.Games;
+using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Resources;
 
 using IFileSystem = NexusMods.Paths.IFileSystem;
@@ -81,6 +83,7 @@ public static class Services
 
         // File Store
         coll.AddAllSingleton<IFileStore, NxFileStore>();
+        coll.AddSingleton<INmaImportService, NmaImportService>();
         
         // Readonly stream source
         coll.AddSingleton<IReadOnlyStreamSource>(s => s.GetRequiredService<NxFileStore>());

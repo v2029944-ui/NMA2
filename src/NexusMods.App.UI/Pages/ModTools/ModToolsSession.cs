@@ -24,6 +24,7 @@ internal sealed class ModToolsSession : IDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private readonly IDisposable _accountSubscription;
     private readonly HashSet<ModToolsView> _views = [];
+    private readonly HashSet<CancellationTokenSource> _imports = [];
 
     internal LoadoutId? HomeProfile { get; set; }
     internal (string[] Files, ReviewReport? Report, int Selection) ArchiveQueue { get; set; } = ([], null, -1);
@@ -76,7 +77,14 @@ internal sealed class ModToolsSession : IDisposable
             if (!ReferenceEquals(active?.Content, page)) page.ForgetKey();
     }
 
-    private bool IsBusy => _views.Any(view => !view.CanLeave);
+    private bool IsBusy => _imports.Count > 0 || _views.Any(view => !view.CanLeave);
+    internal void BeginImport(CancellationTokenSource operation) => _imports.Add(operation);
+
+    internal void EndImport(CancellationTokenSource operation)
+    {
+        _imports.Remove(operation);
+        RetryCloseWhenIdle();
+    }
     internal string Status
     {
         get => _status;
@@ -147,15 +155,16 @@ internal sealed class ModToolsSession : IDisposable
     internal bool DeferCloseIfBusy(Action retryClose)
     {
         if (_retryClose != null || _views.Any(view => view.DeferCloseIfBusy())) return true;
-        if (!_purging && _scheduledCall == null) return false;
+        if (!_purging && _scheduledCall == null && _imports.Count == 0) return false;
         _retryClose = retryClose;
+        foreach (var import in _imports.ToArray()) import.Cancel();
         StopCheck();
         return true;
     }
 
     private void RetryCloseWhenIdle()
     {
-        if (_retryClose is not { } close) return;
+        if (_retryClose is not { } close || _imports.Count > 0 || _purging || _scheduledCall != null) return;
         Dispatcher.UIThread.Post(() =>
         {
             _retryClose = null;
@@ -165,6 +174,7 @@ internal sealed class ModToolsSession : IDisposable
 
     internal void CancelOperations()
     {
+        foreach (var import in _imports.ToArray()) import.Cancel();
         foreach (var page in _views) page.RequestCancellation();
     }
 
@@ -173,6 +183,7 @@ internal sealed class ModToolsSession : IDisposable
         if (ReferenceEquals(_owner.ToolSession, this)) _owner.ToolSession = null;
         StopScheduledChecks();
         _accountSubscription.Dispose();
+        foreach (var import in _imports.ToArray()) import.Cancel();
         _lifetime.Cancel();
         _lifetime.Dispose();
         foreach (var page in _views.ToArray()) page.Leave();

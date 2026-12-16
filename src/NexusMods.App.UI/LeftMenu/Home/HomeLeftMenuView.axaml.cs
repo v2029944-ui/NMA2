@@ -23,6 +23,9 @@ public partial class HomeLeftMenuView : ReactiveUserControl<IHomeLeftMenuViewMod
             this.OneWayBind(ViewModel, vm => vm.PointsItem, view => view.PointsItem.ViewModel)
                 .DisposeWith(d);
 
+            this.OneWayBind(ViewModel, vm => vm.ImportItem, view => view.ImportItem.ViewModel)
+                .DisposeWith(d);
+
             this.OneWayBind(ViewModel, vm => vm.LeftMenuItemMyGames, view => view.MyGamesItem.ViewModel)
                 .DisposeWith(d);
             

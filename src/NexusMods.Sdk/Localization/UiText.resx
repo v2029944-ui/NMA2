@@ -1031,4 +1031,76 @@
     <data name="CannotPreviewChanges" xml:space="preserve"><value>Could not preview the changes. {0}</value></data>
     <data name="PreviewGameFolder" xml:space="preserve"><value>Game folder · {0}</value></data>
     <data name="LocalFileWrongGame" xml:space="preserve"><value>This file belongs to another game. Add it from the intended game’s library.</value></data>
+    <data name="NmaImportTitle" xml:space="preserve"><value>Import from NMA</value></data>
+    <data name="NmaImportSource" xml:space="preserve"><value>Source</value></data>
+    <data name="NmaImportPick" xml:space="preserve"><value>Selection</value></data>
+    <data name="NmaImportConfirm" xml:space="preserve"><value>Review</value></data>
+    <data name="NmaImportComplete" xml:space="preserve"><value>Done</value></data>
+    <data name="NmaImportSourceHeading" xml:space="preserve"><value>Where does Nexus Mods App store your mods?</value></data>
+    <data name="NmaImportSourceHelp" xml:space="preserve"><value>Close the original NMA and choose its data folder. You can also select DataModel or MnemonicDB.rocksdb.</value></data>
+    <data name="NmaImportFolder" xml:space="preserve"><value>NMA data folder</value></data>
+    <data name="NmaImportBrowse" xml:space="preserve"><value>Browse…</value></data>
+    <data name="NmaImportCustom" xml:space="preserve"><value>My .nx archives are stored elsewhere</value></data>
+    <data name="NmaImportArchivesHelp" xml:space="preserve"><value>Enter one archive folder per line. The usual location is DataModel\Archives.</value></data>
+    <data name="NmaImportAddFolder" xml:space="preserve"><value>Add folder</value></data>
+    <data name="NmaImportSafeTitle" xml:space="preserve"><value>No mod copies</value></data>
+    <data name="NmaImportSafeText" xml:space="preserve"><value>The wizard reads your NMA database and lists available mods and profiles. Nothing is added to NMA2 until you confirm.</value></data>
+    <data name="NmaImportWithLinks" xml:space="preserve"><value>Archives stay in NMA. Keep them in place so both managers can use the mods.</value></data>
+    <data name="NmaImportPreview" xml:space="preserve"><value>Preview</value></data>
+    <data name="NmaImportReview" xml:space="preserve"><value>Review selection</value></data>
+    <data name="NmaImportBack" xml:space="preserve"><value>Back</value></data>
+    <data name="NmaImportConnect" xml:space="preserve"><value>Connect</value></data>
+    <data name="NmaImportNew" xml:space="preserve"><value>Back to source</value></data>
+    <data name="NmaImportFind" xml:space="preserve"><value>Search name, game or version</value></data>
+    <data name="NmaImportAllVisible" xml:space="preserve"><value>Select visible</value></data>
+    <data name="NmaImportClear" xml:space="preserve"><value>Clear selection</value></data>
+    <data name="NmaImportCounts" xml:space="preserve"><value>Mods {0}   ·   Profiles {1}   ·   .nx archives {2}</value></data>
+    <data name="NmaImportChosen" xml:space="preserve"><value>Mods selected {0}   ·   Profiles {1}</value></data>
+    <data name="NmaImportUnreadable" xml:space="preserve"><value>Unreadable .nx archives ({0}). Some mods may be unavailable.</value></data>
+    <data name="NmaImportNoResults" xml:space="preserve"><value>No matching entries</value></data>
+    <data name="NmaImportEmpty" xml:space="preserve"><value>No entries in this database</value></data>
+    <data name="NmaImportReady" xml:space="preserve"><value>Available</value></data>
+    <data name="NmaImportExisting" xml:space="preserve"><value>In NMA2</value></data>
+    <data name="NmaImportRepair" xml:space="preserve"><value>Repair link</value></data>
+    <data name="NmaImportMissing" xml:space="preserve"><value>Missing files</value></data>
+    <data name="NmaImportGameRequired" xml:space="preserve"><value>Add game to NMA2</value></data>
+    <data name="NmaImportIncompatible" xml:space="preserve"><value>Incompatible</value></data>
+    <data name="NmaImportRequired" xml:space="preserve"><value>Required by profile</value></data>
+    <data name="NmaImportNoGame" xml:space="preserve"><value>Unassigned</value></data>
+    <data name="NmaImportModInfo" xml:space="preserve"><value>{0}   ·   Files {1}</value></data>
+    <data name="NmaImportProfileInfo" xml:space="preserve"><value>Mods {0}   ·   Disabled {1}   ·   Rules {2}</value></data>
+    <data name="NmaImportProfileHelp" xml:space="preserve"><value>Selecting a profile includes its mods automatically. Existing mods are reused.</value></data>
+    <data name="NmaImportModHelp" xml:space="preserve"><value>You can connect individual mods without profiles. Select a row to see its contents.</value></data>
+    <data name="NmaImportNoGameHelp" xml:space="preserve"><value>First add this game to NMA2 and create a profile for it. You can still link the mods separately.</value></data>
+    <data name="NmaImportMissingHelp" xml:space="preserve"><value>Some files are unavailable. Check all NMA archive folders and preview again.</value></data>
+    <data name="NmaImportIncompatibleHelp" xml:space="preserve"><value>The record structure or file paths are unsupported.</value></data>
+    <data name="NmaImportWillAdd" xml:space="preserve"><value>Changes in NMA2</value></data>
+    <data name="NmaImportReviewText" xml:space="preserve"><value>New mods {0}   ·   Already in library {1}   ·   Repairs {2}   ·   New profiles {3}</value></data>
+    <data name="NmaImportDrafts" xml:space="preserve"><value>Profiles are added separately. The wizard does not deploy them or transfer saves, game preferences or sign-in data.</value></data>
+    <data name="NmaImportCollections" xml:space="preserve"><value>Collections become mod groups without online collection updates.</value></data>
+    <data name="NmaImportAcknowledge" xml:space="preserve"><value>I understand that deleting NMA archives will break their links in NMA2.</value></data>
+    <data name="NmaImportFinished" xml:space="preserve"><value>Library connected</value></data>
+    <data name="NmaImportResult" xml:space="preserve"><value>Mods added {0}   ·   Links repaired {1}   ·   Profiles {2}</value></data>
+    <data name="NmaImportIntact" xml:space="preserve"><value>Verified and linked files {0}. The original database and game files are unchanged.</value></data>
+    <data name="NmaImportReadDb" xml:space="preserve"><value>Reading the NMA database…</value></data>
+    <data name="NmaImportReadFiles" xml:space="preserve"><value>Checking archives…</value></data>
+    <data name="NmaImportReadProfiles" xml:space="preserve"><value>Matching mods and profiles…</value></data>
+    <data name="NmaImportVerify" xml:space="preserve"><value>Verifying file contents…</value></data>
+    <data name="NmaImportWrite" xml:space="preserve"><value>Saving links in NMA2…</value></data>
+    <data name="NmaImportCancelled" xml:space="preserve"><value>Cancelled. No changes were made.</value></data>
+    <data name="NmaImportInvalid" xml:space="preserve"><value>Could not find the NMA database or archives. Check the path and specify the .nx folder if needed.</value></data>
+    <data name="NmaImportLocked" xml:space="preserve"><value>Database in use. Close the original NMA and preview again.</value></data>
+    <data name="NmaImportSame" xml:space="preserve"><value>This folder belongs to NMA2. Choose the original NMA folder.</value></data>
+    <data name="NmaImportSchema" xml:space="preserve"><value>Unsupported database format. Select an original Nexus Mods App database.</value></data>
+    <data name="NmaImportChanged" xml:space="preserve"><value>Data changed. Go back to the source and refresh the preview.</value></data>
+    <data name="NmaImportDamaged" xml:space="preserve"><value>Content verification failed. Check the archives in the original NMA.</value></data>
+    <data name="NmaImportBusy" xml:space="preserve"><value>Another tab is already checking the library.</value></data>
+    <data name="NmaImportDenied" xml:space="preserve"><value>Could not read the folder. Check file permissions and try again.</value></data>
+    <data name="NmaImportError" xml:space="preserve"><value>Could not complete the operation. Check the source and preview again.</value></data>
+    <data name="NmaImportOnlyAvailable" xml:space="preserve"><value>Available only</value></data>
+    <data name="NmaImportOtherFiles" xml:space="preserve"><value>and {0} more</value></data>
+    <data name="NmaImportProfile" xml:space="preserve"><value>Profile</value></data>
+    <data name="NmaImportMod" xml:space="preserve"><value>Mod</value></data>
+    <data name="NmaImportOff" xml:space="preserve"><value>disabled</value></data>
+    <data name="NmaImportInProfiles" xml:space="preserve"><value>Used by “{0}”</value></data>
 </root>

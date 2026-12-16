@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
+using NexusMods.DataModel.Import;
 using NexusMods.Sdk.Settings;
 using NexusMods.Archives.Nx.FileProviders;
 using NexusMods.Archives.Nx.Headers;
@@ -19,6 +20,7 @@ using NexusMods.Paths.Utilities;
 using NexusMods.Sdk.Threading;
 using System.Diagnostics;
 using NexusMods.Sdk.FileStore;
+using NexusMods.Sdk.Hashes;
 using NexusMods.Sdk.IO;
 
 namespace NexusMods.DataModel;
@@ -31,6 +33,7 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
     private readonly AsyncFriendlyReaderWriterLock _lock = new(); // See details on struct.
     private readonly AbsolutePath[] _archiveLocations;
     private readonly ILogger<NxFileStore> _logger;
+    private readonly NmaArchiveLinks _links;
     private FrozenDictionary<Hash, ArchiveContents> _archivesByEntry = FrozenDictionary<Hash, ArchiveContents>.Empty;
     private FrozenDictionary<AbsolutePath, ArchiveContents> _archives = FrozenDictionary<AbsolutePath, ArchiveContents>.Empty;
 
@@ -61,6 +64,7 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
         }
 
         _logger = logger;
+        _links = new NmaArchiveLinks(conn, fileSystem, logger);
         ReloadCaches();
     }
     
@@ -166,7 +170,9 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
     }
 
     /// <inheritdoc />
-    public ValueTask<bool> HaveFile(Hash hash) => ValueTask.FromResult(_archivesByEntry.ContainsKey(hash));
+    public ValueTask<bool> HaveFile(Hash hash) => ValueTask.FromResult(Exists(hash));
+
+    internal void RefreshLinks() => _links.Invalidate();
 
     /// <inheritdoc />
     public async Task BackupFiles(IEnumerable<ArchivedFileEntry> enumerable, bool deduplicate = true, CancellationToken token = default)
@@ -181,10 +187,10 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
         enumerable = enumerable.DistinctBy(x => x.Hash);
         if (deduplicate)
         {
-            filesToBackup = await enumerable
-                .ToAsyncEnumerable()
-                .WhereAwait(async x => !(await HaveFile(x.Hash)))
-                .ToDictionaryAsync(fileToBackUp => fileToBackUp.Hash, fileToBackUp => (fileToBackUp, Stream.Null), cancellationToken: token);
+            // A local backup must remain usable even when the external library is offline.
+            token.ThrowIfCancellationRequested();
+            filesToBackup = enumerable.Where(file => !_archivesByEntry.ContainsKey(file.Hash))
+                .ToDictionary(file => file.Hash, file => (file, Stream.Null));
         }
         else
         {
@@ -400,13 +406,38 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
                 out var archivePath, out var entry))
             throw new MissingArchiveException(hash);
 
-        var file = archivePath.Read();
+        return Task.FromResult(OpenEntry(archivePath, entry));
+    }
 
-        var provider = new FromStreamProvider(file);
-        var header = HeaderParser.ParseHeader(provider);
+    internal static Stream OpenEntry(AbsolutePath path, FileEntry entry, int capacity = 16)
+    {
+        var file = path.Read();
+        try
+        {
+            var header = HeaderParser.ParseHeader(new FromStreamProvider(file));
+            return new ChunkedStream<ChunkedArchiveStream>(new ChunkedArchiveStream(entry, header, file), capacity);
+        }
+        catch
+        {
+            file.Dispose();
+            throw;
+        }
+    }
 
-        return Task.FromResult<Stream>(
-            new ChunkedStream<ChunkedArchiveStream>(new ChunkedArchiveStream(entry, header, file)));
+    internal static async Task VerifyArchive(AbsolutePath path, IEnumerable<FileEntry> entries,
+        Action<Hash> verified, CancellationToken token)
+    {
+        await using var file = path.Read();
+        var header = HeaderParser.ParseHeader(new FromStreamProvider(file));
+        foreach (var entry in entries.OrderBy(e => e.FirstBlockIndex))
+        {
+            token.ThrowIfCancellationRequested();
+            var source = new ChunkedArchiveStream(entry, header, file, leaveOpen: true);
+            await using var stream = new ChunkedStream<ChunkedArchiveStream>(source, capacity: 1);
+            var actual = await Xx3Hasher.HashAsync(stream, cancellationToken: token).ConfigureAwait(false);
+            if (actual != Hash.From(entry.Hash)) throw new InvalidDataException("The NMA content hash did not match");
+            verified(actual);
+        }
     }
 
     public Task<byte[]> Load(Hash hash, CancellationToken token = default)
@@ -436,15 +467,18 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
     public AsyncFriendlyReaderWriterLock.WriteLockDisposable WriteLock() => _lock.WriteLock();
     
 
-    private class ChunkedArchiveStream : IChunkedStreamSource
+    private sealed class ChunkedArchiveStream : IChunkedStreamSource, IDisposable
     {
         private FileEntry _entry;
         private readonly ParsedHeader _header;
         private readonly List<ExtractableBlock> _blocks;
         private readonly Stream _stream;
 
-        public ChunkedArchiveStream(FileEntry entry, ParsedHeader header, Stream stream)
+        private readonly bool _leaveOpen;
+
+        public ChunkedArchiveStream(FileEntry entry, ParsedHeader header, Stream stream, bool leaveOpen = false)
         {
+            _leaveOpen = leaveOpen;
             _entry = entry;
             _header = header;
             _stream = stream;
@@ -453,6 +487,10 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
         }
 
         public Size Size => Size.From(_entry.DecompressedSize);
+        public void Dispose()
+        {
+            if (!_leaveOpen) _stream.Dispose();
+        }
         public Size ChunkSize => Size.From((ulong)_header.Header.ChunkSizeBytes);
         public ulong ChunkCount => (ulong)_entry.GetChunkCount(_header.Header.ChunkSizeBytes);
 
@@ -629,7 +667,7 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
         fileEntry = default(FileEntry);
         
         if (!_archivesByEntry.TryGetValue(hash, out var archive))
-            return false;
+            return _links.TryGet(hash, out archivePath, out fileEntry);
         archivePath = archive.ArchivePath;
         if (!archive.Entries.TryGetValue(hash, out fileEntry))
             throw new KeyNotFoundException("Missing file entry: " + hash.ToHex() + "this should never happen");
@@ -647,7 +685,7 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
 
     public bool Exists(Hash hash)
     {
-        return _archivesByEntry.ContainsKey(hash);
+        return _archivesByEntry.ContainsKey(hash) || _links.TryGet(hash, out _, out _);
     }
 
     public SourcePriority Priority => SourcePriority.Backup;

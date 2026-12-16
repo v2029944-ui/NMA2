@@ -5,6 +5,7 @@ using System.Reactive.Linq;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.Games.FileHashes;
+using NexusMods.App.UI.Helpers;
 using NexusMods.App.UI.Resources;
 using NexusMods.Sdk.Games;
 using NexusMods.Sdk.Settings;
@@ -17,21 +18,18 @@ namespace NexusMods.App.UI.Controls.GameWidget;
 
 public class GameWidgetViewModel : AViewModel<IGameWidgetViewModel>, IGameWidgetViewModel
 {
-    private readonly ILogger<GameWidgetViewModel> _logger;
-
     public GameWidgetViewModel(ILogger<GameWidgetViewModel> logger, ISettingsManager settingsManager, IFileHashesService fileHashesService)
     {
-        _logger = logger;
-
         AddGameCommand = ReactiveCommand.Create(() => { });
         ViewGameCommand = ReactiveCommand.Create(() => { });
         RemoveAllLoadoutsCommand = ReactiveCommand.Create(() => { });
 
         _image = this
             .WhenAnyValue(vm => vm.Installation)
-            .Where(installation => installation?.Game is not null)
-            .OffUi()
-            .SelectMany(LoadImage)
+            .Select(installation => installation?.Game)
+            .DistinctUntilChanged()
+            .Select(game => Observable.FromAsync(() => ImageHelper.LoadGameTileAsync(game, (int)ImageSizes.GameTile.Width, logger).AsTask()))
+            .Switch()
             .WhereNotNull()
             .ToProperty(this, vm => vm.Image, scheduler: RxApp.MainThreadScheduler);
 
@@ -79,22 +77,6 @@ public class GameWidgetViewModel : AViewModel<IGameWidgetViewModel>, IGameWidget
                 _image.DisposeWith(disposables);
             }
         );
-    }
-
-    private async Task<Bitmap?> LoadImage(GameInstallation? source)
-    {
-        if (source is null) return null;
-
-        try
-        {
-            var stream = await source.Game.TileImage.GetStreamAsync();
-            return Bitmap.DecodeToWidth(stream, (int) ImageSizes.GameTile.Width);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "While loading game image for {GameName}", source.Game.DisplayName);
-            return null;
-        }
     }
 
     /// <summary>

@@ -232,6 +232,8 @@ internal partial class LoadoutManager : ILoadoutManager
         IncludeSortOrders(baseDb, loadout.LoadoutId, tx, entityIdList);
         var legacyParent = cache.GetAttributeId(SortOrder.LegacyParent.Id);
         var ownerCollection = cache.GetAttributeId(SortOrder.OwnerCollection.Id);
+        var originKey = cache.GetAttributeId(UpdateDocument.Key.Id);
+        var originPayload = cache.GetAttributeId(UpdateDocument.Payload.Id);
         foreach (var (oldId, newId) in entityIdList)
         {
             // Get the original entity
@@ -241,7 +243,8 @@ internal partial class LoadoutManager : ILoadoutManager
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (datom.A == nameId || datom.A == shortNameId || datom.A == lastAppliedId || datom.A == kindId ||
-                    datom.A == legacyParent || datom.A == ownerCollection) continue;
+                    datom.A == legacyParent || datom.A == ownerCollection ||
+                    datom.A == originKey || datom.A == originPayload) continue;
 
                 if (buffer.Length < datom.ValueSpan.Length)
                     buffer = GC.AllocateUninitializedArray<byte>(datom.ValueSpan.Length);

@@ -14,6 +14,7 @@ public class HomeLeftMenuDesignViewModel : AViewModel<IHomeLeftMenuViewModel>, I
     public ILeftMenuItemViewModel VersionsItem { get; } = new LeftMenuItemDesignViewModel();
     public ILeftMenuItemViewModel ScanItem { get; } = new LeftMenuItemDesignViewModel();
     public ILeftMenuItemViewModel PointsItem { get; } = new LeftMenuItemDesignViewModel();
+    public ILeftMenuItemViewModel ImportItem { get; } = new LeftMenuItemDesignViewModel();
 
     public ILeftMenuItemViewModel LeftMenuItemMyGames { get; } = new LeftMenuItemDesignViewModel
     {

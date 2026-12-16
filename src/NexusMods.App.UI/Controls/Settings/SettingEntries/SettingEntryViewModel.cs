@@ -39,8 +39,8 @@ public class SettingEntryViewModel : AViewModel<ISettingEntryViewModel>, ISettin
         this.WhenActivated(disposables =>
         {
             this.WhenAnyValue(x => x.InteractionControlViewModel.ValueContainer.CurrentValue)
-                .Prepend(InteractionControlViewModel.ValueContainer.CurrentValue)
                 .Select(value => propertyConfig.Options.DescriptionFactory.Invoke(value))
+                .DistinctUntilChanged()
                 .SubscribeWithErrorLogging(description => DescriptionMarkdownRenderer.Contents = description)
                 .DisposeWith(disposables);
         });

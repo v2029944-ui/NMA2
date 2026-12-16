@@ -9,7 +9,6 @@ using NexusMods.Sdk.Games;
 using NexusMods.UI.Sdk;
 using ReactiveUI;
 using ReactiveUI.Fody.Helpers;
-using R3;
 
 namespace NexusMods.App.UI.Controls.MiniGameWidget.Standard;
 
@@ -19,25 +18,16 @@ public class MiniGameWidgetViewModel : AViewModel<IMiniGameWidgetViewModel>, IMi
     {
         _image = this
             .WhenAnyValue(vm => vm.Game)
-            .Where(game => game is not null)
-            .OffUi()
-            .ToObservable()
-            .SelectAwait((game, _) => ImageHelper.LoadGameIconAsync(game, (int)ImageSizes.GameThumbnail.Width, logger))
-            .AsSystemObservable()
+            .WhereNotNull()
+            .DistinctUntilChanged()
+            .Select(game => Observable.FromAsync(() => ImageHelper.LoadGameIconAsync(game, (int)ImageSizes.GameThumbnail.Width, logger).AsTask()))
+            .Switch()
             .WhereNotNull()
             .ToProperty(this, vm => vm.Image, scheduler: RxApp.MainThreadScheduler);
 
         LocateFolderCommand = Initializers.DisabledReactiveCommand;
 
-        this.WhenActivated(disposables =>
-            {
-                this.WhenAnyValue(vm => vm.Name)
-                    .BindToVM(this, vm => vm.Name)
-                    .DisposeWith(disposables);
-
-                _image.DisposeWith(disposables);
-            }
-        );
+        this.WhenActivated(disposables => { _image.DisposeWith(disposables); });
     }
 
     [Reactive] public IGame? Game { get; set; }

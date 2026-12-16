@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;
@@ -11,6 +13,10 @@ namespace NexusMods.App.UI.Helpers;
 /// </summary>
 public static class ImageHelper
 {
+    // Bundled artwork is immutable. Profiles and tabs sharing a game can reuse the
+    // same bitmap. A game leaving the registry must not be kept alive by this cache.
+    private static readonly ConditionalWeakTable<IGameData, ConcurrentDictionary<(int Width, bool Tile), Lazy<Task<Bitmap>>>> Artwork = new();
+
     /// <summary>
     /// Loads a game icon as a Bitmap from the game's icon stream.
     /// </summary>
@@ -18,24 +24,37 @@ public static class ImageHelper
     /// <param name="width">The width to decode the image to.</param>
     /// <param name="logger">Logger for error handling.</param>
     /// <returns>A Bitmap if successful, null otherwise.</returns>
-    public static async ValueTask<Bitmap?> LoadGameIconAsync(IGameData? game, int width, ILogger logger)
+    public static ValueTask<Bitmap?> LoadGameIconAsync(IGameData? game, int width, ILogger logger) =>
+        LoadAsync(game, width, tile: false, logger);
+
+    internal static ValueTask<Bitmap?> LoadGameTileAsync(IGameData? game, int width, ILogger logger) =>
+        LoadAsync(game, width, tile: true, logger);
+
+    private static async ValueTask<Bitmap?> LoadAsync(IGameData? game, int width, bool tile, ILogger logger)
     {
         if (game is null)
             return null;
 
+        var images = Artwork.GetOrCreateValue(game);
+        var key = (width, tile);
+        var load = images.GetOrAdd(key, static (size, source) => new Lazy<Task<Bitmap>>(() => Task.Run(async () =>
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size.Width);
+            var asset = size.Tile ? source.TileImage : source.IconImage;
+            await using var stream = await asset.GetStreamAsync();
+            if (size.Tile) return Bitmap.DecodeToWidth(stream, size.Width);
+            using var original = new Bitmap(stream);
+            return ScaleIcon(original, size.Width);
+        })), game);
+
         try
         {
-            await using var iconStream = await game.IconImage.GetStreamAsync();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
-            return await Task.Run(() =>
-            {
-                using var original = new Bitmap(iconStream);
-                return ScaleIcon(original, width);
-            });
+            return await load.Value.ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "While loading game image for {GameName}", game.DisplayName);
+            if (images.TryRemove(new(key, load)))
+                logger.LogError(ex, "While loading game image for {GameName}", game.DisplayName);
             return null;
         }
     }

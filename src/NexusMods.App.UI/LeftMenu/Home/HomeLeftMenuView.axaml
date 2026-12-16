@@ -24,6 +24,7 @@
             <items:LeftMenuItemView x:Name="VersionsItem" />
             <items:LeftMenuItemView x:Name="ScanItem" />
             <items:LeftMenuItemView x:Name="PointsItem" />
+            <items:LeftMenuItemView x:Name="ImportItem" />
         </StackPanel>
     </ScrollViewer>
 

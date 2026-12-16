@@ -12,6 +12,12 @@ public partial class MiniGameWidget : ReactiveUserControl<IMiniGameWidgetViewMod
     public MiniGameWidget()
     {
         InitializeComponent();
+        ToolTip.AddToolTipOpeningHandler(NameTextBlock, (_, e) =>
+        {
+            // Text layout is available after arrange. Avoid forcing it for every game at startup.
+            e.Cancel = NameTextBlock.TextTrimming == TextTrimming.None ||
+                       !NameTextBlock.TextLayout.TextLines.Any(line => line.HasCollapsed);
+        });
 
         this.WhenActivated(d =>
             {
@@ -22,10 +28,7 @@ public partial class MiniGameWidget : ReactiveUserControl<IMiniGameWidgetViewMod
                     .Subscribe(name =>
                         {
                             NameTextBlock.Text = name;
-                            
-                            // set tip if the name is too long
-                            var isTrimmed = NameTextBlock.TextTrimming != TextTrimming.None && NameTextBlock.TextLayout.TextLines.Any(x => x.HasCollapsed);
-                            ToolTip.SetTip(NameTextBlock, isTrimmed ? name : null);
+                            ToolTip.SetTip(NameTextBlock, name);
                         }
                     )
                     .DisposeWith(d);

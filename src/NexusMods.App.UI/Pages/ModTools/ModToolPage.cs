@@ -3,19 +3,21 @@ using Avalonia.Controls.Primitives;
 using System.Reactive.Disposables;
 using Avalonia.Controls;
 using Avalonia.ReactiveUI;
+using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Serialization.Attributes;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.LeftMenu.Items;
 using NexusMods.App.UI.Windows;
 using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.Sdk.Loadouts;
+using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Localization;
 using NexusMods.UI.Sdk.Icons;
 using ReactiveUI;
 
 namespace NexusMods.App.UI.Pages.ModTools;
 
-public enum ModTool { Scan, Versions, Points, Account, About }
+public enum ModTool { Scan, Versions, Points, Account, About, Import }
 
 [JsonName("NexusMods.App.UI.Pages.ModToolContext")]
 public sealed record ModToolContext : IPageFactoryContext
@@ -30,6 +32,7 @@ public sealed record ModToolContext : IPageFactoryContext
         ModTool.Points => (UiText.Checkpoints, IconValues.History),
         ModTool.Account => (UiText.AccountTitle, IconValues.AccountCog),
         ModTool.About => (UiText.About, IconValues.Info),
+        ModTool.Import => (UiText.NmaImportTitle, IconValues.FolderUploadOutline),
         _ => throw new ArgumentOutOfRangeException(nameof(Tool)),
     };
 
@@ -73,7 +76,8 @@ internal sealed class ModToolPageViewModel : APageViewModel<IModToolPageViewMode
         (TabTitle, TabIcon) = context.Presentation();
     }
 
-    public override bool CanClose() => Content?.CanLeave ?? true;
+    internal NmaImportView? Import { get; set; }
+    public override bool CanClose() => Import?.Busy != true && (Content?.CanLeave ?? true);
 }
 
 // Native tabs own their navigation state. A window keeps the archive queue in memory
@@ -89,6 +93,13 @@ public sealed class ModToolPageView : ReactiveUserControl<IModToolPageViewModel>
             {
                 active.Disposable = null;
                 if (model is not ModToolPageViewModel page || TopLevel.GetTopLevel(this) is not MainWindow window) return;
+                if (page.Context.Tool == ModTool.Import)
+                {
+                    page.Import ??= new NmaImportView(window.ViewModel!.Services.GetRequiredService<INmaImportService>(), window.ModTools);
+                    Content = page.Import;
+                    active.Disposable = Disposable.Create(() => Content = null);
+                    return;
+                }
                 var session = window.ModTools;
                 var content = session.Acquire(page);
                 page.Content = content;

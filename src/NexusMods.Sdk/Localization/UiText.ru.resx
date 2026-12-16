@@ -1031,4 +1031,76 @@
     <data name="CannotPreviewChanges" xml:space="preserve"><value>Не удалось показать изменения. {0}</value></data>
     <data name="PreviewGameFolder" xml:space="preserve"><value>Папка игры · {0}</value></data>
     <data name="LocalFileWrongGame" xml:space="preserve"><value>Этот файл относится к другой игре. Добавьте его через библиотеку нужной игры.</value></data>
+    <data name="NmaImportTitle" xml:space="preserve"><value>Импорт из NMA</value></data>
+    <data name="NmaImportSource" xml:space="preserve"><value>Источник</value></data>
+    <data name="NmaImportPick" xml:space="preserve"><value>Выбор</value></data>
+    <data name="NmaImportConfirm" xml:space="preserve"><value>Подтверждение</value></data>
+    <data name="NmaImportComplete" xml:space="preserve"><value>Готово</value></data>
+    <data name="NmaImportSourceHeading" xml:space="preserve"><value>Где хранятся моды Nexus Mods App?</value></data>
+    <data name="NmaImportSourceHelp" xml:space="preserve"><value>Закрой оригинальный NMA и укажи его папку данных. Подойдёт также папка DataModel или MnemonicDB.rocksdb.</value></data>
+    <data name="NmaImportFolder" xml:space="preserve"><value>Папка данных NMA</value></data>
+    <data name="NmaImportBrowse" xml:space="preserve"><value>Обзор…</value></data>
+    <data name="NmaImportCustom" xml:space="preserve"><value>Архивы .nx хранятся в другой папке</value></data>
+    <data name="NmaImportArchivesHelp" xml:space="preserve"><value>Укажи папки с архивами по одной на строку. Обычно NMA хранит их в DataModel\Archives.</value></data>
+    <data name="NmaImportAddFolder" xml:space="preserve"><value>Добавить папку</value></data>
+    <data name="NmaImportSafeTitle" xml:space="preserve"><value>Без копирования модов</value></data>
+    <data name="NmaImportSafeText" xml:space="preserve"><value>Мастер прочитает базу NMA и покажет доступные моды и профили. До подтверждения в NMA2 ничего не добавится.</value></data>
+    <data name="NmaImportWithLinks" xml:space="preserve"><value>Архивы останутся в NMA. Сохрани их на месте, чтобы моды работали в обоих менеджерах.</value></data>
+    <data name="NmaImportPreview" xml:space="preserve"><value>Предпросмотр</value></data>
+    <data name="NmaImportReview" xml:space="preserve"><value>Проверить выбор</value></data>
+    <data name="NmaImportBack" xml:space="preserve"><value>Назад</value></data>
+    <data name="NmaImportConnect" xml:space="preserve"><value>Подключить</value></data>
+    <data name="NmaImportNew" xml:space="preserve"><value>Вернуться к источнику</value></data>
+    <data name="NmaImportFind" xml:space="preserve"><value>Поиск по названию, игре или версии</value></data>
+    <data name="NmaImportAllVisible" xml:space="preserve"><value>Выбрать видимые</value></data>
+    <data name="NmaImportClear" xml:space="preserve"><value>Снять выбор</value></data>
+    <data name="NmaImportCounts" xml:space="preserve"><value>Моды {0}   ·   Профили {1}   ·   Архивы .nx {2}</value></data>
+    <data name="NmaImportChosen" xml:space="preserve"><value>Выбрано модов {0}   ·   Профилей {1}</value></data>
+    <data name="NmaImportUnreadable" xml:space="preserve"><value>Не удалось прочитать архивы .nx ({0}). Связанные с ними моды могут быть недоступны.</value></data>
+    <data name="NmaImportNoResults" xml:space="preserve"><value>По этому запросу ничего не найдено</value></data>
+    <data name="NmaImportEmpty" xml:space="preserve"><value>В этой базе нет доступных записей</value></data>
+    <data name="NmaImportReady" xml:space="preserve"><value>Доступно</value></data>
+    <data name="NmaImportExisting" xml:space="preserve"><value>Уже в NMA2</value></data>
+    <data name="NmaImportRepair" xml:space="preserve"><value>Восстановить связь</value></data>
+    <data name="NmaImportMissing" xml:space="preserve"><value>Нет файлов</value></data>
+    <data name="NmaImportGameRequired" xml:space="preserve"><value>Добавь игру в NMA2</value></data>
+    <data name="NmaImportIncompatible" xml:space="preserve"><value>Несовместимо</value></data>
+    <data name="NmaImportRequired" xml:space="preserve"><value>Нужен профилю</value></data>
+    <data name="NmaImportNoGame" xml:space="preserve"><value>Игра не указана</value></data>
+    <data name="NmaImportModInfo" xml:space="preserve"><value>{0}   ·   Файлов {1}</value></data>
+    <data name="NmaImportProfileInfo" xml:space="preserve"><value>Моды {0}   ·   Отключено {1}   ·   Правила {2}</value></data>
+    <data name="NmaImportProfileHelp" xml:space="preserve"><value>При выборе профиля связанные моды добавляются автоматически. Уже подключённые моды используются повторно.</value></data>
+    <data name="NmaImportModHelp" xml:space="preserve"><value>Можно подключить моды отдельно, без профилей. Выбери строку, чтобы посмотреть состав.</value></data>
+    <data name="NmaImportNoGameHelp" xml:space="preserve"><value>Сначала добавь эту игру в NMA2 и создай для неё профиль. Моды можно подключить отдельно.</value></data>
+    <data name="NmaImportMissingHelp" xml:space="preserve"><value>Часть файлов недоступна. Проверь папки архивов NMA и повтори предпросмотр.</value></data>
+    <data name="NmaImportIncompatibleHelp" xml:space="preserve"><value>Структура записи или пути к файлам не поддерживаются.</value></data>
+    <data name="NmaImportWillAdd" xml:space="preserve"><value>Изменения в NMA2</value></data>
+    <data name="NmaImportReviewText" xml:space="preserve"><value>Новых модов {0}   ·   Уже в библиотеке {1}   ·   Восстановить связи {2}   ·   Новых профилей {3}</value></data>
+    <data name="NmaImportDrafts" xml:space="preserve"><value>Профили появятся отдельно. Мастер не применяет их к игре и не переносит сохранения, настройки игры или данные входа.</value></data>
+    <data name="NmaImportCollections" xml:space="preserve"><value>Коллекции сохранятся как группы модов без привязки к обновлениям коллекции на сайте.</value></data>
+    <data name="NmaImportAcknowledge" xml:space="preserve"><value>Понимаю, что удаление архивов в NMA нарушит связи с модами в NMA2.</value></data>
+    <data name="NmaImportFinished" xml:space="preserve"><value>Библиотека подключена</value></data>
+    <data name="NmaImportResult" xml:space="preserve"><value>Добавлено модов {0}   ·   Восстановлено связей {1}   ·   Профилей {2}</value></data>
+    <data name="NmaImportIntact" xml:space="preserve"><value>Проверено и подключено файлов {0}. Исходная база и файлы игры остались без изменений.</value></data>
+    <data name="NmaImportReadDb" xml:space="preserve"><value>Читаю базу NMA…</value></data>
+    <data name="NmaImportReadFiles" xml:space="preserve"><value>Проверяю архивы…</value></data>
+    <data name="NmaImportReadProfiles" xml:space="preserve"><value>Сверяю моды и профили…</value></data>
+    <data name="NmaImportVerify" xml:space="preserve"><value>Проверяю содержимое файлов…</value></data>
+    <data name="NmaImportWrite" xml:space="preserve"><value>Сохраняю связи в NMA2…</value></data>
+    <data name="NmaImportCancelled" xml:space="preserve"><value>Операция отменена. Изменений нет.</value></data>
+    <data name="NmaImportInvalid" xml:space="preserve"><value>Не найдена база NMA или папка архивов. Проверь путь и при необходимости укажи папку с файлами .nx.</value></data>
+    <data name="NmaImportLocked" xml:space="preserve"><value>База занята. Закрой оригинальный NMA и повтори предпросмотр.</value></data>
+    <data name="NmaImportSame" xml:space="preserve"><value>Выбрана папка NMA2. Укажи отдельную папку оригинального NMA.</value></data>
+    <data name="NmaImportSchema" xml:space="preserve"><value>Эта версия базы не поддерживается. Нужна база оригинального Nexus Mods App.</value></data>
+    <data name="NmaImportChanged" xml:space="preserve"><value>Данные изменились. Вернись к выбору источника и проверь библиотеку заново.</value></data>
+    <data name="NmaImportDamaged" xml:space="preserve"><value>Проверка содержимого не пройдена. Проверь целостность архивов в оригинальном NMA.</value></data>
+    <data name="NmaImportBusy" xml:space="preserve"><value>Другая вкладка уже проверяет эту библиотеку.</value></data>
+    <data name="NmaImportDenied" xml:space="preserve"><value>Не удалось прочитать папку. Проверь доступ к файлам и повтори попытку.</value></data>
+    <data name="NmaImportError" xml:space="preserve"><value>Не удалось завершить операцию. Проверь источник и повтори предпросмотр.</value></data>
+    <data name="NmaImportOnlyAvailable" xml:space="preserve"><value>Только доступные</value></data>
+    <data name="NmaImportOtherFiles" xml:space="preserve"><value>и ещё {0}</value></data>
+    <data name="NmaImportProfile" xml:space="preserve"><value>Профиль</value></data>
+    <data name="NmaImportMod" xml:space="preserve"><value>Мод</value></data>
+    <data name="NmaImportOff" xml:space="preserve"><value>отключён</value></data>
+    <data name="NmaImportInProfiles" xml:space="preserve"><value>В профилях «{0}»</value></data>
 </root>

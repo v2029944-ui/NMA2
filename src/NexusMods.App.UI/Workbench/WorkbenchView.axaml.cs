@@ -13,8 +13,8 @@ namespace NexusMods.App.UI.Workbench;
 
 public partial class WorkbenchView : UserControl
 {
-    private enum Tab { Scan, Points, About }
-    private enum Operation { None, Scan, Import, Save, Restore, Delete, Export }
+    private enum Tab { Scan, Points, About, Versions }
+    private enum Operation { None, Scan, Import, Save, Restore, Delete, Export, Versions, ReadVersions }
     private Tab _tab;
     private Operation _busy;
     private CancellationTokenSource? _cancellation;
@@ -22,12 +22,13 @@ public partial class WorkbenchView : UserControl
     private ProfileActions? _profiles;
     private ILogger<WorkbenchView>? _log;
     private bool _loaded;
-    internal bool HasActiveDatabaseWork => IsMutating || _reading > 0;
+    private bool _refreshingProfiles;
+    internal bool HasActiveDatabaseWork => IsMutating || _busy == Operation.ReadVersions || _reading > 0;
 
     private ProfileOption? Selected => ProfilePicker.SelectedItem as ProfileOption;
     private ProfileOption? Point => PointList.SelectedItem as ProfileOption;
     private Window? Host => TopLevel.GetTopLevel(this) as Window;
-    internal bool IsMutating => _busy is Operation.Import or Operation.Save or Operation.Restore or Operation.Delete;
+    internal bool IsMutating => _busy is Operation.Import or Operation.Save or Operation.Restore or Operation.Delete or Operation.Versions;
 
     public WorkbenchView()
     {
@@ -36,7 +37,11 @@ public partial class WorkbenchView : UserControl
         AddHandler(DragDrop.DropEvent, Dropped);
         _loaded = true;
         SizeChanged += (_, _) => AdjustHeight();
-        DetachedFromVisualTree += (_, _) => _comparisonCancellation?.Cancel();
+        DetachedFromVisualTree += (_, _) =>
+        {
+            _comparisonCancellation?.Cancel();
+            StopPreviews();
+        };
     }
 
     internal void Connect(MainWindowViewModel owner)
@@ -45,6 +50,8 @@ public partial class WorkbenchView : UserControl
         _owner = owner;
         _log = owner.Services.GetRequiredService<ILogger<WorkbenchView>>();
         _profiles = new ProfileActions(owner.Services);
+        _catalog = VersionCatalog.For(owner.Services);
+        _artwork = ModArtwork.For(owner.Services);
         Enter();
     }
 
@@ -52,12 +59,13 @@ public partial class WorkbenchView : UserControl
     {
         IsVisible = true;
         RefreshProfiles(preferred ?? Selected?.Id);
-        UpdateControls();
+        ChangeTab(_tab);
     }
 
     private void RefreshProfiles(LoadoutId? preferred = null, LoadoutId? preferredPoint = null)
     {
         if (_profiles is null) return;
+        _refreshingProfiles = true;
         try
         {
             var profiles = _profiles.ReadProfiles();
@@ -79,6 +87,7 @@ public partial class WorkbenchView : UserControl
         {
             Failure(e, UiText.SessionFailed);
         }
+        finally { _refreshingProfiles = false; }
     }
 
     private void Navigate(object? sender, RoutedEventArgs e)
@@ -99,6 +108,7 @@ public partial class WorkbenchView : UserControl
         {
             ManagerPages.Open(_owner.WorkspaceController, page, Selected?.Id);
             IsVisible = false;
+            StopPreviews();
             _comparisonCancellation?.Cancel();
             NoticePanel.IsVisible = false;
         }
@@ -108,13 +118,15 @@ public partial class WorkbenchView : UserControl
         }
     }
 
-    private void ChangeTab(Tab tab)
+    private void ChangeTab(Tab tab, bool reload = true)
     {
+        if (_tab == Tab.Versions && tab != _tab) StopPreviews();
         _tab = tab;
         NoticePanel.IsVisible = false;
         if (tab == Tab.Points) RefreshProfiles(Selected?.Id);
         else _comparisonCancellation?.Cancel();
         UpdateControls();
+        if (tab == Tab.Versions && reload) _ = ReadVersionsAsync();
     }
 
     private void UpdateControls()
@@ -127,13 +139,16 @@ public partial class WorkbenchView : UserControl
         var idx = QueueList.SelectedIndex;
         NavArchiveCheck.Classes.Set("active", scan);
         NavCheckpoints.Classes.Set("active", _tab == Tab.Points);
+        NavVersions.Classes.Set("active", _tab == Tab.Versions);
         NavAbout.Classes.Set("active", _tab == Tab.About);
         SideNav.IsEnabled = NavAbout.IsEnabled = NavSettings.IsEnabled = idle;
         ProfilePicker.IsEnabled = AddGameButton.IsEnabled = idle;
-        PageHeading.Text = _tab switch { Tab.Scan => UiText.ArchiveCheck, Tab.Points => UiText.Checkpoints, _ => UiText.About };
-        PageDescription.Text = _tab switch { Tab.Scan => UiText.ReviewSubtitle, Tab.Points => UiText.PointInfo, _ => UiText.AboutInfo };
+        PageHeading.Text = _tab switch { Tab.Scan => UiText.ArchiveCheck, Tab.Points => UiText.Checkpoints, Tab.Versions => UiText.VTitle, _ => UiText.About };
+        PageDescription.Text = _tab switch { Tab.Scan => UiText.ReviewSubtitle, Tab.Points => UiText.PointInfo, Tab.Versions => UiText.VDescription, _ => UiText.AboutInfo };
         PageDescription.IsVisible = _tab != Tab.About;
         PointsView.IsVisible = _tab == Tab.Points;
+        VersionsView.IsVisible = _tab == Tab.Versions;
+        VersionsView.IsEnabled = idle;
         AboutView.IsVisible = _tab == Tab.About;
         EmptyView.IsVisible = scan && !hasQueue;
         ScanView.IsVisible = scan && hasQueue;
@@ -147,6 +162,7 @@ public partial class WorkbenchView : UserControl
         RescanButton.IsEnabled = idle && hasQueue;
         ExportButton.IsEnabled = idle && _report != null;
         SearchBox.IsEnabled = Filters.IsEnabled = _report != null;
+        QueueToLibrary.IsEnabled = idle && _report?.CanImport == true;
         ImportButton.Content = Selected == null ? UiText.AddGame : UiText.ImportCopy;
         ImportButton.IsEnabled = idle && (Selected == null || _report?.CanImport == true);
         ImportDescription.Text = _report?.Totals.Errors > 0 ? UiText.Blocking : Selected == null ? UiText.NoProfile : UiText.NotApplied;
@@ -158,7 +174,9 @@ public partial class WorkbenchView : UserControl
 
     private void AdjustHeight()
     {
-        Classes.Set("dense", ProfileNav.IsVisible && Bounds.Height < 755);
+        Classes.Set("dense", ProfileNav.IsVisible && Bounds.Height < 810);
+        Classes.Set("narrow", Bounds.Width < 1130);
+        Classes.Set("medium", Bounds.Width < 1240);
         var compact = Bounds.Height < 700 || NoticePanel.IsVisible;
         PageDescription.IsVisible = _tab != Tab.About && (!compact || !ScanView.IsVisible);
         DetailsScroll.MaxHeight = compact ? 75 : 106;
@@ -167,7 +185,9 @@ public partial class WorkbenchView : UserControl
 
     private void ProfileChanged(object? sender, SelectionChangedEventArgs e)
     {
+        if (_refreshingProfiles) return;
         UpdateControls();
+        if (_loaded && _tab == Tab.Versions && IsVisible) _ = ReadVersionsAsync();
         RefreshComparison();
     }
 
@@ -205,7 +225,8 @@ public partial class WorkbenchView : UserControl
         _busy = operation;
         _cancellation = cancel;
         BusyText.Text = status;
-        CancelButton.IsVisible = operation is Operation.Scan or Operation.Import;
+        BusyProgress.IsIndeterminate = true;
+        CancelButton.IsVisible = operation is Operation.Scan or Operation.Import or Operation.ReadVersions;
         CancelButton.IsEnabled = true;
         NoticePanel.IsVisible = false;
         UpdateControls();
@@ -225,13 +246,14 @@ public partial class WorkbenchView : UserControl
                 Operation.Import => UiText.ImportFailed,
                 Operation.Scan when ex is IOException or UnauthorizedAccessException && File.Exists(ArchiveReview.Engine) => UiText.ReadFailed,
                 Operation.Scan => UiText.ReviewFailed,
+                Operation.Versions or Operation.ReadVersions => UiText.VLoadFail,
                 _ => UiText.SessionFailed,
             };
             Failure(ex, message);
         }
         finally
         {
-            if (IsMutating) RefreshProfiles(Selected?.Id);
+            if (IsMutating && operation != Operation.Versions) RefreshProfiles(Selected?.Id);
             _busy = Operation.None;
             _cancellation = null;
             UpdateControls();
@@ -242,7 +264,8 @@ public partial class WorkbenchView : UserControl
 
     internal void RequestCancellation()
     {
-        if (_busy is not (Operation.Scan or Operation.Import)) return;
+        if (_busy is not (Operation.Scan or Operation.Import or Operation.ReadVersions) &&
+            !(_busy == Operation.Versions && _awaitingDownload)) return;
         CancelButton.IsEnabled = false;
         BusyText.Text = UiText.Stopping;
         _cancellation?.Cancel();

@@ -126,6 +126,9 @@ public enum LibraryItemReplacementResult
 /// </summary>
 public struct ReplaceLibraryItemOptions
 {
+    /// <summary>Restrict a manual update to the profile that initiated it.</summary>
+    public LoadoutId? TargetProfile { get; set; }
+
     /// <summary>
     /// Skips items in ReadOnly collections such as collections from Nexus Mods.
     /// </summary>

@@ -103,6 +103,14 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         Workshop.Enter(current?.LoadoutId);
     }
 
+    private void OpenVersions(object? sender, RoutedEventArgs e) => OpenVersionsFor(null);
+
+    internal void OpenVersionsFor(NexusMods.MnemonicDB.Abstractions.EntityId? item, Workbench.VersionHint? hint = null)
+    {
+        var current = ViewModel?.WorkspaceController.ActiveWorkspace.Context as LoadoutContext;
+        Workshop.OpenVersions(current?.LoadoutId, item, hint);
+    }
+
     private void HandleKeys(object? sender, KeyEventArgs e)
     {
         if (OverlayBorder.IsVisible) return;

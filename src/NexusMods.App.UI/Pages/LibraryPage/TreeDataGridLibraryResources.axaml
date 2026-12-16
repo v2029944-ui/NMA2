@@ -1,5 +1,7 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:studio="clr-namespace:NexusMods.App.UI.Workbench"
+                    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk"
                     xmlns:local="clr-namespace:NexusMods.App.UI.Pages.LibraryPage"
                     xmlns:icons="clr-namespace:NexusMods.UI.Sdk.Icons;assembly=NexusMods.UI.Sdk"
                     xmlns:controls="clr-namespace:NexusMods.App.UI.Controls"
@@ -192,35 +194,57 @@
             <x:Type TypeName="controls:CompositeItemModel" x:TypeArguments="abstractions:EntityId" />
         </DataTemplate.DataType>
 
-        <controls:MultiComponentControl x:TypeArguments="abstractions:EntityId" Content="{CompiledBinding}">
-            <controls:MultiComponentControl.AvailableTemplates>
+        <studio:VersionLink Background="Transparent" Padding="0" MinHeight="0" Cursor="Hand"
+                            ToolTip.Tip="{x:Static loc:UiText.VTitle}" AutomationProperties.Name="{x:Static loc:UiText.VTitle}">
+            <controls:MultiComponentControl x:TypeArguments="abstractions:EntityId" Content="{CompiledBinding}">
+                <controls:MultiComponentControl.AvailableTemplates>
 
-                <!-- New version -->
-                <controls:ComponentTemplate x:TypeArguments="local:LibraryComponents+NewVersionAvailable"
-                                            ComponentKey="{x:Static local:LibraryColumns+ItemVersion.NewVersionComponentKey}">
-                    <controls:ComponentTemplate.DataTemplate>
-                        <DataTemplate DataType="{x:Type local:LibraryComponents+NewVersionAvailable}">
-                            <StackPanel x:Name="NewVersionStack"
-                                        Orientation="Horizontal">
-                                <TextBlock Text="{CompiledBinding CurrentVersion.Value.Value}" />
-                                <icons:UnifiedIcon Value="{x:Static icons:IconValues.ArrowForward}" />
-                                <TextBlock Text="{CompiledBinding NewVersion.Value}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </controls:ComponentTemplate.DataTemplate>
-                </controls:ComponentTemplate>
+                    <controls:ComponentTemplate x:TypeArguments="studio:VersionHintComponent"
+                                                ComponentKey="{x:Static studio:VersionHintComponent.Key}">
+                        <controls:ComponentTemplate.DataTemplate>
+                            <DataTemplate DataType="{x:Type studio:VersionHintComponent}">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
+                                            ToolTip.Tip="{CompiledBinding Value.Value.Label}">
+                                    <TextBlock Text="{CompiledBinding Value.Value.Current}" MaxWidth="65" TextTrimming="CharacterEllipsis"/>
+                                    <Path Stroke="#87C8FF" StrokeThickness="1.5" Data="M0 5H12L7 0M12 5L7 10" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{CompiledBinding Value.Value.Target}" Foreground="#87C8FF" MaxWidth="65" TextTrimming="CharacterEllipsis"/>
+                                    <Border Background="#293E57" CornerRadius="4" Padding="7,5" IsVisible="{CompiledBinding Value.Value.Update}">
+                                        <Path Stroke="#99D8FF" StrokeThickness="1.6" Data="M6 0V9M1 5L6 10L11 5M0 14H12" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <Border Background="#382A36" CornerRadius="4" Padding="7,5" IsVisible="{CompiledBinding !Value.Value.Update}">
+                                        <Path Stroke="#FFAEBC" StrokeThickness="1.35" Data="M0 3H15M5 3V1H10V3M2 3L3 15H12L13 3M6 6V12M9 6V12" VerticalAlignment="Center"/>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </controls:ComponentTemplate.DataTemplate>
+                    </controls:ComponentTemplate>
+                    <!-- New version -->
+                    <controls:ComponentTemplate x:TypeArguments="local:LibraryComponents+NewVersionAvailable"
+                                                ComponentKey="{x:Static local:LibraryColumns+ItemVersion.NewVersionComponentKey}">
+                        <controls:ComponentTemplate.DataTemplate>
+                            <DataTemplate DataType="{x:Type local:LibraryComponents+NewVersionAvailable}">
+                                <StackPanel x:Name="NewVersionStack"
+                                            Orientation="Horizontal">
+                                    <TextBlock Text="{CompiledBinding CurrentVersion.Value.Value}" />
+                                    <icons:UnifiedIcon Value="{x:Static icons:IconValues.ArrowForward}" />
+                                    <TextBlock Text="{CompiledBinding NewVersion.Value}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </controls:ComponentTemplate.DataTemplate>
+                    </controls:ComponentTemplate>
 
-                <!-- Current version -->
-                <controls:ComponentTemplate x:TypeArguments="controls:VersionComponent"
-                                            ComponentKey="{x:Static local:LibraryColumns+ItemVersion.CurrentVersionComponentKey}">
-                    <controls:ComponentTemplate.DataTemplate>
-                        <DataTemplate DataType="{x:Type controls:VersionComponent}">
-                            <TextBlock Text="{CompiledBinding Value.Value}" />
-                        </DataTemplate>
-                    </controls:ComponentTemplate.DataTemplate>
-                </controls:ComponentTemplate>
-            </controls:MultiComponentControl.AvailableTemplates>
-        </controls:MultiComponentControl>
+                    <!-- Current version -->
+                    <controls:ComponentTemplate x:TypeArguments="controls:VersionComponent"
+                                                ComponentKey="{x:Static local:LibraryColumns+ItemVersion.CurrentVersionComponentKey}">
+                        <controls:ComponentTemplate.DataTemplate>
+                            <DataTemplate DataType="{x:Type controls:VersionComponent}">
+                                <TextBlock Text="{CompiledBinding Value.Value}" />
+                            </DataTemplate>
+                        </controls:ComponentTemplate.DataTemplate>
+                    </controls:ComponentTemplate>
+                </controls:MultiComponentControl.AvailableTemplates>
+            </controls:MultiComponentControl>
+        </studio:VersionLink>
 
     </DataTemplate>
     

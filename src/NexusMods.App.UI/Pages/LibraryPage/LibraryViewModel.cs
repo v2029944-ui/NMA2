@@ -1,3 +1,4 @@
+using NexusMods.Sdk.Localization;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -373,7 +374,9 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
         }
 
         // Find all affected loadouts
-        var collectionsAffected = _libraryService.CollectionsWithLibraryItems(libraryItemsToUpdate, excludeReadOnlyCollections: true);
+        var collectionsAffected = _libraryService.CollectionsWithLibraryItems(libraryItemsToUpdate, excludeReadOnlyCollections: true)
+            .Where(pair => pair.Key.AsLoadoutItemGroup().AsLoadoutItem().LoadoutId == _loadout.LoadoutId)
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
         var affectedCollectionCount = collectionsAffected.Count;
 
         // If there is more than 1 non-readonly affected collection, show confirmation dialog
@@ -398,9 +401,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
         if (results.LibraryItemReplacementResults.Count(x => x.InstallResult != LibraryItemReplacementResult.Success) > 0)
             await ShowSomeInstallsFailedDialog(results.LibraryItemReplacementResults);
 
-        // Remove all old library items where the install failed.
-        var successfullyInstalledItems = results.LibraryItemReplacementResults.Where(x => x.InstallResult == LibraryItemReplacementResult.Success);
-        await RemoveOldLibraryItemsIfNotInReadOnlyCollections(successfullyInstalledItems);
+        // Keep prior versions until the user explicitly asks to remove unused archives.
     }
     
     private async Task ShowSomeDownloadsFailedDialog(
@@ -483,7 +484,13 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
         var result = await WindowManager.ShowDialog(dialog, DialogWindowType.Modal);
         // User chose to delete the failed update files
         if (result.ButtonId == deleteButtonId)
-            await _libraryService.RemoveLibraryItems(failedToInstallItems);
+        {
+            var unused = failedToInstallItems.DistinctBy(item => item.Id)
+                .Where(item => !_libraryService.LoadoutsWithLibraryItem(item).Any()).ToArray();
+            if (unused.Length > 0) await _libraryService.RemoveLibraryItems(unused);
+            if (unused.Length < failedToInstallItems.DistinctBy(item => item.Id).Count())
+                _notificationService.ShowToast(UiText.VProtected);
+        }
     }
 
     private async Task<(ButtonDefinitionId updateButtonId, StandardDialogResult dialogResult)> ShowInstalledInMultipleCollectionsDialog(IReadOnlyDictionary<CollectionGroup.ReadOnly, IReadOnlyList<(LibraryItem.ReadOnly libraryItem, LibraryLinkedLoadoutItem.ReadOnly linkedItem)>> collectionsAffected, int affectedCollectionCount)
@@ -578,7 +585,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
                         var currentLibraryItem = existingLibraryFile.AsLibraryItem();
 
                         // Try to install the item right away
-                        var options = new ReplaceLibraryItemOptions { IgnoreReadOnlyCollections = true };
+                        var options = new ReplaceLibraryItemOptions { IgnoreReadOnlyCollections = true, TargetProfile = _loadout.LoadoutId };
                         var result = await _libraryService.ReplaceLinkedItemsInAllLoadouts(currentLibraryItem, newLibraryItem, options);
                         libraryItemReplacementResults.Add(new DownloadedProcessingResult()
                         {
@@ -738,6 +745,11 @@ After asking design, we're choosing to simply open the mod page for now.
         if (ids.Length == 0) return;
         
         var toRemove = ids.Select(id => LibraryItem.Load(_connection.Db, id)).ToArray();
+        if (toRemove.SelectMany(_libraryService.LoadoutsWithLibraryItem).Any(x => x.loadout.LoadoutKind == LoadoutKind.Checkpoint))
+        {
+            _notificationService.ShowToast(UiText.VCheckpointBlock);
+            return;
+        }
         await LibraryItemRemover.RemoveAsync(_connection, _serviceProvider.GetRequiredService<IOverlayController>(), _libraryService, toRemove);
 
         _notificationService.ShowToast(Language.ToastNotification_Items_deleted);
@@ -896,6 +908,11 @@ After asking design, we're choosing to simply open the mod page for now.
     {
         var db = _connection.Db;
         var toRemove = GetSelectedIds().Select(id => LibraryItem.Load(db, id)).ToArray();
+        if (toRemove.SelectMany(_libraryService.LoadoutsWithLibraryItem).Any(x => x.loadout.LoadoutKind == LoadoutKind.Checkpoint))
+        {
+            _notificationService.ShowToast(UiText.VCheckpointBlock);
+            return;
+        }
         await LibraryItemRemover.RemoveAsync(_connection, _serviceProvider.GetRequiredService<IOverlayController>(), _libraryService, toRemove);
         
         _notificationService.ShowToast(Language.ToastNotification_Items_deleted);
@@ -1024,36 +1041,6 @@ After asking design, we're choosing to simply open the mod page for now.
         }
     }
 
-    /// <summary>
-    /// Removes old library items that are not installed in any read-only (e.g. Nexus) collections.
-    /// This ensures collections 'remain' installed.
-    /// 
-    /// Old items where the new library item is invalid (e.g. Replace Failed), are preserved;
-    /// cleaning those up happens in <see cref="ShowSomeInstallsFailedDialog"/> in partial fail scenarios.
-    /// </summary>
-    /// <param name="oldToNewLibraryMapping">The mapping of old library items to their new replacements.</param>
-    private async ValueTask RemoveOldLibraryItemsIfNotInReadOnlyCollections(IEnumerable<DownloadedProcessingResult> oldToNewLibraryMapping)
-    {
-        var oldItemsToRemove = new List<LibraryItem.ReadOnly>();
-        
-        foreach (var item in oldToNewLibraryMapping)
-        {
-            // If the new item is not valid (e.g. replace failed), and user chose to 'delete new files' we skip it.
-            if (!item.NewItem.IsValid())
-                continue;
-            
-            // Check if the old item is still linked to any collections
-            var collectionsWithItem = _libraryService.CollectionsWithLibraryItem(item.OldItem, excludeReadOnlyCollections: false);
-            
-            // Only remove if the item is NOT in any read-only collections (i.e., only in modifiable collections or no collections)
-            var hasReadOnlyCollections = collectionsWithItem.Any(x => x.collection.IsReadOnly);
-            if (!hasReadOnlyCollections)
-                oldItemsToRemove.Add(item.OldItem);
-        }
-
-        if (oldItemsToRemove.Count > 0)
-            await _libraryService.RemoveLibraryItems(oldItemsToRemove);
-    }
 }
 
 public readonly record struct InstallMessage(LibraryItemId[] Ids);

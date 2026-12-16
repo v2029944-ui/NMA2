@@ -7,11 +7,16 @@ using NexusMods.Sdk.Games;
 using NexusMods.Games.StardewValley;
 using NexusMods.Paths;
 using NexusMods.StandardGameLocators.TestHelpers;
+using Avalonia;
+using Avalonia.Input;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using NexusMods.App.UI.Workbench;
 using NexusMods.App.UI.Windows;
 using Avalonia.Headless;
+using Avalonia.VisualTree;
+using NexusMods.MnemonicDB.Abstractions;
+using NexusMods.Sdk.Library;
 using Avalonia.Threading;
 using FluentAssertions;
 using NexusMods.Sdk.Localization;
@@ -260,6 +265,135 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 ReturnToWorkbench();
                 ((ProfileOption)profiles.SelectedItem!).Id.Should().Be(copy.Id);
             }
+
+            var catalog = new VersionCatalog(services);
+            var conn = services.GetRequiredService<IConnection>();
+            var pictures = Enumerable.Range(0, 4).Select(VersionArt.Cover).ToArray();
+            if (Environment.GetEnvironmentVariable("NMA2_SCREENSHOTS") is { Length: > 0 } output)
+                for (var i = 0; i < pictures.Length; i++) await File.WriteAllBytesAsync(Path.Combine(output, $"cover-{i}.png"), pictures[i]);
+            var files = new[]
+            {
+                VersionCatalogTests.Archive(root, "NeonXL", "1.11.3", "neon", pictures[0]),
+                VersionCatalogTests.Archive(root, "NeonXL", "1.11.4", "neon", pictures[0]),
+                VersionCatalogTests.Archive(root, "После дождя", "2.0.0", "rain", pictures[1]),
+                VersionCatalogTests.Archive(root, "После дождя", "2.1.0", "rain", pictures[1]),
+                VersionCatalogTests.Archive(root, "Северное сияние", "3.8.0", "northern", pictures[2]),
+                VersionCatalogTests.Archive(root, "Северное сияние", "3.8.2", "northern", pictures[2]),
+                VersionCatalogTests.Archive(root, "Вечернее небо", "0.9.1", "sky", pictures[3]),
+            };
+            var added = await catalog.AddArchivesAsync(files, default);
+            foreach (var entry in new[] { added[0], added[6], added[3] })
+                await manager.InstallItem(LibraryItem.Load(conn.Db, entry.Id), copy.Id);
+
+            async Task Ready()
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                while (View<Grid>("BusyPanel").IsVisible) await Task.Delay(15, timeout.Token);
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            }
+            var versions = View<ListBox>("VersionList");
+            IEnumerable<VersionRow> Rows() => versions.Items.OfType<VersionRow>();
+            void Action(string name)
+            {
+                var button = versions.GetVisualDescendants().OfType<Button>()
+                    .First(b => b.Name == name && b.IsEffectivelyVisible && b.IsEffectivelyEnabled);
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+
+            window.Width = 1280;
+            window.Height = 800;
+            Click("NavOpenMods");
+            await Frame(window, "mod-update-grid");
+            VersionLink? FindUpdate() => window.GetVisualDescendants().OfType<VersionLink>().SingleOrDefault(x =>
+                x.IsEffectivelyVisible && x.GetVisualDescendants().OfType<TextBlock>().Any(b => b.Text == "1.11.4"));
+            using var waitForLink = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (FindUpdate() == null) await Task.Delay(25, waitForLink.Token);
+            window.UpdateLayout();
+            var link = FindUpdate()!;
+            var hit = link.TranslatePoint(new Point(link.Bounds.Width - 8, link.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(hit, MouseButton.Left);
+            window.MouseUp(hit, MouseButton.Left);
+            await Ready();
+            await Frame(window, "mod-update-action");
+            View<Border>("ConfirmPanel").IsVisible.Should().BeTrue();
+            View<TextBlock>("ConfirmTitle").Text.Should().Contain("NeonXL");
+            Click("ConfirmCancel");
+            await Frame(window, "versions");
+            View<Grid>("VersionsView").IsVisible.Should().BeTrue();
+            var ready = Rows().Single(v => v.Name == "NeonXL" && v.Installed);
+            ready.HasUpdate.Should().BeTrue();
+            ready.Version.Should().Be("1.11.3");
+            ready.Target.Should().Be("1.11.4");
+            ready.Preview.Should().NotBeNull();
+            ready.Preview!.PixelSize.Width.Should().BeGreaterThan(100);
+            Rows().Where(v => v.CanRemove).Should().HaveCountGreaterThanOrEqualTo(2);
+            View<Button>("CleanVersionsButton").IsVisible.Should().BeTrue();
+
+            Click("VUpdates");
+            await Frame(window, "versions-updates");
+            Rows().Should().ContainSingle(v => v.Name == "NeonXL");
+            Action("UpdateVersionButton");
+            View<Border>("ConfirmPanel").IsVisible.Should().BeTrue();
+            var remove = View<CheckBox>("RemovePreviousVersion");
+            remove.IsVisible.Should().BeTrue();
+            remove.IsChecked.Should().BeFalse();
+            remove.IsChecked = true;
+            await Frame(window, "versions-confirm");
+            Click("ConfirmCancel");
+            LibraryItem.Load(conn.Db, added[0].Id).IsValid().Should().BeTrue();
+            Click("VAll");
+            window.Width = 940;
+            window.Height = 620;
+            await Frame(window, "versions-compact");
+            Action("UpdateVersionButton");
+            remove.IsChecked.Should().BeFalse();
+            remove.IsChecked = true;
+            Click("ConfirmButton");
+            await WaitForCompletion(string.Format(UiText.VUpdateCleaned, "1.11.4"));
+            Rows().Single(v => v.Name == "NeonXL").Installed.Should().BeTrue();
+            LibraryItem.Load(conn.Db, added[0].Id).IsValid().Should().BeFalse();
+            File.Exists(files[0]).Should().BeTrue();
+            await Frame(window, "versions-after");
+
+            window.Width = 1280;
+            window.Height = 780;
+            Click("VOlder");
+            var search = View<TextBox>("VersionSearch");
+            search.Text = "дождя";
+            await Frame(window, "versions-older");
+            Rows().Should().ContainSingle().Which.Version.Should().Be("2.0.0");
+            Action("DeleteVersionButton");
+            remove.IsVisible.Should().BeFalse();
+            Click("ConfirmCancel");
+            Click("CleanVersionsButton");
+            View<TextBlock>("ConfirmInfo").Text.Should().Contain("После дождя v2.0.0.zip").And.NotContain("Северное сияние");
+            await Frame(window, "versions-clean");
+            Click("ConfirmButton");
+            await WaitForCompletion(string.Format(UiText.VDeleteDone, 1));
+            LibraryItem.Load(conn.Db, added[2].Id).IsValid().Should().BeFalse();
+            LibraryItem.Load(conn.Db, added[4].Id).IsValid().Should().BeTrue();
+            File.Exists(files[2]).Should().BeTrue();
+
+            search.Text = "";
+            Click("VAll");
+            Click("CheckVersionsButton");
+            await WaitForCompletion(UiText.VOffline);
+            Click("NavOpenMods");
+            await Frame(window, "installed-versions");
+            window.GetVisualDescendants().OfType<VersionLink>().Should().NotBeEmpty();
+            window.FindControl<Button>("OpenModVersions")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Ready();
+            workshop.IsVisible.Should().BeTrue();
+            View<Grid>("VersionsView").IsVisible.Should().BeTrue();
+            Click("NavArchiveCheck");
+            Click("ClearButton");
+            var extra = VersionCatalogTests.Archive(root, "Покрытие", "1.3.4", "surface");
+            await workshop.AddArchivesAsync([extra]);
+            Click("QueueToLibrary");
+            await WaitForCompletion(string.Format(UiText.VAddedCount, 1));
+            Rows().Single(v => v.Name == "Покрытие").Installed.Should().BeFalse();
+            File.Exists(extra).Should().BeTrue();
+            installation.LocatorResult.Path.Combine(mod).FileExists.Should().BeFalse();
         });
     }
 

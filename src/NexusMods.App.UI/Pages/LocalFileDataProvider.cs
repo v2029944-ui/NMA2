@@ -6,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
 using NexusMods.App.UI.Controls;
+using NexusMods.App.UI.Workbench;
+using NexusMods.Sdk.FileStore;
 using NexusMods.App.UI.Pages.LibraryPage;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Abstractions.Query;
@@ -21,9 +23,11 @@ namespace NexusMods.App.UI.Pages;
 internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvider
 {
     private readonly IConnection _connection;
+    private readonly IServiceProvider _services;
 
     public LocalFileDataProvider(IServiceProvider serviceProvider)
     {
+        _services = serviceProvider;
         _connection = serviceProvider.GetRequiredService<IConnection>();
     }
 
@@ -32,9 +36,10 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
 
     public IObservable<IChangeSet<CompositeItemModel<EntityId>, EntityId>> ObserveLibraryItems(LibraryFilter libraryFilter)
     {
+        var hints = new VersionHints(_services, libraryFilter.LoadoutId);
         return LocalFile
             .ObserveAll(_connection)
-            .Transform(localFile => ToLibraryItemModel(libraryFilter, localFile));
+            .Transform(localFile => ToLibraryItemModel(libraryFilter, localFile, hints));
     }
 
     public IObservable<int> CountLibraryItems(LibraryFilter libraryFilter)
@@ -45,7 +50,7 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
             .Prepend(0);
     }
 
-    private CompositeItemModel<EntityId> ToLibraryItemModel(LibraryFilter libraryFilter, LocalFile.ReadOnly localFile)
+    private CompositeItemModel<EntityId> ToLibraryItemModel(LibraryFilter libraryFilter, LocalFile.ReadOnly localFile, VersionHints hints)
     {
         var linkedLoadoutItemsObservable = LibraryDataProviderHelper
             .GetLinkedLoadoutItems(_connection, libraryFilter, localFile.Id)
@@ -54,7 +59,8 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
         var childrenObservable = UIObservableExtensions.ReturnFactory(() =>
         {
             var itemModel = new CompositeItemModel<EntityId>(localFile.Id);
-            SetupLibraryItemModel(itemModel, localFile, linkedLoadoutItemsObservable);
+            SetupLibraryItemModel(itemModel, localFile, linkedLoadoutItemsObservable, hints);
+            hints.Add(itemModel);
 
             return new ChangeSet<CompositeItemModel<EntityId>, EntityId>([
                 new Change<CompositeItemModel<EntityId>, EntityId>(
@@ -73,18 +79,19 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
             ChildrenObservable = childrenObservable,
         };
 
-        SetupLibraryItemModel(parentItemModel, localFile, linkedLoadoutItemsObservable);
+        SetupLibraryItemModel(parentItemModel, localFile, linkedLoadoutItemsObservable, hints);
+        hints.Add(parentItemModel);
 
-        parentItemModel.Add(SharedColumns.Name.ImageComponentKey, new ImageComponent(value: ImagePipelines.ModPageThumbnailFallback));
         return parentItemModel;
     }
 
-    private static void SetupLibraryItemModel(
+    private void SetupLibraryItemModel(
         CompositeItemModel<EntityId> itemModel,
         LocalFile.ReadOnly localFile,
-        IObservable<IChangeSet<LoadoutItem.ReadOnly, EntityId>> linkedLoadoutItemsObservable)
+        IObservable<IChangeSet<LoadoutItem.ReadOnly, EntityId>> linkedLoadoutItemsObservable,
+        VersionHints hints)
     {
-        itemModel.Add(SharedColumns.Name.NameComponentKey, new NameComponent(value: localFile.AsLibraryFile().AsLibraryItem().Name));
+        AddDetails(itemModel, localFile, hints, displayName: true);
         itemModel.Add(LibraryColumns.DownloadedDate.ComponentKey, new DateComponent(value: localFile.GetCreatedAt()));
         itemModel.Add(SharedColumns.ItemSize.ComponentKey, new SizeComponent(value: localFile.AsLibraryFile().Size));
         itemModel.Add(LibraryColumns.Actions.LibraryItemIdsComponentKey, new LibraryComponents.LibraryItemIds(localFile.AsLibraryFile().AsLibraryItem()));
@@ -132,7 +139,8 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
 
     public IObservable<IChangeSet<CompositeItemModel<EntityId>, EntityId>> ObserveLoadoutItems(LoadoutFilter loadoutFilter)
     {
-        return FilterLoadoutItems(loadoutFilter).Transform(localFile => ToLoadoutItemModel(loadoutFilter, localFile));
+        var hints = new VersionHints(_services, loadoutFilter.LoadoutId);
+        return FilterLoadoutItems(loadoutFilter).Transform(localFile => ToLoadoutItemModel(loadoutFilter, localFile, hints));
     }
 
     public IObservable<int> CountLoadoutItems(LoadoutFilter loadoutFilter)
@@ -140,7 +148,7 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
         return FilterLoadoutItems(loadoutFilter).QueryWhenChanged(static query => query.Count).Prepend(0);
     }
 
-    private CompositeItemModel<EntityId> ToLoadoutItemModel(LoadoutFilter loadoutFilter, LocalFile.ReadOnly localFile)
+    private CompositeItemModel<EntityId> ToLoadoutItemModel(LoadoutFilter loadoutFilter, LocalFile.ReadOnly localFile, VersionHints hints)
     {
         var linkedItemsObservable = _connection.ObserveDatoms(LibraryLinkedLoadoutItem.LibraryItem, localFile)
             .AsEntityIds()
@@ -149,7 +157,7 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
             .RefCount();
 
         var hasChildrenObservable = linkedItemsObservable.IsNotEmpty();
-        var childrenObservable = linkedItemsObservable.Transform(loadoutItem => ToLocalChildLoadoutItemModel(_connection, loadoutItem));
+        var childrenObservable = linkedItemsObservable.Transform(loadoutItem => ToLocalChildLoadoutItemModel(_connection, loadoutItem, hints));
 
         var parentItemModel = new CompositeItemModel<EntityId>(localFile.Id)
         {
@@ -157,8 +165,8 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
             ChildrenObservable = childrenObservable,
         };
 
-        parentItemModel.Add(SharedColumns.Name.NameComponentKey, new NameComponent(value: localFile.AsLibraryFile().AsLibraryItem().Name));
-        parentItemModel.Add(SharedColumns.Name.ImageComponentKey, new ImageComponent(value: ImagePipelines.ModPageThumbnailFallback));
+        AddDetails(parentItemModel, localFile, hints, displayName: true);
+        hints.Add(parentItemModel);
 
         LoadoutDataProviderHelper.AddDateComponent(parentItemModel, localFile.GetCreatedAt(), linkedItemsObservable);
         LoadoutDataProviderHelper.AddCollections(parentItemModel, linkedItemsObservable);
@@ -174,10 +182,37 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
         return parentItemModel;
     }
     
-    private static CompositeItemModel<EntityId> ToLocalChildLoadoutItemModel(IConnection connection, LoadoutItem.ReadOnly loadoutItem)
+    private CompositeItemModel<EntityId> ToLocalChildLoadoutItemModel(IConnection connection, LoadoutItem.ReadOnly loadoutItem, VersionHints hints)
     {
         var childModel = LoadoutDataProviderHelper.ToChildItemModel(connection, loadoutItem);
+        if (LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(loadoutItem, out var id))
+            AddDetails(childModel, LocalFile.Load(connection.Db, id), hints);
         LoadoutDataProviderHelper.AddViewModPageActionComponent(childModel, isEnabled: false);
         return childModel;
+    }
+
+    private void AddDetails(CompositeItemModel<EntityId> model, LocalFile.ReadOnly local, VersionHints hints,
+        bool displayName = false)
+    {
+        var file = local.AsLibraryFile();
+        var fallback = ModDetails.FromName(file.FileName.ToString());
+        // Read package metadata from the file store only when the row is being displayed.
+        var details = Observable.FromAsync(token => Task.Run(async () =>
+            await ModDetails.ReadAsync(file, _services.GetRequiredService<IFileStore>(), token), token))
+            .Catch<ModDetails, Exception>(_ => Observable.Return(fallback))
+            .Replay(1).RefCount();
+        if (displayName)
+        {
+            var userName = file.AsLibraryItem().Name;
+            var fromFile = string.Equals(userName, file.FileName.ToString(), StringComparison.OrdinalIgnoreCase);
+            model.Add(SharedColumns.Name.NameComponentKey, fromFile ?
+                new NameComponent(fallback.Name, details.Select(info => info.Name)) : new NameComponent(userName));
+        }
+        static string Label(ModDetails info) => string.IsNullOrWhiteSpace(info.Version) ? "—" : info.Version;
+        model.Add(LibraryColumns.ItemVersion.CurrentVersionComponentKey,
+            new VersionComponent(Label(fallback), details.Select(Label)));
+        var artwork = ModArtwork.For(_services);
+        model.Add(SharedColumns.Name.ImageComponentKey, new ImageComponent(ImagePipelines.ModPageThumbnailFallback,
+            details.CombineLatest(hints.ObservePage(local.Id), (info, page) => artwork.Observe(info, page)).Switch()));
     }
 }

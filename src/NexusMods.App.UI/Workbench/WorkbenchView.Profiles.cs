@@ -37,14 +37,19 @@ public partial class WorkbenchView
             Ask(Operation.Delete, point, string.Format(UiText.PointDelete, point.Name), UiText.PointDeleteInfo, UiText.Delete, null);
     }
 
-    private void Ask(Operation op, ProfileOption subject, string title, string description, string action, string? name)
+    private void Ask(Operation op, ProfileOption? subject, string title, string description, string action, string? name)
     {
+        _versionConfirmation = null;
+        RemovePreviousVersion.IsVisible = false;
+        RemovePreviousVersion.IsChecked = false;
+        ConfirmationScroll.Offset = default;
         _previousFocus = Host?.FocusManager?.GetFocusedElement() as Control;
         _confirmation = op;
         _subject = subject;
         ConfirmTitle.Text = title;
         ConfirmInfo.Text = description;
         ConfirmButton.Content = action;
+        ConfirmButton.Classes.Set("danger", action == UiText.Delete);
         ConfirmName.IsVisible = name != null;
         ConfirmName.Text = name;
         ConfirmPanel.IsVisible = true;
@@ -62,6 +67,9 @@ public partial class WorkbenchView
     {
         ConfirmPanel.IsVisible = false;
         _subject = null;
+        _versionConfirmation = null;
+        RemovePreviousVersion.IsVisible = false;
+        RemovePreviousVersion.IsChecked = false;
         _confirmation = Operation.None;
         _previousFocus?.Focus();
         _previousFocus = null;
@@ -83,7 +91,15 @@ public partial class WorkbenchView
 
     private async void Confirm(object? sender, RoutedEventArgs e)
     {
-        if (_profiles == null || _subject is not { } subject || _busy != Operation.None) return;
+        if (_busy != Operation.None || !ConfirmPanel.IsVisible) return;
+        if (_versionConfirmation is { } action)
+        {
+            var clean = RemovePreviousVersion.IsVisible && RemovePreviousVersion.IsChecked == true;
+            CloseConfirmation();
+            await action(clean);
+            return;
+        }
+        if (_profiles == null || _subject is not { } subject) return;
         var operation = _confirmation;
         var name = ConfirmName.Text?.Trim() ?? "";
         if (operation != Operation.Delete && name.Length == 0)

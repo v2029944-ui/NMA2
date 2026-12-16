@@ -6,11 +6,42 @@ using NexusMods.Abstractions.Loadouts.Synchronizers.Conflicts;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Abstractions.TxFunctions;
 using NexusMods.Sdk.Loadouts;
+using NexusMods.Sdk.Library;
+using NexusMods.MnemonicDB.Abstractions.ElementComparers;
+using NexusMods.Abstractions.Loadouts.Extensions;
+using NexusMods.Abstractions.NexusModsLibrary.Models;
 
 namespace NexusMods.DataModel;
 
 internal partial class LoadoutManager
 {
+    private sealed class RequireUnchangedInstallation(IDb original, LoadoutId profile,
+        LoadoutItemGroupId[] groups, LibraryItemId replacement) : ITxFunction
+    {
+        public bool Equals(ITxFunction? other) => ReferenceEquals(this, other);
+
+        public void Apply(ITransaction tx, IDb basis)
+        {
+            var target = Loadout.Load(basis, profile);
+            if (!target.IsValid() || target.LoadoutKind != LoadoutKind.Default || !LibraryItem.Load(basis, replacement).IsValid())
+                throw new InvalidOperationException("Profile or update file is no longer available");
+
+            foreach (var id in groups)
+            {
+                var old = LoadoutItem.Load(original, id);
+                var current = LoadoutItem.Load(basis, id);
+                if (!current.IsValid() || current.LoadoutId != profile || !current.HasParent() ||
+                    old.ParentId != current.ParentId || !current.Parent.TryGetAsCollectionGroup(out var owner) || owner.IsReadOnly ||
+                    old.Contains(LoadoutItem.Disabled) != current.Contains(LoadoutItem.Disabled) ||
+                    !LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(old, out var expected) ||
+                    !LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(current, out var actual) || expected != actual ||
+                    !LoadoutItemGroupPriority.FindByTarget(original, id).Select(p => (p.Id, p.Priority))
+                        .SequenceEqual(LoadoutItemGroupPriority.FindByTarget(basis, id).Select(p => (p.Id, p.Priority))))
+                    throw new InvalidOperationException("Installation changed while preparing its replacement");
+            }
+        }
+    }
+
     /// <summary>
     /// Rebalances the priorities of all items in a loadout.
     /// </summary>

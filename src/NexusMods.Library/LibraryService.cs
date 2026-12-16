@@ -163,7 +163,10 @@ public sealed class LibraryService : ILibraryService
     public async Task RemoveLibraryItems(IEnumerable<LibraryItem.ReadOnly> libraryItems, GarbageCollectorRunMode gcRunMode = GarbageCollectorRunMode.RunAsynchronously)
     {
         var items = libraryItems.ToArray();
-        var groupIds = items.SelectMany(LoadoutsWithLibraryItem).Select(tuple => tuple.linkedItem.AsLoadoutItemGroup().LoadoutItemGroupId).ToArray();
+        var linked = items.SelectMany(LoadoutsWithLibraryItem).ToArray();
+        if (linked.Any(pair => pair.loadout.LoadoutKind == LoadoutKind.Checkpoint))
+            throw new InvalidOperationException("A saved profile still requires this archive");
+        var groupIds = linked.Select(tuple => tuple.linkedItem.AsLoadoutItemGroup().LoadoutItemGroupId).ToArray();
         await _loadoutManager.RemoveItems(groupIds);
 
         using var tx = _connection.BeginTransaction();
@@ -181,6 +184,8 @@ public sealed class LibraryService : ILibraryService
         {
             // 1. Find affected loadouts using existing method
             var itemsPerLoadout = LoadoutsWithLibraryItem(oldItem)
+                .Where(tuple => tuple.loadout.LoadoutKind == LoadoutKind.Default &&
+                                (!options.TargetProfile.HasValue || tuple.loadout.LoadoutId == options.TargetProfile.Value))
                 .Where(tuple =>
                 {
                     if (options.IgnoreReadOnlyCollections)

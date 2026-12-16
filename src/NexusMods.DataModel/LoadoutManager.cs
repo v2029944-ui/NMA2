@@ -13,6 +13,7 @@ using NexusMods.Abstractions.GC;
 using NexusMods.Abstractions.Library.Installers;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Sorting;
+using NexusMods.Abstractions.Loadouts.Extensions;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Abstractions.Loadouts.Synchronizers.Conflicts;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
@@ -440,6 +441,7 @@ internal partial class LoadoutManager : ILoadoutManager
         LibraryItem.ReadOnly libraryItem,
         LoadoutId targetLoadout,
         ITransaction? inputTx,
+        bool addPriority = true,
         Optional<LoadoutItemGroupId> parent = default,
         ILibraryItemInstaller? installer = null,
         ILibraryItemInstaller? fallbackInstaller = null)
@@ -452,7 +454,7 @@ internal partial class LoadoutManager : ILoadoutManager
         {
             var result = await job.StartAsync(context);
             var targetId = result.GroupTxId;
-            tx.Add(new AddPriorityTxFunc(targetLoadout, targetId));
+            if (addPriority) tx.Add(new AddPriorityTxFunc(targetLoadout, targetId));
 
             if (mainTransaction is null) return new InstallLoadoutItemJobResult(null, targetId);
 
@@ -609,9 +611,44 @@ internal partial class LoadoutManager : ILoadoutManager
 
     public async ValueTask ReplaceItems(LoadoutId loadoutId, LoadoutItemGroupId[] groupsToRemove, LibraryItem.ReadOnly libraryItemToInstall)
     {
+        // Install into the same collection, preserving the user's conflict order and enabled state.
+        // A failed/cancelled installer must leave every existing group intact.
+        var db = _connection.Db;
+        var target = Loadout.Load(db, loadoutId);
+        var replacement = LibraryItem.Load(db, libraryItemToInstall.Id);
+        if (!target.IsValid() || target.LoadoutKind != LoadoutKind.Default || !replacement.IsValid() || groupsToRemove.Length == 0)
+            throw new InvalidOperationException("Cannot update an unavailable or immutable profile");
+
         using var tx = _connection.BeginTransaction();
-        RemoveItems(tx, groupsToRemove);
-        await InstallItem(libraryItemToInstall, loadoutId, inputTx: tx);
+        var offset = 0u;
+        foreach (var id in groupsToRemove.Distinct())
+        {
+            var group = LoadoutItemGroup.Load(db, id);
+            if (!group.IsValid()) throw new InvalidOperationException("Missing installed group");
+            var item = group.AsLoadoutItem();
+            if (item.LoadoutId != loadoutId || !item.HasParent() ||
+                !item.Parent.TryGetAsCollectionGroup(out var owner) || owner.IsReadOnly ||
+                !LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(item, out var old) || old == replacement.Id)
+                throw new InvalidOperationException("Cannot replace a locked, unrelated or identical item");
+
+            var priorities = LoadoutItemGroupPriority.FindByTarget(db, id).ToArray();
+            var priority = priorities.Length != 0 ? priorities[0].Priority : ConflictPriority.From(GetNextPriority(loadoutId, db).Value + offset++);
+            var installed = await InstallItem(replacement, loadoutId, inputTx: tx, addPriority: false, parent: item.Parent.LoadoutItemGroupId);
+            var newId = installed.GroupTxId;
+            if (item.Contains(LoadoutItem.Disabled)) tx.Add(newId, LoadoutItem.Disabled, Null.Instance);
+
+            foreach (var oldPriority in priorities) tx.Delete(oldPriority.Id, recursive: false);
+            tx.Delete(group.Id, recursive: true);
+            _ = new LoadoutItemGroupPriority.New(tx)
+            {
+                LoadoutId = loadoutId,
+                TargetId = newId,
+                Priority = priority,
+            };
+        }
+
+        // Interactive installers can yield while the user edits other pages. Validate at commit.
+        tx.Add(new RequireUnchangedInstallation(db, loadoutId, groupsToRemove, replacement.LibraryItemId));
         await tx.Commit();
     }
 

@@ -1,5 +1,5 @@
 using System.Reactive.Linq;
-using Avalonia.Media.Imaging;
+using NexusMods.App.UI.Workbench;
 using DynamicData;
 using DynamicData.Aggregation;
 using DynamicData.Kernel;
@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
-using NexusMods.Sdk.Resources;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Extensions;
 using NexusMods.App.UI.Pages.LibraryPage;
@@ -30,7 +29,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
     private readonly IConnection _connection;
     private readonly IModUpdateService _modUpdateService;
     private readonly IModUpdateFilterService _modUpdateFilterService;
-    private readonly Lazy<IResourceLoader<EntityId, Bitmap>> _thumbnailLoader;
+    private readonly ModArtwork _artwork;
 
     public NexusModsDataProvider(IServiceProvider serviceProvider)
     {
@@ -39,7 +38,13 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
         _modUpdateService = serviceProvider.GetRequiredService<IModUpdateService>();
         _modUpdateFilterService = serviceProvider.GetRequiredService<IModUpdateFilterService>();
 
-        _thumbnailLoader = new Lazy<IResourceLoader<EntityId, Bitmap>>(() => ImagePipelines.GetModPageThumbnailPipeline(serviceProvider));
+        _artwork = ModArtwork.For(serviceProvider);
+    }
+
+    private ImageComponent ImageFor(NexusModsModPageMetadata.ReadOnly page)
+    {
+        var info = ModDetails.FromPage(page.Id.ToString(), page.Name, "", "");
+        return new ImageComponent(ImagePipelines.ModPageThumbnailFallback, _artwork.Observe(info, page.Id));
     }
 
     public LibraryFile.ReadOnly[] GetAllFiles(GameId gameId, IDb? db = null)
@@ -82,7 +87,8 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
 
     public IObservable<IChangeSet<CompositeItemModel<EntityId>, EntityId>> ObserveLibraryItems(LibraryFilter libraryFilter)
     {
-        return FilterLibraryItems(libraryFilter).Transform(modPage => ToLibraryItemModel(modPage, libraryFilter));
+        var hints = new VersionHints(_serviceProvider, libraryFilter.LoadoutId);
+        return FilterLibraryItems(libraryFilter).Transform(modPage => ToLibraryItemModel(modPage, libraryFilter, hints));
     }
 
     public IObservable<int> CountLibraryItems(LibraryFilter libraryFilter)
@@ -90,7 +96,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
         return FilterLibraryItems(libraryFilter).QueryWhenChanged(query => query.Count).Prepend(0);
     }
 
-    private CompositeItemModel<EntityId> ToLibraryItemModel(NexusModsModPageMetadata.ReadOnly modPage, LibraryFilter libraryFilter)
+    private CompositeItemModel<EntityId> ToLibraryItemModel(NexusModsModPageMetadata.ReadOnly modPage, LibraryFilter libraryFilter, VersionHints hints)
     {
         var libraryItems = _connection
             .ObserveDatoms(NexusModsLibraryItem.ModPageMetadata, modPage)
@@ -101,7 +107,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
         var linkedLoadoutItemsObservable = libraryItems.MergeManyChangeSets(libraryItem => LibraryDataProviderHelper.GetLinkedLoadoutItems(_connection, libraryFilter, libraryItem.Id));
 
         var hasChildrenObservable = libraryItems.IsNotEmpty();
-        var childrenObservable = libraryItems.Transform(libraryItem => ToLibraryItemModel(libraryItem, libraryFilter));
+        var childrenObservable = libraryItems.Transform(libraryItem => ToLibraryItemModel(libraryItem, libraryFilter, hints));
 
         var parentItemModel = new CompositeItemModel<EntityId>(modPage.Id)
         {
@@ -110,7 +116,9 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
         };
         
         parentItemModel.Add(SharedColumns.Name.NameComponentKey, new NameComponent(value: modPage.Name));
-        parentItemModel.Add(SharedColumns.Name.ImageComponentKey, ImageComponent.FromPipeline(_thumbnailLoader.Value, modPage.Id, initialValue: ImagePipelines.ModPageThumbnailFallback));
+        parentItemModel.Add(SharedColumns.Name.ImageComponentKey, ImageFor(modPage));
+
+        hints.Add(parentItemModel);
 
         // Size: sum of library files
         var sizeObservable = libraryItems
@@ -232,7 +240,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
         return parentItemModel;
     }
 
-    private CompositeItemModel<EntityId> ToLibraryItemModel(NexusModsLibraryItem.ReadOnly libraryItem, LibraryFilter libraryFilter)
+    private CompositeItemModel<EntityId> ToLibraryItemModel(NexusModsLibraryItem.ReadOnly libraryItem, LibraryFilter libraryFilter, VersionHints hints)
     {
         var linkedLoadoutItemsObservable = LibraryDataProviderHelper
             .GetLinkedLoadoutItems(_connection, libraryFilter, libraryItem.Id)
@@ -241,6 +249,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
         var fileMetadata = libraryItem.FileMetadata;
 
         var itemModel = new CompositeItemModel<EntityId>(libraryItem.Id);
+        hints.Add(itemModel);
 
         itemModel.Add(LibraryColumns.Actions.LibraryItemIdsComponentKey, new LibraryComponents.LibraryItemIds(libraryItem.AsLibraryItem()));
         itemModel.Add(SharedColumns.Name.NameComponentKey, new NameComponent(value: fileMetadata.Name));
@@ -358,6 +367,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
 
     public IObservable<IChangeSet<CompositeItemModel<EntityId>, EntityId>> ObserveLoadoutItems(LoadoutFilter loadoutFilter)
     {
+        var hints = new VersionHints(_serviceProvider, loadoutFilter.LoadoutId);
         return FilterLoadoutItems(loadoutFilter).Transform(modPage =>
         {
             var linkedItemsObservable = _connection
@@ -379,7 +389,13 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
             };
 
             parentItemModel.Add(SharedColumns.Name.NameComponentKey, new NameComponent(value: modPage.Name));
-            parentItemModel.Add(SharedColumns.Name.ImageComponentKey, ImageComponent.FromPipeline(_thumbnailLoader.Value, modPage.Id, initialValue: ImagePipelines.ModPageThumbnailFallback));
+            parentItemModel.Add(SharedColumns.Name.ImageComponentKey, ImageFor(modPage));
+
+            hints.Add(parentItemModel);
+            var installedVersions = linkedItemsObservable.QueryWhenChanged(q =>
+                string.Join(", ", q.Items.Select(VersionForInstalled).Where(s => s.Length > 0).Distinct().Order()));
+            parentItemModel.Add(LibraryColumns.ItemVersion.CurrentVersionComponentKey,
+                new VersionComponent("—", installedVersions));
 
             LoadoutDataProviderHelper.AddDateComponent(parentItemModel, modPage.GetCreatedAt(), linkedItemsObservable);
             LoadoutDataProviderHelper.AddCollections(parentItemModel, linkedItemsObservable);
@@ -396,9 +412,18 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
         });
     }
     
+    private static string VersionForInstalled(LoadoutItem.ReadOnly item)
+    {
+        if (!LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(item, out var id)) return "";
+        var nexus = NexusModsLibraryItem.Load(item.Db, id);
+        return nexus.IsValid() ? nexus.FileMetadata.Version : "";
+    }
+
     private static CompositeItemModel<EntityId> ToNexusChildLoadoutItemModel(IConnection connection, LoadoutItem.ReadOnly loadoutItem)
     {
         var childModel = LoadoutDataProviderHelper.ToChildItemModel(connection, loadoutItem);
+        var version = VersionForInstalled(loadoutItem);
+        childModel.Add(LibraryColumns.ItemVersion.CurrentVersionComponentKey, new VersionComponent(version));
         LoadoutDataProviderHelper.AddViewModPageActionComponent(childModel, isEnabled: true);
         return childModel;
     }

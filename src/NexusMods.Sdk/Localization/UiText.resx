@@ -620,7 +620,7 @@
     <data name="RedOrderRules" xml:space="preserve"><value>Load Order for REDmods in Cyberpunk 2077 - First Loaded Wins</value></data>
     <data name="RedOrderTitle" xml:space="preserve"><value>REDmod Load Order</value></data>
     <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
-    <data name="ReleaseNotes" xml:space="preserve"><value># v0.1.0&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Local ZIP and 7z verification with SHA-256 and SMAPI dependency checks.&#x0a;- Profile snapshots and installation into an editable copy.&#x0a;- Russian interface and game diagnostics.&#x0a;- Separate storage, no analytics or automatic nxm registration.&#x0a;</value></data>
+    <data name="ReleaseNotes" xml:space="preserve"><value># v0.2.0&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Mod covers and installed versions in the library and in profiles.&#x0a;- Review updates, replace files in one editable profile, and keep your conflict priorities.&#x0a;- Remove unused previous releases after confirmation. Files in use are protected.&#x0a;</value></data>
     <data name="RemovalDetails" xml:space="preserve"><value>This will remove the selected mod(s) from:&#x0a;&#x0a;{0}&#x0a;&#x0a;✓ The mod(s) will stay in your Library&#x0a;✓ You can reinstall anytime</value></data>
     <data name="RemoveArchive" xml:space="preserve"><value>Remove from queue</value></data>
     <data name="RemoveMods" xml:space="preserve"><value>Uninstall mod(s)</value></data>
@@ -732,6 +732,78 @@
     <data name="UpdatedCollection" xml:space="preserve"><value>Your Collection Has Been Updated</value></data>
     <data name="UploadDraft" xml:space="preserve"><value>Upload changes as draft</value></data>
     <data name="Utilities" xml:space="preserve"><value>Utilities</value></data>
+    <data name="VAdd" xml:space="preserve"><value>Add archives</value></data>
+    <data name="VAddLibrary" xml:space="preserve"><value>Add to library</value></data>
+    <data name="VAdded" xml:space="preserve"><value>Added</value></data>
+    <data name="VAddedCount" xml:space="preserve"><value>Archives in library from this selection · {0}</value></data>
+    <data name="VApplyInfo" xml:space="preserve"><value>Only “{0}” will change. Review and apply the profile to write changes to the game.</value></data>
+    <data name="VBadArchive" xml:space="preserve"><value>Could not add this file. Open Archive check to see details.</value></data>
+    <data name="VBusy" xml:space="preserve"><value>Preparing the update…</value></data>
+    <data name="VChanged" xml:space="preserve"><value>The library or profile changed. Refresh and try again.</value></data>
+    <data name="VChecked" xml:space="preserve"><value>Check complete. Updates available · {0}</value></data>
+    <data name="VChecking" xml:space="preserve"><value>Checking for updates…</value></data>
+    <data name="VCheckpointBlock" xml:space="preserve"><value>This archive is in a saved profile. Review it in Profile snapshots first.</value></data>
+    <data name="VChooseFile" xml:space="preserve"><value>Update from file</value></data>
+    <data name="VClean" xml:space="preserve"><value>Clean up</value></data>
+    <data name="VCleanItem" xml:space="preserve"><value>Remove {0} · {1}</value></data>
+    <data name="VCollection" xml:space="preserve"><value>Collection download</value></data>
+    <data name="VConfirmDelete" xml:space="preserve"><value>Delete unused archives?</value></data>
+    <data name="VConfirmUpdate" xml:space="preserve"><value>Update {0}?</value></data>
+    <data name="VCount" xml:space="preserve"><value>All {0}</value></data>
+    <data name="VCover" xml:space="preserve"><value>Choose a cover</value></data>
+    <data name="VCoverFail" xml:space="preserve"><value>Choose a PNG, JPEG or WebP image up to 8 MiB and 20 megapixels.</value></data>
+    <data name="VCoverOk" xml:space="preserve"><value>Cover saved on this computer.</value></data>
+    <data name="VDeleteDesc" xml:space="preserve"><value>Only the listed library entries will be removed. Original files on disk are kept. Shared data can reduce the space freed.</value></data>
+    <data name="VDeleteDone" xml:space="preserve"><value>Removed from the library · {0}</value></data>
+    <data name="VDescription" xml:space="preserve"><value>Update the selected profile and remove unused archives.</value></data>
+    <data name="VDownload" xml:space="preserve"><value>Download</value></data>
+    <data name="VDownloadWeb" xml:space="preserve"><value>Open on Nexus Mods</value></data>
+    <data name="VDownloading" xml:space="preserve"><value>Downloading {0}…</value></data>
+    <data name="VEmpty" xml:space="preserve"><value>Add your first mods</value></data>
+    <data name="VEmptyFilter" xml:space="preserve"><value>No versions match these filters.</value></data>
+    <data name="VEmptyInfo" xml:space="preserve"><value>Drop ZIP or 7z files here to see their versions and previews. You can add a game later.</value></data>
+    <data name="VFail" xml:space="preserve"><value>Update could not be verified. Check the profile and library.</value></data>
+    <data name="VFileStored" xml:space="preserve"><value>The new file is in your library.</value></data>
+    <data name="VFound" xml:space="preserve"><value>Updates</value></data>
+    <data name="VHelp" xml:space="preserve"><value>Use the version column or open Mod versions. Check for updates compares local files. When signed in, it can send game and page IDs to Nexus Mods. Direct downloads require Premium. Cleanup preserves original files and archives still used in profiles, snapshots or collections.</value></data>
+    <data name="VImages" xml:space="preserve"><value>Images</value></data>
+    <data name="VInstalled" xml:space="preserve"><value>Installed</value></data>
+    <data name="VKept" xml:space="preserve"><value>Protected</value></data>
+    <data name="VLibraryOnly" xml:space="preserve"><value>Only the library will change. The game files will not be modified.</value></data>
+    <data name="VLoadFail" xml:space="preserve"><value>Unable to read all version data. Refresh and try again.</value></data>
+    <data name="VLoading" xml:space="preserve"><value>Loading versions…</value></data>
+    <data name="VManualAdd" xml:space="preserve"><value>Add the downloaded file to the library using Add archives.</value></data>
+    <data name="VManualHint" xml:space="preserve"><value>After downloading, choose Update from file and select the saved archive.</value></data>
+    <data name="VMod" xml:space="preserve"><value>Mod</value></data>
+    <data name="VNoUpdate" xml:space="preserve"><value>Select a newer version of this same mod and variant. The archive was kept in the library.</value></data>
+    <data name="VNoVersions" xml:space="preserve"><value>No previous versions can be removed.</value></data>
+    <data name="VOffline" xml:space="preserve"><value>Local versions checked. Sign in to check Nexus Mods, or choose an update file.</value></data>
+    <data name="VOld" xml:space="preserve"><value>Older versions</value></data>
+    <data name="VOnline" xml:space="preserve"><value>Look up linked files and Nexus Mods page numbers of installed archives for the selected game</value></data>
+    <data name="VPrevious" xml:space="preserve"><value>Older version</value></data>
+    <data name="VProfile" xml:space="preserve"><value>Profile</value></data>
+    <data name="VProtected" xml:space="preserve"><value>Still required by a profile, snapshot or collection.</value></data>
+    <data name="VRemove" xml:space="preserve"><value>Delete old version</value></data>
+    <data name="VRemoving" xml:space="preserve"><value>Cleaning up old versions…</value></data>
+    <data name="VSearch" xml:space="preserve"><value>Name, version or archive</value></data>
+    <data name="VSearchUpdates" xml:space="preserve"><value>Check for updates</value></data>
+    <data name="VSelected" xml:space="preserve"><value>Archives selected · {0}   ·   {1}</value></data>
+    <data name="VSize" xml:space="preserve"><value>Size</value></data>
+    <data name="VSnapshot" xml:space="preserve"><value>Snapshot</value></data>
+    <data name="VState" xml:space="preserve"><value>Status</value></data>
+    <data name="VStored" xml:space="preserve"><value>In library</value></data>
+    <data name="VThrottled" xml:space="preserve"><value>Showing cached versions. Please wait before checking again.</value></data>
+    <data name="VTitle" xml:space="preserve"><value>Mod versions</value></data>
+    <data name="VUnknown" xml:space="preserve"><value>Unknown</value></data>
+    <data name="VUpdate" xml:space="preserve"><value>Update</value></data>
+    <data name="VUpdateCleaned" xml:space="preserve"><value>Updated to {0}. Previous archive removed. Review changes before applying.</value></data>
+    <data name="VUpdateCleanup" xml:space="preserve"><value>Remove the previous version from the library after updating</value></data>
+    <data name="VUpdateFromFile" xml:space="preserve"><value>Update from a ZIP or 7z archive</value></data>
+    <data name="VUpdatePart" xml:space="preserve"><value>Updated to {0}. The earlier archive is still in your library.</value></data>
+    <data name="VUpdateSuccess" xml:space="preserve"><value>Updated to {0}. Review changes before applying the profile.</value></data>
+    <data name="VUsed" xml:space="preserve"><value>In use</value></data>
+    <data name="VWebFail" xml:space="preserve"><value>Unable to check Nexus Mods. Local versions are still available.</value></data>
+    <data name="VWrongDownload" xml:space="preserve"><value>This archive does not match the Nexus Mods file. Check the page, original filename, version and size.</value></data>
     <data name="Verifying" xml:space="preserve"><value>Verifying source files…</value></data>
     <data name="Version" xml:space="preserve"><value>Version</value></data>
     <data name="VersionOf" xml:space="preserve"><value>Version: {0}</value></data>

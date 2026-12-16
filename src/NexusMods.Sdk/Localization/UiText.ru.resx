@@ -620,7 +620,7 @@
     <data name="RedOrderRules" xml:space="preserve"><value>В Cyberpunk 2077 приоритет у первого REDmod</value></data>
     <data name="RedOrderTitle" xml:space="preserve"><value>Порядок загрузки REDmod</value></data>
     <data name="Refresh" xml:space="preserve"><value>Обновить</value></data>
-    <data name="ReleaseNotes" xml:space="preserve"><value># v0.1.0&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Локальная проверка ZIP и 7z, контрольных сумм SHA-256 и зависимостей SMAPI.&#x0a;- Снимки профиля и установка модов в редактируемую копию.&#x0a;- Русский интерфейс и игровые подсказки.&#x0a;- Отдельное хранилище без отправки статистики и автоматической регистрации ссылок nxm.&#x0a;</value></data>
+    <data name="ReleaseNotes" xml:space="preserve"><value># v0.2.0&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Обложки и версии в библиотеке и списке установленных модов.&#x0a;- Обновление в выбранном профиле с сохранением приоритетов и состояния мода.&#x0a;- Очистка старых версий с подтверждением. Архивы, которые ещё используются, защищены.&#x0a;</value></data>
     <data name="RemovalDetails" xml:space="preserve"><value>Выбранные моды будут удалены из следующих коллекций&#x0a;&#x0a;{0}&#x0a;&#x0a;✓ Моды останутся в библиотеке&#x0a;✓ Их можно установить заново</value></data>
     <data name="RemoveArchive" xml:space="preserve"><value>Убрать из очереди</value></data>
     <data name="RemoveMods" xml:space="preserve"><value>Удалить моды из профиля</value></data>
@@ -732,6 +732,78 @@
     <data name="UpdatedCollection" xml:space="preserve"><value>Коллекция обновлена</value></data>
     <data name="UploadDraft" xml:space="preserve"><value>Отправить черновик</value></data>
     <data name="Utilities" xml:space="preserve"><value>Инструменты</value></data>
+    <data name="VAdd" xml:space="preserve"><value>Добавить архивы</value></data>
+    <data name="VAddLibrary" xml:space="preserve"><value>В библиотеку</value></data>
+    <data name="VAdded" xml:space="preserve"><value>Добавлен</value></data>
+    <data name="VAddedCount" xml:space="preserve"><value>Архивов из этой подборки в библиотеке · {0}</value></data>
+    <data name="VApplyInfo" xml:space="preserve"><value>Изменится только профиль «{0}». Для записи в игру проверьте изменения и примените профиль.</value></data>
+    <data name="VBadArchive" xml:space="preserve"><value>Архив не добавлен. Откройте «Проверка модов», чтобы узнать причину.</value></data>
+    <data name="VBusy" xml:space="preserve"><value>Подготовка обновления…</value></data>
+    <data name="VChanged" xml:space="preserve"><value>Состав библиотеки или профиля изменился. Обновите список и попробуйте ещё раз.</value></data>
+    <data name="VChecked" xml:space="preserve"><value>Проверка завершена. Доступно обновлений · {0}</value></data>
+    <data name="VChecking" xml:space="preserve"><value>Ищем обновления…</value></data>
+    <data name="VCheckpointBlock" xml:space="preserve"><value>Этот архив используется в снимке. Сначала проверьте раздел «Снимки профиля».</value></data>
+    <data name="VChooseFile" xml:space="preserve"><value>Обновить из файла</value></data>
+    <data name="VClean" xml:space="preserve"><value>Очистить</value></data>
+    <data name="VCleanItem" xml:space="preserve"><value>Удалить «{0}» · {1}</value></data>
+    <data name="VCollection" xml:space="preserve"><value>Архив нужен коллекции</value></data>
+    <data name="VConfirmDelete" xml:space="preserve"><value>Удалить неиспользуемые архивы?</value></data>
+    <data name="VConfirmUpdate" xml:space="preserve"><value>Обновить «{0}»?</value></data>
+    <data name="VCount" xml:space="preserve"><value>Все {0}</value></data>
+    <data name="VCover" xml:space="preserve"><value>Выбрать обложку</value></data>
+    <data name="VCoverFail" xml:space="preserve"><value>Выберите изображение PNG, JPEG или WebP до 8 МиБ и 20 мегапикселей.</value></data>
+    <data name="VCoverOk" xml:space="preserve"><value>Обложка сохранена на этом компьютере.</value></data>
+    <data name="VDeleteDesc" xml:space="preserve"><value>Будут удалены только перечисленные записи библиотеки. Исходные архивы на диске сохранятся. Из-за общих файлов может освободиться меньше места.</value></data>
+    <data name="VDeleteDone" xml:space="preserve"><value>Удалено из библиотеки · {0}</value></data>
+    <data name="VDescription" xml:space="preserve"><value>Обновите моды в выбранном профиле и освободите место в библиотеке.</value></data>
+    <data name="VDownload" xml:space="preserve"><value>Скачать</value></data>
+    <data name="VDownloadWeb" xml:space="preserve"><value>Открыть на Nexus Mods</value></data>
+    <data name="VDownloading" xml:space="preserve"><value>Скачиваем {0}…</value></data>
+    <data name="VEmpty" xml:space="preserve"><value>Добавьте первые моды</value></data>
+    <data name="VEmptyFilter" xml:space="preserve"><value>Нет версий, подходящих под эти условия.</value></data>
+    <data name="VEmptyInfo" xml:space="preserve"><value>Перетащите сюда ZIP или 7z, чтобы увидеть версии и обложки. Игру можно добавить позже.</value></data>
+    <data name="VFail" xml:space="preserve"><value>Не удалось подтвердить обновление. Проверьте профиль и библиотеку.</value></data>
+    <data name="VFileStored" xml:space="preserve"><value>Новый файл добавлен в библиотеку.</value></data>
+    <data name="VFound" xml:space="preserve"><value>Обновления</value></data>
+    <data name="VHelp" xml:space="preserve"><value>Нажмите на номер версии в списке модов или откройте «Версии модов». При проверке после входа в Nexus Mods менеджер может отправить номера игры и страниц модов. Для прямой загрузки нужен Premium. Очистка сохраняет исходные файлы и архивы, нужные профилям, снимкам и коллекциям.</value></data>
+    <data name="VImages" xml:space="preserve"><value>Изображения</value></data>
+    <data name="VInstalled" xml:space="preserve"><value>Установлен</value></data>
+    <data name="VKept" xml:space="preserve"><value>Защищён</value></data>
+    <data name="VLibraryOnly" xml:space="preserve"><value>Изменится только библиотека. Файлы игры останутся без изменений.</value></data>
+    <data name="VLoadFail" xml:space="preserve"><value>Не удалось прочитать сведения о версиях. Обновите список и попробуйте ещё раз.</value></data>
+    <data name="VLoading" xml:space="preserve"><value>Читаем сведения о версиях…</value></data>
+    <data name="VManualAdd" xml:space="preserve"><value>После скачивания добавьте файл в библиотеку через «Добавить архивы».</value></data>
+    <data name="VManualHint" xml:space="preserve"><value>Когда файл скачается, нажмите «Обновить из файла» и выберите архив.</value></data>
+    <data name="VMod" xml:space="preserve"><value>Мод</value></data>
+    <data name="VNoUpdate" xml:space="preserve"><value>Выберите более новую версию того же мода и варианта. Добавленный архив остался в библиотеке.</value></data>
+    <data name="VNoVersions" xml:space="preserve"><value>Сейчас нет старых версий, которые можно удалить.</value></data>
+    <data name="VOffline" xml:space="preserve"><value>Проверены локальные версии. Для сверки с Nexus Mods войдите в аккаунт. Можно обновить мод из файла.</value></data>
+    <data name="VOld" xml:space="preserve"><value>Старые версии</value></data>
+    <data name="VOnline" xml:space="preserve"><value>Сверить связанные файлы и номера страниц установленных архивов с Nexus Mods для выбранной игры</value></data>
+    <data name="VPrevious" xml:space="preserve"><value>Старая версия</value></data>
+    <data name="VProfile" xml:space="preserve"><value>Профиль</value></data>
+    <data name="VProtected" xml:space="preserve"><value>Этот архив нужен профилю, снимку или коллекции.</value></data>
+    <data name="VRemove" xml:space="preserve"><value>Удалить старую версию</value></data>
+    <data name="VRemoving" xml:space="preserve"><value>Удаляем старые версии…</value></data>
+    <data name="VSearch" xml:space="preserve"><value>Название, версия или архив</value></data>
+    <data name="VSearchUpdates" xml:space="preserve"><value>Проверить обновления</value></data>
+    <data name="VSelected" xml:space="preserve"><value>Выбрано архивов · {0}   ·   {1}</value></data>
+    <data name="VSize" xml:space="preserve"><value>Размер</value></data>
+    <data name="VSnapshot" xml:space="preserve"><value>Снимок</value></data>
+    <data name="VState" xml:space="preserve"><value>Статус</value></data>
+    <data name="VStored" xml:space="preserve"><value>В библиотеке</value></data>
+    <data name="VThrottled" xml:space="preserve"><value>Показаны сохранённые версии. Подождите немного перед повторной проверкой.</value></data>
+    <data name="VTitle" xml:space="preserve"><value>Версии модов</value></data>
+    <data name="VUnknown" xml:space="preserve"><value>Не указана</value></data>
+    <data name="VUpdate" xml:space="preserve"><value>Обновить</value></data>
+    <data name="VUpdateCleaned" xml:space="preserve"><value>Установлена версия {0}. Старый архив удалён. Проверьте изменения перед применением.</value></data>
+    <data name="VUpdateCleanup" xml:space="preserve"><value>После обновления удалить старую версию из библиотеки</value></data>
+    <data name="VUpdateFromFile" xml:space="preserve"><value>Обновить из архива ZIP или 7z</value></data>
+    <data name="VUpdatePart" xml:space="preserve"><value>Установлена версия {0}. Старый архив остался в библиотеке.</value></data>
+    <data name="VUpdateSuccess" xml:space="preserve"><value>Готово, версия {0}. Проверьте изменения перед применением профиля.</value></data>
+    <data name="VUsed" xml:space="preserve"><value>Используется</value></data>
+    <data name="VWebFail" xml:space="preserve"><value>Не удалось связаться с Nexus Mods. Локальные версии доступны.</value></data>
+    <data name="VWrongDownload" xml:space="preserve"><value>Этот архив не совпадает с файлом на Nexus Mods. Проверьте страницу, исходное имя, версию и размер.</value></data>
     <data name="Verifying" xml:space="preserve"><value>Сверяем исходные файлы…</value></data>
     <data name="Version" xml:space="preserve"><value>Версия</value></data>
     <data name="VersionOf" xml:space="preserve"><value>Версия {0}</value></data>

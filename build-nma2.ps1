@@ -61,8 +61,8 @@ function Restore-Project([string] $Project) {
     Invoke-Checked 'dotnet' $options
 }
 
-function Test-Project([string] $Project, [string] $Filter) {
-    $suite = [IO.Path]::GetFileNameWithoutExtension($Project)
+function Test-Project([string] $Project, [string] $Filter, [string] $Suffix = "") {
+    $suite = [IO.Path]::GetFileNameWithoutExtension($Project) + $Suffix
     Restore-Project $Project
     $options = @('test', $Project, '--filter', $Filter, '--results-directory', $testResults,
         '--logger', "trx;LogFileName=$suite.trx") + $common
@@ -149,6 +149,7 @@ try {
         $testResults = Join-Path $PSScriptRoot "artifacts/tests/$([guid]::NewGuid().ToString('N').Substring(0,12))"
         $env:VSTEST_ARTIFACTS_DIRECTORY = $testResults
         Test-Project 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' 'FullyQualifiedName~NmaWindowTests|FullyQualifiedName~ArchiveReviewTests|FullyQualifiedName~ManagerUsabilityTests'
+        Test-Project 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' 'FullyQualifiedName~VersionCatalogTests' '-Versions'
         Test-Project 'tests/NexusMods.DataModel.Tests/NexusMods.DataModel.Tests.csproj' 'FullyQualifiedName~LocalGameBaselineTests|FullyQualifiedName~CheckpointTests'
         Test-Project 'tests/NexusMods.DataModel.SchemaVersions.Tests/NexusMods.DataModel.SchemaVersions.Tests.csproj' 'FullyQualifiedName~NexusMods.DataModel.SchemaVersions.Tests'
         Test-Project 'tests/NexusMods.DataModel.Synchronizer.Tests/NexusMods.DataModel.Synchronizer.Tests.csproj' 'FullyQualifiedName~NexusMods.DataModel.Synchronizer.Tests'
@@ -178,7 +179,7 @@ try {
         Copy-Item -LiteralPath $file -Destination $OutputDirectory
     }
     & ./scripts/Write-Nma2Notices.ps1 -Destination $OutputDirectory -HostTriple $hostTriple
-    @("NMA2 0.1.0 win-x64", "Source $SourceRevision", ".NET SDK $sdk", "$rust ($hostTriple)",
+    @("NMA2 0.2.0 win-x64", "Source $SourceRevision", ".NET SDK $sdk", "$rust ($hostTriple)",
         '', 'SHA-256 of the embedded data files') + $inputs | Set-Content -LiteralPath (Join-Path $OutputDirectory 'BUILD-DATA.txt') -Encoding utf8
     & ./scripts/Test-Nma2Package.ps1 -Directory $OutputDirectory -CheckEngine:$Test
     Write-Host "Ready in $OutputDirectory"

@@ -55,6 +55,11 @@ public partial class WorkbenchView
             Notify(UiText.SupportedArchives, true);
             return;
         }
+        if (_tab == Tab.Versions)
+        {
+            await AddToVersionsAsync(items.OfType<string>().ToArray());
+            return;
+        }
         var unique = items.OfType<string>().Except(_files, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal).ToArray();
         if (_files.Count + unique.Length > ArchiveReview.MaxCount) { Notify(UiText.TooMany, true); return; }
         if (unique.Length == 0) { Notify(UiText.AlreadyAdded); return; }

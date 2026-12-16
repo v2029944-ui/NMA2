@@ -759,10 +759,10 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             action.IsEffectivelyEnabled.Should().BeTrue(name);
             action.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
-        void Press(PhysicalKey key)
+        void Press(PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
         {
-            window.KeyPressQwerty(key, RawInputModifiers.None);
-            window.KeyReleaseQwerty(key, RawInputModifiers.None);
+            window.KeyPressQwerty(key, modifiers);
+            window.KeyReleaseQwerty(key, modifiers);
         }
         async Task Loaded()
         {
@@ -811,6 +811,18 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
         await Loaded();
         viewer.IsVisible.Should().BeTrue();
         image.Source.Should().NotBeNull();
+        for (var i = 0; i < 12; i++)
+        {
+            Press(PhysicalKey.Tab, i < 6 ? RawInputModifiers.None : RawInputModifiers.Shift);
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            var focus = window.FocusManager?.GetFocusedElement() as Control;
+            focus.Should().NotBeNull();
+            focus!.GetVisualAncestors().Should().Contain(viewer);
+        }
+        Press(PhysicalKey.Escape);
+        item.IsFocused.Should().BeTrue();
+        Press(PhysicalKey.Space);
+        await Loaded();
         Click("PreviewNext");
         await Loaded();
         Click("SetCoverButton");
@@ -827,6 +839,13 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
         Click("ConfirmButton");
         await Loaded();
         Get<TextBlock>("Notice").Text.Should().Be(UiText.ArtResetOk);
+        Click("PreviewButton");
+        await Loaded();
+        var outside = new Point(17, 140);
+        window.MouseDown(outside, MouseButton.Left);
+        window.MouseUp(outside, MouseButton.Left);
+        viewer.IsVisible.Should().BeFalse();
+        Get<Grid>("VersionsView").IsVisible.Should().BeTrue();
         Click("PreviewButton");
         Click("ClosePreviewButton");
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);

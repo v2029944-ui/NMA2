@@ -40,8 +40,8 @@ public partial class WorkbenchView
         BindPreviewButton.IsVisible = row.Profile.HasValue && row.Choice.File.PageId == null;
         PreviewPanel.IsVisible = PreviewLoading.IsVisible = true;
         // The control receiving Space-up must not be a button when a row opens the gallery.
-        AutomationProperties.SetName(PreviewPanel, row.PreviewLabel);
-        PreviewPanel.Focus();
+        AutomationProperties.SetName(PreviewCard, row.PreviewLabel);
+        PreviewCard.Focus();
         try
         {
             var gallery = await Task.Run(() => _artwork.GalleryAsync(row.Choice.File, token), token);

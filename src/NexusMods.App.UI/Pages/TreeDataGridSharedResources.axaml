@@ -6,6 +6,18 @@
                     xmlns:converters="clr-namespace:NexusMods.App.UI.Converters"
                     xmlns:games="clr-namespace:NexusMods.Sdk.Games;assembly=NexusMods.Sdk">
 
+    <!-- A single compact arrow for both mod tables and the versions list. -->
+    <ControlTheme x:Key="ModVersionArrow" TargetType="Path">
+        <Setter Property="Width" Value="11"/>
+        <Setter Property="Height" Value="11"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Stroke" Value="#87C8FF"/>
+        <Setter Property="StrokeThickness" Value="1.2"/>
+        <Setter Property="StrokeLineCap" Value="Round"/>
+        <Setter Property="StrokeJoin" Value="Round"/>
+        <Setter Property="Data" Value="M1 6.5H10 M7 3.5L10 6.5L7 9.5"/>
+    </ControlTheme>
+
     <!-- Shared Image Template for Name Column Thumbnails -->
     <!-- This is reused across multiple components, so lives in its own resource -->
     <DataTemplate x:Key="SharedImageTemplate" DataType="{x:Type controls:ImageComponent}">

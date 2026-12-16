@@ -686,7 +686,7 @@
                                         </Grid>
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6" ToolTip.Tip="{Binding TargetDetails}">
                                             <TextBlock Text="{Binding Version}" MaxWidth="{Binding VersionWidth}" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="#D9D9EB" ToolTip.Tip="{Binding Version}"/>
-                                            <Path Data="M0 5H13L8 0M13 5L8 10" StrokeThickness="1.6" Stroke="#86C7FF" VerticalAlignment="Center" IsVisible="{Binding ShowArrow}"/>
+                                            <Path Theme="{StaticResource ModVersionArrow}" IsVisible="{Binding ShowArrow}"/>
                                             <TextBlock Text="{Binding Target}" MaxWidth="60" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="#8DCDFF" FontWeight="SemiBold" IsVisible="{Binding ShowArrow}"/>
                                         </StackPanel>
                                         <TextBlock Grid.Column="2" Classes="versionSize" Text="{Binding Size}" Width="94" FontSize="13" Foreground="#B7BACF"/>

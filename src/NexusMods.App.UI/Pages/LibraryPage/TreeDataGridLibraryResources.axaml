@@ -205,9 +205,9 @@
                             <DataTemplate DataType="{x:Type studio:VersionHintComponent}">
                                 <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center"
                                             ToolTip.Tip="{CompiledBinding Value.Value.Label}">
-                                    <TextBlock Text="{CompiledBinding Value.Value.Current}" MaxWidth="65" TextTrimming="CharacterEllipsis"/>
-                                    <Path Stroke="#87C8FF" StrokeThickness="1.5" Data="M0 5H12L7 0M12 5L7 10" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{CompiledBinding Value.Value.Target}" Foreground="#87C8FF" MaxWidth="65" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{CompiledBinding Value.Value.Current}" VerticalAlignment="Center" MaxWidth="65" TextTrimming="CharacterEllipsis"/>
+                                    <Path Theme="{StaticResource ModVersionArrow}"/>
+                                    <TextBlock Text="{CompiledBinding Value.Value.Target}" VerticalAlignment="Center" Foreground="#87C8FF" MaxWidth="65" TextTrimming="CharacterEllipsis"/>
                                     <Border Background="#293E57" CornerRadius="4" Padding="7,5" IsVisible="{CompiledBinding Value.Value.Update}">
                                         <Path Stroke="#99D8FF" StrokeThickness="1.6" Data="M6 0V9M1 5L6 10L11 5M0 14H12" VerticalAlignment="Center"/>
                                     </Border>
@@ -226,7 +226,7 @@
                                 <StackPanel x:Name="NewVersionStack"
                                             Orientation="Horizontal">
                                     <TextBlock Text="{CompiledBinding CurrentVersion.Value.Value}" />
-                                    <icons:UnifiedIcon Value="{x:Static icons:IconValues.ArrowForward}" />
+                                    <Path Theme="{StaticResource ModVersionArrow}"/>
                                     <TextBlock Text="{CompiledBinding NewVersion.Value}" />
                                 </StackPanel>
                             </DataTemplate>

@@ -49,13 +49,14 @@ public sealed class VersionRow : INotifyPropertyChanged
         Profile = profile;
         Choice = choice;
         Installed = choice.File.IsInstalled(profile);
-        HasUpdate = choice.HasUpdate(profile);
+        HasUpdate = choice.HasUpdate;
         CanChooseFile = Installed && !Locked && (choice.Download.HasValue ||
             (choice.File.PageId == null || choice.File.Linked != null) && choice.File.Info.Number != null && choice.File.Info.Family.Length > 0);
         Status = Installed ? UiText.VInstalled : CanRemove ? UiText.VPrevious :
             Protected ? UiText.VKept : !choice.File.Unused ? UiText.VUsed : UiText.VStored;
         Color = Brush.Parse(Installed ? "#7EE1BA" : CanRemove ? "#FFC686" : "#BEC0D4");
-        Action = choice.Download.HasValue && (!direct || !Installed) ? UiText.VDownload : UiText.VUpdate;
+        Action = choice.Download.HasValue && (!direct || !choice.Installations.Any())
+            ? UiText.VDownload : UiText.VUpdate;
     }
 
     // Avalonia asks only for visible cells. Avoid decoding every cover in a large library.

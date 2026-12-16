@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [switch] $Test,
+    [switch] $SkipWindowsProtection,
     [switch] $Offline,
     [string] $DataDirectory,
     [string] $OutputDirectory = (Join-Path $PSScriptRoot 'artifacts/win-x64'),
@@ -84,7 +85,7 @@ if ((Test-Path -LiteralPath $OutputDirectory) -and
 
 $previous = @{}
 foreach ($key in @('DOTNET_ROLL_FORWARD','DOTNET_CLI_TELEMETRY_OPTOUT','DOTNET_NOLOGO','NMA2_PORTABLE',
-        'VSTEST_ARTIFACTS_DIRECTORY','CARGO_TARGET_DIR','CARGO_ENCODED_RUSTFLAGS')) {
+        'NEXUS_API_KEY','NMA2_OAUTH_CLIENT_ID','VSTEST_ARTIFACTS_DIRECTORY','CARGO_TARGET_DIR','CARGO_ENCODED_RUSTFLAGS')) {
     $previous[$key] = [Environment]::GetEnvironmentVariable($key)
 }
 
@@ -95,6 +96,9 @@ try {
     # The pinned StrawberryShake generator uses a .NET 9 tool.
     $env:DOTNET_ROLL_FORWARD = 'Major'
     $env:NMA2_PORTABLE = '1'
+    # Test fixtures must never depend on credentials from a developer's environment.
+    $env:NEXUS_API_KEY = $null
+    $env:NMA2_OAUTH_CLIENT_ID = $null
     $env:CARGO_TARGET_DIR = Join-Path $PSScriptRoot 'native/nma2-engine/target'
     $sdk = & dotnet --version
     if ($LASTEXITCODE -ne 0 -or $sdk -notlike '10.*') { throw 'Install .NET SDK 10.' }
@@ -149,7 +153,15 @@ try {
         $testResults = Join-Path $PSScriptRoot "artifacts/tests/$([guid]::NewGuid().ToString('N').Substring(0,12))"
         $env:VSTEST_ARTIFACTS_DIRECTORY = $testResults
         Test-Project 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' 'FullyQualifiedName~NmaWindowTests|FullyQualifiedName~ArchiveReviewTests|FullyQualifiedName~ManagerUsabilityTests'
-        Test-Project 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' 'FullyQualifiedName~VersionCatalogTests' '-Versions'
+        $uiTests = 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj'
+        Test-Project $uiTests 'FullyQualifiedName~VersionCatalogTests|FullyQualifiedName~UpdateBatchTests|FullyQualifiedName~UpdateQueueTests|FullyQualifiedName~NexusUpdateFlowTests' '-Versions'
+        $accounts = 'FullyQualifiedName~NexusAccountTests'
+        if ($SkipWindowsProtection) {
+            Write-Warning 'Run SavedCredentialsRoundTripOnlyThroughWindowsProtection separately in a user session with DPAPI.'
+            $accounts += '&FullyQualifiedName!~SavedCredentialsRoundTripOnlyThroughWindowsProtection'
+        }
+        Test-Project $uiTests $accounts '-Accounts'
+        Test-Project 'tests/Networking/NexusMods.Networking.NexusWebApi.Tests/NexusMods.Networking.NexusWebApi.Tests.csproj' 'FullyQualifiedName~OAuthTests|FullyQualifiedName~NXMModUrlTests|FullyQualifiedName~IgnoreModUpdateFilterTests|FullyQualifiedName~FileUidTests|FullyQualifiedName~ModUidTests|FullyQualifiedName~LocalMappingCacheTests'
         Test-Project 'tests/NexusMods.DataModel.Tests/NexusMods.DataModel.Tests.csproj' 'FullyQualifiedName~LocalGameBaselineTests|FullyQualifiedName~CheckpointTests'
         Test-Project 'tests/NexusMods.DataModel.SchemaVersions.Tests/NexusMods.DataModel.SchemaVersions.Tests.csproj' 'FullyQualifiedName~NexusMods.DataModel.SchemaVersions.Tests'
         Test-Project 'tests/NexusMods.DataModel.Synchronizer.Tests/NexusMods.DataModel.Synchronizer.Tests.csproj' 'FullyQualifiedName~NexusMods.DataModel.Synchronizer.Tests'
@@ -179,7 +191,7 @@ try {
         Copy-Item -LiteralPath $file -Destination $OutputDirectory
     }
     & ./scripts/Write-Nma2Notices.ps1 -Destination $OutputDirectory -HostTriple $hostTriple
-    @("NMA2 0.2.0 win-x64", "Source $SourceRevision", ".NET SDK $sdk", "$rust ($hostTriple)",
+    @("NMA2 0.3.0 win-x64", "Source $SourceRevision", ".NET SDK $sdk", "$rust ($hostTriple)",
         '', 'SHA-256 of the embedded data files') + $inputs | Set-Content -LiteralPath (Join-Path $OutputDirectory 'BUILD-DATA.txt') -Encoding utf8
     & ./scripts/Test-Nma2Package.ps1 -Directory $OutputDirectory -CheckEngine:$Test
     Write-Host "Ready in $OutputDirectory"

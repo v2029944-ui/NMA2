@@ -19,10 +19,13 @@ public static class RunUpdateCheck
     /// <summary>
     /// Identifies all mod pages whose information needs refreshed.
     /// </summary>
-    public static async Task<PerFeedCacheUpdaterResult<PageMetadataMixin>> CheckForModPagesWhichNeedUpdating(IDb db, INexusApiClient apiClient, IGameDomainToGameIdMappingCache mappingCache)
+    public static async Task<PerFeedCacheUpdaterResult<PageMetadataMixin>> CheckForModPagesWhichNeedUpdating(
+        IDb db, INexusApiClient apiClient, IGameDomainToGameIdMappingCache mappingCache,
+        CancellationToken cancellationToken = default, NexusModsGameId? game = null)
     {
         // Extract all GameDomain(s)
-        var modPages = PageMetadataMixin.EnumerateDatabaseEntries(db).ToArray();
+        var modPages = PageMetadataMixin.EnumerateDatabaseEntries(db)
+            .Where(page => !game.HasValue || page.GetModPageId().GameId == game.Value).ToArray();
         var gameIds = modPages.Select(x => (x.GetModPageId().GameId)).Distinct().ToArray();
         
         // Note: The v1Timespan accounts for 1 month minus 5 minutes
@@ -35,7 +38,7 @@ public static class RunUpdateCheck
         {
             // Note (sewer): We need to update to V2 stat.
             var gameDomain = mappingCache[gameId].Value;
-            var modUpdates = await apiClient.ModUpdatesAsync(gameDomain, PastTime.Month);
+            var modUpdates = await apiClient.ModUpdatesAsync(gameDomain, PastTime.Month, cancellationToken);
             var updateResults = ModFeedItemUpdateMixin.FromUpdateResults(modUpdates.Data, gameId);
             updater.Update(updateResults);
         }
@@ -52,7 +55,8 @@ public static class RunUpdateCheck
         ILogger logger,
         IGraphQlClient graphQlClient,
         PerFeedCacheUpdaterResult<PageMetadataMixin> result,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        INexusApiClient? apiClient = null)
     {
         // Note(sewer): Undetermined items may be removed items from the site; or
         // caused by programmer error, so we should log these whenever possible,
@@ -71,7 +75,10 @@ public static class RunUpdateCheck
         // when checking for an update, all the mod pages will need refreshing; 
         // which will kick in this rate limiter. Otherwise, outside of that, concurrent
         // requests here are very unlikely.
-        using var semaphore = new SemaphoreSlim(16);
+        // A personal key uses two REST calls per changed page. Resolve these sequentially and
+        // never put the key in a GraphQL header.
+        var personal = apiClient is NexusApiClient { UsesPersonalKey: true } client ? client : null;
+        using var semaphore = new SemaphoreSlim(personal == null ? 16 : 1);
         var tasks = new List<Task>();
 
         // Helper function to process a single mixin with error handling
@@ -81,15 +88,23 @@ public static class RunUpdateCheck
             try
             {
                 isTaken = await sema.WaitAsync(Timeout.Infinite, cancellationToken);
+                if (personal != null)
+                {
+                    var page = NexusModsModPageMetadata.Load(db, mixin.GetModPageEntityId());
+                    await personal.RefreshPersonalPage(db, tx, mixin.GetModPageId(), page.GameDomain, cancellationToken);
+                    return;
+                }
                 await UpdateModPage(db, tx,
                     graphQlClient,
                     mixin,
                     cancellationToken
                 );
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) { throw; }
+            catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.TooManyRequests
+                                                  or System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
             {
-                // Ignored.
+                throw;
             }
             catch (Exception e)
             {
@@ -114,13 +129,15 @@ public static class RunUpdateCheck
         // Process undetermined items
         foreach (var mixin in result.UndeterminedItems)
         {
-            tasks.Add(ProcessMixin(semaphore, mixin, true));
+            if (personal == null) tasks.Add(ProcessMixin(semaphore, mixin, true));
+            else await ProcessMixin(semaphore, mixin, true);
         }
 
         // Process out of date items
         foreach (var mixin in result.OutOfDateItems)
         {
-            tasks.Add(ProcessMixin(semaphore, mixin, false));
+            if (personal == null) tasks.Add(ProcessMixin(semaphore, mixin, false));
+            else await ProcessMixin(semaphore, mixin, false);
         }
 
         // Wait for all tasks to complete
@@ -174,7 +191,8 @@ public static class RunUpdateCheck
     ///     The returned items are returned in descending order, from newest to oldest.
     /// </remarks>
     public static IEnumerable<NexusModsFileMetadata.ReadOnly> GetNewerFilesForExistingFile(NexusModsFileMetadata.ReadOnly file) 
-        => GetNewerFilesForExistingFile(new ModFileMetadataMixin(file)).Select(x => ((ModFileMetadataMixin)x).Metadata);
+        => GetNewerFilesForExistingFile(new ModFileMetadataMixin(file)).Select(x => ((ModFileMetadataMixin)x).Metadata)
+            .Where(candidate => candidate.Unavailable != true);
 
     /// <summary>
     /// Returns all files which have a 'newer' date than the current one,

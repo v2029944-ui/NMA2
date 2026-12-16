@@ -25,21 +25,21 @@ public static class Services
     {
         collection.AddLoginVerbs();
 
-        apiKeyAuth ??= Environment.GetEnvironmentVariable(ApiKeyMessageFactory.NexusApiKeyEnvironmentVariable) != null;
-
-        if (apiKeyAuth!.Value)
-        {
-            collection
-                .AddAllSingleton<IHttpMessageFactory, ApiKeyMessageFactory>()
-                .AddSingleton<IAuthenticatingMessageFactory, ApiKeyMessageFactory>();
-        }
-        else
-        {
-            collection
-                .AddAllSingleton<IHttpMessageFactory, OAuth2MessageFactory>()
-                .AddSingleton<IAuthenticatingMessageFactory, OAuth2MessageFactory>();
-        }
-        collection.AddSingleton<OAuth>();
+        // Developer fixtures may explicitly request their own isolated environment key.
+        // A normal desktop installation uses its own encrypted store or an in-memory session.
+        collection.AddSingleton<NexusServiceClient>();
+        collection.AddSingleton<NexusDownloadQueue>();
+        collection.AddSingleton<IAccountStore>(s => new WindowsAccountStore(
+            WindowsAccountStore.DirectoryFor(s.GetRequiredService<NexusMods.Paths.IFileSystem>())));
+        collection.AddSingleton<OAuth>(s => new OAuth(s.GetRequiredService<NexusMods.Sdk.Jobs.IJobMonitor>(),
+            s.GetRequiredService<ILogger<OAuth>>(), s.GetRequiredService<NexusServiceClient>(),
+            s.GetRequiredService<IIDGenerator>(), s.GetRequiredService<IOSInterop>(),
+            WindowsAccountStore.DirectoryFor(s.GetRequiredService<NexusMods.Paths.IFileSystem>())));
+        collection.AddSingleton(s => new NexusSession(s.GetRequiredService<IAccountStore>(),
+            s.GetRequiredService<NexusServiceClient>(), s.GetRequiredService<OAuth>(),
+            s.GetRequiredService<TimeProvider>(), apiKeyAuth == true));
+        collection.AddSingleton<IHttpMessageFactory>(s => s.GetRequiredService<NexusSession>());
+        collection.AddSingleton<IAuthenticatingMessageFactory>(s => s.GetRequiredService<NexusSession>());
         collection.AddSingleton<IIDGenerator, IDGenerator>();
 
         collection.AddJWTTokenModel();
@@ -72,10 +72,13 @@ public static class Services
             .AddSingleton<IGraphQlClient, GraphQlClient>()
             .AddSingleton<NexusModsLibrary>()
             .AddAllSingleton<ILoginManager, LoginManager>()
-            .AddAllSingleton<INexusApiClient, NexusApiClient>()
+            .AddSingleton(s => new NexusApiClient(s.GetRequiredService<ILogger<NexusApiClient>>(),
+                s.GetRequiredService<IHttpMessageFactory>(), s.GetRequiredService<NexusServiceClient>(),
+                s.GetRequiredService<IGraphQlClient>()))
+            .AddSingleton<INexusApiClient>(s => s.GetRequiredService<NexusApiClient>())
             .AddSingleton<IModUpdateFilterService, ModUpdateFilterService>()
             .AddAllSingleton<IModUpdateService, ModUpdateService>()
-            // Keep the existing nxm handler. Registration is opt-in via the CLI.
+            // NXM registration is opt-in in account settings or via the CLI.
             .AddNexusApiVerbs();
 
         collection
@@ -88,12 +91,22 @@ public static class Services
                 httpClient.DefaultRequestHeaders.Add(BaseHttpMessageFactory.HeaderApplicationName, ApplicationConstants.UserAgent.ApplicationName);
                 httpClient.DefaultRequestHeaders.Add(BaseHttpMessageFactory.HeaderApplicationVersion, ApplicationConstants.UserAgent.ApplicationVersion);
 
-                var authenticationHeaderValue = serviceProvider.GetRequiredService<IHttpMessageFactory>().GetAuthenticationHeaderValue();
-                if (authenticationHeaderValue is null) return;
-
-                httpClient.DefaultRequestHeaders.Authorization = authenticationHeaderValue;
-            });
+            }, builder => builder
+                .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })
+                .AddHttpMessageHandler(s => new GraphSessionHandler(s.GetRequiredService<NexusSession>())));
 
         return collection;
+    }
+
+    // The generated GraphQL client is long-lived. Decide at request time so signing
+    // out, switching accounts and rotating an OAuth token take effect immediately.
+    private sealed class GraphSessionHandler(NexusSession session) : DelegatingHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            NexusServiceClient.RequireOfficial(request.RequestUri!);
+            request.Headers.Authorization = await session.BrowserHeader(token).ConfigureAwait(false);
+            return await base.SendAsync(request, token).ConfigureAwait(false);
+        }
     }
 }

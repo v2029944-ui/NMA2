@@ -1,3 +1,4 @@
+using NexusMods.Sdk.NexusModsApi;
 using DynamicData.Kernel;
 using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.Networking.ModUpdates;
@@ -16,12 +17,14 @@ public interface IModUpdateService
     /// </summary>
     /// <param name="token">Cancellation token</param>
     /// <param name="notify">True if external listeners should be notified after an update check.</param>
+    /// <param name="game">Optional game to check. A scheduled check can cover all games.</param>
     /// <param name="throttle">Whether to throttle the update check to specific intervals.</param>
     /// <returns>
     ///     Updated mod page information.
-    ///     Calls to this method may be throttled if <paramref name="throttle"/> is set to false.
+    ///     Calls to this method may be throttled if <paramref name="throttle"/> is set to true.
     /// </returns>
-    Task<PerFeedCacheUpdaterResult<PageMetadataMixin>> CheckAndUpdateModPages(CancellationToken token, bool notify = true, bool throttle = true);
+    Task<PerFeedCacheUpdaterResult<PageMetadataMixin>> CheckAndUpdateModPages(CancellationToken token, bool notify = true,
+        bool throttle = true, NexusModsGameId? game = null);
 
     /// <summary>
     /// Notifies of updates to mod files and mod pages based on our existing metadata.

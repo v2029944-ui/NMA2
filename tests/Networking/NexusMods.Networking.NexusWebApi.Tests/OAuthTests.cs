@@ -1,5 +1,8 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Web;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.NexusWebApi.DTOs.OAuth;
@@ -11,168 +14,156 @@ using NSubstitute;
 
 namespace NexusMods.Networking.NexusWebApi.Tests;
 
-public class OAuthTests
+public sealed class OAuthTests(ILogger<OAuth> logger, IJobMonitor jobMonitor)
 {
-    // ReSharper disable once InconsistentNaming
-    private readonly Uri ExpectedAuthURL = new("https://users.nexusmods.com/oauth/authorize?response_type=code&scope=openid profile email&code_challenge_method=S256&client_id=nma&redirect_uri=nxm%3A%2F%2Foauth%2Fcallback&code_challenge=QMZ4D7BLeehAXINE9NZ8dho2i5AYVTbfqJ8PhQ4eUrE&state=00000000-0000-0000-0000-000000000000");
-    private readonly ILogger<OAuth> _logger;
-    private readonly IJobMonitor _jobMonitor;
+    private const string ClientId = "nma2-test-fixture";
 
-    // ReSharper disable once ContextualLoggerProblem
-    public OAuthTests(ILogger<OAuth> logger, IJobMonitor jobMonitor)
+    private static readonly JwtTokenReply Reply = new()
     {
-        _logger = logger;
-        _jobMonitor = jobMonitor;
-    }
+        AccessToken = "access-fixture",
+        RefreshToken = "refresh-fixture",
+        Scope = "openid profile",
+        Type = "Bearer",
+        CreatedAt = 1677143380,
+        ExpiresIn = 21600,
+    };
 
-    [Fact]
-    public async Task AuthorizeRequestTest()
+    private sealed class Exchange : HttpMessageHandler
     {
-        #region Setup
-        var stateId = "00000000-0000-0000-0000-000000000000";
+        internal int Calls;
+        internal string? Body;
+        internal string Response = JsonSerializer.Serialize(Reply);
+        internal HttpStatusCode Status = HttpStatusCode.OK;
 
-        var messageHandler = Substitute.ForPartsOf<MockHttpMessageHandler>();
-        messageHandler
-            .SendMock(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new HttpResponseMessage
-            {
-                StatusCode = HttpStatusCode.OK,
-                Content = new StringContent(JsonSerializer.Serialize(ReplyToken)),
-            }));
-
-        var httpClient = new HttpClient(messageHandler);
-
-        var idGen = Substitute.For<IIDGenerator>();
-        idGen.UUIDv4().Returns(stateId);
-
-        var os = Substitute.For<IOSInterop>();
-        #endregion
-
-        #region Execution
-        var oauth = new OAuth(_jobMonitor, _logger, httpClient, idGen, os);
-        var tokenTask = oauth.AuthorizeRequest(CancellationToken.None);
-        oauth.AddUrl(NXMUrl.Parse($"nxm://oauth/callback?state={stateId}&code=code").OAuth);
-        var result = await tokenTask;
-        #endregion
-
-        #region Verification
-
-        _ = idGen.Received(2).UUIDv4();
-        os.Received(1).OpenUri(ExpectedAuthURL);
-        result.Should().BeEquivalentTo(ReplyToken);
-        #endregion
-    }
-
-    [Fact]
-    public async Task RefreshTokenTest()
-    {
-        #region Setup
-        var stateId = "00000000-0000-0000-0000-000000000000";
-
-        var messageHandler = Substitute.ForPartsOf<MockHttpMessageHandler>();
-        messageHandler
-            .SendMock(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new HttpResponseMessage
-            {
-                StatusCode = HttpStatusCode.OK,
-                Content = new StringContent(JsonSerializer.Serialize(ReplyToken)),
-            }));
-
-        var httpClient = new HttpClient(messageHandler);
-
-        var idGen = Substitute.For<IIDGenerator>();
-        idGen.UUIDv4().Returns(stateId);
-
-        var os = Substitute.For<IOSInterop>();
-        #endregion
-
-        #region Execution
-        var oauth = new OAuth(_jobMonitor, _logger, httpClient, idGen, os);
-        var token = await oauth.RefreshToken("refresh_token", CancellationToken.None);
-        #endregion
-
-        #region Verification
-
-        _ = idGen.DidNotReceive().UUIDv4();
-        os.DidNotReceive().OpenUri(Arg.Any<Uri>());
-        token.Should().BeEquivalentTo(ReplyToken);
-
-        #endregion
-    }
-
-    [Fact]
-    public async Task ThrowsOnInvalidResponse()
-    {
-        #region Setup
-        var stateId = "00000000-0000-0000-0000-000000000000";
-
-        var messageHandler = Substitute.ForPartsOf<MockHttpMessageHandler>();
-        messageHandler
-            .SendMock(Arg.Any<HttpRequestMessage>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new HttpResponseMessage
-            {
-                StatusCode = HttpStatusCode.OK,
-                Content = new StringContent("foo"),
-            }));
-
-        var httpClient = new HttpClient(messageHandler);
-
-        var idGen = Substitute.For<IIDGenerator>();
-        idGen.UUIDv4().Returns(stateId);
-
-        var os = Substitute.For<IOSInterop>();
-        #endregion
-
-        #region Execution
-        var oauth = new OAuth(_jobMonitor, _logger, httpClient, idGen, os);
-        Func<Task> call = () => oauth.AuthorizeRequest(CancellationToken.None);
-        var tokenTask = call.Should().ThrowAsync<JsonException>();
-        oauth.AddUrl(NXMUrl.Parse($"nxm://oauth/callback?state={stateId}&code=code").OAuth);
-        await tokenTask;
-        #endregion
-    }
-
-    // TODO: requires jobs to be cancellable
-    // [Fact]
-    // public async Task AuthorizationCanBeCanceled()
-    // {
-    //     #region Setup
-    //     var stateId = "00000000-0000-0000-0000-000000000000";
-    //
-    //     var messageHandler = Substitute.ForPartsOf<MockHttpMessageHandler>();
-    //     var httpClient = new HttpClient(messageHandler);
-    //
-    //     var idGen = Substitute.For<IIDGenerator>();
-    //     idGen.UUIDv4().Returns(stateId);
-    //
-    //     var os = Substitute.For<IOSInterop>();
-    //     var cts = new CancellationTokenSource();
-    //     #endregion
-    //
-    //     #region Execution
-    //     var oauth = new OAuth(_jobMonitor, _logger, httpClient, idGen, os);
-    //     Func<Task> call = () => oauth.AuthorizeRequest(cts.Token);
-    //     var task = call.Should().ThrowAsync<OperationCanceledException>();
-    //     cts.Cancel();
-    //     await task;
-    //     #endregion
-    // }
-
-    private static readonly JwtTokenReply ReplyToken =
-        new()
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
-            AccessToken = "access_token",
-            RefreshToken = "refresh_token",
-            Scope = "public",
-            Type = "Bearer",
-            CreatedAt = 1677143380,
-            ExpiresIn = 21600,
-        };
+            request.RequestUri!.AbsoluteUri.Should().Be("https://users.nexusmods.com/oauth/token");
+            request.Method.Should().Be(HttpMethod.Post);
+            request.Headers.Contains("apikey").Should().BeFalse();
+            Calls++;
+            Body = await request.Content!.ReadAsStringAsync(token);
+            return new HttpResponseMessage(Status) { Content = new StringContent(Response) };
+        }
+    }
+
+    private OAuth Create(IOSInterop browser, HttpClient client)
+    {
+        var oauth = new OAuth(jobMonitor, logger, client, new IDGenerator(), browser);
+        oauth.Configure(ClientId);
+        return oauth;
+    }
 
     [Fact]
-    public void Test_GenerateAuthorizeUrl()
+    public async Task AuthorizationUsesAppRegistrationAndAFreshPkceVerifier()
     {
-        var res = OAuth.GenerateAuthorizeUrl("QMZ4D7BLeehAXINE9NZ8dho2i5AYVTbfqJ8PhQ4eUrE", "00000000-0000-0000-0000-000000000000");
-        res.Should().Be(ExpectedAuthURL);
+        var browser = Substitute.For<IOSInterop>();
+        var exchange = new Exchange();
+        using var client = new HttpClient(exchange);
+        var oauth = Create(browser, client);
+        var challenges = new HashSet<string>();
+        string? challenge = null;
+        browser.When(x => x.OpenUri(Arg.Any<Uri>())).Do(call =>
+        {
+            var uri = call.Arg<Uri>();
+            uri.GetLeftPart(UriPartial.Path).Should().Be("https://users.nexusmods.com/oauth/authorize");
+            var query = HttpUtility.ParseQueryString(uri.Query);
+            query["client_id"].Should().Be(ClientId);
+            query["scope"].Should().Be("openid profile");
+            query["response_type"].Should().Be("code");
+            query["code_challenge_method"].Should().Be("S256");
+            query["redirect_uri"].Should().Be("nxm://oauth/callback");
+            query["state"].Should().NotBeNullOrWhiteSpace();
+            challenge = query["code_challenge"];
+            challenges.Add(challenge!).Should().BeTrue();
+            oauth.AddUrl(NXMUrl.Parse("nxm://oauth/callback?state=unrelated&code=wrong").OAuth);
+            oauth.AddUrl(NXMUrl.Parse($"nxm://oauth/callback?state={query["state"]}&code=correct").OAuth);
+        });
+        for (var i = 0; i < 2; i++)
+        {
+            var result = await oauth.AuthorizeRequest(default).WaitAsync(TimeSpan.FromSeconds(5));
+            result.Should().BeEquivalentTo(Reply);
+            var body = HttpUtility.ParseQueryString(exchange.Body!);
+            body["code"].Should().Be("correct");
+            body["grant_type"].Should().Be("authorization_code");
+            body["client_id"].Should().Be(ClientId);
+            body["client_secret"].Should().BeNull();
+            var verifier = body["code_verifier"]!;
+            verifier.Length.Should().BeInRange(43, 128);
+            var hash = SHA256.HashData(Encoding.ASCII.GetBytes(verifier));
+            Convert.ToBase64String(hash).TrimEnd('=').Replace('+', '-').Replace('/', '_').Should().Be(challenge);
+        }
+        exchange.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task RefreshUsesOnlyTheRegisteredClientAndDoesNotOpenAnotherBrowser()
+    {
+        var browser = Substitute.For<IOSInterop>();
+        var exchange = new Exchange();
+        using var client = new HttpClient(exchange);
+        var result = await Create(browser, client).RefreshToken("refresh-fixture", default);
+        result.Should().BeEquivalentTo(Reply);
+        var body = HttpUtility.ParseQueryString(exchange.Body!);
+        body["client_id"].Should().Be(ClientId);
+        body["grant_type"].Should().Be("refresh_token");
+        body["refresh_token"].Should().Be("refresh-fixture");
+        browser.DidNotReceive().OpenUri(Arg.Any<Uri>());
+    }
+
+    [Fact]
+    public async Task CancellationAndDenialNeverExchangeACode()
+    {
+        var browser = Substitute.For<IOSInterop>();
+        var exchange = new Exchange();
+        using var client = new HttpClient(exchange);
+        var oauth = Create(browser, client);
+        using var stop = new CancellationTokenSource();
+        var denied = false;
+        browser.When(x => x.OpenUri(Arg.Any<Uri>())).Do(call =>
+        {
+            var query = HttpUtility.ParseQueryString(call.Arg<Uri>().Query);
+            if (denied) oauth.AddUrl(NXMUrl.Parse($"nxm://oauth/callback?state={query["state"]}&error=access_denied").OAuth);
+            else stop.Cancel();
+        });
+        Func<Task> attempt = () => oauth.AuthorizeRequest(stop.Token).WaitAsync(TimeSpan.FromSeconds(5));
+        await attempt.Should().ThrowAsync<OperationCanceledException>();
+        denied = true;
+        (await oauth.AuthorizeRequest(default).WaitAsync(TimeSpan.FromSeconds(5))).Should().BeNull();
+        exchange.Calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task InvalidReplyAndHttpFailureDoNotReturnCredentials()
+    {
+        var browser = Substitute.For<IOSInterop>();
+        var exchange = new Exchange { Response = "invalid-json" };
+        using var client = new HttpClient(exchange);
+        var oauth = Create(browser, client);
+        browser.When(x => x.OpenUri(Arg.Any<Uri>())).Do(call =>
+        {
+            var query = HttpUtility.ParseQueryString(call.Arg<Uri>().Query);
+            oauth.AddUrl(NXMUrl.Parse($"nxm://oauth/callback?state={query["state"]}&code=fixture").OAuth);
+        });
+        Func<Task> attempt = () => oauth.AuthorizeRequest(default).WaitAsync(TimeSpan.FromSeconds(5));
+        await attempt.Should().ThrowAsync<JsonException>();
+        exchange.Status = HttpStatusCode.BadRequest;
+        exchange.Response = "not-for-logs";
+        var result = await attempt.Should().ThrowAsync<HttpRequestException>();
+        result.Which.Message.Should().NotContain(exchange.Response);
+    }
+
+    [Fact]
+    public async Task InvalidRegistrationCannotOpenAnAuthorizationPage()
+    {
+        var browser = Substitute.For<IOSInterop>();
+        using var client = new HttpClient(new Exchange());
+        var oauth = Create(browser, client);
+        Action invalid = () => oauth.Configure("bad id&redirect_uri=invalid");
+        invalid.Should().Throw<ArgumentException>();
+        oauth.Configure(null);
+        if (oauth.Ready) return; // An explicitly registered environment client remains valid.
+        Func<Task> send = () => oauth.AuthorizeRequest(default);
+        await send.Should().ThrowAsync<InvalidOperationException>();
+        browser.DidNotReceive().OpenUri(Arg.Any<Uri>());
     }
 }

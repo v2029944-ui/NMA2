@@ -77,7 +77,7 @@ public class NXMUrl
     {
         if (uri.Scheme != "nxm")
         {
-            throw new ArgumentException($"invalid url \"{uri}\"");
+            throw new ArgumentException("Invalid NXM URL");
         }
 
         NXMUrl? result = null;
@@ -108,7 +108,7 @@ public class NXMUrl
 
         if (result == null)
         {
-            throw new ArgumentException($"invalid url \"{uri}\"");
+            throw new ArgumentException("Invalid NXM URL");
         }
 
         result.Query = System.Web.HttpUtility.ParseQueryString(uri.Query);

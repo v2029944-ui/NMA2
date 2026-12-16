@@ -1,3 +1,4 @@
+using NexusMods.Sdk.NexusModsApi;
 using DynamicData;
 using DynamicData.Kernel;
 using Microsoft.Extensions.Logging;
@@ -124,7 +125,8 @@ public class ModUpdateService : IModUpdateService, IDisposable
     }
 
     /// <inheritdoc />
-    public async Task<PerFeedCacheUpdaterResult<PageMetadataMixin>> CheckAndUpdateModPages(CancellationToken token, bool notify = true, bool throttle = true)
+    public async Task<PerFeedCacheUpdaterResult<PageMetadataMixin>> CheckAndUpdateModPages(CancellationToken token, bool notify = true,
+        bool throttle = true, NexusModsGameId? game = null)
     {
         if (!await _loginManager.GetIsUserLoggedInAsync(token))
         {
@@ -158,7 +160,7 @@ public class ModUpdateService : IModUpdateService, IDisposable
         var updateCheckResult = await RunUpdateCheck.CheckForModPagesWhichNeedUpdating(
             _connection.Db, 
             _nexusApiClient, 
-            _gameIdMappingCache);
+            _gameIdMappingCache, token, game);
         
         // Fetch the data from the Nexus servers if at least a single item needs updating.
         if (updateCheckResult.AnyItemNeedsUpdate())
@@ -170,7 +172,8 @@ public class ModUpdateService : IModUpdateService, IDisposable
                 _logger,
                 _graphQlClient,
                 updateCheckResult,
-                token);
+                token, _nexusApiClient);
+            token.ThrowIfCancellationRequested();
             await tx.Commit();
         }
         

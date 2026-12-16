@@ -67,7 +67,7 @@ internal sealed class VersionHints
                     foreach (var choice in choices)
                     {
                         if (choice.File.PageId is { } art) images[choice.File.Id.Value] = art;
-                        var change = choice.HasUpdate(profile);
+                        var change = choice.HasUpdate;
                         if ((!change && !choice.CanClean) || string.IsNullOrEmpty(choice.NextVersion)) continue;
                         var file = choice.File;
                         var hint = new VersionHint(file.Id.Value, file.Info.Version, choice.NextVersion, change);

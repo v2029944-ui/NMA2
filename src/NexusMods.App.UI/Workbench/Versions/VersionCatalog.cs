@@ -12,6 +12,7 @@ using NexusMods.Networking.NexusWebApi;
 using NexusMods.Paths;
 using NexusMods.Sdk;
 using NexusMods.Sdk.FileStore;
+using NexusMods.Sdk.Games;
 using NexusMods.Sdk.Jobs;
 using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Loadouts;
@@ -21,18 +22,19 @@ namespace NexusMods.App.UI.Workbench;
 
 internal sealed class VersionMismatchException : Exception;
 
-internal sealed record ModUse(LoadoutId Profile, LoadoutItemGroupId Group, string Name, LoadoutKind Kind, bool Locked);
+internal sealed record ModUse(LoadoutId Profile, LoadoutItemGroupId Group, string Name, LoadoutKind Kind, bool Locked,
+    GameId Game, EntityId? Parent);
 internal sealed record ModRelease(
     LibraryItemId Id, string FileName, long Bytes, DateTimeOffset Added, ModDetails Info,
-    ModUse[] Uses, bool Collection, EntityId? PageId, EntityId? MetadataId, ModDetails? Linked = null)
+    ModUse[] Uses, bool Collection, EntityId? PageId, EntityId? MetadataId, ModDetails? Linked = null, GameId? Scope = null)
 {
     public bool IsUpgradeOf(ModRelease old) => Info.NewerThan(old.Info) ||
         (PageId.HasValue && PageId == old.PageId && (Linked ?? Info).NewerThan(old.Linked ?? old.Info));
     public bool Unused => Uses.Length == 0 && !Collection;
     public bool IsInstalled(LoadoutId? profile) => Uses.Any(x => x.Profile == profile);
-    public bool IsLocked(LoadoutId? profile) => Uses.Any(x => x.Profile == profile && x.Locked);
-    public bool CanReleaseAfter(LoadoutId? profile) =>
-        !Collection && Uses.All(x => x.Profile == profile && !x.Locked);
+    public bool IsLocked(LoadoutId? profile) => IsInstalled(profile) && !Editable.Any(x => x.Profile == profile);
+    public IEnumerable<ModUse> Editable => Uses.Where(x => !x.Locked && (!Scope.HasValue || Scope.Value == x.Game));
+    public bool CanReleaseAfterUpdate => !Collection && Editable.Count() == Uses.Length;
 
     public string Usage => string.Join(Environment.NewLine, Uses.Select(x =>
         $"{(x.Kind == LoadoutKind.Checkpoint ? UiText.VSnapshot : UiText.VProfile)} · {x.Name}")
@@ -44,11 +46,16 @@ internal sealed record ModChoice(ModRelease File, ModRelease? Next, NexusModsFil
     public bool Obsolete => Next != null;
     public bool CanClean => Obsolete && File.Unused;
     public string? NextVersion => Download?.Version ?? Next?.Info.Version;
-    public bool HasUpdate(LoadoutId? profile) => !File.IsLocked(profile) &&
-        (Download.HasValue || (Next != null && File.IsInstalled(profile) && !Next.IsInstalled(profile)));
+    public EntityId? Target => Next?.Id.Value ?? Download?.Id;
+    public IEnumerable<ModUse> Installations => File.Editable.Where(use =>
+        Next == null || !Next.Uses.Any(n => n.Profile == use.Profile && n.Parent == use.Parent));
+
+    // The selected profile chooses the game. Uninstalled library files can still be downloaded.
+    public bool HasUpdate => Target.HasValue && (Installations.Any() || File.Unused && Download.HasValue);
+    public bool CanReleaseAfterUpdate => File.CanReleaseAfterUpdate && Installations.Count() == File.Uses.Length;
 }
 
-/// <summary>One library index for the version view and its actions. No implicit deletion on update.</summary>
+/// <summary>Shared library index for version checks and transactional updates.</summary>
 internal sealed partial class VersionCatalog(IServiceProvider services)
 {
     private static readonly ConditionalWeakTable<IConnection, VersionCatalog> Instances = new();
@@ -74,7 +81,8 @@ internal sealed partial class VersionCatalog(IServiceProvider services)
             var profile = group.Loadout;
             var locked = profile.LoadoutKind != LoadoutKind.Default || !group.HasParent() ||
                          !group.Parent.TryGetAsCollectionGroup(out var parent) || parent.IsReadOnly;
-            return new ModUse(group.LoadoutId, link.AsLoadoutItemGroup().LoadoutItemGroupId, profile.Name, profile.LoadoutKind, locked);
+            return new ModUse(group.LoadoutId, link.AsLoadoutItemGroup().LoadoutItemGroupId, profile.Name, profile.LoadoutKind,
+                locked, profile.InstallationInstance.Game.GameId, group.HasParent() ? group.ParentId : null);
         }).ToArray();
     }
 
@@ -127,9 +135,13 @@ internal sealed partial class VersionCatalog(IServiceProvider services)
             token.ThrowIfCancellationRequested();
             var row = await Describe(db, file, token).ConfigureAwait(false);
             if (game != null && row.Uses.Length > 0 &&
-                row.Uses.All(use => Loadout.Load(db, use.Profile).InstallationInstance.Game.GameId != game.GameId)) continue;
-            if (game != null && game.NexusModsGameId.HasValue) row = MatchPage(db, row, game.NexusModsGameId.Value);
-            releases.Add(row);
+                row.Uses.All(use => use.Game != game.GameId)) continue;
+            var matchGame = game;
+            if (matchGame == null && row.Uses.Length != 0 && row.Uses.All(u => u.Game == row.Uses[0].Game))
+                matchGame = Loadout.Load(db, row.Uses[0].Profile).InstallationInstance.Game;
+            if (matchGame != null && matchGame.NexusModsGameId.HasValue)
+                row = MatchPage(db, row, matchGame.NexusModsGameId.Value);
+            releases.Add(row with { Scope = game?.GameId });
         }
 
         var available = _updates.GetAllModPagesWithUpdates()
@@ -157,20 +169,57 @@ internal sealed partial class VersionCatalog(IServiceProvider services)
             if (current.PageId.HasValue && linked.TryGetValue((current.PageId, (current.Linked ?? current.Info).Family), out var other) &&
                 other.IsUpgradeOf(current) && (next == null || other.IsUpgradeOf(next))) next = other;
             NexusModsFileMetadata.ReadOnly? download = null;
-            if (next == null && current.MetadataId is { } id && available.TryGetValue(id, out var remote) &&
-                !local.Contains(remote.Id) && UsableDownload(current, remote))
+            if (current.MetadataId is { } id && available.TryGetValue(id, out var remote) &&
+                !local.Contains(remote.Id) && UsableDownload(current, remote) &&
+                (next == null || UsableDownload(next, remote)))
+            {
+                next = null;
                 download = remote;
+            }
             return new ModChoice(current, next, download);
-        }).OrderByDescending(x => x.HasUpdate(profile)).ThenByDescending(x => x.File.IsInstalled(profile))
+        }).OrderByDescending(x => x.HasUpdate).ThenByDescending(x => x.File.IsInstalled(profile))
             .ThenBy(x => x.File.Info.Name, StringComparer.CurrentCultureIgnoreCase)
             .ThenByDescending(x => x.File.Info.Number).ThenByDescending(x => x.File.Added).ToArray();
     }
 
-    public void OpenDownload(NexusModsFileMetadata.ReadOnly newest)
+    public async Task<ModRelease> FetchAsync(NexusModsFileMetadata.ReadOnly newest, CancellationToken token,
+        IProgress<(long Bytes, long Total)> progress, Action<Action<string>?> waiting)
     {
-        var uri = NexusModsUrlBuilder.GetFileDownloadUri(newest.ModPage.GameDomain, newest.ModPage.Uid.ModId,
-            newest.Uid.FileId, useNxmLink: false);
-        services.GetRequiredService<IOSInterop>().OpenUri(uri);
+        var existing = NexusModsLibraryItem.FindByFileMetadata(_conn.Db, newest).FirstOrDefault();
+        if (existing.Id != default(EntityId))
+            return await Describe(_conn.Db, LibraryFile.Load(_conn.Db, existing.Id), token);
+        if (DirectDownload) return await DownloadAsync(newest, token, progress);
+
+        var queue = services.GetRequiredService<NexusDownloadQueue>();
+        var account = _login.UserInfo?.UserId;
+        var target = new NexusDownloadQueue.Request(newest.ModPage.GameDomain.ToString(),
+            newest.ModPage.Uid.ModId, newest.Uid.FileId, account);
+        var uri = NexusModsUrlBuilder.GetFileDownloadUri(newest.ModPage.GameDomain, target.Mod,
+            target.File, useNxmLink: account.HasValue);
+        NexusDownloadQueue.Source source;
+        try
+        {
+            source = await queue.WaitAsync(target, () =>
+            {
+                waiting(path => queue.SelectArchive(target, path));
+                services.GetRequiredService<IOSInterop>().OpenUri(uri);
+            }, token);
+        }
+        finally { waiting(null); }
+        token.ThrowIfCancellationRequested();
+        if (source.Archive is { } path)
+            return (await Task.Run(() => AddArchivesAsync([path], token, expected: newest), token)).Single();
+        if (source.Link == null || !account.HasValue || _login.UserInfo?.UserId != account)
+            throw new InvalidBrowserLinkException();
+
+        await using var destination = services.GetRequiredService<TemporaryFileManager>().CreateFile();
+        var job = await services.GetRequiredService<NexusModsLibrary>().CreateDownloadJob(destination, source.Link, token);
+        if (job.JobDefinition.FileMetadata.Id != newest.Id)
+        {
+            services.GetRequiredService<IJobMonitor>().Cancel(job);
+            throw new InvalidBrowserLinkException();
+        }
+        return await SaveDownloadAsync(job, token, progress);
     }
 
     public async Task<ModRelease[]> AddArchivesAsync(string[] paths, CancellationToken token, IProgress<int>? progress = null,

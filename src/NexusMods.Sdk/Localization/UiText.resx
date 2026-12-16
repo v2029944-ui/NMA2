@@ -4,6 +4,73 @@
     <resheader name="version"><value>2.0</value></resheader>
     <data name="About" xml:space="preserve"><value>About NMA2</value></data>
     <data name="AboutInfo" xml:space="preserve"><value>Independent community edition based on Nexus Mods App. NMA2 is not affiliated with Nexus Mods.</value></data>
+    <data name="AccountApiPage" xml:space="preserve"><value>Get a key ↗</value></data>
+    <data name="AccountAutoDelete" xml:space="preserve"><value>Remove old versions after updating</value></data>
+    <data name="AccountAutoDeleteHelp" xml:space="preserve"><value>Only unused copies in the library. The original archives on disk stay where they are.</value></data>
+    <data name="AccountBadFormat" xml:space="preserve"><value>Enter a personal API key without spaces or line breaks.</value></data>
+    <data name="AccountCheckDone" xml:space="preserve"><value>Checked at {0} · {1} updates</value></data>
+    <data name="AccountCheckError" xml:space="preserve"><value>Check paused. Use the mod versions page to try again.</value></data>
+    <data name="AccountCheckHint" xml:space="preserve"><value>Runs while NMA2 is open and signed in. Checks use game and mod IDs. Nothing is installed in the background.</value></data>
+    <data name="AccountCheckNo" xml:space="preserve"><value>No scheduled checks yet</value></data>
+    <data name="AccountCheckSaved" xml:space="preserve"><value>Check saved sign-in</value></data>
+    <data name="AccountChecks" xml:space="preserve"><value>Check for updates</value></data>
+    <data name="AccountConnect" xml:space="preserve"><value>Connect Nexus Mods</value></data>
+    <data name="AccountConnectKey" xml:space="preserve"><value>Verify and connect</value></data>
+    <data name="AccountConnecting" xml:space="preserve"><value>Checking your Nexus Mods account…</value></data>
+    <data name="AccountDaily" xml:space="preserve"><value>Once a day</value></data>
+    <data name="AccountDisconnect" xml:space="preserve"><value>Sign out</value></data>
+    <data name="AccountDisconnected" xml:space="preserve"><value>Signed out. Local credentials have been removed.</value></data>
+    <data name="AccountEveryHour" xml:space="preserve"><value>Every hour</value></data>
+    <data name="AccountEverySix" xml:space="preserve"><value>Every 6 hours</value></data>
+    <data name="AccountEveryTwelve" xml:space="preserve"><value>Every 12 hours</value></data>
+    <data name="AccountFailed" xml:space="preserve"><value>Could not reach Nexus Mods. Check your connection and try again.</value></data>
+    <data name="AccountFreeInfo" xml:space="preserve"><value>Confirm each new file on Nexus Mods. Local files can be updated together.</value></data>
+    <data name="AccountInvalid" xml:space="preserve"><value>Nexus Mods did not accept the sign-in. Check your key or sign in again.</value></data>
+    <data name="AccountKeyHelp" xml:space="preserve"><value>Create a key on Nexus Mods for this private test build. Do not share it with anyone.</value></data>
+    <data name="AccountKeyHint" xml:space="preserve"><value>Paste your personal key here</value></data>
+    <data name="AccountLimits" xml:space="preserve"><value>Your plan is provided by Nexus Mods.</value></data>
+    <data name="AccountManual" xml:space="preserve"><value>Manually</value></data>
+    <data name="AccountNxmAfter" xml:space="preserve"><value>Select NMA2 for the NXM protocol in Windows. Keep NMA2 open while downloading.</value></data>
+    <data name="AccountNxmError" xml:space="preserve"><value>Could not open Windows default apps. Choose NMA2 manually in system settings.</value></data>
+    <data name="AccountNxmPortable" xml:space="preserve"><value>Open this copy in portable mode to receive NXM links in the same library.</value></data>
+    <data name="AccountNxmReady" xml:space="preserve"><value>NXM links open in NMA2</value></data>
+    <data name="AccountNxmText" xml:space="preserve"><value>Choose NMA2 to open nxm links from “Mod Manager Download” and browser sign-in. Windows lets you change the app back at any time.</value></data>
+    <data name="AccountNxmUnknown" xml:space="preserve"><value>NXM links are not assigned to this copy</value></data>
+    <data name="AccountOAuth" xml:space="preserve"><value>Browser sign-in · OAuth</value></data>
+    <data name="AccountOAuthHelp" xml:space="preserve"><value>For a registered NMA2 client only. Return address: nxm://oauth/callback. Use the public client ID, never your API key.</value></data>
+    <data name="AccountOAuthId" xml:space="preserve"><value>NMA2 public Client ID</value></data>
+    <data name="AccountOAuthOpen" xml:space="preserve"><value>Sign in via browser ↗</value></data>
+    <data name="AccountOAuthSet" xml:space="preserve"><value>Save ID</value></data>
+    <data name="AccountOAuthWait" xml:space="preserve"><value>Complete sign-in in your browser. NMA2 will wait up to 3 minutes.</value></data>
+    <data name="AccountOAuthWrong" xml:space="preserve"><value>Invalid public client ID. Sign out of the browser session before changing it.</value></data>
+    <data name="AccountOffline" xml:space="preserve"><value>Offline</value></data>
+    <data name="AccountOfflineHint" xml:space="preserve"><value>Local updates are available without signing in.</value></data>
+    <data name="AccountOnline" xml:space="preserve"><value>Connected</value></data>
+    <data name="AccountOnlineSettings" xml:space="preserve"><value>Mod updates</value></data>
+    <data name="AccountPaidInfo" xml:space="preserve"><value>Direct downloads are available for eligible files.</value></data>
+    <data name="AccountProfiles" xml:space="preserve"><value>All editable profiles</value></data>
+    <data name="AccountProfilesInfo" xml:space="preserve"><value>Each update keeps the collection, priority and enabled state in each profile. Read-only collections and snapshots are protected.</value></data>
+    <data name="AccountReadFail" xml:space="preserve"><value>Could not read update preferences. Automatic checks and cleanup are off.</value></data>
+    <data name="AccountRefresh" xml:space="preserve"><value>Refresh status</value></data>
+    <data name="AccountRemember" xml:space="preserve"><value>Remember on this PC</value></data>
+    <data name="AccountRemembered" xml:space="preserve"><value>Saved on this PC</value></data>
+    <data name="AccountReplace" xml:space="preserve"><value>Change account</value></data>
+    <data name="AccountReset" xml:space="preserve"><value>Clear saved sign-in</value></data>
+    <data name="AccountSaveFail" xml:space="preserve"><value>Could not save update preferences. Previous settings were kept.</value></data>
+    <data name="AccountSecure" xml:space="preserve"><value>Only your Windows account can open the saved credentials. Leave unchecked for this session only.</value></data>
+    <data name="AccountSessionOnly" xml:space="preserve"><value>Until you close NMA2</value></data>
+    <data name="AccountSetNxm" xml:space="preserve"><value>Choose app in Windows ↗</value></data>
+    <data name="AccountShowVersions" xml:space="preserve"><value>View mod versions</value></data>
+    <data name="AccountSigned" xml:space="preserve"><value>Connected as {0} · {1}</value></data>
+    <data name="AccountSnapshot" xml:space="preserve"><value>Save a snapshot before updating</value></data>
+    <data name="AccountSnapshotHelp" xml:space="preserve"><value>One snapshot per profile. Older versions used by snapshots will stay in the library until you delete the snapshots.</value></data>
+    <data name="AccountStorageError" xml:space="preserve"><value>Windows could not access the saved credentials. Try signing in without saving or clear the saved data.</value></data>
+    <data name="AccountSubtitle" xml:space="preserve"><value>Connect your account and choose how to update mods.</value></data>
+    <data name="AccountThrottled" xml:space="preserve"><value>Nexus Mods has limited requests. Try again later.</value></data>
+    <data name="AccountTitle" xml:space="preserve"><value>Nexus Mods account</value></data>
+    <data name="AccountViaApi" xml:space="preserve"><value>Personal API key</value></data>
+    <data name="AccountViaOAuth" xml:space="preserve"><value>Browser sign-in</value></data>
+    <data name="AccountWindows" xml:space="preserve"><value>Download with Manager</value></data>
     <data name="Actions" xml:space="preserve"><value>Actions</value></data>
     <data name="Add" xml:space="preserve"><value>Add</value></data>
     <data name="AddArchives" xml:space="preserve"><value>Add archives</value></data>
@@ -94,7 +161,6 @@
     <data name="CliModuleSteam" xml:space="preserve"><value>Verbs for interacting with Steam</value></data>
     <data name="CliModuleSteamApp" xml:space="preserve"><value>Verbs for querying app data</value></data>
     <data name="CliNoArgumentProvided" xml:space="preserve"><value>Missing argument for {0}.</value></data>
-    <data name="CliOptionApiKey" xml:space="preserve"><value>Api key to register</value></data>
     <data name="CliOptionApply" xml:space="preserve"><value>Loadout to apply</value></data>
     <data name="CliOptionBackup" xml:space="preserve"><value>Loadout to backup files for</value></data>
     <data name="CliOptionCollectionProfile" xml:space="preserve"><value>Loadout to install the collection into</value></data>
@@ -157,7 +223,6 @@
     <data name="CliVerbLoadoutSynchronize" xml:space="preserve"><value>Synchronize the loadout with the game folders, adding any changes in the game folder to the loadout and applying any new changes in the loadout to the game folder</value></data>
     <data name="CliVerbLoadoutVersionSet" xml:space="preserve"><value>Sets the game version for a loadout</value></data>
     <data name="CliVerbLoadoutsList" xml:space="preserve"><value>Lists all the loadouts</value></data>
-    <data name="CliVerbNexusApiKey" xml:space="preserve"><value>Sets the key used in Nexus API calls</value></data>
     <data name="CliVerbNexusDownloadLinks" xml:space="preserve"><value>Generates download links for a given file</value></data>
     <data name="CliVerbNexusLogin" xml:space="preserve"><value>Logs into the Nexus Mods API</value></data>
     <data name="CliVerbNexusLogout" xml:space="preserve"><value>Logs out of the Nexus Mods API</value></data>
@@ -466,7 +531,7 @@
     <data name="LogTraceLevel" xml:space="preserve"><value>Trace</value></data>
     <data name="LogWarningLevel" xml:space="preserve"><value>Warnings</value></data>
     <data name="Login" xml:space="preserve"><value>Log in</value></data>
-    <data name="LoginSetup" xml:space="preserve"><value>Sign-in requires a registered NMA2 OAuth client. Local archives work without sign-in.</value></data>
+    <data name="LoginSetup" xml:space="preserve"><value>Open Nexus Mods account in the workshop to sign in.</value></data>
     <data name="Logout" xml:space="preserve"><value>Log Out</value></data>
     <data name="ManageProton" xml:space="preserve"><value>Manage Proton games and their dependencies</value></data>
     <data name="ManageProtonFlatpak" xml:space="preserve"><value>Manage Proton games and their dependencies (Flatpak version)</value></data>
@@ -620,7 +685,7 @@
     <data name="RedOrderRules" xml:space="preserve"><value>Load Order for REDmods in Cyberpunk 2077 - First Loaded Wins</value></data>
     <data name="RedOrderTitle" xml:space="preserve"><value>REDmod Load Order</value></data>
     <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
-    <data name="ReleaseNotes" xml:space="preserve"><value># v0.2.0&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Mod covers and installed versions in the library and in profiles.&#x0a;- Review updates, replace files in one editable profile, and keep your conflict priorities.&#x0a;- Remove unused previous releases after confirmation. Files in use are protected.&#x0a;</value></data>
+    <data name="ReleaseNotes" xml:space="preserve"><value># v0.3.0&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Connect a personal Nexus Mods key and check your subscription.&#x0a;- Update one mod or a batch across editable profiles.&#x0a;- Keep optional pre-update checkpoints or automatically remove unused library copies.&#x0a;- Resume after a browser confirmation on Free, or download directly with Premium.&#x0a;- Check for updates on a schedule while NMA2 is running.&#x0a;</value></data>
     <data name="RemovalDetails" xml:space="preserve"><value>This will remove the selected mod(s) from:&#x0a;&#x0a;{0}&#x0a;&#x0a;✓ The mod(s) will stay in your Library&#x0a;✓ You can reinstall anytime</value></data>
     <data name="RemoveArchive" xml:space="preserve"><value>Remove from queue</value></data>
     <data name="RemoveMods" xml:space="preserve"><value>Uninstall mod(s)</value></data>
@@ -671,7 +736,7 @@
     <data name="ShowExceptions" xml:space="preserve"><value>Show exception modal</value></data>
     <data name="ShowExceptionsHelp" xml:space="preserve"><value>Enables the exception modal.</value></data>
     <data name="SideBySide" xml:space="preserve"><value>View Pages Side by Side</value></data>
-    <data name="SignInHelp" xml:space="preserve"><value>Nexus Mods sign-in needs a separate OAuth client. Set NMA2_OAUTH_CLIENT_ID before starting the app. Local archives work without signing in.</value></data>
+    <data name="SignInHelp" xml:space="preserve"><value>Connect a personal key in the Nexus Mods account section. Browser sign-in requires a registered client.</value></data>
     <data name="SignedIn" xml:space="preserve"><value>Logged in to Nexus Mods as {0}</value></data>
     <data name="Size" xml:space="preserve"><value>Size</value></data>
     <data name="SmapiAbout" xml:space="preserve"><value>Checks dependencies and versions in Stardew Valley manifests.</value></data>
@@ -736,8 +801,10 @@
     <data name="VAddLibrary" xml:space="preserve"><value>Add to library</value></data>
     <data name="VAdded" xml:space="preserve"><value>Added</value></data>
     <data name="VAddedCount" xml:space="preserve"><value>Archives in library from this selection · {0}</value></data>
-    <data name="VApplyInfo" xml:space="preserve"><value>Only “{0}” will change. Review and apply the profile to write changes to the game.</value></data>
+    <data name="VApplyInfo" xml:space="preserve"><value>Profiles affected ({0}) · {1}&#x0a;Review and apply a profile to change the game files.</value></data>
+    <data name="VBackupInfo" xml:space="preserve"><value>NMA2 will make one checkpoint per profile. The previous versions will stay in the library for recovery.</value></data>
     <data name="VBadArchive" xml:space="preserve"><value>Could not add this file. Open Archive check to see details.</value></data>
+    <data name="VBeforeUpdate" xml:space="preserve"><value>Before update</value></data>
     <data name="VBusy" xml:space="preserve"><value>Preparing the update…</value></data>
     <data name="VChanged" xml:space="preserve"><value>The library or profile changed. Refresh and try again.</value></data>
     <data name="VChecked" xml:space="preserve"><value>Check complete. Updates available · {0}</value></data>
@@ -748,6 +815,7 @@
     <data name="VCleanItem" xml:space="preserve"><value>Remove {0} · {1}</value></data>
     <data name="VCollection" xml:space="preserve"><value>Collection download</value></data>
     <data name="VConfirmDelete" xml:space="preserve"><value>Delete unused archives?</value></data>
+    <data name="VConfirmMany" xml:space="preserve"><value>Update selected mods?</value></data>
     <data name="VConfirmUpdate" xml:space="preserve"><value>Update {0}?</value></data>
     <data name="VCount" xml:space="preserve"><value>All {0}</value></data>
     <data name="VCover" xml:space="preserve"><value>Choose a cover</value></data>
@@ -755,7 +823,7 @@
     <data name="VCoverOk" xml:space="preserve"><value>Cover saved on this computer.</value></data>
     <data name="VDeleteDesc" xml:space="preserve"><value>Only the listed library entries will be removed. Original files on disk are kept. Shared data can reduce the space freed.</value></data>
     <data name="VDeleteDone" xml:space="preserve"><value>Removed from the library · {0}</value></data>
-    <data name="VDescription" xml:space="preserve"><value>Update the selected profile and remove unused archives.</value></data>
+    <data name="VDescription" xml:space="preserve"><value>Update mods across editable profiles for this game and clean up the library.</value></data>
     <data name="VDownload" xml:space="preserve"><value>Download</value></data>
     <data name="VDownloadWeb" xml:space="preserve"><value>Open on Nexus Mods</value></data>
     <data name="VDownloading" xml:space="preserve"><value>Downloading {0}…</value></data>
@@ -765,10 +833,12 @@
     <data name="VFail" xml:space="preserve"><value>Update could not be verified. Check the profile and library.</value></data>
     <data name="VFileStored" xml:space="preserve"><value>The new file is in your library.</value></data>
     <data name="VFound" xml:space="preserve"><value>Updates</value></data>
-    <data name="VHelp" xml:space="preserve"><value>Use the version column or open Mod versions. Check for updates compares local files. When signed in, it can send game and page IDs to Nexus Mods. Direct downloads require Premium. Cleanup preserves original files and archives still used in profiles, snapshots or collections.</value></data>
+    <data name="VHelp" xml:space="preserve"><value>Choose a version to see the affected profiles. Updates keep priorities and enabled states. Free accounts confirm each download on Nexus Mods. Premium can download directly. Only unused library copies are removed.</value></data>
     <data name="VImages" xml:space="preserve"><value>Images</value></data>
     <data name="VInstalled" xml:space="preserve"><value>Installed</value></data>
     <data name="VKept" xml:space="preserve"><value>Protected</value></data>
+    <data name="VKeptOnError" xml:space="preserve"><value>Cleanup failed. The updates are installed.</value></data>
+    <data name="VLibraryCleaned" xml:space="preserve"><value>Saved the new archive and removed the old library copy.</value></data>
     <data name="VLibraryOnly" xml:space="preserve"><value>Only the library will change. The game files will not be modified.</value></data>
     <data name="VLoadFail" xml:space="preserve"><value>Unable to read all version data. Refresh and try again.</value></data>
     <data name="VLoading" xml:space="preserve"><value>Loading versions…</value></data>
@@ -780,9 +850,22 @@
     <data name="VOffline" xml:space="preserve"><value>Local versions checked. Sign in to check Nexus Mods, or choose an update file.</value></data>
     <data name="VOld" xml:space="preserve"><value>Older versions</value></data>
     <data name="VOnline" xml:space="preserve"><value>Look up linked files and Nexus Mods page numbers of installed archives for the selected game</value></data>
+    <data name="VPagesSkipped" xml:space="preserve"><value>Unavailable pages · {0}.</value></data>
     <data name="VPrevious" xml:space="preserve"><value>Older version</value></data>
     <data name="VProfile" xml:space="preserve"><value>Profile</value></data>
-    <data name="VProtected" xml:space="preserve"><value>Still required by a profile, snapshot or collection.</value></data>
+    <data name="VProtected" xml:space="preserve"><value>Files used by snapshots, other games or read-only collections will be kept.</value></data>
+    <data name="VQueueArchive" xml:space="preserve"><value>{0}/{1} · Download on Nexus Mods and select the archive · {2}</value></data>
+    <data name="VQueueBadLink" xml:space="preserve"><value>The link has expired or belongs to another account. Check your browser login and try again. Profiles are unchanged.</value></data>
+    <data name="VQueueCancel" xml:space="preserve"><value>Update cancelled. Profiles are unchanged. Completed downloads are in the library.</value></data>
+    <data name="VQueueConflict" xml:space="preserve"><value>Two versions are installed side by side in the same collection. Keep one before updating the mod.</value></data>
+    <data name="VQueueFail" xml:space="preserve"><value>Update failed. Profiles are unchanged. Check the files and try again.</value></data>
+    <data name="VQueueFile" xml:space="preserve"><value>Select archive</value></data>
+    <data name="VQueueFinish" xml:space="preserve"><value>Updated files · {0}   Profiles · {1}   Old versions removed · {2}. Review changes before applying.</value></data>
+    <data name="VQueueFree" xml:space="preserve"><value>Confirm each download on Nexus Mods. NMA2 will continue when it receives the matching NXM link.</value></data>
+    <data name="VQueueInstalling" xml:space="preserve"><value>Updating profiles together…</value></data>
+    <data name="VQueueManual" xml:space="preserve"><value>While signed out, download each offered file on Nexus Mods and select it in NMA2.</value></data>
+    <data name="VQueueTimedOut" xml:space="preserve"><value>No link received in 10 minutes. Check the NXM association in Nexus Mods settings and retry. Profiles are unchanged.</value></data>
+    <data name="VQueueWait" xml:space="preserve"><value>{0}/{1} · Confirm Mod Manager Download on Nexus Mods · {2}</value></data>
     <data name="VRemove" xml:space="preserve"><value>Delete old version</value></data>
     <data name="VRemoving" xml:space="preserve"><value>Cleaning up old versions…</value></data>
     <data name="VSearch" xml:space="preserve"><value>Name, version or archive</value></data>
@@ -796,11 +879,13 @@
     <data name="VTitle" xml:space="preserve"><value>Mod versions</value></data>
     <data name="VUnknown" xml:space="preserve"><value>Unknown</value></data>
     <data name="VUpdate" xml:space="preserve"><value>Update</value></data>
-    <data name="VUpdateCleaned" xml:space="preserve"><value>Updated to {0}. Previous archive removed. Review changes before applying.</value></data>
-    <data name="VUpdateCleanup" xml:space="preserve"><value>Remove the previous version from the library after updating</value></data>
+    <data name="VUpdateAll" xml:space="preserve"><value>Update all</value></data>
+    <data name="VUpdateAllHelp" xml:space="preserve"><value>Update the matching mods in every editable profile of this game.</value></data>
+    <data name="VUpdateCleaned" xml:space="preserve"><value>Version {0} installed. The previous library copy was removed. Review changes before applying.</value></data>
+    <data name="VUpdateCleanup" xml:space="preserve"><value>Remove unused old versions from the library after updating</value></data>
     <data name="VUpdateFromFile" xml:space="preserve"><value>Update from a ZIP or 7z archive</value></data>
-    <data name="VUpdatePart" xml:space="preserve"><value>Updated to {0}. The earlier archive is still in your library.</value></data>
-    <data name="VUpdateSuccess" xml:space="preserve"><value>Updated to {0}. Review changes before applying the profile.</value></data>
+    <data name="VUpdatePart" xml:space="preserve"><value>Version {0} installed. The previous library copy has been kept.</value></data>
+    <data name="VUpdateSuccess" xml:space="preserve"><value>Version {0} installed. Review changes before applying.</value></data>
     <data name="VUsed" xml:space="preserve"><value>In use</value></data>
     <data name="VWebFail" xml:space="preserve"><value>Unable to check Nexus Mods. Local versions are still available.</value></data>
     <data name="VWrongDownload" xml:space="preserve"><value>This archive does not match the Nexus Mods file. Check the page, original filename, version and size.</value></data>

@@ -13,7 +13,7 @@ namespace NexusMods.Networking.NexusWebApi;
 /// <summary>
 /// Provides an easy to use access point for the Nexus API; start your journey here.
 /// </summary>
-public class NexusApiClient : INexusApiClient
+public partial class NexusApiClient : INexusApiClient
 {
     private readonly ILogger<NexusApiClient> _logger;
     private readonly IHttpMessageFactory _factory;
@@ -50,7 +50,7 @@ public class NexusApiClient : INexusApiClient
     /// </summary>
     public async Task<Response<OAuthUserInfo>> GetOAuthUserInfo(CancellationToken cancellationToken = default)
     {
-        var msg = await _factory.Create(HttpMethod.Get, new Uri($"{ClientConfig.UsersUrl}/oauth/userinfo"));
+        var msg = await _factory.Create(HttpMethod.Get, new Uri(ClientConfig.UsersUrl, "oauth/userinfo"));
         return await SendAsync<OAuthUserInfo>(msg, cancellationToken);
     }
 
@@ -103,7 +103,7 @@ public class NexusApiClient : INexusApiClient
     /// </remarks>
     public async Task<Response<DownloadLink[]>> DownloadLinksAsync(string domain, ModId modId, FileId fileId, NXMKey key, DateTime expireTime, CancellationToken token = default)
     {
-        var msg = await _factory.Create(HttpMethod.Get, new Uri($"{ClientConfig.LegacyApiEndpoint}/games/{domain}/mods/{modId}/files/{fileId}/download_link.json?key={key}&expires={new DateTimeOffset(expireTime).ToUnixTimeSeconds()}"));
+        var msg = await _factory.Create(HttpMethod.Get, new Uri($"{ClientConfig.LegacyApiEndpoint}/games/{domain}/mods/{modId}/files/{fileId}/download_link.json?key={Uri.EscapeDataString(key.ToString())}&expires={new DateTimeOffset(expireTime).ToUnixTimeSeconds()}"));
         return await SendAsyncArray<DownloadLink>(msg, token);
     }
 
@@ -159,7 +159,8 @@ public class NexusApiClient : INexusApiClient
     private async Task<Response<T>> SendAsync<T>(HttpRequestMessage message, JsonTypeInfo<T> typeInfo,
         CancellationToken token = default)
     {
-        using var response = await _httpClient.SendAsync(message, token);
+        using var request = message;
+        using var response = await _httpClient.SendAsync(request, token);
         if (!response.IsSuccessStatusCode)
             throw new HttpRequestException(response.ReasonPhrase, null, response.StatusCode);
 

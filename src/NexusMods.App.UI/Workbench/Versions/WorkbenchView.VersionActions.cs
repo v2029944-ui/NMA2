@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Microsoft.Extensions.Logging;
+using NexusMods.Networking.NexusWebApi;
 using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.Sdk.Localization;
 
@@ -25,49 +27,101 @@ public partial class WorkbenchView
 
     private void AskUpdate(VersionRow row, ModChoice choice)
     {
-        if (_catalog == null || row.Profile != Selected?.Id || !choice.HasUpdate(row.Profile)) return;
-        if (choice.Next == null && choice.Download is { } web && !_catalog.DirectDownload)
-        {
-            try
-            {
-                _catalog.OpenDownload(web);
-                Notify(row.Installed ? UiText.VManualHint : UiText.VManualAdd);
-            }
-            catch (Exception ex) { Failure(ex, UiText.VWebFail); }
-            return;
-        }
+        if (_catalog == null || row.Profile != Selected?.Id || !choice.HasUpdate) return;
+        AskBatch([choice]);
+    }
 
-        var old = choice.File;
-        var upgrade = row.Installed && Selected != null;
-        var clean = upgrade && old.CanReleaseAfter(row.Profile);
-        var change = upgrade ? string.Format(UiText.VApplyInfo, Selected!.Name) : UiText.VLibraryOnly;
-        if (upgrade && !clean) change += $"\n\n{UiText.VProtected}\n{old.Usage}";
-        var target = choice.Next?.FileName ?? choice.Download?.Name;
-        var message = $"{row.Version}   →   {choice.NextVersion}\n{target}\n\n{change}";
-        AskVersions(string.Format(UiText.VConfirmUpdate, row.Name), message, upgrade ? UiText.VUpdate : UiText.VDownload,
-            clean, remove => UpdateVersionAsync(row, choice, remove));
+    private void RequestAllUpdates(object? sender, RoutedEventArgs e) =>
+        AskBatch(_filteredVersions.Where(row => row.HasUpdate && row.Choice.Installations.Any())
+            .Select(row => row.Choice));
+
+    private void AskBatch(IEnumerable<ModChoice> requested, bool? cleanByDefault = null)
+    {
+        if (_catalog == null || _busy != Operation.None || ConfirmPanel.IsVisible) return;
+        var choices = VersionCatalog.Plan(requested, _versions.Select(x => x.Choice));
+        if (choices.Length == 0) { Notify(UiText.VChanged, true); return; }
+        if (choices.SelectMany(c => c.Installations.Select(i => (i.Profile, i.Parent, c.Target)))
+            .GroupBy(x => x).Any(g => g.Count() > 1)) { Notify(UiText.VQueueConflict, true); return; }
+        var preferences = _settings?.Current ?? new UpdatePreferences();
+        var profiles = choices.SelectMany(x => x.Installations).DistinctBy(u => u.Profile).ToArray();
+        var snapshot = preferences.Snapshot && profiles.Length != 0;
+        var eligible = choices.Any(x => x.CanReleaseAfterUpdate && (!snapshot || !x.Installations.Any()));
+        var lines = choices.Select(x =>
+        {
+            var label = x.Next?.FileName ?? x.Download?.Name;
+            var names = string.Join(", ", x.Installations.DistinctBy(i => i.Profile).Select(i => i.Name));
+            var title = choices.Length == 1 ? "" : $"{x.File.Info.Name}   ·   ";
+            return $"{title}{x.File.Info.Version}   →   {x.NextVersion}\n{label}" +
+                (choices.Length > 1 && names.Length > 0 ? $"\n{names}" : "");
+        });
+        var scope = profiles.Length == 0 ? UiText.VLibraryOnly :
+            string.Format(UiText.VApplyInfo, profiles.Length, string.Join(", ", profiles.Select(x => x.Name)));
+        var message = $"{scope}\n\n{string.Join("\n\n", lines)}";
+        if (snapshot) message += $"\n\n{UiText.VBackupInfo}";
+        if (choices.Any(x => !x.CanReleaseAfterUpdate)) message += $"\n\n{UiText.VProtected}";
+        if (!_catalog.DirectDownload && choices.Any(x => x.Next == null))
+            message += "\n\n" + (_catalog.SignedIn ? UiText.VQueueFree : UiText.VQueueManual);
+        var targetCount = choices.DistinctBy(x => x.Target).Count();
+        var title = targetCount == 1 ? string.Format(UiText.VConfirmUpdate, choices[0].File.Info.Name) : UiText.VConfirmMany;
+        var button = profiles.Length == 0 ? UiText.VDownload : targetCount == 1 ? UiText.VUpdate : UiText.VUpdateAll;
+        var selected = Selected?.Id;
+        AskVersions(title, message, button, eligible, remove =>
+            UpdateVersionsAsync(choices, selected, remove, snapshot));
+        RemovePreviousVersion.IsChecked = eligible && (cleanByDefault ?? preferences.RemoveOld);
     }
 
     private bool _awaitingDownload;
+    private Action<string>? _pendingArchive;
+    private int _downloadSequence;
+
+    private async void SelectPendingArchive(object? sender, RoutedEventArgs e)
+    {
+        if (_pendingArchive is not { } accept || Host == null) return;
+        try
+        {
+            var selection = await Host.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = UiText.VUpdateFromFile,
+                AllowMultiple = false,
+                FileTypeFilter = [new FilePickerFileType(UiText.ArchiveFilter) { Patterns = ["*.zip", "*.7z"] }],
+            });
+            if (_pendingArchive == accept && selection.Count == 1 && selection[0].TryGetLocalPath() is { } path)
+                accept(path);
+        }
+        catch (Exception ex) { Failure(ex, UiText.VBadArchive); }
+    }
 
     private async Task<ModRelease> DownloadVersionAsync(NexusModsFileMetadata.ReadOnly remote,
-        CancellationToken token)
+        int number, int count, CancellationToken token)
     {
         _awaitingDownload = true;
+        var sequence = ++_downloadSequence;
         CancelButton.IsVisible = true;
-        BusyText.Text = string.Format(UiText.VDownloading, remote.Name);
+        var label = $"{number}/{count} · {string.Format(UiText.VDownloading, remote.Name)}";
+        BusyText.Text = label;
         var progress = new Progress<(long Bytes, long Total)>(state =>
         {
-            if (!_awaitingDownload || _cancellation?.Token != token || token.IsCancellationRequested) return;
+            if (!_awaitingDownload || sequence != _downloadSequence || _cancellation?.Token != token || token.IsCancellationRequested) return;
             BusyProgress.IsIndeterminate = state.Total <= 0;
             if (state.Total > 0) BusyProgress.Value = Math.Clamp(100.0 * state.Bytes / state.Total, 0, 100);
             var bytes = ArchiveRow.FormatSize(state.Bytes);
             if (state.Total > 0) bytes += " / " + ArchiveRow.FormatSize(state.Total);
-            BusyText.Text = $"{string.Format(UiText.VDownloading, remote.Name)}   {bytes}";
+            BusyText.Text = $"{label}   {bytes}";
         });
-        try { return await _catalog!.DownloadAsync(remote, token, progress); }
+        try
+        {
+            return await _catalog!.FetchAsync(remote, token, progress, accept =>
+            {
+                _pendingArchive = accept;
+                PendingArchiveButton.IsVisible = accept != null;
+                BusyText.Text = accept == null ? label :
+                    string.Format(_catalog.SignedIn ? UiText.VQueueWait : UiText.VQueueArchive, number, count, remote.Name);
+            });
+        }
         finally
         {
+            _pendingArchive = null;
+            PendingArchiveButton.IsVisible = false;
             _awaitingDownload = false;
             CancelButton.IsVisible = false;
             BusyProgress.IsIndeterminate = true;
@@ -75,49 +129,48 @@ public partial class WorkbenchView
         }
     }
 
-    private Task UpdateVersionAsync(VersionRow row, ModChoice choice, bool remove) =>
-        Run(Operation.Versions, UiText.VBusy, async token =>
+    private Task UpdateVersionsAsync(ModChoice[] choices, NexusMods.Sdk.Loadouts.LoadoutId? selected,
+        bool remove, bool snapshot) => Run(Operation.Versions, UiText.VBusy, async token =>
+    {
+        if (_catalog == null || selected != Selected?.Id) { Notify(UiText.VChanged, true); return; }
+        var focus = choices[0].File.Id;
+        try
         {
-            if (_catalog == null || row.Profile != Selected?.Id) { Notify(UiText.VChanged, true); return; }
-            var file = choice.File;
-            var next = choice.Next;
-            try
+            var result = await _catalog.UpdateBatchAsync(choices, remove, snapshot, token, DownloadVersionAsync,
+                () => BusyText.Text = UiText.VQueueInstalling);
+            focus = result.First.Id;
+            string message;
+            if (result.Profiles == 0)
+                message = result.Removed > 0 ? UiText.VLibraryCleaned : UiText.VFileStored;
+            else if (choices.Length == 1 && result.Profiles == 1)
             {
-                if (next == null && choice.Download is { } remote)
-                    next = await DownloadVersionAsync(remote, token);
-                token.ThrowIfCancellationRequested();
-                if (next == null) throw new InvalidOperationException("No target file");
-                if (row.Installed && row.Profile is { } profile)
-                {
-                    var replacement = next;
-                    await Task.Run(() => _catalog.UpdateAsync(file, replacement, profile, choice.Download, token), token);
-                    var text = UiText.VUpdateSuccess;
-                    if (remove && file.CanReleaseAfter(profile))
-                    {
-                        BusyText.Text = UiText.VRemoving;
-                        try
-                        {
-                            var removed = await Task.Run(() => _catalog.RemoveOldAsync([new ModChoice(file, replacement, null)], token), token);
-                            text = removed == 1 ? UiText.VUpdateCleaned : UiText.VUpdatePart;
-                        }
-                        catch (Exception ex)
-                        {
-                            _log?.LogWarning(ex, "Replacement succeeded but the previous archive could not be removed");
-                            text = UiText.VUpdatePart;
-                        }
-                    }
-                    Notify(string.Format(text, next.Info.Version));
-                }
-                else Notify(UiText.VFileStored);
-                _versionFilter = "all";
-                VersionSearch.Text = "";
+                var format = result.Removed == 1 ? UiText.VUpdateCleaned :
+                    remove || snapshot ? UiText.VUpdatePart : UiText.VUpdateSuccess;
+                message = string.Format(format, result.First.Info.Version);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            else message = string.Format(UiText.VQueueFinish, result.Targets, result.Profiles, result.Removed);
+            if (result.CleanupFailed) message += " " + UiText.VKeptOnError;
+            Notify(message, result.CleanupFailed);
+            _versionFilter = "all";
+            VersionSearch.Text = "";
+        }
+        catch (OperationCanceledException) { Notify(UiText.VQueueCancel); }
+        catch (Exception ex)
+        {
+            _log?.LogWarning("Update preparation failed ({Type})", ex.GetType().Name);
+            Notify(ex switch
             {
-                Failure(ex, ex is InvalidOperationException ? UiText.VChanged : UiText.VFail);
-            }
-            await ReloadVersionsAsync(token, next?.Id.Value ?? file.Id.Value);
-        });
+                TimeoutException => UiText.VQueueTimedOut,
+                InvalidBrowserLinkException => UiText.VQueueBadLink,
+                VersionMismatchException => UiText.VWrongDownload,
+                InvalidOperationException => UiText.VChanged,
+                _ => UiText.VQueueFail,
+            }, true);
+        }
+        // Completed downloads are useful even if a later item was cancelled.
+        RefreshProfiles(selected);
+        await ReloadVersionsAsync(CancellationToken.None, focus.Value);
+    });
 
     private void AskCleanup(object? sender, RoutedEventArgs e)
     {

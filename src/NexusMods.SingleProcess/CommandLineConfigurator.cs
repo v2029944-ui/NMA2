@@ -154,11 +154,12 @@ public class CommandLineConfigurator
         try
         {
             _logger.LogInformation("Using handler {Handler} for `{Scheme}`", handler.GetType(), uri.Scheme);
-            await handler.Handle(uri.ToString(), cancellationToken);
+            await handler.Handle(uri.AbsoluteUri, cancellationToken);
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "Exception while running handler {Handler} for `{Uri}`", handler.GetType(), uri);
+            // A protocol argument can contain a signed download link or an OAuth callback.
+            _logger.LogError("Protocol {Scheme} failed in {Handler} ({Error})", uri.Scheme, handler.GetType(), e.GetType().Name);
         }
 
         return true;

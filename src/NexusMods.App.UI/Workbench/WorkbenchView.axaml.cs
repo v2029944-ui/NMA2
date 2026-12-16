@@ -13,8 +13,8 @@ namespace NexusMods.App.UI.Workbench;
 
 public partial class WorkbenchView : UserControl
 {
-    private enum Tab { Scan, Points, About, Versions }
-    private enum Operation { None, Scan, Import, Save, Restore, Delete, Export, Versions, ReadVersions }
+    private enum Tab { Scan, Points, About, Versions, Account }
+    private enum Operation { None, Scan, Import, Save, Restore, Delete, Export, Versions, ReadVersions, Account }
     private Tab _tab;
     private Operation _busy;
     private CancellationTokenSource? _cancellation;
@@ -23,7 +23,7 @@ public partial class WorkbenchView : UserControl
     private ILogger<WorkbenchView>? _log;
     private bool _loaded;
     private bool _refreshingProfiles;
-    internal bool HasActiveDatabaseWork => IsMutating || _busy == Operation.ReadVersions || _reading > 0;
+    internal bool HasActiveDatabaseWork => IsMutating || _busy is Operation.ReadVersions or Operation.Account || _reading > 0 || _checkingSchedule;
 
     private ProfileOption? Selected => ProfilePicker.SelectedItem as ProfileOption;
     private ProfileOption? Point => PointList.SelectedItem as ProfileOption;
@@ -41,6 +41,7 @@ public partial class WorkbenchView : UserControl
         {
             _comparisonCancellation?.Cancel();
             StopPreviews();
+            DetachAccount();
         };
     }
 
@@ -52,6 +53,7 @@ public partial class WorkbenchView : UserControl
         _profiles = new ProfileActions(owner.Services);
         _catalog = VersionCatalog.For(owner.Services);
         _artwork = ModArtwork.For(owner.Services);
+        AttachAccount(owner.Services);
         Enter();
     }
 
@@ -121,11 +123,14 @@ public partial class WorkbenchView : UserControl
     private void ChangeTab(Tab tab, bool reload = true)
     {
         if (_tab == Tab.Versions && tab != _tab) StopPreviews();
+        if (_tab == Tab.Account && tab != _tab) ClearEntry();
+        if (tab == Tab.Account) DisplayAccount();
         _tab = tab;
         NoticePanel.IsVisible = false;
         if (tab == Tab.Points) RefreshProfiles(Selected?.Id);
         else _comparisonCancellation?.Cancel();
         UpdateControls();
+        if (tab == Tab.Account && _settings?.ReadFailed == true) Notify(UiText.AccountReadFail, true);
         if (tab == Tab.Versions && reload) _ = ReadVersionsAsync();
     }
 
@@ -134,7 +139,12 @@ public partial class WorkbenchView : UserControl
         if (!_loaded) return;
         var idle = _busy == Operation.None;
         var hasQueue = _files.Count > 0;
-        AddGameButton.IsVisible = Selected == null && (!hasQueue || _tab != Tab.Scan);
+        var account = _tab == Tab.Account;
+        NavAccount.Classes.Set("active", account);
+        ProfileAccountLink.IsEnabled = NavAccount.IsEnabled = AccountView.IsEnabled = idle;
+        AccountView.IsVisible = account;
+        ProfilePicker.IsVisible = !account && Selected != null;
+        AddGameButton.IsVisible = !account && Selected == null && (!hasQueue || _tab != Tab.Scan);
         var scan = _tab == Tab.Scan;
         var idx = QueueList.SelectedIndex;
         NavArchiveCheck.Classes.Set("active", scan);
@@ -143,8 +153,8 @@ public partial class WorkbenchView : UserControl
         NavAbout.Classes.Set("active", _tab == Tab.About);
         SideNav.IsEnabled = NavAbout.IsEnabled = NavSettings.IsEnabled = idle;
         ProfilePicker.IsEnabled = AddGameButton.IsEnabled = idle;
-        PageHeading.Text = _tab switch { Tab.Scan => UiText.ArchiveCheck, Tab.Points => UiText.Checkpoints, Tab.Versions => UiText.VTitle, _ => UiText.About };
-        PageDescription.Text = _tab switch { Tab.Scan => UiText.ReviewSubtitle, Tab.Points => UiText.PointInfo, Tab.Versions => UiText.VDescription, _ => UiText.AboutInfo };
+        PageHeading.Text = _tab switch { Tab.Scan => UiText.ArchiveCheck, Tab.Points => UiText.Checkpoints, Tab.Versions => UiText.VTitle, Tab.Account => UiText.AccountTitle, _ => UiText.About };
+        PageDescription.Text = _tab switch { Tab.Scan => UiText.ReviewSubtitle, Tab.Points => UiText.PointInfo, Tab.Versions => UiText.VDescription, Tab.Account => UiText.AccountSubtitle, _ => UiText.AboutInfo };
         PageDescription.IsVisible = _tab != Tab.About;
         PointsView.IsVisible = _tab == Tab.Points;
         VersionsView.IsVisible = _tab == Tab.Versions;
@@ -176,6 +186,11 @@ public partial class WorkbenchView : UserControl
     {
         Classes.Set("dense", ProfileNav.IsVisible && Bounds.Height < 810);
         Classes.Set("narrow", Bounds.Width < 1130);
+        var stacked = Bounds.Width < 1070;
+        Grid.SetColumnSpan(IdentityColumn, stacked ? 2 : 1);
+        Grid.SetColumnSpan(UpdateColumn, stacked ? 2 : 1);
+        Grid.SetColumn(UpdateColumn, stacked ? 0 : 1);
+        Grid.SetRow(UpdateColumn, stacked ? 1 : 0);
         Classes.Set("medium", Bounds.Width < 1240);
         var compact = Bounds.Height < 700 || NoticePanel.IsVisible;
         PageDescription.IsVisible = _tab != Tab.About && (!compact || !ScanView.IsVisible);
@@ -226,7 +241,7 @@ public partial class WorkbenchView : UserControl
         _cancellation = cancel;
         BusyText.Text = status;
         BusyProgress.IsIndeterminate = true;
-        CancelButton.IsVisible = operation is Operation.Scan or Operation.Import or Operation.ReadVersions;
+        CancelButton.IsVisible = operation is Operation.Scan or Operation.Import or Operation.ReadVersions or Operation.Account;
         CancelButton.IsEnabled = true;
         NoticePanel.IsVisible = false;
         UpdateControls();
@@ -264,7 +279,7 @@ public partial class WorkbenchView : UserControl
 
     internal void RequestCancellation()
     {
-        if (_busy is not (Operation.Scan or Operation.Import or Operation.ReadVersions) &&
+        if (_busy is not (Operation.Scan or Operation.Import or Operation.ReadVersions or Operation.Account) &&
             !(_busy == Operation.Versions && _awaitingDownload)) return;
         CancelButton.IsEnabled = false;
         BusyText.Text = UiText.Stopping;
@@ -285,6 +300,7 @@ public partial class WorkbenchView : UserControl
             return true;
         }
         if (_busy != Operation.None || ConfirmPanel.IsVisible || !e.KeyModifiers.HasFlag(KeyModifiers.Control)) return false;
+        if (_tab == Tab.Account) return false;
         if (e.Key == Key.O)
         {
             Pick(this, new RoutedEventArgs());

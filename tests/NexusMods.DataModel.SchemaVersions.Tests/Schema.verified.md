@@ -3,8 +3,8 @@ This schema is written to a markdown file for both documentation and validation 
 models in the app, then validate the tests to update this file. 
 
 ## Statistics
-   - Fingerprint: 0x45CF48FD35FCF329
-   - Total attributes: 238
+   - Fingerprint: 0x455629077DC4CE2A
+   - Total attributes: 239
    - Total namespaces: 76
    
 ## Attributes
@@ -208,6 +208,7 @@ models in the app, then validate the tests to update this file.
 | NexusMods.NexusModsLibrary.NexusModsFileMetadata/Name                              | Utf8                    | False   | False | False     |
 | NexusMods.NexusModsLibrary.NexusModsFileMetadata/Size                              | UInt64                  | False   | False | False     |
 | NexusMods.NexusModsLibrary.NexusModsFileMetadata/Uid                               | UInt64                  | True    | False | False     |
+| NexusMods.NexusModsLibrary.NexusModsFileMetadata/Unavailable                       | UInt8                   | False   | False | False     |
 | NexusMods.NexusModsLibrary.NexusModsFileMetadata/UploadedAt                        | Int64                   | False   | False | False     |
 | NexusMods.NexusModsLibrary.NexusModsFileMetadata/Version                           | Utf8                    | False   | False | False     |
 | NexusMods.NexusModsLibrary.NexusModsLibraryItem/FileMetadata                       | Reference               | False   | False | False     |

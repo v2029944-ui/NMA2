@@ -183,7 +183,15 @@ internal partial class LoadoutManager : ILoadoutManager
 
     public async ValueTask<Loadout.ReadOnly> CopyLoadout(LoadoutId loadoutId, CancellationToken cancellationToken = default, string? suggestedName = null, bool asCheckpoint = false)
     {
-        var baseDb = _connection.Db;
+        using var tx = _connection.BeginTransaction();
+        var id = StageCopy(tx, _connection.Db, loadoutId, cancellationToken, suggestedName, asCheckpoint);
+        var result = await tx.Commit();
+        return Loadout.Load(result.Db, result[id]);
+    }
+
+    private EntityId StageCopy(ITransaction tx, IDb baseDb, LoadoutId loadoutId, CancellationToken cancellationToken,
+        string? suggestedName, bool asCheckpoint)
+    {
         var loadout = Loadout.Load(baseDb, loadoutId);
         cancellationToken.ThrowIfCancellationRequested();
         if (loadout.LoadoutKind is not (LoadoutKind.Default or LoadoutKind.Checkpoint))
@@ -203,8 +211,6 @@ internal partial class LoadoutManager : ILoadoutManager
         // Create a mapping of old entity ids to new (temp) entity ids
         Dictionary<EntityId, EntityId> entityIdList = new();
         var remapFn = RemapFn;
-
-        using var tx = _connection.BeginTransaction();
 
         // Add the loadout
         var newLoadoutId = tx.TempId();
@@ -260,9 +266,7 @@ internal partial class LoadoutManager : ILoadoutManager
         tx.Add(newLoadoutId, Loadout.Name, newName);
         tx.Add(newLoadoutId, Loadout.ShortName, newShortName);
 
-        var result = await tx.Commit();
-        var newLoadout = Loadout.Load(result.Db, result[newLoadoutId]);
-        return newLoadout;
+        return newLoadoutId;
 
         // Local function to remap entity ids in the format Attribute.Remap wants
         EntityId RemapFn(EntityId entityId)
@@ -609,46 +613,82 @@ internal partial class LoadoutManager : ILoadoutManager
         return CollectionGroup.Load(result.Db, result[remappedIds[collectionId]]);
     }
 
-    public async ValueTask ReplaceItems(LoadoutId loadoutId, LoadoutItemGroupId[] groupsToRemove, LibraryItem.ReadOnly libraryItemToInstall)
+    public ValueTask ReplaceItems(LoadoutId loadoutId, LoadoutItemGroupId[] groupsToRemove, LibraryItem.ReadOnly libraryItemToInstall)
     {
-        // Install into the same collection, preserving the user's conflict order and enabled state.
-        // A failed/cancelled installer must leave every existing group intact.
         var db = _connection.Db;
-        var target = Loadout.Load(db, loadoutId);
-        var replacement = LibraryItem.Load(db, libraryItemToInstall.Id);
-        if (!target.IsValid() || target.LoadoutKind != LoadoutKind.Default || !replacement.IsValid() || groupsToRemove.Length == 0)
-            throw new InvalidOperationException("Cannot update an unavailable or immutable profile");
-
-        using var tx = _connection.BeginTransaction();
-        var offset = 0u;
-        foreach (var id in groupsToRemove.Distinct())
+        if (groupsToRemove.Length == 0) throw new InvalidOperationException("No replacements");
+        var changes = groupsToRemove.Distinct().Select(id =>
         {
-            var group = LoadoutItemGroup.Load(db, id);
-            if (!group.IsValid()) throw new InvalidOperationException("Missing installed group");
-            var item = group.AsLoadoutItem();
-            if (item.LoadoutId != loadoutId || !item.HasParent() ||
-                !item.Parent.TryGetAsCollectionGroup(out var owner) || owner.IsReadOnly ||
-                !LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(item, out var old) || old == replacement.Id)
-                throw new InvalidOperationException("Cannot replace a locked, unrelated or identical item");
+            var existing = LibraryLinkedLoadoutItem.Load(db, id);
+            if (!existing.IsValid()) throw new InvalidOperationException("Missing library link");
+            return new LoadoutReplacement(loadoutId, id, existing.LibraryItemId, libraryItemToInstall.LibraryItemId);
+        }).ToArray();
+        return ReplaceBatch(changes, confirmedDb: db);
+    }
 
-            var priorities = LoadoutItemGroupPriority.FindByTarget(db, id).ToArray();
-            var priority = priorities.Length != 0 ? priorities[0].Priority : ConflictPriority.From(GetNextPriority(loadoutId, db).Value + offset++);
-            var installed = await InstallItem(replacement, loadoutId, inputTx: tx, addPriority: false, parent: item.Parent.LoadoutItemGroupId);
-            var newId = installed.GroupTxId;
-            if (item.Contains(LoadoutItem.Disabled)) tx.Add(newId, LoadoutItem.Disabled, Null.Instance);
+    public async ValueTask ReplaceBatch(IReadOnlyList<LoadoutReplacement> changes, bool createCheckpoints = false,
+        CancellationToken cancellationToken = default, IDb? confirmedDb = null)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var batch = changes.ToArray();
+        if (batch.Length == 0) return;
+        if (batch.DistinctBy(x => x.Group).Count() != batch.Length ||
+            batch.Select(x => x.Source).Intersect(batch.Select(x => x.Replacement)).Any())
+            throw new InvalidOperationException("Duplicate or overlapping updates");
 
-            foreach (var oldPriority in priorities) tx.Delete(oldPriority.Id, recursive: false);
-            tx.Delete(group.Id, recursive: true);
-            _ = new LoadoutItemGroupPriority.New(tx)
+        var db = confirmedDb ?? _connection.Db;
+        using var tx = _connection.BeginTransaction();
+        var timestamp = DateTime.Now;
+        foreach (var profile in batch.GroupBy(x => x.Profile))
+        {
+            var target = Loadout.Load(db, profile.Key);
+            if (!target.IsValid() || target.LoadoutKind != LoadoutKind.Default)
+                throw new InvalidOperationException("Cannot update an unavailable or immutable profile");
+            if (createCheckpoints)
+                StageCopy(tx, db, profile.Key, cancellationToken,
+                    $"{UiText.VBeforeUpdate} · {target.Name} · {timestamp:g}", asCheckpoint: true);
+
+            var offset = 0u;
+            foreach (var change in profile)
             {
-                LoadoutId = loadoutId,
-                TargetId = newId,
-                Priority = priority,
-            };
+                cancellationToken.ThrowIfCancellationRequested();
+                var group = LoadoutItemGroup.Load(db, change.Group);
+                var replacement = LibraryItem.Load(db, change.Replacement);
+                if (!group.IsValid() || !replacement.IsValid()) throw new InvalidOperationException("Missing update data");
+                var item = group.AsLoadoutItem();
+                if (item.LoadoutId != change.Profile || !item.HasParent() ||
+                    !item.Parent.TryGetAsCollectionGroup(out var owner) || owner.IsReadOnly ||
+                    !LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(item, out var old) || old != change.Source.Value ||
+                    LibraryLinkedLoadoutItem.FindByLibraryItem(db, change.Replacement).Any(x =>
+                        x.AsLoadoutItem().LoadoutId == change.Profile && x.AsLoadoutItem().HasParent() &&
+                        x.AsLoadoutItem().ParentId == item.ParentId))
+                    throw new InvalidOperationException("Locked, stale or duplicate installation");
+
+                var priorities = LoadoutItemGroupPriority.FindByTarget(db, change.Group).ToArray();
+                var priority = priorities.Length != 0 ? priorities[0].Priority :
+                    ConflictPriority.From(checked(GetNextPriority(change.Profile, db).Value + offset++));
+                var job = InstallItem(replacement, change.Profile, inputTx: tx, addPriority: false,
+                    parent: item.Parent.LoadoutItemGroupId);
+                using var cancel = cancellationToken.Register(() => _jobMonitor.Cancel(job));
+                var installed = await job;
+                cancellationToken.ThrowIfCancellationRequested();
+                var newId = installed.GroupTxId;
+                if (item.Contains(LoadoutItem.Disabled)) tx.Add(newId, LoadoutItem.Disabled, Null.Instance);
+
+                foreach (var oldPriority in priorities) tx.Delete(oldPriority.Id, recursive: false);
+                tx.Delete(group.Id, recursive: true);
+                _ = new LoadoutItemGroupPriority.New(tx)
+                {
+                    LoadoutId = change.Profile,
+                    TargetId = newId,
+                    Priority = priority,
+                };
+            }
         }
 
-        // Interactive installers can yield while the user edits other pages. Validate at commit.
-        tx.Add(new RequireUnchangedInstallation(db, loadoutId, groupsToRemove, replacement.LibraryItemId));
+        // The installers may display dialogs. Revalidate links and user edits at the actual commit.
+        tx.Add(new RequireUnchangedInstallation(db, batch, cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
         await tx.Commit();
     }
 

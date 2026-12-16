@@ -315,6 +315,17 @@
                     </StackPanel>
                 </ScrollViewer>
                 <StackPanel Grid.Row="2" Margin="12,8,12,16" Spacing="3">
+                    <Button Classes="nav" x:Name="NavAccount" Tag="Account" Click="Navigate">
+                        <StackPanel Spacing="12" Orientation="Horizontal">
+                            <Viewbox Width="19" Height="19">
+                                <Canvas Width="24" Height="24">
+                                    <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"
+                                          Data="M16 6A4 4 0 1 1 8 6A4 4 0 1 1 16 6M3 21V19C3 12 21 12 21 19V21Z"/>
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock Text="Nexus Mods" FontSize="14"/>
+                        </StackPanel>
+                    </Button>
                     <Button Classes="nav" x:Name="NavSettings" Tag="Settings" Click="Navigate">
                             <StackPanel Spacing="12" Orientation="Horizontal">
                                 <Viewbox Width="19" Height="19">
@@ -343,10 +354,12 @@
             <Border Background="Transparent" PointerPressed="TitlePressed">
                 <StackPanel Orientation="Horizontal" Spacing="9" Margin="28,0,0,0">
                     <Ellipse Fill="#75DDBE" Width="7" Height="7" VerticalAlignment="Center"/>
-                    <TextBlock Text="{x:Static loc:UiText.DataLocal}" Foreground="#AFB6C7" FontSize="12"/>
+                    <TextBlock x:Name="NetworkState" Text="{x:Static loc:UiText.DataLocal}" Foreground="#AFB6C7" FontSize="12"/>
                 </StackPanel>
             </Border>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Classes="small ghost" x:Name="ProfileAccountLink" Tag="Account" Click="Navigate" MaxWidth="258"
+                        Margin="4,0,12,0" Content="{x:Static loc:UiText.AccountConnect}" ToolTip.Tip="{x:Static loc:UiText.AccountTitle}"/>
                 <Button Classes="ghost sys" ToolTip.Tip="{x:Static loc:UiText.Minimize}" AutomationProperties.Name="{x:Static loc:UiText.Minimize}" Click="MinimizeWindow">
                     <Path Stroke="#DFDEEF" StrokeThickness="1.2" Data="M0 1H12"/>
                 </Button>
@@ -555,12 +568,20 @@
                         <Button x:Name="VUpdates" Tag="updates" Classes="filter" Click="SetVersionFilter"/>
                         <Button x:Name="VOlder" Tag="older" Classes="filter" Click="SetVersionFilter"/>
                     </StackPanel>
-                    <Button Grid.Column="1" x:Name="CleanVersionsButton" Click="AskCleanup" Classes="small" Background="#312632" ToolTip.Tip="{x:Static loc:UiText.VDeleteDesc}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Path Stroke="#F5ACC0" StrokeThickness="1.4" Data="M0 3H15M5 3V1H10V3M2 3L3 15H12L13 3M6 6V12M9 6V12" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="CleanVersionsLabel" Foreground="#F7BDD0" FontSize="13"/>
-                        </StackPanel>
-                    </Button>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                        <Button x:Name="CleanVersionsButton" Click="AskCleanup" Classes="small" Background="#312632" ToolTip.Tip="{x:Static loc:UiText.VDeleteDesc}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Path Stroke="#F5ACC0" StrokeThickness="1.4" Data="M0 3H15M5 3V1H10V3M2 3L3 15H12L13 3M6 6V12M9 6V12" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="CleanVersionsLabel" Foreground="#F7BDD0" FontSize="13"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="UpdateAllButton" Click="RequestAllUpdates" Classes="primary small" ToolTip.Tip="{x:Static loc:UiText.VUpdateAllHelp}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path Stroke="#231543" StrokeThickness="1.5" Data="M1 7A6 6 0 0 1 12 4L13 6M13 1V6H8M13 9A6 6 0 0 1 2 12L1 10M1 15V10H6" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="UpdateAllLabel" Foreground="#231543" FontSize="13"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </Grid>
                 <Border Grid.Row="2" Classes="card" ClipToBounds="True">
                     <Grid RowDefinitions="Auto,*">
@@ -696,10 +717,112 @@
                 </Border>
                 <TextBlock Grid.Row="2" Text="{x:Static loc:UiText.PointNote}" Classes="hint" Margin="0,16,0,0"/>
             </Grid>
+<ScrollViewer x:Name="AccountView" Grid.Row="1" IsVisible="False" HorizontalScrollBarVisibility="Disabled">
+                <Grid x:Name="AccountColumns" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="16" Margin="0,0,12,2">
+                    <StackPanel x:Name="IdentityColumn" Spacing="14">
+                        <Border Classes="card" Padding="20">
+                            <StackPanel Spacing="14">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border Width="48" Height="48" CornerRadius="24" Background="#3C315B" ClipToBounds="True">
+                                        <Grid>
+                                            <Path x:Name="AccountIcon" Stroke="#CEB7FF" StrokeThickness="1.9" StrokeLineCap="Round"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                  Data="M16 6A5 5 0 1 1 6 6A5 5 0 1 1 16 6M1 23V20C1 12 21 12 21 20V23"/>
+                                            <Image x:Name="AccountAvatar" Stretch="UniformToFill"/>
+                                        </Grid>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                        <TextBlock Classes="head" x:Name="AccountName" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="AccountMethod" FontSize="12" Foreground="#ABAEBF" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="2" Background="#352F4B" CornerRadius="7" Padding="10,5" VerticalAlignment="Center" x:Name="PlanBadge">
+                                        <TextBlock x:Name="AccountPlan" FontSize="13" FontWeight="SemiBold" Foreground="#DACBFF"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock x:Name="PlanDescription" Classes="hint"/>
+                                <WrapPanel x:Name="SignedActions" IsVisible="False">
+                                    <Button x:Name="RefreshAccountButton" Click="RefreshAccount" Classes="small" Margin="0,0,8,4" Content="{x:Static loc:UiText.AccountRefresh}"/>
+                                    <Button x:Name="SwitchAccountButton" Click="SwitchAccount" Classes="small" Margin="0,0,8,4" Content="{x:Static loc:UiText.AccountReplace}"/>
+                                    <Button Classes="small ghost" x:Name="LogoutButton" Click="DisconnectAccount" Foreground="#F6B6C1" Content="{x:Static loc:UiText.AccountDisconnect}"/>
+                                </WrapPanel>
+                                <StackPanel x:Name="AccountEntry" Spacing="12">
+                                    <Border Height="1" Background="#363744"/>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Text="{x:Static loc:UiText.AccountViaApi}" FontWeight="SemiBold"/>
+                                        <Button Classes="small ghost" Grid.Column="1" Content="{x:Static loc:UiText.AccountApiPage}" Foreground="#C4ADFF" Click="VisitApiPage"/>
+                                    </Grid>
+                                    <TextBox x:Name="PersonalKey" PasswordChar="●" MaxLength="4096" IsUndoEnabled="False"
+                                             Watermark="{x:Static loc:UiText.AccountKeyHint}" AutomationProperties.Name="{x:Static loc:UiText.AccountViaApi}"
+                                             VerticalContentAlignment="Center" KeyDown="AccountKeyDown" TextChanged="AccountKeyChanged"/>
+                                    <TextBlock Classes="hint" Text="{x:Static loc:UiText.AccountKeyHelp}"/>
+                                    <Button x:Name="ConnectKeyButton" IsEnabled="False" Classes="primary" Click="ConnectKey"
+                                            HorizontalAlignment="Stretch" Content="{x:Static loc:UiText.AccountConnectKey}"/>
+                                    <CheckBox x:Name="RememberAccount" Content="{x:Static loc:UiText.AccountRemember}"/>
+                                    <TextBlock Classes="hint" Margin="0,-7,0,0" Text="{x:Static loc:UiText.AccountSecure}"/>
+                                </StackPanel>
+                                <WrapPanel x:Name="StoredActions" IsVisible="False">
+                                    <Button Click="RefreshAccount" Classes="small" Content="{x:Static loc:UiText.AccountCheckSaved}" Margin="0,0,8,4"/>
+                                    <Button Click="DisconnectAccount" Classes="small ghost" Foreground="#F6B6C1" Content="{x:Static loc:UiText.AccountReset}"/>
+                                </WrapPanel>
+                                <Expander x:Name="OAuthExpander" Header="{x:Static loc:UiText.AccountOAuth}" HorizontalAlignment="Stretch"
+                                          HorizontalContentAlignment="Stretch" ExpandDirection="Down" Background="#21222C">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Classes="hint" Text="{x:Static loc:UiText.AccountOAuthHelp}"/>
+                                        <TextBox x:Name="OAuthId" MaxLength="200" Watermark="{x:Static loc:UiText.AccountOAuthId}"
+                                                 AutomationProperties.Name="{x:Static loc:UiText.AccountOAuthId}" VerticalContentAlignment="Center"/>
+                                        <WrapPanel>
+                                            <Button Classes="small" Click="SaveBrowserClient" Margin="0,0,9,5" Content="{x:Static loc:UiText.AccountOAuthSet}"/>
+                                            <Button x:Name="SignInBrowserButton" Classes="small" Click="SignInBrowser" Content="{x:Static loc:UiText.AccountOAuthOpen}" Margin="0,0,0,5"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="card" Padding="20">
+                            <StackPanel Spacing="10">
+                                <TextBlock Classes="head" Text="{x:Static loc:UiText.AccountWindows}"/>
+                                <TextBlock Classes="hint" Text="{x:Static loc:UiText.AccountNxmText}"/>
+                                <TextBlock x:Name="NxmIndicator" Foreground="#BFA8FF" TextWrapping="Wrap" FontSize="13"/>
+                                <Button Classes="small" x:Name="NxmButton" Click="ConfigureNxm" Content="{x:Static loc:UiText.AccountSetNxm}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel x:Name="UpdateColumn" Grid.Column="1" Spacing="14">
+                        <Border Classes="card" Padding="20">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <Path Stroke="#BFA8FF" StrokeThickness="1.7" Data="M16 7A7 7 0 0 0 2 7M2 1V7H8M2 11A7 7 0 0 0 16 11M16 17V11H10" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Classes="head" Text="{x:Static loc:UiText.AccountOnlineSettings}"/>
+                                </Grid>
+                                <TextBlock Foreground="#8DE5C8" Text="{x:Static loc:UiText.AccountProfiles}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="hint" Text="{x:Static loc:UiText.AccountProfilesInfo}" Margin="0,-5,0,0"/>
+                                <Border Height="1" Background="#363744" Margin="0,4"/>
+                                <CheckBox x:Name="AutoRemoveSwitch" IsCheckedChanged="UpdatePreferenceChanged" HorizontalContentAlignment="Stretch">
+                                    <TextBlock Text="{x:Static loc:UiText.AccountAutoDelete}" TextWrapping="Wrap"/>
+                                </CheckBox>
+                                <TextBlock Classes="hint" Text="{x:Static loc:UiText.AccountAutoDeleteHelp}" Margin="31,-7,0,0"/>
+                                <CheckBox x:Name="SnapshotSwitch" IsCheckedChanged="UpdatePreferenceChanged" HorizontalContentAlignment="Stretch">
+                                    <TextBlock Text="{x:Static loc:UiText.AccountSnapshot}" TextWrapping="Wrap"/>
+                                </CheckBox>
+                                <TextBlock Classes="hint" Text="{x:Static loc:UiText.AccountSnapshotHelp}" Margin="31,-7,0,0"/>
+                                <Border Height="1" Background="#363744" Margin="0,4"/>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <TextBlock Text="{x:Static loc:UiText.AccountChecks}" TextWrapping="Wrap"/>
+                                    <ComboBox Grid.Column="1" MinWidth="162" x:Name="CheckInterval" SelectionChanged="UpdatePreferenceChanged" AutomationProperties.Name="{x:Static loc:UiText.AccountChecks}"/>
+                                </Grid>
+                                <TextBlock Classes="hint" Text="{x:Static loc:UiText.AccountCheckHint}"/>
+                                <TextBlock x:Name="LastVersionCheck" FontSize="12" TextWrapping="Wrap" Foreground="#B1A4D4"/>
+                                <Button x:Name="AccountVersions" Classes="small" Tag="Versions" Content="{x:Static loc:UiText.AccountShowVersions}" Click="Navigate" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+
             <ScrollViewer Grid.Row="1" x:Name="AboutView" IsVisible="False">
                 <Border Classes="card" Padding="26,24">
                     <StackPanel Spacing="14">
-                        <TextBlock FontSize="23" LineHeight="32" FontWeight="SemiBold" Text="NMA2  ·  0.2.0"/>
+                        <TextBlock FontSize="23" LineHeight="32" FontWeight="SemiBold" Text="NMA2  ·  0.3.0"/>
                         <TextBlock Text="{x:Static loc:UiText.AboutInfo}" Classes="hint" FontSize="15" LineHeight="23"/>
                         <TextBlock Text="{x:Static loc:UiText.Privacy}" Classes="head" Margin="0,12,0,0"/>
                         <TextBlock Classes="hint" Text="{x:Static loc:UiText.PrivacyInfo}"/>
@@ -724,7 +847,10 @@
             </Grid>
             <Grid Grid.Row="3" x:Name="BusyPanel" IsVisible="False" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
                 <TextBlock x:Name="BusyText" Text="{x:Static loc:UiText.Analyzing}" TextTrimming="CharacterEllipsis" FontSize="14"/>
-                <Button x:Name="CancelButton" Grid.Column="1" Classes="small" Content="{x:Static loc:UiText.Cancel}" Click="Cancel"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="8,0,0,0">
+                    <Button x:Name="PendingArchiveButton" IsVisible="False" Classes="small" Content="{x:Static loc:UiText.VQueueFile}" Click="SelectPendingArchive"/>
+                    <Button x:Name="CancelButton" Classes="small" Content="{x:Static loc:UiText.Cancel}" Click="Cancel"/>
+                </StackPanel>
                 <ProgressBar x:Name="BusyProgress" Grid.Row="1" Grid.ColumnSpan="2" Height="4" Margin="0,10,0,0" Foreground="#B797FF" IsIndeterminate="True"/>
             </Grid>
         </Grid>

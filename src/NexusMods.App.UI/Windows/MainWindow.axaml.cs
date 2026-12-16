@@ -103,6 +103,8 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         Workshop.Enter(current?.LoadoutId);
     }
 
+    internal void OpenNexusAccount() => Workshop.OpenAccount();
+
     private void OpenVersions(object? sender, RoutedEventArgs e) => OpenVersionsFor(null);
 
     internal void OpenVersionsFor(NexusMods.MnemonicDB.Abstractions.EntityId? item, Workbench.VersionHint? hint = null)
@@ -110,6 +112,10 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         var current = ViewModel?.WorkspaceController.ActiveWorkspace.Context as LoadoutContext;
         Workshop.OpenVersions(current?.LoadoutId, item, hint);
     }
+
+    internal void ReviewLibraryUpdates(NexusMods.Sdk.Loadouts.LoadoutId profile,
+        IReadOnlySet<(NexusMods.MnemonicDB.Abstractions.EntityId File, NexusMods.MnemonicDB.Abstractions.EntityId Target)>? offers,
+        bool keepOld) => Workshop.ReviewLibraryUpdates(profile, offers, keepOld);
 
     private void HandleKeys(object? sender, KeyEventArgs e)
     {

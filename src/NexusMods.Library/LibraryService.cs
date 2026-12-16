@@ -178,60 +178,40 @@ public sealed class LibraryService : ILibraryService
         await _gcRunner.RunWithMode(gcRunMode);
     }
 
-    public async ValueTask<LibraryItemReplacementResult> ReplaceLinkedItemsInAllLoadouts(LibraryItem.ReadOnly oldItem, LibraryItem.ReadOnly newItem, ReplaceLibraryItemOptions options)
+    public ValueTask<LibraryItemReplacementResult> ReplaceLinkedItemsInAllLoadouts(
+        LibraryItem.ReadOnly oldItem, LibraryItem.ReadOnly newItem, ReplaceLibraryItemOptions options) =>
+        ReplaceLinkedBatch([(oldItem, newItem)], options);
+
+    public ValueTask<LibraryItemReplacementResult> ReplaceLinkedItemsInAllLoadouts(
+        IEnumerable<(LibraryItem.ReadOnly oldItem, LibraryItem.ReadOnly newItem)> replacements,
+        ReplaceLibraryItemsOptions options) => ReplaceLinkedBatch(replacements, options.ToReplaceLibraryItemOptions());
+
+    private async ValueTask<LibraryItemReplacementResult> ReplaceLinkedBatch(
+        IEnumerable<(LibraryItem.ReadOnly oldItem, LibraryItem.ReadOnly newItem)> replacements, ReplaceLibraryItemOptions options)
     {
         try
         {
-            // 1. Find affected loadouts using existing method
-            var itemsPerLoadout = LoadoutsWithLibraryItem(oldItem)
-                .Where(tuple => tuple.loadout.LoadoutKind == LoadoutKind.Default &&
-                                (!options.TargetProfile.HasValue || tuple.loadout.LoadoutId == options.TargetProfile.Value))
-                .Where(tuple =>
+            var db = _connection.Db;
+            var changes = new List<LoadoutReplacement>();
+            foreach (var (oldItem, newItem) in replacements)
+            {
+                foreach (var (loadout, link) in LoadoutsWithLibraryItem(LibraryItem.Load(db, oldItem.Id)))
                 {
-                    if (options.IgnoreReadOnlyCollections)
-                    {
-                        var collection = tuple.linkedItem.AsLoadoutItem().Parent;
-                        var asCollectionGroup = collection.ToCollectionGroup();
-                        return !asCollectionGroup.IsReadOnly;
-                    }
-
-                    return true;
-                })
-                .GroupBy(tuple => tuple.loadout.LoadoutId)
-                .ToDictionary(grouping => grouping.Key, grouping => grouping.ToArray());
-
-            foreach (var kv in itemsPerLoadout)
-            {
-                var (loadoutId, items) = kv;
-                var groupIds = items.Select(x => x.linkedItem.AsLoadoutItemGroup().LoadoutItemGroupId).ToArray();
-                await _loadoutManager.ReplaceItems(loadoutId, groupIds, newItem);
+                    if (loadout.LoadoutKind != LoadoutKind.Default ||
+                        (options.TargetProfile.HasValue && loadout.LoadoutId != options.TargetProfile.Value)) continue;
+                    var item = link.AsLoadoutItem();
+                    if (options.IgnoreReadOnlyCollections && (!item.HasParent() ||
+                        !item.Parent.TryGetAsCollectionGroup(out var owner) || owner.IsReadOnly)) continue;
+                    changes.Add(new LoadoutReplacement(loadout.LoadoutId, link.AsLoadoutItemGroup().LoadoutItemGroupId,
+                        oldItem.LibraryItemId, newItem.LibraryItemId));
+                }
             }
+            await _loadoutManager.ReplaceBatch(changes, confirmedDb: db);
+            return LibraryItemReplacementResult.Success;
         }
         catch
         {
             return LibraryItemReplacementResult.FailedUnknownReason;
         }
-
-        return LibraryItemReplacementResult.Success;
-    }
-    
-    public async ValueTask<LibraryItemReplacementResult> ReplaceLinkedItemsInAllLoadouts(IEnumerable<(LibraryItem.ReadOnly oldItem, LibraryItem.ReadOnly newItem)> replacements, ReplaceLibraryItemsOptions options)
-    {
-        var replacementsArr = replacements.ToArray();
-        try
-        {
-            foreach (var (oldItem, newItem) in replacementsArr)
-            {
-                var result = await ReplaceLinkedItemsInAllLoadouts(oldItem, newItem, options.ToReplaceLibraryItemOptions());
-                if (result != LibraryItemReplacementResult.Success)
-                    return result; // failed due to some reason.
-            }
-        }
-        catch
-        {
-            return LibraryItemReplacementResult.FailedUnknownReason;
-        }
-
-        return LibraryItemReplacementResult.Success;
     }
 }

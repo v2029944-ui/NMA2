@@ -56,7 +56,7 @@ internal sealed partial class VersionCatalog
         var filters = services.GetRequiredService<IModUpdateFilterService>();
         foreach (var file in releases)
         {
-            if (file.Linked == null || file.MetadataId is not { } metadata || updates.ContainsKey(metadata)) continue;
+            if (file.MetadataId is not { } metadata || updates.ContainsKey(metadata)) continue;
             var current = NexusModsFileMetadata.Load(db, metadata);
             var alternatives = RunUpdateCheck.GetNewerFilesForExistingFile(current)
                 .Where(candidate => candidate.IsValid()).ToArray();
@@ -68,7 +68,7 @@ internal sealed partial class VersionCatalog
 
     private static bool UsableDownload(ModRelease file, NexusModsFileMetadata.ReadOnly remote)
     {
-        if (file.PageId != remote.ModPageId.Value || file.MetadataId == remote.Id) return false;
+        if (remote.Unavailable == true || file.PageId != remote.ModPageId.Value || file.MetadataId == remote.Id) return false;
         var target = ModDetails.FromPage(remote.ModPage.Id.ToString(), remote.ModPage.Name, remote.Name, remote.Version);
         var current = file.Linked ?? file.Info;
         // A more recent upload can still be a downgrade, a beta, or another variant.
@@ -94,32 +94,54 @@ internal sealed partial class VersionCatalog
 
     public void OpenPage(Uri uri) => services.GetRequiredService<IOSInterop>().OpenUri(uri);
 
-    public async Task<CacheUpdaterResultStatus> CheckOnlineAsync(LoadoutId? profile, CancellationToken token)
+    private readonly SemaphoreSlim _checkGate = new(1, 1);
+
+    public async Task<(CacheUpdaterResultStatus Status, int Missing)> CheckOnlineAsync(LoadoutId? profile, CancellationToken token)
     {
-        if (!SignedIn) return CacheUpdaterResultStatus.NotLoggedIn;
-        if (profile.HasValue &&
-            Loadout.Load(_conn.Db, profile.Value).InstallationInstance.Game.NexusModsGameId is { HasValue: true } game)
+        if (!SignedIn) return (CacheUpdaterResultStatus.NotLoggedIn, 0);
+        if (!await _checkGate.WaitAsync(0, token)) return (CacheUpdaterResultStatus.Throttled, 0);
+        try
         {
-            // Only an explicit check contacts the service for local files. Send page/game IDs
-            // of installed items, never local paths, filenames, hashes or unrelated archives.
-            var installed = await Task.Run(() => ReadAsync(profile, token), token);
-            var unlinked = installed.Select(x => x.File)
-                .Where(x => x.PageId == null && x.IsInstalled(profile) && x.Info.Number != null && x.Info.Family.Length > 0)
-                .Select(x => ModDetails.PageNumber(x.FileName)).OfType<uint>().Distinct();
-            var nexus = services.GetRequiredService<NexusModsLibrary>();
-            foreach (var page in unlinked)
+            // A manual check covers the selected game. A scheduled check covers all
+            // managed profiles, once per page and game. Never send paths or archives.
+            var items = await Task.Run(() => ReadAsync(profile, token), token);
+            var db = _conn.Db;
+            var selected = profile.HasValue ? Loadout.Load(db, profile.Value).InstallationInstance.Game : null;
+            if (selected != null && !selected.NexusModsGameId.HasValue) return (CacheUpdaterResultStatus.Ok, 0);
+            var missing = 0;
+            var lookups = new HashSet<(uint Page, NexusModsGameId Game)>();
+            foreach (var row in items.Select(x => x.File))
             {
-                token.ThrowIfCancellationRequested();
-                try { await nexus.GetOrAddModPage(ModId.From(page), game.Value, token); }
-                catch (Exception ex) when (!token.IsCancellationRequested)
+                if (row.PageId.HasValue || row.Info.Number == null || row.Info.Family.Length == 0 ||
+                    ModDetails.PageNumber(row.FileName) is not { } page) continue;
+                foreach (var use in row.Uses.Where(u => u.Kind == LoadoutKind.Default))
                 {
-                    services.GetRequiredService<ILogger<VersionCatalog>>().LogWarning(ex, "Nexus page lookup failed");
-                    // Do not keep issuing lookups when the connection or service is unavailable.
-                    throw;
+                    var loadout = Loadout.Load(db, use.Profile);
+                    if (!loadout.IsValid()) continue;
+                    var game = loadout.InstallationInstance.Game;
+                    if (selected != null && game.GameId != selected.GameId) continue;
+                    if (game.NexusModsGameId.HasValue) lookups.Add((page, game.NexusModsGameId.Value));
                 }
             }
+
+            var nexus = services.GetRequiredService<NexusModsLibrary>();
+            foreach (var (page, game) in lookups)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!SignedIn) return (CacheUpdaterResultStatus.NotLoggedIn, 0);
+                try { await nexus.GetOrAddModPage(ModId.From(page), game, token); }
+                catch (HttpRequestException e) when (e.StatusCode is System.Net.HttpStatusCode.NotFound
+                                                       or System.Net.HttpStatusCode.Gone or System.Net.HttpStatusCode.Forbidden)
+                {
+                    // A hidden page must not prevent checking unrelated mods.
+                    missing++;
+                }
+                catch (InvalidDataException) { missing++; }
+            }
+            NexusModsGameId? scope = selected == null ? null : selected.NexusModsGameId.Value;
+            var result = await _updates.CheckAndUpdateModPages(token, notify: true, throttle: true, game: scope);
+            return (result.ResultStatus, missing);
         }
-        var result = await _updates.CheckAndUpdateModPages(token, notify: true, throttle: true);
-        return result.ResultStatus;
+        finally { _checkGate.Release(); }
     }
 }

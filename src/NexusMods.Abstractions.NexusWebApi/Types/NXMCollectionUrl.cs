@@ -31,7 +31,7 @@ public class NXMCollectionUrl : NXMUrl
         UrlType = NXMUrlType.Collection;
         if (uri.Segments is not [_, _, _, "revisions/", _])
         {
-            throw new ArgumentException($"invalid nxm url \"{uri}\"");
+            throw new ArgumentException("Invalid NXM URL");
         }
         Game = uri.Host;
         try
@@ -41,7 +41,7 @@ public class NXMCollectionUrl : NXMUrl
         }
         catch (FormatException)
         {
-            throw new ArgumentException($"invalid nxm url \"{uri}\"");
+            throw new ArgumentException("Invalid NXM URL");
         }
     }
 

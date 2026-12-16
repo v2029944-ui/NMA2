@@ -1,0 +1,219 @@
+using System.Net;
+using System.Text;
+using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using NexusMods.Abstractions.NexusWebApi;
+using NexusMods.Abstractions.NexusWebApi.Types;
+using NexusMods.MnemonicDB.Abstractions;
+using NexusMods.Networking.NexusWebApi;
+using NexusMods.Networking.NexusWebApi.Auth;
+using NexusMods.Sdk;
+using NexusMods.Sdk.Jobs;
+using R3;
+
+namespace NexusMods.UI.Tests;
+
+public class NexusAccountTests(IServiceProvider services)
+{
+    internal sealed class TestVault : IAccountStore
+    {
+        internal AccountSecret? Value;
+        internal bool Denied;
+        public AccountSecret? Read() => Value;
+        public void Save(AccountSecret secret)
+        {
+            if (Denied) throw new IOException("test storage unavailable");
+            Value = secret;
+        }
+        public void Forget() => Value = null;
+    }
+
+    internal sealed class FixtureHandler : HttpMessageHandler
+    {
+        internal int Calls;
+        internal string Mode = "free";
+        internal string? Received;
+        internal int RefreshCount;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            Calls++;
+            request.RequestUri!.Scheme.Should().Be("https");
+            if (request.RequestUri.AbsolutePath == "/oauth/token")
+            {
+                request.RequestUri.Host.Should().Be("users.nexusmods.com");
+                RefreshCount++;
+                return Respond("""{"access_token":"rotated-example","refresh_token":"rotated-refresh","expires_in":3600}""");
+            }
+            if (request.RequestUri.AbsolutePath == "/oauth/userinfo")
+            {
+                request.Headers.Contains("apikey").Should().BeFalse();
+                request.Headers.Authorization!.Scheme.Should().Be("Bearer");
+                return Respond("""{"sub":"332","name":"Browser example","membership_roles":["lifetimepremium"]}""");
+            }
+            request.RequestUri.AbsoluteUri.Should().Be("https://api.nexusmods.com/v1/users/validate.json");
+            request.Headers.Authorization.Should().BeNull();
+            Received = request.Headers.GetValues("apikey").Single();
+            return Mode switch
+            {
+                "cancel" => throw new OperationCanceledException(token),
+                "bad" => Respond("{}", HttpStatusCode.Unauthorized),
+                "limit" => Respond("{}", HttpStatusCode.TooManyRequests),
+                "redirect" => Respond("{}", HttpStatusCode.TemporaryRedirect),
+                "missing" => Respond("""{"is_premium":true}"""),
+                "desktop" => Respond("""{"user_id":335,"name":"Aurora","is_premium":true}"""),
+                "premium" => Respond("""{"user_id":334,"name":"Aurora","is_premium":true,"is_supporter":false,"profile_url":"https://avatars.nexusmods.com/example.jpg"}"""),
+                "supporter" => Respond("""{"user_id":333,"name":"Sunset","is_supporter":true}"""),
+                _ => Respond("""{"user_id":331,"name":"Ночной город","is_premium":false,"profile_url":"https://invalid.example/avatar"}"""),
+            };
+        }
+
+        private static Task<HttpResponseMessage> Respond(string body, HttpStatusCode status = HttpStatusCode.OK) =>
+            Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
+    }
+
+    private (NexusSession session, LoginManager manager, OAuth oauth) Create(TestVault store, NexusServiceClient http)
+    {
+        var oauth = new OAuth(services.GetRequiredService<IJobMonitor>(), services.GetRequiredService<ILogger<OAuth>>(),
+            http, services.GetRequiredService<IIDGenerator>(), services.GetRequiredService<IOSInterop>());
+        var session = new NexusSession(store, http, oauth, TimeProvider.System);
+        return (session, new LoginManager(services.GetRequiredService<IConnection>(), session, oauth,
+            services.GetRequiredService<ILogger<LoginManager>>()), oauth);
+    }
+
+    [Fact]
+    public async Task VerifiedRoleAndIdentityFollowAccountChangesAndLogout()
+    {
+        var handler = new FixtureHandler();
+        using var client = new NexusServiceClient(handler);
+        var saved = new TestVault();
+        var (session, manager, _) = Create(saved, client);
+        using var login = manager;
+        ILoginManager status = manager;
+        List<UserRole?> changes = [];
+        using var updates = status.UserInfoObservable.Subscribe(info => changes.Add(info?.UserRole));
+        (await login.GetUserInfoAsync()).Should().BeNull();
+        var first = await login.ConnectPersonalAsync("  example-free  ", false);
+        first.Name.Should().Be("Ночной город");
+        first.AvatarUrl.Should().BeNull();
+        status.IsLoggedIn.Should().BeTrue();
+        status.IsPremium.Should().BeFalse();
+        handler.Received.Should().Be("example-free");
+        saved.Value.Should().BeNull();
+        handler.Mode = "supporter";
+        await login.RefreshAsync();
+        status.IsPremium.Should().BeFalse();
+        handler.Mode = "premium";
+        await login.ConnectPersonalAsync("example-paid", true);
+        login.Saved.Should().BeTrue();
+        login.UserInfo!.AvatarUrl!.Host.Should().Be("avatars.nexusmods.com");
+        status.IsPremium.Should().BeTrue();
+        using var api = await session.Create(HttpMethod.Get, new Uri("https://api.nexusmods.com/v1/games/"));
+        api.Headers.GetValues("apikey").Single().Should().Be("example-paid");
+        session.GetAuthenticationHeaderValue().Should().BeNull();
+        var (_, second, _) = Create(saved, client);
+        using (second)
+        {
+            (await second.GetUserInfoAsync())!.UserRole.Should().Be(UserRole.Premium);
+        }
+        await login.Logout();
+        status.IsLoggedIn.Should().BeFalse();
+        status.IsPremium.Should().BeFalse();
+        (await session.IsAuthenticated()).Should().BeFalse();
+        saved.Value.Should().BeNull();
+        changes.Should().Equal(null, UserRole.Free, UserRole.Supporter, UserRole.Premium, null);
+    }
+
+    [Theory]
+    [InlineData("bad")]
+    [InlineData("missing")]
+    [InlineData("redirect")]
+    [InlineData("limit")]
+    [InlineData("cancel")]
+    [InlineData("storage")]
+    public async Task FailedSwitchKeepsPreviousAccount(string mode)
+    {
+        var handler = new FixtureHandler();
+        using var client = new NexusServiceClient(handler);
+        var store = new TestVault();
+        var (session, manager, _) = Create(store, client);
+        using var login = manager;
+        var previous = await login.ConnectPersonalAsync("fixture-A", true);
+        handler.Mode = mode;
+        store.Denied = mode == "storage";
+        var attempt = () => login.ConnectPersonalAsync("fixture-B", true);
+        await attempt.Should().ThrowAsync<Exception>();
+        login.UserInfo.Should().Be(previous);
+        store.Value!.Key.Should().Be("fixture-A");
+        using var request = await session.Create(HttpMethod.Get, new Uri("https://api.nexusmods.com/v1/users/validate.json"));
+        request.Headers.GetValues("apikey").Single().Should().Be("fixture-A");
+    }
+
+    [Fact]
+    public async Task NoKeyOnAssetGraphOrUntrustedRequests()
+    {
+        var handler = new FixtureHandler();
+        using var client = new NexusServiceClient(handler);
+        var (session, manager, _) = Create(new TestVault(), client);
+        using var login = manager;
+        var malformed = () => login.ConnectPersonalAsync("example\r\ninjected", false);
+        await malformed.Should().ThrowAsync<ArgumentException>();
+        handler.Calls.Should().Be(0);
+        await login.ConnectPersonalAsync("fixture", false);
+        foreach (var value in new[] { "https://example.org/v1/users/", "http://api.nexusmods.com/v1/",
+                     "https://users.nexusmods.com/oauth/userinfo", "https://api.nexusmods.com/v2/graphql",
+                     "https://api.nexusmods.com:4433/v1/users/" })
+        {
+            var attempt = () => session.Create(HttpMethod.Get, new Uri(value)).AsTask();
+            await attempt.Should().ThrowAsync<InvalidOperationException>();
+        }
+        handler.Calls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ExpiredBrowserSessionRefreshesOnceAcrossConcurrentCalls()
+    {
+        var handler = new FixtureHandler();
+        using var client = new NexusServiceClient(handler);
+        var store = new TestVault
+        {
+            Value = new AccountSecret
+            {
+                Client = "test-public-client", Access = "expired", Refresh = "example-refresh",
+                Expires = DateTimeOffset.UtcNow.AddHours(-1),
+            },
+        };
+        var (session, manager, oauth) = Create(store, client);
+        using var login = manager;
+        oauth.Configure("test-public-client");
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => session.IsAuthenticated().AsTask()));
+        handler.RefreshCount.Should().Be(1);
+        store.Value!.Refresh.Should().Be("rotated-refresh");
+        session.GetAuthenticationHeaderValue()!.Parameter.Should().Be("rotated-example");
+        (await login.RefreshAsync())!.UserRole.Should().Be(UserRole.Premium);
+        await login.Logout();
+        session.GetAuthenticationHeaderValue().Should().BeNull();
+    }
+
+    [Fact]
+    public void SavedCredentialsRoundTripOnlyThroughWindowsProtection()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var folder = Directory.CreateTempSubdirectory("NMA2-проверка-ключа-");
+        try
+        {
+            var store = new WindowsAccountStore(folder.FullName);
+            var sample = "not-a-real-credential-" + Guid.NewGuid().ToString("N");
+            store.Save(NexusSession.Personal(sample));
+            var file = folder.GetFiles().Single();
+            File.ReadAllBytes(file.FullName).AsSpan().IndexOf(Encoding.UTF8.GetBytes(sample)).Should().Be(-1);
+            store.Read()!.Key.Should().Be(sample);
+            store.Forget();
+            store.Read().Should().BeNull();
+            folder.GetFiles().Should().BeEmpty();
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+}

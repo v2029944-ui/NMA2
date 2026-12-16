@@ -125,7 +125,7 @@ internal sealed class ModArtwork
         return new Bitmap(stream);
     }
 
-    internal static byte[] Thumbnail(byte[] bytes)
+    internal static byte[] Thumbnail(byte[] bytes, bool square = false)
     {
         if (bytes.Length is 0 or > Limit) throw new InvalidDataException();
         using var data = SKData.CreateCopy(bytes);
@@ -136,13 +136,14 @@ internal sealed class ModArtwork
             throw new InvalidDataException();
         using var bitmap = SKBitmap.Decode(codec) ?? throw new InvalidDataException();
         using var image = SKImage.FromBitmap(bitmap);
-        using var tile = new SKBitmap(256, 144);
+        var width = square ? 144 : 256;
+        using var tile = new SKBitmap(width, 144);
         using var canvas = new SKCanvas(tile);
         canvas.Clear(SKColors.Transparent);
-        var scale = Math.Max(256f / size.Width, 144f / size.Height);
-        var x = (256 - size.Width * scale) / 2;
+        var scale = Math.Max((float)width / size.Width, 144f / size.Height);
+        var x = (width - size.Width * scale) / 2;
         var y = (144 - size.Height * scale) / 2;
-        canvas.DrawImage(image, new SKRect(x, y, 256 - x, 144 - y), new SKSamplingOptions(SKFilterMode.Linear));
+        canvas.DrawImage(image, new SKRect(x, y, width - x, 144 - y), new SKSamplingOptions(SKFilterMode.Linear));
         using var result = tile.Encode(SKEncodedImageFormat.Png, 100);
         return result.ToArray();
     }

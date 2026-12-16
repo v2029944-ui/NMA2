@@ -829,7 +829,7 @@
     <value>Открыть Nexus Mods</value>
   </data>
   <data name="FileOriginsPage_CheckForUpdates_ToolTip" xml:space="preserve">
-    <value>Проверить Nexus Mods на наличие доступных обновлений файлов модов</value>
+    <value>Проверить обновления на Nexus Mods для этой игры</value>
   </data>
   <data name="TopBar_Forward_ToolTip" xml:space="preserve">
     <value>Вперед</value>
@@ -1102,10 +1102,10 @@
         <value>Обновить и сохранить старую версию ({0})</value>
     </data>
     <data name="Dialog_ReplaceNotSupported_Title" xml:space="preserve">
-        <value>Требуется ручное обновление</value>
+        <value>Подтвердите загрузку на Nexus Mods</value>
     </data>
     <data name="Dialog_ReplaceNotSupported_Text" xml:space="preserve">
-        <value>В этой версии автоматическая замена мода доступна только с Premium.&#x0a;&#x0a;Нажмите **ОК**, чтобы перейти на страницу мода и обновить его вручную.</value>
+        <value>На сайте нажмите Mod Manager Download. NMA2 продолжит обновление после получения ссылки.</value>
     </data>
     <data name="Library_Update_SomeInstallsFailed_Title" xml:space="preserve">
         <value>Часть обновлений не установлена</value>
@@ -1135,13 +1135,13 @@
         <value>Коллекции Nexus Mods, на которые вы подписаны, останутся без изменений.</value>
     </data>
     <data name="Library_UpdateMod_ToolTip" xml:space="preserve">
-        <value>Обновить мод</value>
+        <value>Посмотреть обновление и затронутые профили</value>
     </data>
     <data name="Menu_MoreOptions_ToolTip" xml:space="preserve">
         <value>Другие действия</value>
     </data>
     <data name="Library_UpdateModAndReplace_ToolTip" xml:space="preserve">
-        <value>Обновить мод и заменить старую версию</value>
+        <value>Проверить обновление для всех редактируемых профилей этой игры</value>
     </data>
     <data name="PremiumDialog_UpdateTitle" xml:space="preserve">
         <value>С Premium можно обновлять моды в один клик</value>

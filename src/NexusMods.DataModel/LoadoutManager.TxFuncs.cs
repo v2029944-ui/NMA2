@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using DynamicData.Kernel;
 using NexusMods.Abstractions.Loadouts;
+using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Abstractions.Loadouts.Synchronizers.Conflicts;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Abstractions.TxFunctions;
@@ -15,19 +16,26 @@ namespace NexusMods.DataModel;
 
 internal partial class LoadoutManager
 {
-    private sealed class RequireUnchangedInstallation(IDb original, LoadoutId profile,
-        LoadoutItemGroupId[] groups, LibraryItemId replacement) : ITxFunction
+    private sealed class RequireUnchangedInstallation(IDb original, LoadoutReplacement[] changes,
+        CancellationToken cancellationToken) : ITxFunction
     {
         public bool Equals(ITxFunction? other) => ReferenceEquals(this, other);
 
         public void Apply(ITransaction tx, IDb basis)
         {
-            var target = Loadout.Load(basis, profile);
-            if (!target.IsValid() || target.LoadoutKind != LoadoutKind.Default || !LibraryItem.Load(basis, replacement).IsValid())
-                throw new InvalidOperationException("Profile or update file is no longer available");
-
-            foreach (var id in groups)
+            cancellationToken.ThrowIfCancellationRequested();
+            foreach (var file in changes.SelectMany(x => new[] { x.Source, x.Replacement }).Distinct())
             {
+                if (!LibraryItem.Load(basis, file).IsValid() ||
+                    !LibraryLinkedLoadoutItem.FindByLibraryItem(original, file).Select(x => x.Id).ToHashSet()
+                        .SetEquals(LibraryLinkedLoadoutItem.FindByLibraryItem(basis, file).Select(x => x.Id)))
+                    throw new InvalidOperationException("Library links changed during an update");
+            }
+            foreach (var (profile, id, _, _) in changes)
+            {
+                var target = Loadout.Load(basis, profile);
+                if (!target.IsValid() || target.LoadoutKind != LoadoutKind.Default)
+                    throw new InvalidOperationException("Profile is no longer available");
                 var old = LoadoutItem.Load(original, id);
                 var current = LoadoutItem.Load(basis, id);
                 if (!current.IsValid() || current.LoadoutId != profile || !current.HasParent() ||

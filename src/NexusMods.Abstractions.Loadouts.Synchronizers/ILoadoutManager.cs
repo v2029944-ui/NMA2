@@ -12,6 +12,11 @@ using NexusMods.Sdk.Loadouts;
 
 namespace NexusMods.Abstractions.Loadouts.Synchronizers;
 
+/// <summary>One confirmed change to an existing, editable installation.</summary>
+[PublicAPI]
+public readonly record struct LoadoutReplacement(LoadoutId Profile, LoadoutItemGroupId Group,
+    LibraryItemId Source, LibraryItemId Replacement);
+
 [PublicAPI]
 public interface ILoadoutManager
 {
@@ -69,11 +74,6 @@ public interface ILoadoutManager
     /// <param name="parent">If specified the installed item will be placed in this group, otherwise it will default to the user's local collection</param>
     /// <param name="installer">The Library will use this installer to install the item</param>
     /// <param name="fallbackInstaller">The installer to use if the default installer fails</param>
-    /// <remarks>
-    /// Job returns a result with null <see cref="LoadoutItemGroup.ReadOnly"/> after
-    /// if supplied an external transaction via <paramref name="transaction"/>,
-    /// since it is the caller's responsibility to complete that transaction.
-    /// </remarks>
     IJobTask<IInstallLoadoutItemJob, InstallLoadoutItemJobResult> InstallItem(
         LibraryItem.ReadOnly libraryItem,
         LoadoutId targetLoadout,
@@ -107,12 +107,19 @@ public interface ILoadoutManager
     ValueTask ReplaceItems(LoadoutId loadoutId, LoadoutItemGroupId[] groupsToRemove, LibraryItem.ReadOnly libraryItemToInstall);
 
     /// <summary>
+    /// Stages the selected installations and optional checkpoints in a single transaction.
+    /// A cancelled or failed installer discards the entire batch.
+    /// </summary>
+    ValueTask ReplaceBatch(IReadOnlyList<LoadoutReplacement> changes, bool createCheckpoints = false,
+        CancellationToken cancellationToken = default, IDb? confirmedDb = null);
+
+    /// <summary>
     /// Resolves file conflicts by making items in <paramref name="winnerIds"/> win over <paramref name="loserId"/>.
     /// </summary>
     ValueTask ResolveFileConflicts(LoadoutItemGroupPriorityId[] winnerIds, LoadoutItemGroupPriorityId loserId);
 
     /// <summary>
-    /// Make items in <paramref name="losers"/> lose all file conflicts.
+    /// Make items in <paramref name="loserIds"/> lose all file conflicts.
     /// </summary>
     ValueTask LoseAllFileConflicts(LoadoutItemGroupPriorityId[] loserIds);
 

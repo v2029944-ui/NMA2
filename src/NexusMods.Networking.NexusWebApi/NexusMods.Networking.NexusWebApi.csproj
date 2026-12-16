@@ -6,10 +6,12 @@
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
         <PackageReference Include="Microsoft.AspNetCore.WebUtilities" />
         <PackageReference Include="StrawberryShake.Server" />
+        <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     </ItemGroup>
     
     <ItemGroup>
         <InternalsVisibleTo Include="NexusMods.Networking.NexusWebApi.Tests" />
+        <InternalsVisibleTo Include="NexusMods.UI.Tests" />
     </ItemGroup>
 
     <ItemGroup>

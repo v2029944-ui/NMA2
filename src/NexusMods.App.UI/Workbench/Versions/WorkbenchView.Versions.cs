@@ -31,6 +31,23 @@ public partial class WorkbenchView
         _ = ReadOfferAsync(item, offer);
     }
 
+    internal async void ReviewLibraryUpdates(LoadoutId profile, IReadOnlySet<(EntityId File, EntityId Target)>? offers,
+        bool keepOld)
+    {
+        if (_busy != Operation.None || ConfirmPanel.IsVisible) return;
+        IsVisible = true;
+        RefreshProfiles(profile);
+        _versionFilter = "updates";
+        VersionSearch.Text = "";
+        ChangeTab(Tab.Versions, reload: false);
+        await ReadVersionsAsync();
+        if (_tab != Tab.Versions || NoticePanel.IsVisible || Selected?.Id != profile) return;
+        var choices = _versions.Where(x => x.HasUpdate).Select(x => x.Choice).Where(c =>
+            offers == null ? c.Installations.Any() : c.File.MetadataId is { } file &&
+            (c.Next?.MetadataId ?? c.Download?.Id) is { } target && offers.Contains((file, target))).ToArray();
+        AskBatch(choices, keepOld ? false : null);
+    }
+
     private async Task ReadOfferAsync(EntityId? item, VersionHint? offer)
     {
         await ReadVersionsAsync(item);
@@ -75,7 +92,7 @@ public partial class WorkbenchView
         {
             var online = _catalog.SignedIn;
             var failed = false;
-            var result = CacheUpdaterResultStatus.NotLoggedIn;
+            var result = (Status: CacheUpdaterResultStatus.NotLoggedIn, Missing: 0);
             if (online)
             {
                 try { result = await _catalog.CheckOnlineAsync(Selected?.Id, token); }
@@ -86,12 +103,16 @@ public partial class WorkbenchView
                 }
             }
             await ReloadVersionsAsync(token);
-            if (!failed) Notify(result switch
+            if (failed) return;
+            var count = _versions.Where(r => r.HasUpdate).DistinctBy(r => r.Choice.Target).Count();
+            var text = result.Status switch
             {
-                CacheUpdaterResultStatus.Ok => string.Format(UiText.VChecked, _versions.Count(r => r.HasUpdate)),
+                CacheUpdaterResultStatus.Ok => string.Format(UiText.VChecked, count),
                 CacheUpdaterResultStatus.NotLoggedIn => UiText.VOffline,
                 _ => UiText.VThrottled,
-            });
+            };
+            if (result.Missing > 0) text += " " + string.Format(UiText.VPagesSkipped, result.Missing);
+            Notify(text);
         });
     }
 
@@ -124,6 +145,10 @@ public partial class WorkbenchView
             _ => matches,
         };
         var count = _filteredVersions.Count(x => x.CanRemove);
+        var updates = _filteredVersions.Where(r => r.HasUpdate && r.Choice.Installations.Any())
+            .DistinctBy(r => r.Choice.Target).Count();
+        UpdateAllButton.IsVisible = updates > 0;
+        UpdateAllLabel.Text = $"{UiText.VUpdateAll} · {updates}";
         CleanVersionsButton.IsVisible = count > 0;
         CleanVersionsLabel.Text = $"{UiText.VClean} · {count}";
         VersionList.ItemsSource = _filteredVersions;

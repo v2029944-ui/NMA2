@@ -62,13 +62,16 @@ public class NxmIpcProtocolHandler : IIpcProtocolHandler
     /// <inheritdoc/>
     public async Task Handle(string url, CancellationToken cancel)
     {
-        var parsed = NXMUrl.Parse(url);
+        NXMUrl parsed;
+        try { parsed = NXMUrl.Parse(url); }
+        catch (Exception e) when (e is ArgumentException or FormatException or OverflowException or InvalidOperationException)
+        {
+            _logger.LogWarning("Ignored malformed NXM link");
+            return;
+        }
 
-        // NOTE(erri120): don't log OAuth callbacks, they contain sensitive information
-        if (parsed is not NXMOAuthUrl && parsed is not NXMGogAuthUrl) _logger.LogDebug("Received NXM URL: {Url}", parsed.ToString());
-        else _logger.LogDebug("Received URL of type {Type}", parsed.GetType());
-
-        var isUserLogged = await _loginManager.GetIsUserLoggedInAsync(cancel);
+        // OAuth callbacks and signed mod links contain private, temporary credentials.
+        _logger.LogDebug("Received NXM message of type {Type}", parsed.GetType().Name);
         switch (parsed)
         {
             case NXMOAuthUrl oauthUrl:
@@ -87,7 +90,7 @@ public class NxmIpcProtocolHandler : IIpcProtocolHandler
                 await HandleCollectionUrl(collectionUrl, cancel);
                 break;
             default:
-                _logger.LogWarning("Unknown NXM URL type: {Url}", parsed);
+                _logger.LogWarning("Unknown NXM message");
                 break;
         }
     }
@@ -153,6 +156,7 @@ public class NxmIpcProtocolHandler : IIpcProtocolHandler
 
     private async Task HandleModUrl(NXMModUrl modUrl, CancellationToken cancel)
     {
+        if (_serviceProvider.GetRequiredService<NexusDownloadQueue>().TryAccept(modUrl, _loginManager.UserInfo?.UserId)) return;
         var isUserLogged = await _loginManager.GetIsUserLoggedInAsync(cancel);
         if (!isUserLogged)
         {

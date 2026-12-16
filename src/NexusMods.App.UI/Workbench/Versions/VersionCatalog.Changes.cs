@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.GC;
 using NexusMods.Abstractions.Loadouts;
-using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
 using NexusMods.MnemonicDB.Abstractions;
@@ -14,42 +13,6 @@ namespace NexusMods.App.UI.Workbench;
 
 internal sealed partial class VersionCatalog
 {
-    public async Task UpdateAsync(ModRelease old, ModRelease next, LoadoutId profile,
-        NexusModsFileMetadata.ReadOnly? downloaded, CancellationToken token)
-    {
-        token.ThrowIfCancellationRequested();
-        var db = _conn.Db;
-        if (old.Id == next.Id || old.IsLocked(profile) || !old.IsInstalled(profile) ||
-            !LibraryFile.Load(db, old.Id).IsValid() || !LibraryFile.Load(db, next.Id).IsValid())
-            throw new InvalidOperationException("No editable installation");
-
-        var expectedUses = old.Uses;
-        token.ThrowIfCancellationRequested();
-        old = RecheckLink(db, await Describe(db, LibraryFile.Load(db, old.Id), token), old);
-        next = RecheckLink(db, await Describe(db, LibraryFile.Load(db, next.Id), token), next);
-        if (downloaded is { } remote)
-        {
-            if (next.MetadataId != remote.Id || !UsableDownload(old, remote))
-                throw new InvalidOperationException("Mismatch in download metadata");
-        }
-        else if (!next.IsUpgradeOf(old))
-            throw new InvalidDataException("Update does not match the selected file");
-
-        var current = old.Uses.Where(x => x.Profile == profile).ToArray();
-        if (!current.ToHashSet().SetEquals(expectedUses.Where(x => x.Profile == profile)) ||
-            next.IsInstalled(profile))
-            throw new InvalidOperationException("Installation changed since version check");
-
-        token.ThrowIfCancellationRequested();
-        // A replacement has a single commit point in LoadoutManager. Never apply to the game here.
-        await services.GetRequiredService<ILoadoutManager>().ReplaceItems(
-            profile, current.Select(x => x.Group).ToArray(), LibraryItem.Load(db, next.Id));
-        var updated = _conn.Db;
-        if (References(updated, old.Id).Any(use => use.Profile == profile) ||
-            References(updated, next.Id).Count(use => use.Profile == profile) != current.Length)
-            throw new InvalidOperationException("Replacement could not be verified");
-    }
-
     /// <summary>Remove only the confirmed older versions, never uninstall or edit a profile.</summary>
     public async Task<int> RemoveOldAsync(IReadOnlyCollection<ModChoice> confirmed, CancellationToken token)
     {

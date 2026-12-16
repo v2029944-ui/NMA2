@@ -8,7 +8,7 @@ $licenses = Join-Path $Destination 'licenses'
 [IO.Directory]::CreateDirectory($licenses) | Out-Null
 $notices = [Collections.Generic.List[string]]::new()
 $notices.AddRange([string[]]@(
-    'NMA2 0.2.0 | Windows x64',
+    'NMA2 0.3.0 | Windows x64',
     'Independent modification of Nexus Mods App, licensed under GPL-3.0. See LICENSE.md.',
     'Upstream https://github.com/Nexus-Mods/NexusMods.App/tree/48284f38c2d91e53904b41093090fbaa8b5113ed',
     'SMAPI Toolkit, Pathoschild and contributors, LGPL-3.0. See licenses/SMAPI.txt.',

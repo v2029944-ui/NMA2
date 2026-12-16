@@ -1,9 +1,7 @@
 using NexusMods.Sdk.Localization;
-using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reactive.Linq;
-using System.Text;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Platform.Storage;
 using DynamicData;
@@ -89,9 +87,6 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
     private readonly IGameDomainToGameIdMappingCache _gameIdMappingCache;
     private readonly Loadout.ReadOnly _loadout;
     private readonly IModUpdateService _modUpdateService;
-    private readonly ILoginManager _loginManager;
-    private readonly NexusModsLibrary _nexusModsLibrary;
-    private readonly TemporaryFileManager _temporaryFileManager;
     private readonly IWindowNotificationService _notificationService;
     private readonly ILoadoutManager _loadoutManager;
 
@@ -113,11 +108,8 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
         _serviceProvider = serviceProvider;
         _gameIdMappingCache = gameIdMappingCache;
         _libraryService = serviceProvider.GetRequiredService<ILibraryService>();
-        _nexusModsLibrary = serviceProvider.GetRequiredService<NexusModsLibrary>();
         _connection = serviceProvider.GetRequiredService<IConnection>();
         _modUpdateService = serviceProvider.GetRequiredService<IModUpdateService>();
-        _loginManager = serviceProvider.GetRequiredService<ILoginManager>();
-        _temporaryFileManager = serviceProvider.GetRequiredService<TemporaryFileManager>();
         _notificationService = serviceProvider.GetRequiredService<IWindowNotificationService>();
         _loadoutManager = serviceProvider.GetRequiredService<ILoadoutManager>();
 
@@ -316,394 +308,32 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
                 .Subscribe(hasUpdates => HasAnyUpdatesAvailable = hasUpdates)
                 .AddTo(disposables);
 
-            // Auto check updates on entering library.
-            R3.Observable
-                .Return(Unit.Default)
-                .ObserveOnThreadPool()
-                .Subscribe(this,static (_, self) => self.RefreshUpdatesCommand.Execute(Unit.Default))
-                .AddTo(disposables);
+            // Scheduled checks are owned by the workbench and honor the account settings.
         });
     }
 
-    private async ValueTask HandleUpdateAndReplaceMessage(UpdateAndReplaceMessage updateAndReplaceMessage, CancellationToken cancellationToken)
+    private ValueTask HandleUpdateAndReplaceMessage(UpdateAndReplaceMessage message, CancellationToken token) =>
+        ReviewUpdates([message.Updates], keepOld: false, token);
+
+    private ValueTask HandleUpdateAndKeepOldMessage(UpdateAndKeepOldMessage message, CancellationToken token) =>
+        ReviewUpdates([message.Updates], keepOld: true, token);
+
+    private async ValueTask ReviewUpdates(IEnumerable<ModUpdatesOnModPage>? pages, bool keepOld, CancellationToken token)
     {
-        var isPremium = _loginManager.IsPremium;
-        if (!isPremium)
+        token.ThrowIfCancellationRequested();
+        var offers = pages?.SelectMany(page => page.FileMappings)
+            .Where(x => x.NewerFiles.Length > 0 && x.File.IsValid() && x.NewestFile.IsValid())
+            .Select(x => (File: x.File.Id, Target: x.NewestFile.Id)).ToHashSet();
+        if (offers is { Count: 0 }) return;
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
         {
-            await UpdateAndReplaceForMultiModPagesFreeOnly(cancellationToken, [updateAndReplaceMessage.Updates]);
-        }
-        else
-        {
-            await UpdateAndReplaceForMultiModPagesPremiumOnly(cancellationToken, [updateAndReplaceMessage.Updates]);
-        }
-    }
-
-    private async ValueTask UpdateAndReplaceForMultiModPagesFreeOnly(CancellationToken cancellationToken, IEnumerable<ModUpdatesOnModPage> updatesOnPageCollection)
-    {
-        // Note(sewer): Per design, in the future this will expand the mod rows.
-        //              But, due to the TreeDataGrid bug, we can't do that today, yet.
-        // Instead update and keep old for free users.
-        UpdateAndKeepOldFree(updatesOnPageCollection);
-    }
-
-    private async ValueTask UpdateAndReplaceForMultiModPagesPremiumOnly(CancellationToken cancellationToken, IEnumerable<ModUpdatesOnModPage> updatesOnPageCollection)
-    {
-        // Collect all library items that will be updated by linking with file metadata.
-        var newestToCurrentMapping = new Dictionary<NexusModsFileMetadata.ReadOnly, List<NexusModsFileMetadata.ReadOnly>>();
-        foreach (var updatesOnPage in updatesOnPageCollection)
-            updatesOnPage.NewestToCurrentFileMapping(newestToCurrentMapping);
-        
-        await UpdateAndReplaceForNewestToCurrentMappingPremiumOnly(cancellationToken, newestToCurrentMapping);
-    }
-
-    private async ValueTask UpdateAndReplaceForNewestToCurrentMappingPremiumOnly(CancellationToken cancellationToken, Dictionary<NexusModsFileMetadata.ReadOnly, List<NexusModsFileMetadata.ReadOnly>> newestToCurrentMapping)
-    {
-        var libraryItemsToUpdate = new List<LibraryItem.ReadOnly>();
-        foreach (var (_, currentFiles) in newestToCurrentMapping)
-        {
-            foreach (var currentFile in currentFiles)
-            {
-                // Find existing library items for this file metadata
-                var existingLibraryItems = NexusModsLibraryItem.FindByFileMetadata(_connection.Db, currentFile);
-                foreach (var existingLibraryFile in existingLibraryItems)
-                {
-                    var currentLibraryItem = existingLibraryFile.AsLibraryItem();
-                    libraryItemsToUpdate.Add(currentLibraryItem);
-                }
-            }
-        }
-
-        // Find all affected loadouts
-        var collectionsAffected = _libraryService.CollectionsWithLibraryItems(libraryItemsToUpdate, excludeReadOnlyCollections: true)
-            .Where(pair => pair.Key.AsLoadoutItemGroup().AsLoadoutItem().LoadoutId == _loadout.LoadoutId)
-            .ToDictionary(pair => pair.Key, pair => pair.Value);
-        var affectedCollectionCount = collectionsAffected.Count;
-
-        // If there is more than 1 non-readonly affected collection, show confirmation dialog
-        if (affectedCollectionCount >= 2)
-        {
-            (ButtonDefinitionId updateButtonId, StandardDialogResult dialogResult) = await ShowInstalledInMultipleCollectionsDialog(collectionsAffected, affectedCollectionCount);
-            if (dialogResult.ButtonId != updateButtonId)
-            {
-                // User cancelled, don't proceed with update
-                return;
-            }
-        }
-
-        var concurrencyLimit = _serviceProvider.GetRequiredService<ISettingsManager>().Get<DownloadSettings>().MaxParallelDownloads;
-        var results = await ProcessDownloadsInParallel(newestToCurrentMapping, concurrencyLimit, cancellationToken);
-
-        // Some (but not all) downloads failed, so show relevant dialog.
-        if (results.DownloadErrors.Count > 0)
-            await ShowSomeDownloadsFailedDialog(results.DownloadErrors, newestToCurrentMapping, cancellationToken);
-
-        // Some installs failed, ask if they want to keep old files
-        if (results.LibraryItemReplacementResults.Count(x => x.InstallResult != LibraryItemReplacementResult.Success) > 0)
-            await ShowSomeInstallsFailedDialog(results.LibraryItemReplacementResults);
-
-        // Keep prior versions until the user explicitly asks to remove unused archives.
-    }
-    
-    private async Task ShowSomeDownloadsFailedDialog(
-        ConcurrentBag<DownloadError> downloadErrors,
-        Dictionary<NexusModsFileMetadata.ReadOnly, List<NexusModsFileMetadata.ReadOnly>> newestToCurrentMapping,
-        CancellationToken ct)
-    {
-        var modsWhichFailed = new StringBuilder();
-        foreach (var err in downloadErrors)
-            modsWhichFailed.AppendLine(err.File.Name);
-
-        var cancelFailedDownloads = new DialogButtonDefinition(
-            Text: Language.Library_Update_SomeDownloadsFailed_Option_Cancel,
-            Id: ButtonDefinitionId.Cancel,
-            ButtonAction: ButtonAction.Reject,
-            ButtonStyling: ButtonStyling.None
-        );
-        var retryFailedDownloads = new DialogButtonDefinition(
-            Text: Language.Library_Update_SomeDownloadsFailed_Option_Retry,
-            Id: ButtonDefinitionId.Accept,
-            ButtonAction: ButtonAction.Accept,
-            ButtonStyling: ButtonStyling.Default
-        );
-
-        var allFailedDialog = DialogFactory.CreateStandardDialog(
-            title: Language.Library_Update_SomeDownloadsFailed_Title,
-            new StandardDialogParameters()
-            {
-                Text = string.Format(Language.Library_Update_SomeDownloadsFailed_Description, modsWhichFailed),
-            },
-            buttonDefinitions: [cancelFailedDownloads, retryFailedDownloads]
-        );
-
-        var result = await WindowManager.ShowDialog(allFailedDialog, DialogWindowType.Modal);
-        if (result.ButtonId == retryFailedDownloads.Id)
-        {
-            var downloadErrorsTable = downloadErrors.Select(x => x.File).ToHashSet();
-            var failedDownloads = newestToCurrentMapping.Where(x => downloadErrorsTable.Contains(x.Key)).ToDictionary(x => x.Key, x => x.Value);
-            await UpdateAndReplaceForNewestToCurrentMappingPremiumOnly(ct, failedDownloads);
-        }
-    }
-
-    private async Task ShowSomeInstallsFailedDialog(ConcurrentBag<DownloadedProcessingResult> libraryItemReplacementResults)
-    {
-        var failedToInstallItems = new List<LibraryItem.ReadOnly>();
-        foreach (var replaceResult in libraryItemReplacementResults)
-        {
-            if (replaceResult.InstallResult != LibraryItemReplacementResult.Success)
-                failedToInstallItems.Add(replaceResult.NewItem);
-        }
-
-        var modNames = string.Join(Environment.NewLine, failedToInstallItems.Select(failed => failed.Name));
-        var description = string.Format(Language.Library_Update_SomeInstallsFailed_Description, modNames);
-
-        var deleteButtonId = ButtonDefinitionId.From("Delete");
-        var keepButtonId = ButtonDefinitionId.From("Keep");
-
-        var dialog = DialogFactory.CreateStandardDialog(
-            title: Language.Library_Update_SomeInstallsFailed_Title,
-            new StandardDialogParameters()
-            {
-                Text = description,
-            },
-            buttonDefinitions: [
-                new DialogButtonDefinition(
-                    Language.Library_Update_SomeInstallsFailed_DeleteFiles,
-                    deleteButtonId,
-                    ButtonAction.Accept,
-                    ButtonStyling.Destructive
-                ),
-                new DialogButtonDefinition(
-                    Language.Library_Update_SomeInstallsFailed_KeepFiles,
-                    keepButtonId,
-                    ButtonAction.Reject,
-                    ButtonStyling.None
-                )
-            ]
-        );
-
-        var result = await WindowManager.ShowDialog(dialog, DialogWindowType.Modal);
-        // User chose to delete the failed update files
-        if (result.ButtonId == deleteButtonId)
-        {
-            var unused = failedToInstallItems.DistinctBy(item => item.Id)
-                .Where(item => !_libraryService.LoadoutsWithLibraryItem(item).Any()).ToArray();
-            if (unused.Length > 0) await _libraryService.RemoveLibraryItems(unused);
-            if (unused.Length < failedToInstallItems.DistinctBy(item => item.Id).Count())
-                _notificationService.ShowToast(UiText.VProtected);
-        }
-    }
-
-    private async Task<(ButtonDefinitionId updateButtonId, StandardDialogResult dialogResult)> ShowInstalledInMultipleCollectionsDialog(IReadOnlyDictionary<CollectionGroup.ReadOnly, IReadOnlyList<(LibraryItem.ReadOnly libraryItem, LibraryLinkedLoadoutItem.ReadOnly linkedItem)>> collectionsAffected, int affectedCollectionCount)
-    {
-        var updateButtonId = ButtonDefinitionId.From("Update");
-        var cancelButtonId = ButtonDefinitionId.From("Cancel");
-
-        var dialogDesc = new StringBuilder()
-            .AppendLine(Language.Library_Update_InstalledInMultipleCollections_Description1)
-            .AppendLine();
-
-        var collectionsGroupedByLoadout = collectionsAffected.Select(collection => collection.Key.AsLoadoutItemGroup().AsLoadoutItem())
-            .GroupBy(item => item.Loadout.Name)
-            .OrderBy(loadoutGroup => loadoutGroup.Key);
-
-        foreach (var loadoutGroup in collectionsGroupedByLoadout)
-        {
-            dialogDesc.AppendLine($"{loadoutGroup.Key}:");
-            foreach (var collection in loadoutGroup)
-                dialogDesc.AppendLine($"{collection.Name}");
-            
-            dialogDesc.AppendLine();
-        }
-
-        dialogDesc.AppendLine(Language.Library_Update_InstalledInMultipleCollections_Description2);
-
-        var confirmDialog = DialogFactory.CreateStandardDialog(
-            title: Language.Library_Update_InstalledInMultipleCollections_Title,
-            new StandardDialogParameters()
-            {
-                Text = dialogDesc.ToString(),
-            },
-            buttonDefinitions: [
-                new DialogButtonDefinition(
-                        Language.Library_Update_InstalledInMultipleCollections_Cancel,
-                        cancelButtonId,
-                        ButtonAction.Reject
-                    ),
-                    new DialogButtonDefinition(
-                        string.Format(Language.Library_Update_InstalledInMultipleCollections_Ok, affectedCollectionCount),
-                        updateButtonId,
-                        ButtonAction.Accept,
-                        ButtonStyling.Primary
-                    )
-            ]
-        );
-
-        var dialogResult = await WindowManager.ShowDialog(confirmDialog, DialogWindowType.Modal);
-        return (updateButtonId, dialogResult);
-    }
-
-    /// <summary>
-    /// This downloads a list of mods marked by <see cref="newestToCurrentMapping"/>.
-    /// Every mod is installed separately into the library (as a separate transaction).
-    /// </summary>
-    /// <param name="newestToCurrentMapping">The items to process.</param>
-    /// <param name="concurrencyLimit">Amount of items to process at the same time.</param>
-    /// <param name="cancellationToken">The token that can be used to cancel this operation.</param>
-    /// <returns>A struct containing all the processing results including successful downloads, errors, and mappings.</returns>
-    private async Task<DownloadProcessingResults> ProcessDownloadsInParallel(
-        Dictionary<NexusModsFileMetadata.ReadOnly, List<NexusModsFileMetadata.ReadOnly>> newestToCurrentMapping,
-        int concurrencyLimit,
-        CancellationToken cancellationToken)
-    {
-        var libraryItemReplacementResults = new ConcurrentBag<DownloadedProcessingResult>();
-        var downloadErrors = new ConcurrentBag<DownloadError>();
-
-        using var semaphore = new SemaphoreSlim(concurrencyLimit);
-        var tasks = new List<Task>();
-
-        // Helper function to process a single download with error handling
-        async Task ProcessDownload(SemaphoreSlim sema, NexusModsFileMetadata.ReadOnly newestFile, List<NexusModsFileMetadata.ReadOnly> currentFiles)
-        {
-            var isTaken = false;
-            try
-            {
-                isTaken = await sema.WaitAsync(Timeout.Infinite, cancellationToken);
-
-                // Try a download.
-                await using var tempPath = _temporaryFileManager.CreateFile();
-                var job = await _nexusModsLibrary.CreateDownloadJob(tempPath, newestFile, cancellationToken: cancellationToken);
-                var libraryFile = await _libraryService.AddDownload(job);
-                var newLibraryItem = libraryFile.AsLibraryItem();
-
-                // Map each current file to the new file
-                foreach (var currentFile in currentFiles)
-                {
-                    // Find existing library items for this file metadata
-                    var existingLibraryItems = NexusModsLibraryItem.FindByFileMetadata(_connection.Db, currentFile);
-                    foreach (var existingLibraryFile in existingLibraryItems) // Should only be one.
-                    {
-                        var currentLibraryItem = existingLibraryFile.AsLibraryItem();
-
-                        // Try to install the item right away
-                        var options = new ReplaceLibraryItemOptions { IgnoreReadOnlyCollections = true, TargetProfile = _loadout.LoadoutId };
-                        var result = await _libraryService.ReplaceLinkedItemsInAllLoadouts(currentLibraryItem, newLibraryItem, options);
-                        libraryItemReplacementResults.Add(new DownloadedProcessingResult()
-                        {
-                            OldItem = currentLibraryItem,
-                            NewItem = newLibraryItem,
-                            InstallResult = result,
-                        });
-
-                        if (result == LibraryItemReplacementResult.Success)
-                            _notificationService.ShowToast(string.Format(Language.ToastNotification_Mod_updated____0_, newLibraryItem.Name), ToastNotificationVariant.Success);
-                    }
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                // Ignored.
-            }
-            catch (Exception ex)
-            {
-                downloadErrors.Add(new DownloadError()
-                {
-                    File = newestFile,
-                    Error = ex,
-                });
-            }
-            finally
-            {
-                if (isTaken)
-                    sema.Release();
-            }
-        }
-
-        // Create tasks for all downloads
-        foreach (var (newestFile, currentFiles) in newestToCurrentMapping)
-        {
-            tasks.Add(ProcessDownload(semaphore, newestFile, currentFiles));
-        }
-
-        // Wait for all tasks to complete
-        await Task.WhenAll(tasks);
-
-        return new DownloadProcessingResults(
-            libraryItemReplacementResults,
-            downloadErrors
-        );
-    }
-
-    private async ValueTask HandleUpdateAndKeepOldMessage(UpdateAndKeepOldMessage updateAndKeepOldMessage, CancellationToken cancellationToken)
-    {
-        var updatesOnPage = updateAndKeepOldMessage.Updates;
-        
-        // Note(sewer)
-        // If the user is a free user, they have to go to the website due to API restrictions.
-        // For premium, we can start a download directly.
-        var isPremium = _loginManager.IsPremium;
-        if (!isPremium)
-        {
-            /*
-               // Note(sewer): The commented code here is the correct behaviour
-               // as intended per the phase one design. We temporarily need to alter
-               // this behaviour due to the TreeDataGrid bug. When TreeDataGrid
-               // is fixed, we can revert.
-
-               // If there are multiple mods, we expand the row
-               var treeNode = updateMessage.TreeNode;
-               if (updatesOnPage.NumberOfModFilesToUpdate > 1)
-               {
-                   treeNode.IsExpanded = true; // 👈 TreeDataGrid bug. Doesn't handle PropertyChanged right.
-               }
-               else
-               {
-                   // Otherwise send them to the download page!!
-                   var latestFile = updatesOnPage.NewestFile();
-                   var modFileUrl = NexusModsUrlBuilder.CreateModFileDownloadUri(latestFile.Uid.FileId, latestFile.Uid.GameId);
-                   var osInterop = _serviceProvider.GetRequiredService<IOSInterop>();
-                   await osInterop.OpenUrl(modFileUrl, cancellationToken: cancellationToken);
-               }
-            */
-
-            UpdateAndKeepOldFree([updatesOnPage]);
-        }
-        else
-        {
-            await UpdateAndKeepOldPremium([updatesOnPage], cancellationToken);
-        }
-    }
-
-    private void UpdateAndKeepOldFree(IEnumerable<ModUpdatesOnModPage> updatesOnPages)
-    {
-        // Aggregate all unique files across all mod pages
-        var newestToCurrentMapping = new Dictionary<NexusModsFileMetadata.ReadOnly, List<NexusModsFileMetadata.ReadOnly>>();
-        foreach (var updatesOnPage in updatesOnPages)
-            updatesOnPage.NewestToCurrentFileMapping(newestToCurrentMapping);
-        
-        // Open download page for every unique file
-        var osInterop = _serviceProvider.GetRequiredService<IOSInterop>();
-        foreach (var newestFile in newestToCurrentMapping.Keys)
-        {
-            var uri = NexusModsUrlBuilder.GetFileDownloadUri(newestFile.ModPage.GameDomain, newestFile.ModPage.Uid.ModId, newestFile.Uid.FileId, useNxmLink: true);
-            osInterop.OpenUri(uri);
-        }
-    }
-
-    private async Task UpdateAndKeepOldPremium(IEnumerable<ModUpdatesOnModPage> updatesOnPages, CancellationToken cancellationToken)
-    {
-        // Aggregate all unique files across all mod pages
-        var newestToCurrentMapping = new Dictionary<NexusModsFileMetadata.ReadOnly, List<NexusModsFileMetadata.ReadOnly>>();
-        foreach (var updatesOnPage in updatesOnPages)
-            updatesOnPage.NewestToCurrentFileMapping(newestToCurrentMapping);
-        
-        // Note(sewer): There's usually just 1 file in like 99% of the cases here
-        //              so no need to optimize around file reuse and TemporaryFileManager.
-        foreach (var newestFile in newestToCurrentMapping.Keys)
-        {
-            await using var tempPath = _temporaryFileManager.CreateFile();
-            var job = await _nexusModsLibrary.CreateDownloadJob(tempPath, newestFile, cancellationToken: cancellationToken);
-            await _libraryService.AddDownload(job);
-        }
+            if (token.IsCancellationRequested) return;
+            if (Avalonia.Application.Current?.ApplicationLifetime is
+                Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop &&
+                desktop.MainWindow is MainWindow window)
+                window.ReviewLibraryUpdates(_loadout.LoadoutId, offers, keepOld);
+            else _notificationService.ShowToast(UiText.VLoadFail);
+        });
     }
 
     private ValueTask HandleViewChangelogMessage(ViewChangelogMessage viewChangelogMessage, CancellationToken cancellationToken)
@@ -831,7 +461,8 @@ After asking design, we're choosing to simply open the mod page for now.
     // Note(sewer): ValueTask because of R3 constraints with ReactiveCommand API
     private async ValueTask RefreshUpdates(CancellationToken token) 
     {
-        await _modUpdateService.CheckAndUpdateModPages(token, notify: true);
+        var game = _loadout.InstallationInstance.Game.NexusModsGameId;
+        if (game.HasValue) await _modUpdateService.CheckAndUpdateModPages(token, notify: true, game: game.Value);
     }
 
     private async ValueTask InstallItems(LibraryItemId[] ids, LoadoutItemGroupId targetLoadoutGroup, bool useAdvancedInstaller, CancellationToken cancellationToken)
@@ -953,94 +584,24 @@ After asking design, we're choosing to simply open the mod page for now.
         );
     }
 
-    private ValueTask UpdateSelectedItems(CancellationToken cancellationToken)
+    private ValueTask UpdateSelectedItems(CancellationToken token) => ReviewSelection(keepOld: false, token);
+
+    private ValueTask UpdateAndKeepOldSelectedItems(CancellationToken token) => ReviewSelection(keepOld: true, token);
+
+    private ValueTask ReviewSelection(bool keepOld, CancellationToken token)
     {
-        // TEMPORARY: Use conditional default behavior based on Premium status to avoid unwanted dialog for free users
-        // Original: return UpdateSelectedItemsInternal(useUpdateAndReplace: true, cancellationToken);
-        var isPremium = _loginManager.IsPremium;
-        return UpdateSelectedItemsInternal(useUpdateAndReplace: isPremium, cancellationToken);
+        var offers = GetSelectedModelsWithUpdates()
+            .Select(model => model.GetOptional<LibraryComponents.UpdateAction>(LibraryColumns.Actions.UpdateComponentKey))
+            .Where(update => update.HasValue).Select(update => update.Value.NewFiles.Value);
+        return ReviewUpdates(offers, keepOld, token);
     }
 
-    private ValueTask UpdateAndKeepOldSelectedItems(CancellationToken cancellationToken)
-    {
-        return UpdateSelectedItemsInternal(useUpdateAndReplace: false, cancellationToken);
-    }
-
-    private async ValueTask UpdateSelectedItemsInternal(bool useUpdateAndReplace, CancellationToken cancellationToken)
-    {
-        var selectedModels = Adapter.SelectedModels.ToArray();
-        // Note(sewer): The selection count is not guaranteed to equal the number of items
-        // with updates because the user can select a mixture of items with and without updates
-        // in a single selection.
-        var withUpdatesOnPage = new List<ModUpdatesOnModPage>(); 
-        
-        foreach (var model in selectedModels)
-        {
-            // Check if this model has an update component
-            var updateComponent = model.GetOptional<LibraryComponents.UpdateAction>(LibraryColumns.Actions.UpdateComponentKey);
-            if (!updateComponent.HasValue) continue;
-
-            var component = updateComponent.Value;
-            var updatesOnPage = component.NewFiles.Value;
-            
-            if (!updatesOnPage.HasAnyUpdates) continue;
-            withUpdatesOnPage.Add(updatesOnPage);
-        }
-        
-        // Note(sewer): This should (by definition) be always true, because the user had at least
-        // 1 selection with an update (otherwise they wouldn't be able to call this)
-        if (withUpdatesOnPage.Count > 0)
-        {
-            var isPremium = _loginManager.IsPremium;
-            if (useUpdateAndReplace)
-            {
-                if (!isPremium)
-                    await UpdateAndReplaceForMultiModPagesFreeOnly(cancellationToken, withUpdatesOnPage);
-                else
-                    await UpdateAndReplaceForMultiModPagesPremiumOnly(cancellationToken, withUpdatesOnPage);
-            }
-            else
-            {
-                if (!isPremium) UpdateAndKeepOldFree(withUpdatesOnPage);
-                else
-                    await UpdateAndKeepOldPremium(withUpdatesOnPage, cancellationToken);
-            }
-        }
-    }
-
-    private async ValueTask UpdateAllItems(CancellationToken cancellationToken)
+    private async ValueTask UpdateAllItems(CancellationToken token)
     {
         IsUpdatingAll = true;
-        try
-        {
-            var isPremium = _loginManager.IsPremium;
-
-            if (!isPremium)
-            {
-                var osInterop = _serviceProvider.GetRequiredService<IOSInterop>();
-                await PremiumDialog.ShowUpdatePremiumDialog(WindowManager, osInterop);
-                return;
-            }
-
-            // Filter mod pages to only those for the current game
-            var currentGameId = _loadout.InstallationInstance.Game.NexusModsGameId;
-            var modPagesWithUpdates = _modUpdateService.GetAllModPagesWithUpdates()
-                .Where(pair => 
-                {
-                    var modPage = NexusModsModPageMetadata.Load(_connection.Db, pair.modPageId);
-                    return modPage.IsValid() && modPage.Uid.GameId == currentGameId;
-                });
-            var allUpdates = modPagesWithUpdates.Select(pair => pair.updates).ToArray();
-            
-            if (allUpdates.Length > 0)
-                await UpdateAndReplaceForMultiModPagesPremiumOnly(cancellationToken, allUpdates);
-        }
-        finally
-        {
-            IsUpdatingAll = false;
-        }
+        try { await ReviewUpdates(pages: null, keepOld: false, token); }
+        finally { IsUpdatingAll = false; }
     }
-
 }
 
 public readonly record struct InstallMessage(LibraryItemId[] Ids);
@@ -1210,58 +771,4 @@ public class LibraryTreeDataGridAdapter :
 
         base.Dispose(disposing);
     }
-}
-
-/// <summary>
-/// Results from processing downloads in parallel.
-/// </summary>
-/// <param name="LibraryItemReplacementResults">
-///     Mapping of all the old mods to new mods; along with their replacement result.
-///     This excludes items where downloads failed.
-/// </param>
-/// <param name="DownloadErrors">Items which failed to download.</param>
-public readonly record struct DownloadProcessingResults(
-    ConcurrentBag<DownloadedProcessingResult> LibraryItemReplacementResults,
-    ConcurrentBag<DownloadError> DownloadErrors
-);
-
-/// <summary>
-/// The result of downloading and installing a given old->new mod tuple.
-/// </summary>
-public struct DownloadedProcessingResult
-{
-    /// <summary>
-    /// The old version of the mod.
-    /// </summary>
-    public LibraryItem.ReadOnly OldItem;
-
-    /// <summary>
-    /// The new version of the mod that was downloaded.
-    /// </summary>
-    /// <remarks>
-    ///     This item may be invalid if the user decides to delete the file when <see cref="InstallResult"/>
-    ///     is not success.
-    /// </remarks>
-    public LibraryItem.ReadOnly NewItem;
-    
-    /// <summary>
-    /// The install result for <see cref="NewItem"/>.
-    /// </summary>
-    public LibraryItemReplacementResult InstallResult;
-}
-
-/// <summary>
-/// An error which happened when downloading a new version of a library item.
-/// </summary>
-public struct DownloadError
-{
-    /// <summary>
-    /// The file which we tried to download.
-    /// </summary>
-    public NexusModsFileMetadata.ReadOnly File;
-    
-    /// <summary>
-    /// The error which occurred during the download or installation of the file.
-    /// </summary>
-    public Exception Error;
 }

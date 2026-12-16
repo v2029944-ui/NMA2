@@ -18,18 +18,48 @@ public class OAuth
     // NOTE(erri120): The backend has a list of valid redirect URLs and client IDs.
     // We can't change these on our own.
     private const string OAuthRedirectUrl = "nxm://oauth/callback";
-    // An independent build must have its own registered OAuth client.
-    public static bool IsConfigured => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("NMA2_OAUTH_CLIENT_ID"));
-    private static string OAuthClientId => IsConfigured
-        ? Environment.GetEnvironmentVariable("NMA2_OAUTH_CLIENT_ID")!
-        : throw new InvalidOperationException("NMA2 OAuth client not configured");
+    // The public client identifier belongs to this independent application. It is
+    // never a client secret, an API key, or the ID of the original Nexus Mods App.
+    public static bool IsConfigured => Valid(Environment.GetEnvironmentVariable("NMA2_OAUTH_CLIENT_ID"));
+    private static string? DefaultClient => IsConfigured ? Environment.GetEnvironmentVariable("NMA2_OAUTH_CLIENT_ID") : null;
+    private readonly string? _directory;
+    public string? ClientId { get; private set; }
+    public bool Ready => Valid(ClientId);
+    private static bool Valid(string? value) => value is { Length: > 0 and <= 200 } &&
+        value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
+
+    public void Configure(string? clientId)
+    {
+        var value = clientId?.Trim();
+        if (!string.IsNullOrWhiteSpace(value) && !Valid(value)) throw new ArgumentException("Invalid client ID");
+        if (_directory != null)
+        {
+            var file = Path.Combine(_directory, "OAuth.client");
+            if (string.IsNullOrEmpty(value))
+            {
+                if (Directory.Exists(_directory)) File.Delete(file);
+            }
+            else
+            {
+                Directory.CreateDirectory(_directory);
+                var tmp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    File.WriteAllText(tmp, value);
+                    File.Move(tmp, file, overwrite: true);
+                }
+                finally { File.Delete(tmp); }
+            }
+        }
+        ClientId = string.IsNullOrWhiteSpace(value) ? DefaultClient : value;
+    }
 
     private readonly IJobMonitor _jobMonitor;
     private readonly ILogger<OAuth> _logger;
     private readonly HttpClient _http;
     private readonly IOSInterop _os;
     private readonly IIDGenerator _idGenerator;
-    private readonly BehaviorSubject<NXMOAuthUrl?> _nxmUrlMessages = new(initialValue: null);
+    private readonly Subject<NXMOAuthUrl> _nxmUrlMessages = new();
 
     /// <summary>
     /// constructor
@@ -39,13 +69,29 @@ public class OAuth
         ILogger<OAuth> logger,
         HttpClient http,
         IIDGenerator idGenerator,
-        IOSInterop os)
+        IOSInterop os, string? directory = null)
     {
         _jobMonitor = jobMonitor;
         _logger = logger;
         _http = http;
         _os = os;
+        _directory = directory;
         _idGenerator = idGenerator;
+        ClientId = DefaultClient;
+        if (directory == null) return;
+        try
+        {
+            var file = new FileInfo(Path.Combine(directory, "OAuth.client"));
+            if (file.Exists && file.Length <= 256)
+            {
+                var text = File.ReadAllText(file.FullName).Trim();
+                if (Valid(text)) ClientId = text;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("Could not load OAuth registration");
+        }
     }
 
     /// <summary>
@@ -53,12 +99,15 @@ public class OAuth
     /// </summary>
     public async Task<JwtTokenReply?> AuthorizeRequest(CancellationToken cancellationToken)
     {
+        if (!Ready) throw new InvalidOperationException("OAuth client is not configured");
+        cancellationToken.ThrowIfCancellationRequested();
+        NexusServiceClient.RequireOfficial(ClientConfig.OAuthUrl);
         var job = OAuthJob.Create(
             jobMonitor: _jobMonitor,
             idGenerator: _idGenerator,
             os: _os,
             httpClient: _http,
-            nxmUrlMessages: _nxmUrlMessages.WhereNotNull()
+            nxmUrlMessages: _nxmUrlMessages, clientId: ClientId!, token: cancellationToken
         );
 
         var res = await job;
@@ -81,16 +130,20 @@ public class OAuth
     /// <returns>a new token reply</returns>
     public async Task<JwtTokenReply?> RefreshToken(string refreshToken, CancellationToken cancel)
     {
+        if (!Ready) throw new InvalidOperationException("OAuth client is not configured");
+        NexusServiceClient.RequireOfficial(ClientConfig.OAuthUrl);
         var request = new Dictionary<string, string>
         {
             { "grant_type", "refresh_token" },
-            { "client_id", OAuthClientId },
+            { "client_id", ClientId! },
             { "refresh_token", refreshToken },
         };
 
-        var content = new FormUrlEncodedContent(request);
+        using var content = new FormUrlEncodedContent(request);
 
-        var response = await _http.PostAsync($"{ClientConfig.OAuthUrl}/token", content, cancel);
+        using var response = await _http.PostAsync($"{ClientConfig.OAuthUrl}/token", content, cancel);
+        if (!response.IsSuccessStatusCode)
+            throw new HttpRequestException("Nexus Mods authentication failed", null, response.StatusCode);
         var responseString = await response.Content.ReadAsStringAsync(cancel);
         return JsonSerializer.Deserialize<JwtTokenReply>(responseString);
     }
@@ -99,31 +152,34 @@ public class OAuth
         string verifier,
         string code,
         HttpClient httpClient,
-        CancellationToken cancel)
+        CancellationToken cancel,
+        string clientId)
     {
         var request = new Dictionary<string, string> {
             { "grant_type", "authorization_code" },
-            { "client_id", OAuthClientId },
+            { "client_id", clientId ?? DefaultClient ?? throw new InvalidOperationException("OAuth client is not configured") },
             { "redirect_uri", OAuthRedirectUrl },
             { "code", code },
             { "code_verifier", verifier },
         };
 
-        var content = new FormUrlEncodedContent(request);
+        using var content = new FormUrlEncodedContent(request);
 
-        var response = await httpClient.PostAsync($"{ClientConfig.OAuthUrl}/token", content, cancel);
+        using var response = await httpClient.PostAsync($"{ClientConfig.OAuthUrl}/token", content, cancel);
+        if (!response.IsSuccessStatusCode)
+            throw new HttpRequestException("Nexus Mods authentication failed", null, response.StatusCode);
         var responseString = await response.Content.ReadAsStringAsync(cancel);
         return JsonSerializer.Deserialize<JwtTokenReply>(responseString);
     }
 
-    internal static Uri GenerateAuthorizeUrl(string challenge, string state)
+    internal static Uri GenerateAuthorizeUrl(string challenge, string state, string? clientId = null)
     {
         var request = new Dictionary<string, string?>
         {
             { "response_type", "code" },
-            { "scope", "openid profile email" },
+            { "scope", "openid profile" },
             { "code_challenge_method", "S256" },
-            { "client_id", OAuthClientId },
+            { "client_id", clientId ?? DefaultClient ?? throw new InvalidOperationException("OAuth client is not configured") },
             { "redirect_uri",  OAuthRedirectUrl },
             { "code_challenge", challenge },
             { "state", state },

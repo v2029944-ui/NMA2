@@ -33,7 +33,7 @@ public class NXMModUrl : NXMUrl
         UrlType = NXMUrlType.Mod;
         if (uri.Segments is not [_, _, _, "files/", _])
         {
-            throw new ArgumentException($"invalid nxm url \"{uri}\"");
+            throw new ArgumentException("Invalid NXM URL");
         }
         Game = uri.Host;
         try
@@ -43,7 +43,7 @@ public class NXMModUrl : NXMUrl
         }
         catch (FormatException)
         {
-            throw new ArgumentException($"invalid nxm url \"{uri}\"");
+            throw new ArgumentException("Invalid NXM URL");
         }
     }
 

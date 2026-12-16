@@ -27,6 +27,90 @@ namespace NexusMods.UI.Tests;
 public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
 {
     [Fact]
+    public async Task AccountTabVerifiesUserWithoutSavingOrOpeningExternalApps()
+    {
+        await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
+        await WindowHost.OnUi(async () =>
+        {
+            var window = host.Window;
+            var workshop = window.FindControl<WorkbenchView>("Workshop")!;
+            T View<T>(string name) where T : Control => workshop.FindControl<T>(name)!;
+            void Click(string name) => View<Button>(name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            async Task Wait()
+            {
+                using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                while (View<Grid>("BusyPanel").IsVisible) await Task.Delay(20, limit.Token);
+            }
+
+            var http = services.GetRequiredService<NexusAccountTests.FixtureHandler>();
+            var previous = http.Mode;
+            try
+            {
+                window.Width = 1280;
+                window.Height = 840;
+                Click("NavAccount");
+                await Frame(window, "account");
+                View<ScrollViewer>("AccountView").IsVisible.Should().BeTrue();
+                View<CheckBox>("AutoRemoveSwitch").IsChecked.Should().BeTrue();
+                View<CheckBox>("SnapshotSwitch").IsChecked.Should().BeFalse();
+                var choices = View<ComboBox>("CheckInterval");
+                choices.SelectedIndex.Should().Be(0);
+                choices.SelectedIndex = 2;
+                View<CheckBox>("SnapshotSwitch").IsChecked = true;
+                UpdateSettings.For(services).Current.Should().Be(new UpdatePreferences(true, true, 6));
+                View<CheckBox>("SnapshotSwitch").IsChecked = false;
+                choices.SelectedIndex = 0;
+                var key = View<TextBox>("PersonalKey");
+                key.PasswordChar.Should().NotBe(default(char));
+                key.IsUndoEnabled.Should().BeFalse();
+                key.Text = "fixture-not-a-key";
+                http.Mode = "bad";
+                Click("ConnectKeyButton");
+                await Wait();
+                key.Text.Should().BeNullOrEmpty();
+                View<TextBlock>("Notice").Text.Should().Be(UiText.AccountInvalid);
+                http.Mode = "desktop";
+                key.Text = "another-simulation";
+                Click("ConnectKeyButton");
+                await Wait();
+                View<TextBlock>("AccountPlan").Text.Should().Be("Premium");
+                View<TextBlock>("AccountName").Text.Should().Be("Aurora");
+                View<StackPanel>("AccountEntry").IsVisible.Should().BeFalse();
+                await Frame(window, "account-connected");
+                Click("LogoutButton");
+                await Wait();
+                View<TextBlock>("AccountPlan").Text.Should().Be(UiText.AccountOffline);
+                http.Mode = "free";
+                key.Text = "free-simulation";
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+                Click("ConnectKeyButton");
+                await Wait();
+                View<TextBlock>("AccountPlan").Text.Should().Be("Free");
+                View<TextBlock>("PlanDescription").Text.Should().Be(UiText.AccountFreeInfo);
+                key.Text.Should().BeNullOrEmpty();
+                await Frame(window, "account-free");
+                Click("LogoutButton");
+                await Wait();
+                View<CheckBox>("RememberAccount").IsChecked.Should().BeFalse();
+                key.Text = "leave-this-view";
+                Click("NavArchiveCheck");
+                key.Text.Should().BeNullOrEmpty();
+                window.Width = 940;
+                window.Height = 620;
+                Click("ProfileAccountLink");
+                await Frame(window, "account-compact");
+                Grid.GetRow(View<StackPanel>("UpdateColumn")).Should().Be(1);
+            }
+            finally
+            {
+                http.Mode = previous;
+                UpdateSettings.For(services).Write(new UpdatePreferences());
+            }
+        });
+    }
+
+    [Fact]
     public async Task MainWindowStartsWithLocalWorkbench()
     {
         await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
@@ -336,9 +420,9 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             View<Border>("ConfirmPanel").IsVisible.Should().BeTrue();
             var remove = View<CheckBox>("RemovePreviousVersion");
             remove.IsVisible.Should().BeTrue();
-            remove.IsChecked.Should().BeFalse();
-            remove.IsChecked = true;
+            remove.IsChecked.Should().BeTrue();
             await Frame(window, "versions-confirm");
+            remove.IsChecked = false;
             Click("ConfirmCancel");
             LibraryItem.Load(conn.Db, added[0].Id).IsValid().Should().BeTrue();
             Click("VAll");
@@ -346,8 +430,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             window.Height = 620;
             await Frame(window, "versions-compact");
             Action("UpdateVersionButton");
-            remove.IsChecked.Should().BeFalse();
-            remove.IsChecked = true;
+            remove.IsChecked.Should().BeTrue();
             Click("ConfirmButton");
             await WaitForCompletion(string.Format(UiText.VUpdateCleaned, "1.11.4"));
             Rows().Single(v => v.Name == "NeonXL").Installed.Should().BeTrue();
@@ -393,6 +476,33 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             await WaitForCompletion(string.Format(UiText.VAddedCount, 1));
             Rows().Single(v => v.Name == "Покрытие").Installed.Should().BeFalse();
             File.Exists(extra).Should().BeTrue();
+            // The profile picker sets the game even when a mod only exists in another profile.
+            var more = await catalog.AddArchivesAsync([
+                VersionCatalogTests.Archive(root, "NeonXL", "1.12.0", "neon", pictures[0]),
+                VersionCatalogTests.Archive(root, "Вечернее небо", "1.0.0", "sky", pictures[3]),
+            ], default);
+            await manager.InstallItem(LibraryItem.Load(conn.Db, added[1].Id), source.LoadoutId);
+            window.ReviewLibraryUpdates(copy.Id, null, keepOld: true);
+            await Ready();
+            View<Border>("ConfirmPanel").IsVisible.Should().BeTrue();
+            remove.IsChecked.Should().BeFalse();
+            Click("ConfirmCancel");
+            Click("VAll");
+            await Frame(window, "versions-batch");
+            Click("UpdateAllButton");
+            remove.IsChecked.Should().BeTrue();
+            View<TextBlock>("ConfirmInfo").Text.Should().Contain(copy.Name).And.Contain(source.Name)
+                .And.Contain("NeonXL").And.Contain("Вечернее небо");
+            await Frame(window, "versions-batch-confirm");
+            Click("ConfirmButton");
+            await WaitForCompletion(string.Format(UiText.VQueueFinish, 2, 2, 2));
+            await Frame(window, "versions-batch-complete");
+            var after = (await catalog.ReadAsync(copy.Id, default)).Single(x => x.File.Id == more[0].Id);
+            after.File.IsInstalled(source.LoadoutId).Should().BeTrue();
+            after.File.IsInstalled(copy.Id).Should().BeTrue();
+            LibraryItem.Load(conn.Db, added[1].Id).IsValid().Should().BeFalse();
+            LibraryItem.Load(conn.Db, added[6].Id).IsValid().Should().BeFalse();
+            View<Button>("UpdateAllButton").IsVisible.Should().BeFalse();
             installation.LocatorResult.Path.Combine(mod).FileExists.Should().BeFalse();
         });
     }

@@ -222,17 +222,15 @@ public class TopBarViewModel : AViewModel<ITopBarViewModel>, ITopBarViewModel
 
     private async Task Login()
     {
-        if (!global::NexusMods.Networking.NexusWebApi.Auth.OAuth.IsConfigured)
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
         {
-            _notificationService.ShowToast(UiText.LoginSetup, ToastNotificationVariant.Neutral);
-            return;
-        }
-        _logger.LogInformation("Logging into Nexus Mods");
-        await _loginManager.LoginAsync();
-        
-        if (await _loginManager.GetIsUserLoggedInAsync())
-            _notificationService.ShowToast(Language.ToastNotification_Signed_in_successfully, ToastNotificationVariant.Success);
-            
+            if (Avalonia.Application.Current?.ApplicationLifetime is
+                Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop &&
+                desktop.MainWindow is MainWindow window)
+                window.OpenNexusAccount();
+            else
+                _notificationService.ShowToast(UiText.LoginSetup, ToastNotificationVariant.Neutral);
+        });
     }
 
     private async Task Logout()

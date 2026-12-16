@@ -19,7 +19,7 @@ public class NXMGogAuthUrl : NXMUrl
         UrlType = NXMUrlType.OAuth;
         var parsedQuery = System.Web.HttpUtility.ParseQueryString(uri.Query);
         
-        Code = parsedQuery["code"] ?? throw new ArgumentException($"invalid nxm url \"{uri}\"");
+        Code = parsedQuery["code"] ?? throw new ArgumentException("Invalid NXM URL");
     }
 
     /// <summary>

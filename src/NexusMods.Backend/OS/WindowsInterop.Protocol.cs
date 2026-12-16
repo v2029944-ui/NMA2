@@ -12,7 +12,21 @@ internal partial class WindowsInterop
 
     public ValueTask RegisterUriSchemeHandler(string scheme, bool setAsDefaultHandler = true, CancellationToken cancellationToken = default)
     {
-        if (!IsWindows() || !setAsDefaultHandler) return ValueTask.CompletedTask;
+        if (!IsWindows()) return ValueTask.CompletedTask;
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!setAsDefaultHandler)
+        {
+            // Register our own ProgID only. Windows lets the user select the handler
+            // without overwriting the associations of another mod manager.
+            RegisterApplication(scheme);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                UseShellExecute = true,
+                FileName = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)
+                    ? "ms-settings:defaultapps?registeredAppUser=NMA2" : "ms-settings:defaultapps",
+            });
+            return ValueTask.CompletedTask;
+        }
 
         // NOTE(erri120): See this comment for an in-depth guide on protocol handlers:
         // https://github.com/Nexus-Mods/NexusMods.App/pull/1691#issuecomment-2194418849
@@ -60,7 +74,7 @@ internal partial class WindowsInterop
 
         using var key = Registry.CurrentUser.CreateSubKey(@$"SOFTWARE\Classes\{progId}");
         key.SetValue("", name);
-        if (isProtocolHandler) key.SetValue("URL Protocol", "");
+        key.SetValue("URL Protocol", "");
 
         using var commandKey = key.CreateSubKey(@"shell\open\command");
 

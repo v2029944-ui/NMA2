@@ -64,6 +64,13 @@ public partial class NexusModsLibrary
 
         using var tx = _connection.BeginTransaction();
 
+        if (_apiClient is NexusApiClient { UsesPersonalKey: true } personal)
+        {
+            var id = await personal.RefreshPersonalPage(_connection.Db, tx, uid, _mappingCache[uid.GameId], cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            var saved = await tx.Commit();
+            return NexusModsModPageMetadata.Load(saved.Db, saved[id]);
+        }
         var modResult = await _graphQlClient.QueryMod(uid.ModId, uid.GameId, cancellationToken);
         // TODO: handle errors
         var mod = modResult.AssertHasData();
@@ -104,6 +111,16 @@ public partial class NexusModsLibrary
         if (fileEntities.TryGetFirst(x => x.ModPageId == modPage, out var file))
             return file;
 
+        if (_apiClient is NexusApiClient { UsesPersonalKey: true } personal)
+        {
+            using var refresh = _connection.BeginTransaction();
+            await personal.RefreshPersonalPage(_connection.Db, refresh, modPage.Uid, modPage.GameDomain, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            var updated = await refresh.Commit();
+            var entries = NexusModsFileMetadata.FindByUid(updated.Db, uid);
+            if (entries.TryGetFirst(x => x.ModPageId == modPage, out var added)) return added;
+            throw new InvalidDataException("The requested file is no longer available");
+        }
         var modFileResult = await _graphQlClient.QueryModFile(fileId, modPage.Uid.GameId, cancellationToken);
         // TODO: handle errors
         var modFile = modFileResult.AssertHasData();
@@ -159,7 +176,9 @@ public partial class NexusModsLibrary
         // NOTE(erri120): The first download link is the preferred download location as
         // set by the user in their settings. By default, this will be the CDN, which
         // is going to be the fastest location 99% of the time.
-        return links.Data.First().Uri;
+        var link = links.Data?.Select(x => x.Uri).FirstOrDefault(x =>
+            x is { IsAbsoluteUri: true, Scheme: "https", UserInfo.Length: 0 });
+        return link ?? throw new InvalidDataException("Nexus did not return a download link");
     }
 
     /// <summary>

@@ -44,6 +44,16 @@ internal partial class WindowsInterop : IOSInterop
     public void OpenUri(Uri uri)
     {
         Debug.Assert(!uri.IsFile, $"use {nameof(OpenFile)} for opening file `{uri}`");
+        if (uri.Scheme is "https" or "http")
+        {
+            // Pass the URL as a single argument. Shell command parsing can split OAuth and NXM query strings.
+            using var opener = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = uri.AbsoluteUri,
+                UseShellExecute = true,
+            });
+            return;
+        }
         var command = CreateStartCommand(uri.ToString());
         _processRunner.Run(command, logOutput: false);
     }

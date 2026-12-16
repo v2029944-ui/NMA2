@@ -137,7 +137,7 @@ public class VersionCatalogTests(IServiceProvider services)
             offer.File.MetadataId.Should().Be(commit.Remap(fromMeta).Id);
             offer.Download.Should().NotBeNull();
             offer.Download!.Value.Id.Should().Be(commit.Remap(toMeta).Id);
-            offer.HasUpdate(profile.LoadoutId).Should().BeTrue();
+            offer.HasUpdate.Should().BeTrue();
             var filters = services.GetRequiredService<IModUpdateFilterService>();
             await filters.HideFileAsync(offer.Download.Value.Uid);
             (await Find()).Download.Should().BeNull();
@@ -150,7 +150,7 @@ public class VersionCatalogTests(IServiceProvider services)
             var waiting = await Find();
             waiting.Download.Should().BeNull();
             waiting.Next!.Id.Should().Be(saved.Id);
-            await catalog.UpdateAsync(waiting.File, saved, profile.LoadoutId, offer.Download, default);
+            await catalog.UpdateBatchAsync([waiting with { Download = offer.Download }], false, false, default);
             (await catalog.RemoveOldAsync([waiting], default)).Should().Be(1);
             File.Exists(old).Should().BeTrue();
             File.Exists(newer).Should().BeTrue();
@@ -351,16 +351,16 @@ public class VersionCatalogTests(IServiceProvider services)
             var current = (await catalog.ReadAsync(profile.LoadoutId, default)).Single(x => x.File.Id == first.Id);
             current.Next!.Id.Should().Be(next.Id);
             current.CanClean.Should().BeFalse();
-            current.File.CanReleaseAfter(profile.LoadoutId).Should().BeFalse();
+            current.File.CanReleaseAfterUpdate.Should().BeFalse();
             (await catalog.RemoveOldAsync([current], default)).Should().Be(0);
 
-            var cancel = () => catalog.UpdateAsync(current.File, next, profile.LoadoutId, null, new CancellationToken(true));
+            var cancel = () => catalog.UpdateBatchAsync([current], false, false, new CancellationToken(true));
             await cancel.Should().ThrowAsync<OperationCanceledException>();
-            var unrelatedUpdate = () => catalog.UpdateAsync(current.File, items[2], profile.LoadoutId, null, default);
+            var unrelatedUpdate = () => catalog.UpdateBatchAsync([current with { Next = items[2] }], false, false, default);
             await unrelatedUpdate.Should().ThrowAsync<InvalidDataException>();
             LoadoutItemGroup.Load(conn.Db, installed.Id).IsValid().Should().BeTrue();
 
-            await catalog.UpdateAsync(current.File, next, profile.LoadoutId, null, default);
+            await catalog.UpdateBatchAsync([current], false, false, default);
             var active = LibraryLinkedLoadoutItem.FindByLibraryItem(conn.Db, next.Id).Single().AsLoadoutItem();
             active.LoadoutId.Should().Be(profile.LoadoutId);
             active.Contains(LoadoutItem.Disabled).Should().BeTrue();

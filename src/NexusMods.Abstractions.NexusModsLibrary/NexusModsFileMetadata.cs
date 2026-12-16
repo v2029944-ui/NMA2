@@ -39,6 +39,11 @@ public partial class NexusModsFileMetadata : IModelDefinition
     public static readonly SizeAttribute Size = new(Namespace, nameof(Size)) { IsOptional = true };
 
     /// <summary>
+    /// Remote file is withdrawn or archived. Existing library copies remain usable.
+    /// </summary>
+    public static readonly BooleanAttribute Unavailable = new(Namespace, nameof(Unavailable)) { IsOptional = true };
+
+    /// <summary>
     /// Reference to the mod page of the file.
     /// </summary>
     public static readonly ReferenceAttribute<NexusModsModPageMetadata> ModPage = new(Namespace, nameof(ModPage));

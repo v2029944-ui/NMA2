@@ -4,6 +4,73 @@
     <resheader name="version"><value>2.0</value></resheader>
     <data name="About" xml:space="preserve"><value>О программе</value></data>
     <data name="AboutInfo" xml:space="preserve"><value>Независимый менеджер на основе Nexus Mods App. NMA2 не связан с командой Nexus Mods.</value></data>
+    <data name="AccountApiPage" xml:space="preserve"><value>Получить ключ ↗</value></data>
+    <data name="AccountAutoDelete" xml:space="preserve"><value>Удалять старые версии после обновления</value></data>
+    <data name="AccountAutoDeleteHelp" xml:space="preserve"><value>Удаляются только ненужные копии из библиотеки. Исходные архивы на диске сохраняются.</value></data>
+    <data name="AccountBadFormat" xml:space="preserve"><value>Введите личный API-ключ без пробелов и переносов строк.</value></data>
+    <data name="AccountCheckDone" xml:space="preserve"><value>Проверено в {0} · обновлений {1}</value></data>
+    <data name="AccountCheckError" xml:space="preserve"><value>Проверка приостановлена. Повторите её в разделе «Версии модов».</value></data>
+    <data name="AccountCheckHint" xml:space="preserve"><value>Проверка работает при открытом NMA2 после входа. На сайт отправляются идентификаторы игр и модов. Фоновая установка отключена.</value></data>
+    <data name="AccountCheckNo" xml:space="preserve"><value>Фоновых проверок ещё не было</value></data>
+    <data name="AccountCheckSaved" xml:space="preserve"><value>Проверить сохранённый вход</value></data>
+    <data name="AccountChecks" xml:space="preserve"><value>Проверять обновления</value></data>
+    <data name="AccountConnect" xml:space="preserve"><value>Подключить Nexus Mods</value></data>
+    <data name="AccountConnectKey" xml:space="preserve"><value>Проверить и подключить</value></data>
+    <data name="AccountConnecting" xml:space="preserve"><value>Проверяем аккаунт Nexus Mods…</value></data>
+    <data name="AccountDaily" xml:space="preserve"><value>Раз в сутки</value></data>
+    <data name="AccountDisconnect" xml:space="preserve"><value>Выйти</value></data>
+    <data name="AccountDisconnected" xml:space="preserve"><value>Вы вышли из аккаунта. Сохранённые данные для входа удалены.</value></data>
+    <data name="AccountEveryHour" xml:space="preserve"><value>Каждый час</value></data>
+    <data name="AccountEverySix" xml:space="preserve"><value>Каждые 6 часов</value></data>
+    <data name="AccountEveryTwelve" xml:space="preserve"><value>Каждые 12 часов</value></data>
+    <data name="AccountFailed" xml:space="preserve"><value>Не удалось связаться с Nexus Mods. Проверьте соединение и повторите попытку.</value></data>
+    <data name="AccountFreeInfo" xml:space="preserve"><value>Подтвердите каждый новый файл на Nexus Mods. Локальные файлы можно обновить вместе.</value></data>
+    <data name="AccountInvalid" xml:space="preserve"><value>Nexus Mods отклонил вход. Проверьте ключ или войдите заново.</value></data>
+    <data name="AccountKeyHelp" xml:space="preserve"><value>Создайте ключ на Nexus Mods для этой частной тестовой сборки. Никому его не передавайте.</value></data>
+    <data name="AccountKeyHint" xml:space="preserve"><value>Вставьте сюда личный ключ</value></data>
+    <data name="AccountLimits" xml:space="preserve"><value>Тип подписки определяет Nexus Mods.</value></data>
+    <data name="AccountManual" xml:space="preserve"><value>Вручную</value></data>
+    <data name="AccountNxmAfter" xml:space="preserve"><value>В параметрах Windows выберите NMA2 для протокола NXM. Оставьте менеджер открытым во время загрузки.</value></data>
+    <data name="AccountNxmError" xml:space="preserve"><value>Не удалось открыть параметры Windows. Выберите NMA2 для ссылок NXM в системных настройках.</value></data>
+    <data name="AccountNxmPortable" xml:space="preserve"><value>Для приёма ссылок NXM в эту библиотеку оставьте открытой переносимую копию NMA2.</value></data>
+    <data name="AccountNxmReady" xml:space="preserve"><value>Ссылки NXM открывает NMA2</value></data>
+    <data name="AccountNxmText" xml:space="preserve"><value>Выберите NMA2 для ссылок nxm от кнопки «Mod Manager Download» и входа через браузер. Выбор можно изменить в Windows.</value></data>
+    <data name="AccountNxmUnknown" xml:space="preserve"><value>Ссылки NXM не привязаны к этой копии</value></data>
+    <data name="AccountOAuth" xml:space="preserve"><value>Вход через браузер · OAuth</value></data>
+    <data name="AccountOAuthHelp" xml:space="preserve"><value>Только для зарегистрированного клиента NMA2. Адрес возврата — nxm://oauth/callback. Укажите публичный Client ID. Личный ключ сюда не вводите.</value></data>
+    <data name="AccountOAuthId" xml:space="preserve"><value>Публичный Client ID для NMA2</value></data>
+    <data name="AccountOAuthOpen" xml:space="preserve"><value>Войти через браузер ↗</value></data>
+    <data name="AccountOAuthSet" xml:space="preserve"><value>Сохранить ID</value></data>
+    <data name="AccountOAuthWait" xml:space="preserve"><value>Завершите вход в браузере. NMA2 будет ждать до трёх минут.</value></data>
+    <data name="AccountOAuthWrong" xml:space="preserve"><value>Проверьте публичный Client ID. Перед сменой ID завершите вход через браузер.</value></data>
+    <data name="AccountOffline" xml:space="preserve"><value>Без входа</value></data>
+    <data name="AccountOfflineHint" xml:space="preserve"><value>Локальные обновления доступны без входа.</value></data>
+    <data name="AccountOnline" xml:space="preserve"><value>Аккаунт подключён</value></data>
+    <data name="AccountOnlineSettings" xml:space="preserve"><value>Обновление модов</value></data>
+    <data name="AccountPaidInfo" xml:space="preserve"><value>Для подходящих файлов доступна прямая загрузка в NMA2.</value></data>
+    <data name="AccountProfiles" xml:space="preserve"><value>Все редактируемые профили</value></data>
+    <data name="AccountProfilesInfo" xml:space="preserve"><value>При обновлении в каждом профиле сохраняются коллекция, приоритет и состояние мода. Снимки и коллекции только для чтения защищены.</value></data>
+    <data name="AccountReadFail" xml:space="preserve"><value>Не удалось прочитать настройки обновлений. Автопроверка и очистка отключены.</value></data>
+    <data name="AccountRefresh" xml:space="preserve"><value>Обновить статус</value></data>
+    <data name="AccountRemember" xml:space="preserve"><value>Запомнить на этом компьютере</value></data>
+    <data name="AccountRemembered" xml:space="preserve"><value>Сохранён на компьютере</value></data>
+    <data name="AccountReplace" xml:space="preserve"><value>Сменить аккаунт</value></data>
+    <data name="AccountReset" xml:space="preserve"><value>Удалить данные входа</value></data>
+    <data name="AccountSaveFail" xml:space="preserve"><value>Не удалось сохранить настройки обновления. Предыдущие значения сохранены.</value></data>
+    <data name="AccountSecure" xml:space="preserve"><value>Сохранённые данные защищены вашей учётной записью Windows. Без галочки вход действует до закрытия NMA2.</value></data>
+    <data name="AccountSessionOnly" xml:space="preserve"><value>До закрытия NMA2</value></data>
+    <data name="AccountSetNxm" xml:space="preserve"><value>Выбрать в Windows ↗</value></data>
+    <data name="AccountShowVersions" xml:space="preserve"><value>К версиям модов</value></data>
+    <data name="AccountSigned" xml:space="preserve"><value>Аккаунт подключён · {0} · {1}</value></data>
+    <data name="AccountSnapshot" xml:space="preserve"><value>Создавать снимок перед обновлением</value></data>
+    <data name="AccountSnapshotHelp" xml:space="preserve"><value>По одному снимку на профиль. Прежние версии останутся в библиотеке, пока нужны снимкам.</value></data>
+    <data name="AccountStorageError" xml:space="preserve"><value>Windows не удалось открыть или сохранить данные входа. Попробуйте войти без сохранения или удалите сохранённые данные.</value></data>
+    <data name="AccountSubtitle" xml:space="preserve"><value>Подключите аккаунт и настройте обновление модов.</value></data>
+    <data name="AccountThrottled" xml:space="preserve"><value>Nexus Mods ограничил частоту запросов. Повторите попытку позже.</value></data>
+    <data name="AccountTitle" xml:space="preserve"><value>Аккаунт Nexus Mods</value></data>
+    <data name="AccountViaApi" xml:space="preserve"><value>Личный API-ключ</value></data>
+    <data name="AccountViaOAuth" xml:space="preserve"><value>Вход через браузер</value></data>
+    <data name="AccountWindows" xml:space="preserve"><value>Ссылки на моды</value></data>
     <data name="Actions" xml:space="preserve"><value>Действия</value></data>
     <data name="Add" xml:space="preserve"><value>Добавить</value></data>
     <data name="AddArchives" xml:space="preserve"><value>Добавить</value></data>
@@ -94,7 +161,6 @@
     <data name="CliModuleSteam" xml:space="preserve"><value>Работа со Steam</value></data>
     <data name="CliModuleSteamApp" xml:space="preserve"><value>Сведения об игре из Steam</value></data>
     <data name="CliNoArgumentProvided" xml:space="preserve"><value>Не задан аргумент для «{0}».</value></data>
-    <data name="CliOptionApiKey" xml:space="preserve"><value>Ключ API для регистрации</value></data>
     <data name="CliOptionApply" xml:space="preserve"><value>Профиль для применения</value></data>
     <data name="CliOptionBackup" xml:space="preserve"><value>Профиль для резервного копирования файлов</value></data>
     <data name="CliOptionCollectionProfile" xml:space="preserve"><value>Профиль для установки коллекции</value></data>
@@ -157,7 +223,6 @@
     <data name="CliVerbLoadoutSynchronize" xml:space="preserve"><value>Учесть внешние изменения в папке игры и применить к ней изменения профиля</value></data>
     <data name="CliVerbLoadoutVersionSet" xml:space="preserve"><value>Указать версию игры в профиле</value></data>
     <data name="CliVerbLoadoutsList" xml:space="preserve"><value>Показать список профилей</value></data>
-    <data name="CliVerbNexusApiKey" xml:space="preserve"><value>Указать ключ для запросов к API Nexus Mods</value></data>
     <data name="CliVerbNexusDownloadLinks" xml:space="preserve"><value>Получить ссылки на загрузку указанного файла</value></data>
     <data name="CliVerbNexusLogin" xml:space="preserve"><value>Войти в Nexus Mods</value></data>
     <data name="CliVerbNexusLogout" xml:space="preserve"><value>Выйти из Nexus Mods</value></data>
@@ -466,7 +531,7 @@
     <data name="LogTraceLevel" xml:space="preserve"><value>Трассировка</value></data>
     <data name="LogWarningLevel" xml:space="preserve"><value>Предупреждения</value></data>
     <data name="Login" xml:space="preserve"><value>Войти</value></data>
-    <data name="LoginSetup" xml:space="preserve"><value>Для входа нужен зарегистрированный OAuth-клиент NMA2. Локальные архивы доступны без входа.</value></data>
+    <data name="LoginSetup" xml:space="preserve"><value>Для входа откройте «Аккаунт Nexus Mods» в мастерской.</value></data>
     <data name="Logout" xml:space="preserve"><value>Выйти</value></data>
     <data name="ManageProton" xml:space="preserve"><value>Управление играми Proton и их зависимостями</value></data>
     <data name="ManageProtonFlatpak" xml:space="preserve"><value>Управление играми Proton и их зависимостями (версия Flatpak)</value></data>
@@ -620,7 +685,7 @@
     <data name="RedOrderRules" xml:space="preserve"><value>В Cyberpunk 2077 приоритет у первого REDmod</value></data>
     <data name="RedOrderTitle" xml:space="preserve"><value>Порядок загрузки REDmod</value></data>
     <data name="Refresh" xml:space="preserve"><value>Обновить</value></data>
-    <data name="ReleaseNotes" xml:space="preserve"><value># v0.2.0&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Обложки и версии в библиотеке и списке установленных модов.&#x0a;- Обновление в выбранном профиле с сохранением приоритетов и состояния мода.&#x0a;- Очистка старых версий с подтверждением. Архивы, которые ещё используются, защищены.&#x0a;</value></data>
+    <data name="ReleaseNotes" xml:space="preserve"><value># v0.3.0&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Вход по личному ключу Nexus Mods и проверка тарифа.&#x0a;- Обновление одного мода или всего списка во всех редактируемых профилях игры.&#x0a;- Автоматическая очистка старых версий и снимки перед обновлением по желанию.&#x0a;- Продолжение после подтверждения на сайте для Free и прямая загрузка для Premium.&#x0a;- Проверка по расписанию, пока NMA2 открыт.&#x0a;</value></data>
     <data name="RemovalDetails" xml:space="preserve"><value>Выбранные моды будут удалены из следующих коллекций&#x0a;&#x0a;{0}&#x0a;&#x0a;✓ Моды останутся в библиотеке&#x0a;✓ Их можно установить заново</value></data>
     <data name="RemoveArchive" xml:space="preserve"><value>Убрать из очереди</value></data>
     <data name="RemoveMods" xml:space="preserve"><value>Удалить моды из профиля</value></data>
@@ -671,7 +736,7 @@
     <data name="ShowExceptions" xml:space="preserve"><value>Показывать окно ошибки</value></data>
     <data name="ShowExceptionsHelp" xml:space="preserve"><value>Открывать диалог с подробностями ошибки.</value></data>
     <data name="SideBySide" xml:space="preserve"><value>Открыть страницы рядом</value></data>
-    <data name="SignInHelp" xml:space="preserve"><value>Для входа на Nexus Mods нужен отдельный OAuth-клиент. Перед запуском задайте NMA2_OAUTH_CLIENT_ID. Можно работать с локальными архивами без входа.</value></data>
+    <data name="SignInHelp" xml:space="preserve"><value>Подключите личный ключ в разделе «Аккаунт Nexus Mods». Для входа через браузер нужен зарегистрированный клиент.</value></data>
     <data name="SignedIn" xml:space="preserve"><value>Вы вошли в Nexus Mods как {0}</value></data>
     <data name="Size" xml:space="preserve"><value>Размер</value></data>
     <data name="SmapiAbout" xml:space="preserve"><value>Сверяет зависимости и версии в манифестах модов Stardew Valley.</value></data>
@@ -736,8 +801,10 @@
     <data name="VAddLibrary" xml:space="preserve"><value>В библиотеку</value></data>
     <data name="VAdded" xml:space="preserve"><value>Добавлен</value></data>
     <data name="VAddedCount" xml:space="preserve"><value>Архивов из этой подборки в библиотеке · {0}</value></data>
-    <data name="VApplyInfo" xml:space="preserve"><value>Изменится только профиль «{0}». Для записи в игру проверьте изменения и примените профиль.</value></data>
+    <data name="VApplyInfo" xml:space="preserve"><value>Затронуто профилей — {0} · {1}&#x0a;Для записи в игру проверьте изменения и примените профиль.</value></data>
+    <data name="VBackupInfo" xml:space="preserve"><value>Для каждого профиля будет создан снимок. Прежние версии останутся в библиотеке для восстановления.</value></data>
     <data name="VBadArchive" xml:space="preserve"><value>Архив не добавлен. Откройте «Проверка модов», чтобы узнать причину.</value></data>
+    <data name="VBeforeUpdate" xml:space="preserve"><value>До обновления</value></data>
     <data name="VBusy" xml:space="preserve"><value>Подготовка обновления…</value></data>
     <data name="VChanged" xml:space="preserve"><value>Состав библиотеки или профиля изменился. Обновите список и попробуйте ещё раз.</value></data>
     <data name="VChecked" xml:space="preserve"><value>Проверка завершена. Доступно обновлений · {0}</value></data>
@@ -748,6 +815,7 @@
     <data name="VCleanItem" xml:space="preserve"><value>Удалить «{0}» · {1}</value></data>
     <data name="VCollection" xml:space="preserve"><value>Архив нужен коллекции</value></data>
     <data name="VConfirmDelete" xml:space="preserve"><value>Удалить неиспользуемые архивы?</value></data>
+    <data name="VConfirmMany" xml:space="preserve"><value>Обновить выбранные моды?</value></data>
     <data name="VConfirmUpdate" xml:space="preserve"><value>Обновить «{0}»?</value></data>
     <data name="VCount" xml:space="preserve"><value>Все {0}</value></data>
     <data name="VCover" xml:space="preserve"><value>Выбрать обложку</value></data>
@@ -755,7 +823,7 @@
     <data name="VCoverOk" xml:space="preserve"><value>Обложка сохранена на этом компьютере.</value></data>
     <data name="VDeleteDesc" xml:space="preserve"><value>Будут удалены только перечисленные записи библиотеки. Исходные архивы на диске сохранятся. Из-за общих файлов может освободиться меньше места.</value></data>
     <data name="VDeleteDone" xml:space="preserve"><value>Удалено из библиотеки · {0}</value></data>
-    <data name="VDescription" xml:space="preserve"><value>Обновите моды в выбранном профиле и освободите место в библиотеке.</value></data>
+    <data name="VDescription" xml:space="preserve"><value>Обновляйте моды во всех редактируемых профилях игры и очищайте библиотеку.</value></data>
     <data name="VDownload" xml:space="preserve"><value>Скачать</value></data>
     <data name="VDownloadWeb" xml:space="preserve"><value>Открыть на Nexus Mods</value></data>
     <data name="VDownloading" xml:space="preserve"><value>Скачиваем {0}…</value></data>
@@ -765,10 +833,12 @@
     <data name="VFail" xml:space="preserve"><value>Не удалось подтвердить обновление. Проверьте профиль и библиотеку.</value></data>
     <data name="VFileStored" xml:space="preserve"><value>Новый файл добавлен в библиотеку.</value></data>
     <data name="VFound" xml:space="preserve"><value>Обновления</value></data>
-    <data name="VHelp" xml:space="preserve"><value>Нажмите на номер версии в списке модов или откройте «Версии модов». При проверке после входа в Nexus Mods менеджер может отправить номера игры и страниц модов. Для прямой загрузки нужен Premium. Очистка сохраняет исходные файлы и архивы, нужные профилям, снимкам и коллекциям.</value></data>
+    <data name="VHelp" xml:space="preserve"><value>Нажмите на версию, чтобы увидеть затронутые профили. Приоритеты и состояние модов сохраняются. Для Free каждую загрузку нужно подтвердить на сайте, для Premium доступна прямая загрузка. Очистка затрагивает только ненужные копии в библиотеке.</value></data>
     <data name="VImages" xml:space="preserve"><value>Изображения</value></data>
     <data name="VInstalled" xml:space="preserve"><value>Установлен</value></data>
     <data name="VKept" xml:space="preserve"><value>Защищён</value></data>
+    <data name="VKeptOnError" xml:space="preserve"><value>Очистка не удалась. Обновления установлены.</value></data>
+    <data name="VLibraryCleaned" xml:space="preserve"><value>Новый архив сохранён. Старая копия удалена из библиотеки.</value></data>
     <data name="VLibraryOnly" xml:space="preserve"><value>Изменится только библиотека. Файлы игры останутся без изменений.</value></data>
     <data name="VLoadFail" xml:space="preserve"><value>Не удалось прочитать сведения о версиях. Обновите список и попробуйте ещё раз.</value></data>
     <data name="VLoading" xml:space="preserve"><value>Читаем сведения о версиях…</value></data>
@@ -780,9 +850,22 @@
     <data name="VOffline" xml:space="preserve"><value>Проверены локальные версии. Для сверки с Nexus Mods войдите в аккаунт. Можно обновить мод из файла.</value></data>
     <data name="VOld" xml:space="preserve"><value>Старые версии</value></data>
     <data name="VOnline" xml:space="preserve"><value>Сверить связанные файлы и номера страниц установленных архивов с Nexus Mods для выбранной игры</value></data>
+    <data name="VPagesSkipped" xml:space="preserve"><value>Недоступно страниц — {0}.</value></data>
     <data name="VPrevious" xml:space="preserve"><value>Старая версия</value></data>
     <data name="VProfile" xml:space="preserve"><value>Профиль</value></data>
-    <data name="VProtected" xml:space="preserve"><value>Этот архив нужен профилю, снимку или коллекции.</value></data>
+    <data name="VProtected" xml:space="preserve"><value>Файлы, нужные снимкам, другим играм или защищённым коллекциям, сохранятся.</value></data>
+    <data name="VQueueArchive" xml:space="preserve"><value>{0}/{1} · Скачайте на Nexus Mods и выберите архив · {2}</value></data>
+    <data name="VQueueBadLink" xml:space="preserve"><value>Ссылка устарела или выдана другому аккаунту. Проверьте вход в браузере и повторите. Профили не изменены.</value></data>
+    <data name="VQueueCancel" xml:space="preserve"><value>Обновление отменено. Профили не изменены. Загруженные файлы остались в библиотеке.</value></data>
+    <data name="VQueueConflict" xml:space="preserve"><value>В одной коллекции установлены две версии одного мода. Оставьте одну перед обновлением.</value></data>
+    <data name="VQueueFail" xml:space="preserve"><value>Обновление не удалось. Профили не изменены. Проверьте файлы и повторите.</value></data>
+    <data name="VQueueFile" xml:space="preserve"><value>Выбрать архив</value></data>
+    <data name="VQueueFinish" xml:space="preserve"><value>Обновлено модов — {0}   Профилей — {1}   Удалено старых версий — {2}. Проверьте изменения перед применением.</value></data>
+    <data name="VQueueFree" xml:space="preserve"><value>Подтвердите каждую загрузку на Nexus Mods. Получив нужную ссылку NXM, менеджер продолжит обновление.</value></data>
+    <data name="VQueueInstalling" xml:space="preserve"><value>Обновляем профили одной операцией…</value></data>
+    <data name="VQueueManual" xml:space="preserve"><value>Без входа скачайте каждый предложенный файл с Nexus Mods и выберите его в NMA2.</value></data>
+    <data name="VQueueTimedOut" xml:space="preserve"><value>За 10 минут ссылка не получена. Проверьте привязку NXM в разделе «Nexus Mods» и повторите. Профили не изменены.</value></data>
+    <data name="VQueueWait" xml:space="preserve"><value>{0}/{1} · Подтвердите Mod Manager Download на Nexus Mods · {2}</value></data>
     <data name="VRemove" xml:space="preserve"><value>Удалить старую версию</value></data>
     <data name="VRemoving" xml:space="preserve"><value>Удаляем старые версии…</value></data>
     <data name="VSearch" xml:space="preserve"><value>Название, версия или архив</value></data>
@@ -796,11 +879,13 @@
     <data name="VTitle" xml:space="preserve"><value>Версии модов</value></data>
     <data name="VUnknown" xml:space="preserve"><value>Не указана</value></data>
     <data name="VUpdate" xml:space="preserve"><value>Обновить</value></data>
-    <data name="VUpdateCleaned" xml:space="preserve"><value>Установлена версия {0}. Старый архив удалён. Проверьте изменения перед применением.</value></data>
-    <data name="VUpdateCleanup" xml:space="preserve"><value>После обновления удалить старую версию из библиотеки</value></data>
+    <data name="VUpdateAll" xml:space="preserve"><value>Обновить все</value></data>
+    <data name="VUpdateAllHelp" xml:space="preserve"><value>Обновить найденные моды во всех редактируемых профилях этой игры.</value></data>
+    <data name="VUpdateCleaned" xml:space="preserve"><value>Установлена версия {0}. Старая копия удалена из библиотеки. Проверьте изменения перед применением.</value></data>
+    <data name="VUpdateCleanup" xml:space="preserve"><value>Удалить ненужные старые версии из библиотеки после обновления</value></data>
     <data name="VUpdateFromFile" xml:space="preserve"><value>Обновить из архива ZIP или 7z</value></data>
-    <data name="VUpdatePart" xml:space="preserve"><value>Установлена версия {0}. Старый архив остался в библиотеке.</value></data>
-    <data name="VUpdateSuccess" xml:space="preserve"><value>Готово, версия {0}. Проверьте изменения перед применением профиля.</value></data>
+    <data name="VUpdatePart" xml:space="preserve"><value>Установлена версия {0}. Старая копия осталась в библиотеке.</value></data>
+    <data name="VUpdateSuccess" xml:space="preserve"><value>Установлена версия {0}. Проверьте изменения перед применением.</value></data>
     <data name="VUsed" xml:space="preserve"><value>Используется</value></data>
     <data name="VWebFail" xml:space="preserve"><value>Не удалось связаться с Nexus Mods. Локальные версии доступны.</value></data>
     <data name="VWrongDownload" xml:space="preserve"><value>Этот архив не совпадает с файлом на Nexus Mods. Проверьте страницу, исходное имя, версию и размер.</value></data>

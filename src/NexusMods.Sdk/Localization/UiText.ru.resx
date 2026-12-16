@@ -101,7 +101,6 @@
     <data name="ArtNamed" xml:space="preserve"><value>Превью мода «{0}»</value></data>
     <data name="ArtNext" xml:space="preserve"><value>Следующее изображение · →</value></data>
     <data name="ArtOpen" xml:space="preserve"><value>Открыть превью</value></data>
-    <data name="ArtPreview" xml:space="preserve"><value>Превью</value></data>
     <data name="ArtPrevious" xml:space="preserve"><value>Предыдущее изображение · ←</value></data>
     <data name="ArtReset" xml:space="preserve"><value>Вернуть исходную</value></data>
     <data name="ArtResetInfo" xml:space="preserve"><value>NMA2 снова будет показывать картинку с Nexus Mods или из архива. Удалится только копия обложки, сохранённая менеджером.</value></data>
@@ -707,6 +706,7 @@
     <data name="RDeleteRule" xml:space="preserve"><value>Убрать правило</value></data>
     <data name="RDependency" xml:space="preserve"><value>Зависимость</value></data>
     <data name="RDetails" xml:space="preserve"><value>Подробнее</value></data>
+    <data name="RDetailsNamed" xml:space="preserve"><value>Подробнее о моде «{0}»</value></data>
     <data name="RDetailsTip" xml:space="preserve"><value>Закрепить версию, связать моды или прочитать список изменений</value></data>
     <data name="RDiscard" xml:space="preserve"><value>Убрать из очереди</value></data>
     <data name="RDiscardInfo" xml:space="preserve"><value>Незавершённые загрузки будут удалены. Готовые файлы и профили сохранятся.</value></data>

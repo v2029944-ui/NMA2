@@ -108,7 +108,6 @@ public static class UiText
     public static string ArtNamed => Get(nameof(ArtNamed));
     public static string ArtNext => Get(nameof(ArtNext));
     public static string ArtOpen => Get(nameof(ArtOpen));
-    public static string ArtPreview => Get(nameof(ArtPreview));
     public static string ArtPrevious => Get(nameof(ArtPrevious));
     public static string ArtReset => Get(nameof(ArtReset));
     public static string ArtResetInfo => Get(nameof(ArtResetInfo));
@@ -714,6 +713,7 @@ public static class UiText
     public static string RDeleteRule => Get(nameof(RDeleteRule));
     public static string RDependency => Get(nameof(RDependency));
     public static string RDetails => Get(nameof(RDetails));
+    public static string RDetailsNamed => Get(nameof(RDetailsNamed));
     public static string RDetailsTip => Get(nameof(RDetailsTip));
     public static string RDiscard => Get(nameof(RDiscard));
     public static string RDiscardInfo => Get(nameof(RDiscardInfo));

@@ -13,7 +13,7 @@ public partial class WorkbenchView
 
     private void VersionDoubleTapped(object? sender, TappedEventArgs e)
     {
-        if (e.Source is not Control source || source.FindAncestorOfType<Button>() != null ||
+        if (e.Source is not Control source || source is Button || source.FindAncestorOfType<Button>() != null ||
             source.FindAncestorOfType<ListBoxItem>()?.DataContext is not VersionRow row) return;
         VersionList.SelectedItem = row;
         OpenModDetails(sender, e);
@@ -22,7 +22,10 @@ public partial class WorkbenchView
 
     private void OpenModDetails(object? sender, RoutedEventArgs e)
     {
-        if (SelectedVersion is not { } row) return;
+        if (_busy != Operation.None || DialogOpen) return;
+        var row = (sender as Button)?.DataContext as VersionRow ?? SelectedVersion;
+        if (row == null || row.Profile != Selected?.Id) return;
+        VersionList.SelectedItem = row;
         DetailHeader.DataContext = row;
         ModPanel.Offset = default;
         OpenTool(VersionTool.Details);
@@ -34,6 +37,8 @@ public partial class WorkbenchView
         var file = row.Choice.File;
         var version = row.Target.Length == 0 ? row.Version : $"{row.Version}   →   {row.Target}";
         DetailVersion.Text = $"{version}    ·    {row.Size}";
+        ChooseFileButton.IsVisible = row.CanChooseFile;
+        OpenModPageButton.IsVisible = file.PageId.HasValue || row.Installed && ModDetails.PageNumber(row.File).HasValue;
         PinLabel.Text = row.Pinned ? UiText.RUnpin : UiText.RPin;
         PinButton.Classes.Set("active", row.Pinned);
         ReleaseNotesCard.IsVisible = file.PageId.HasValue;

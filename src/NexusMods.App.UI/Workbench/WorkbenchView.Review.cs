@@ -130,8 +130,6 @@ public partial class WorkbenchView
         ReportList.SelectedIndex = filtered.Length == 0 ? -1 : 0;
         EmptyFindings.IsVisible = filtered.Length == 0 && _report != null;
         EmptyFindings.Text = _rows.Length == 0 ? $"{UiText.NoIssues}\n{UiText.NotAVirusScan}" : UiText.NoResults;
-        DetailsPanel.IsVisible = filtered.Length != 0;
-        if (ReportList.SelectedItem is FindingRow row) DetailsText.Text = row.Details;
     }
 
     private void Search(object? sender, TextChangedEventArgs e) => FilterRows();
@@ -142,16 +140,9 @@ public partial class WorkbenchView
         FilterRows();
     }
 
-    private void FindingChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (!_loaded) return;
-        DetailsPanel.IsVisible = ReportList.SelectedItem is FindingRow;
-        if (ReportList.SelectedItem is FindingRow row) DetailsText.Text = row.Details;
-    }
-
     private async void CopyDetails(object? sender, RoutedEventArgs e)
     {
-        if (ReportList.SelectedItem is not FindingRow row || Host?.Clipboard == null) return;
+        if (sender is not Button { DataContext: FindingRow row } || Host?.Clipboard == null) return;
         try
         {
             await Host.Clipboard.SetTextAsync($"{row.Label}\n{row.Details}");

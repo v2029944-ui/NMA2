@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -60,7 +61,11 @@ public partial class WorkbenchView
         _tool = VersionTool.None;
         NoticePanel.IsVisible = false;
         UpdateControls();
-        VersionList.Focus();
+        if (SelectedVersion is { } row)
+        {
+            VersionList.ScrollIntoView(row);
+            VersionList.ContainerFromItem(row)?.Focus();
+        }
     }
 
     private void OpenHistory(object? sender, RoutedEventArgs e) => OpenTool(VersionTool.History);
@@ -82,6 +87,7 @@ public partial class WorkbenchView
         ToolsHistoryButton.Classes.Set("active", _tool == VersionTool.History);
         ToolsQueueButton.Classes.Set("active", _tool == VersionTool.Transfers);
         ModPanel.IsVisible = _tool == VersionTool.Details;
+        DetailActions.IsVisible = ModPanel.IsVisible;
         ActivityPanel.IsVisible = !ModPanel.IsVisible;
         if (ActivityPanel.IsVisible) ShowActivity();
         else if (DetailHeader.DataContext is VersionRow previous &&
@@ -94,7 +100,7 @@ public partial class WorkbenchView
     {
         if (_catalog == null) return;
         var history = _tool == VersionTool.History;
-        ActivityTitle.Text = history ? UiText.RHistory : UiText.RQueue;
+        AutomationProperties.SetName(ActivityPanel, history ? UiText.RHistory : UiText.RQueue);
         ActivityHint.Text = history ? UiText.RHistoryIntro : UiText.RQueueIntro;
         var items = history
             ? _catalog.History().Select(h => new UpdateActivity(h, _catalog.CanUndo(h))).ToArray()

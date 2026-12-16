@@ -203,7 +203,6 @@ public partial class WorkbenchView : UserControl
         Classes.Set("medium", Bounds.Width < 1240);
         var compact = Bounds.Height < 700 || NoticePanel.IsVisible;
         PageDescription.IsVisible = _tab != Tab.About && (!compact || !ScanView.IsVisible);
-        DetailsScroll.MaxHeight = compact ? 75 : 106;
         ReviewHint.IsVisible = !compact || _report is { } r && r.Totals.Count > r.Findings.Length;
     }
 
@@ -301,7 +300,7 @@ public partial class WorkbenchView : UserControl
     internal bool HandleShortcut(KeyEventArgs e)
     {
         if (!IsVisible) return false;
-        if (PreviewShortcut(e)) return true;
+        if (VersionShortcut(e)) return true;
         if (e.Key == Key.Escape)
         {
             if (ConfirmPanel.IsVisible) CloseConfirmation();

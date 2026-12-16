@@ -172,30 +172,11 @@ public partial class WorkbenchView
         VersionEmptyTitle.Text = empty ? UiText.VEmpty : _versionFilter == "older" && query.Length == 0 ?
             UiText.VNoVersions : UiText.VEmptyFilter;
         VersionEmptyHint.IsVisible = empty;
-        ShowVersionDetails();
-    }
-
-    private void VersionSelection(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_loaded) ShowVersionDetails();
-    }
-
-    private void ShowVersionDetails()
-    {
-        var row = SelectedVersion;
-        VersionFooter.IsVisible = row != null;
-        if (row == null) return;
-        VersionFootName.Text = $"{row.Name}   ·   {row.Version}   ·   {row.Extra}";
-        VersionFootInfo.Text = row.HasUsage ? row.Usage.Replace(Environment.NewLine, "    ·    ") : row.File;
-        ToolTip.SetTip(VersionFootInfo, row.Description);
-        ChooseFileButton.IsVisible = row.CanChooseFile;
-        OpenModPageButton.IsVisible = row.Choice.File.PageId.HasValue ||
-            (row.Installed && ModDetails.PageNumber(row.File).HasValue);
     }
 
     private async void VisitModPage(object? sender, RoutedEventArgs e)
     {
-        if (_catalog == null || SelectedVersion is not { } row || _busy != Operation.None) return;
+        if (_catalog == null || DetailRow is not { } row || _busy != Operation.None || DialogOpen) return;
         try
         {
             var uri = await Task.Run(() => _catalog.PageUri(row.Choice.File, row.Profile));
@@ -256,8 +237,8 @@ public partial class WorkbenchView
 
     private async void ChooseUpdateFile(object? sender, RoutedEventArgs e)
     {
-        var row = (sender as Button)?.DataContext as VersionRow ?? SelectedVersion;
-        if (row is not { CanChooseFile: true } || Host == null || _busy != Operation.None) return;
+        var row = sender == ChooseFileButton ? DetailRow : (sender as Button)?.DataContext as VersionRow;
+        if (row is not { CanChooseFile: true } || Host == null || _busy != Operation.None || DialogOpen) return;
         VersionList.SelectedItem = row;
         try
         {

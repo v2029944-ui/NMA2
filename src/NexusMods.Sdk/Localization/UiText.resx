@@ -101,7 +101,6 @@
     <data name="ArtNamed" xml:space="preserve"><value>Preview for {0}</value></data>
     <data name="ArtNext" xml:space="preserve"><value>Next image · →</value></data>
     <data name="ArtOpen" xml:space="preserve"><value>Open preview</value></data>
-    <data name="ArtPreview" xml:space="preserve"><value>Preview</value></data>
     <data name="ArtPrevious" xml:space="preserve"><value>Previous image · ←</value></data>
     <data name="ArtReset" xml:space="preserve"><value>Restore default</value></data>
     <data name="ArtResetInfo" xml:space="preserve"><value>NMA2 will use artwork from Nexus Mods or the archive again. This removes only the local copy saved by NMA2.</value></data>
@@ -707,6 +706,7 @@
     <data name="RDeleteRule" xml:space="preserve"><value>Remove rule</value></data>
     <data name="RDependency" xml:space="preserve"><value>Dependency</value></data>
     <data name="RDetails" xml:space="preserve"><value>Details</value></data>
+    <data name="RDetailsNamed" xml:space="preserve"><value>Details for {0}</value></data>
     <data name="RDetailsTip" xml:space="preserve"><value>Pin this version, link another mod or read the changelog</value></data>
     <data name="RDiscard" xml:space="preserve"><value>Remove from queue</value></data>
     <data name="RDiscardInfo" xml:space="preserve"><value>Partial downloads will be deleted. Completed files and profiles are kept.</value></data>

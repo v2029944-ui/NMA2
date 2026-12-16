@@ -190,6 +190,15 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 await Frame(window, "report");
                 var results = workshop.FindControl<ListBox>("ReportList")!;
                 results.ItemCount.Should().Be(3);
+                var copy = results.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CopyFindingButton" && b.IsEffectivelyVisible);
+                copy.DataContext.Should().BeSameAs(results.SelectedItem);
+                var selected = (FindingRow)results.SelectedItem!;
+                results.GetVisualDescendants().OfType<TextBlock>().Where(b => b.DataContext == selected && b.IsEffectivelyVisible)
+                    .Should().NotContain(b => b.Text == selected.Summary);
+                var issue = FindingRow.Create(new Finding("error", "empty", "", [0], ""), [a]);
+                issue.Label.Should().Contain("Осенние текстуры.zip");
+                issue.Summary.Should().NotContain("Осенние текстуры.zip");
+                issue.Details.Should().NotContain("Осенние текстуры.zip");
                 results.Items.OfType<FindingRow>().Single(row => row.Kind == "dependency")
                     .Details.Should().Contain("Осенние текстуры.zip").And.Contain("Ночной город.zip").And.Contain("Детализация.zip");
                 Click("ConflictFilter");
@@ -458,7 +467,11 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             View<TextBlock>("ConfirmTitle").Text.Should().Contain("NeonXL");
             Click("ConfirmCancel");
             await Frame(window, "versions");
-            View<Grid>("VersionsView").IsVisible.Should().BeTrue();
+            var versionPage = View<Grid>("VersionsView");
+            versionPage.IsVisible.Should().BeTrue();
+            versionPage.RowDefinitions.Should().HaveCount(3);
+            var tableBottom = versions.TranslatePoint(new Point(0, versions.Bounds.Height), versionPage)!.Value.Y;
+            (versionPage.Bounds.Height - tableBottom).Should().BeLessThan(8);
             var ready = Rows().Single(v => v.Name == "NeonXL" && v.Installed);
             ready.HasUpdate.Should().BeTrue();
             ready.Version.Should().Be("1.11.3");
@@ -467,7 +480,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             ready.Preview!.PixelSize.Width.Should().BeGreaterThan(100);
             await VerifyViewer(window, workshop, ready);
             versions.SelectedItem = Rows().Single(v => v.Name == "Городские огни");
-            Click("PreviewButton");
+            RowAction(versions, "RowPreviewButton");
             await Frame(window, "preview-empty");
             View<StackPanel>("PreviewEmpty").IsEffectivelyVisible.Should().BeTrue();
             View<TextBlock>("PreviewEmptyTitle").Text.Should().Be(UiText.ArtEmpty);
@@ -580,7 +593,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             await Ready();
             Click("VAll");
             versions.SelectedItem = Rows().Single(r => r.Name == "NeonXL" && r.Installed);
-            Click("ModDetailsButton");
+            RowAction(versions, "RowDetailsButton");
             View<ScrollViewer>("ModPanel").IsEffectivelyVisible.Should().BeTrue();
             Click("PinButton");
             await WaitForCompletion(string.Format(UiText.RPinnedInfo, "1.12.0"));
@@ -588,13 +601,13 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             Click("VPinned");
             Rows().Should().ContainSingle(r => r.Pinned && !r.HasUpdate && !r.CanRemove);
             await Frame(window, "versions-pinned");
-            Click("ModDetailsButton");
+            RowAction(versions, "RowDetailsButton");
             Click("PinButton");
             await WaitForCompletion(UiText.RUnpinnedInfo);
             Click("BackToVersionsButton");
             Click("VAll");
             versions.SelectedItem = Rows().Single(r => r.Name == "Вечернее небо" && r.Installed);
-            Click("ModDetailsButton");
+            RowAction(versions, "RowDetailsButton");
             Click("DetailPreviewButton");
             await Frame(window, "preview-details");
             View<TextBlock>("PreviewName").Text.Should().Be("Вечернее небо");
@@ -665,7 +678,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             Click("NavVersions");
             await Ready();
             versions.SelectedItem = Rows().Single(r => r.Choice.File.Id == added[3].Id);
-            Click("ModDetailsButton");
+            RowAction(versions, "RowDetailsButton");
             var input = View<TextBox>("PageInput");
             input.Text = "https://www.nexusmods.com/skyrimspecialedition/mods/95422";
             await Ready();
@@ -684,6 +697,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             View<TextBlock>("ConfirmInfo").Text.Should().Contain(UiText.RSizeWarning);
             Click("ConfirmButton");
             await WaitForCompletion(UiText.RLinkDone);
+            View<Button>("OpenModPageButton").IsEffectivelyVisible.Should().BeTrue();
             Click("DetailPreviewButton");
             using (var loaded = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
                 while (View<Border>("PreviewLoading").IsVisible) await Task.Delay(25, loaded.Token);
@@ -722,7 +736,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             catalog.Pending().Should().BeEmpty();
             Click("BackToVersionsButton");
             versions.SelectedItem = Rows().Single(r => r.Choice.File.Id == added[3].Id);
-            Click("ModDetailsButton");
+            RowAction(versions, "RowDetailsButton");
             Click("UnlinkPageButton");
             await WaitForCompletion(UiText.RUnbound);
             Click("NavAccount");
@@ -747,6 +761,16 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             {"Name":"{{name}}","UniqueID":"{{mod}}","Version":"1.0.0","Dependencies":[{"UniqueID":"Pathoschild.ContentPatcher","MinimumVersion":"2.0.0"}]}
             """);
         return path;
+    }
+
+    private static void RowAction(ListBox list, string name)
+    {
+        list.SelectedItem.Should().NotBeNull();
+        list.ScrollIntoView(list.SelectedItem!);
+        list.UpdateLayout();
+        var button = list.GetVisualDescendants().OfType<Button>().Single(b =>
+            b.Name == name && b.DataContext == list.SelectedItem && b.IsEffectivelyVisible && b.IsEffectivelyEnabled);
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
     private static async Task VerifyViewer(MainWindow window, WorkbenchView workshop, VersionRow row)
@@ -807,6 +831,14 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
         window.MouseDown(text, MouseButton.Left);
         window.MouseUp(text, MouseButton.Left);
         item.IsFocused.Should().BeTrue();
+        Press(PhysicalKey.Enter);
+        Get<ScrollViewer>("ModPanel").IsEffectivelyVisible.Should().BeTrue();
+        Get<Border>("DetailHeader").DataContext.Should().BeSameAs(row);
+        Get<Button>("ChooseFileButton").IsEffectivelyVisible.Should().Be(row.CanChooseFile);
+        await Frame(window, "mod-actions-compact");
+        Press(PhysicalKey.Escape);
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        list.IsKeyboardFocusWithin.Should().BeTrue();
         Press(PhysicalKey.Space);
         await Loaded();
         viewer.IsVisible.Should().BeTrue();
@@ -829,7 +861,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
         await Loaded();
         Get<TextBlock>("Notice").Text.Should().Be(UiText.VCoverOk);
         viewer.IsVisible.Should().BeFalse();
-        Click("PreviewButton");
+        RowAction(list, "RowPreviewButton");
         await Loaded();
         Get<TextBlock>("PreviewSource").Text.Should().Contain(UiText.ArtCustom);
         Get<TextBlock>("PreviewCount").Text.Should().Be("1  /  2");
@@ -839,14 +871,14 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
         Click("ConfirmButton");
         await Loaded();
         Get<TextBlock>("Notice").Text.Should().Be(UiText.ArtResetOk);
-        Click("PreviewButton");
+        RowAction(list, "RowPreviewButton");
         await Loaded();
         var outside = new Point(17, 140);
         window.MouseDown(outside, MouseButton.Left);
         window.MouseUp(outside, MouseButton.Left);
         viewer.IsVisible.Should().BeFalse();
         Get<Grid>("VersionsView").IsVisible.Should().BeTrue();
-        Click("PreviewButton");
+        RowAction(list, "RowPreviewButton");
         Click("ClosePreviewButton");
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
         viewer.IsVisible.Should().BeFalse();

@@ -21,7 +21,7 @@ public sealed class VersionRow : INotifyPropertyChanged
     public string Version => Choice.File.Info.Version.Length == 0 ? UiText.VUnknown : Choice.File.Info.Version;
     public string Size => ArchiveRow.FormatSize(Choice.File.Bytes);
     public string Date => Choice.File.Added.ToLocalTime().ToString("dd.MM.yyyy");
-    public string Extra => $"{Size}   ·   {Date}";
+    public string DetailsLabel => string.Format(UiText.RDetailsNamed, Name);
     public string Target => Choice.NextVersion ?? "";
     public bool ShowArrow => Target.Length > 0 && (HasUpdate || Choice.CanClean);
     public double VersionWidth => ShowArrow ? 60 : 142;
@@ -36,8 +36,8 @@ public sealed class VersionRow : INotifyPropertyChanged
     public string Status { get; }
     public string Summary => $"{File}    ·    {Size}    ·    {Date}";
     public string Usage => Choice.File.Usage;
-    public bool HasUsage => Usage.Length != 0;
-    public string Description => HasUsage ? $"{Summary}\n{Usage}" : Summary;
+    public bool ShowUsage => Choice.File.Collection || Choice.File.Uses.Any(use => use.Profile != Profile);
+    public string Description => Usage.Length == 0 ? Summary : $"{Summary}\n{Usage}";
     public IBrush Color { get; }
     public string Action { get; }
     public string? TargetDetails => Choice.Download is { } remote

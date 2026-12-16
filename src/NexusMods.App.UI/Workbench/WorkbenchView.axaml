@@ -190,6 +190,15 @@
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
             <Setter Property="Background" Value="#353049"/>
         </Style>
+        <Style Selector="Grid.findingDetails">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected Grid.findingDetails">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected TextBlock.findingSummary">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
         <Style Selector="TextBox">
             <Setter Property="CornerRadius" Value="7"/>
             <Setter Property="BorderBrush" Value="#444459"/>
@@ -536,7 +545,7 @@
                     </Grid>
                 </Border>
                 <Border Classes="card" Grid.Column="2" Padding="16,12">
-                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                             <TextBlock x:Name="ResultsTitle" Classes="head" Text="{x:Static loc:UiText.Report}" TextTrimming="CharacterEllipsis"/>
                             <Button x:Name="RescanButton" Grid.Column="1" Classes="small ghost" Content="{x:Static loc:UiText.Rescan}" Click="Rescan"/>
@@ -550,36 +559,36 @@
                             <Button x:Name="ErrorFilter" Classes="filter" Content="{x:Static loc:UiText.Errors}" Tag="error" Click="SelectFilter"/>
                         </WrapPanel>
                         <TextBox x:Name="SearchBox" Grid.Row="2" Watermark="{x:Static loc:UiText.Filter}" AutomationProperties.Name="{x:Static loc:UiText.Filter}" TextChanged="Search" Margin="0,0,0,8"/>
-                        <ListBox Grid.Row="3" x:Name="ReportList" SelectionChanged="FindingChanged" AutomationProperties.Name="{x:Static loc:UiText.Report}">
+                        <ListBox Grid.Row="3" x:Name="ReportList" AutomationProperties.Name="{x:Static loc:UiText.Report}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="w:FindingRow">
                                     <Grid ColumnDefinitions="8,*" ColumnSpacing="12">
                                         <Ellipse Width="8" Height="8" Fill="{Binding Dot}" VerticalAlignment="Center"/>
                                         <StackPanel Grid.Column="1" Spacing="4">
                                             <TextBlock FontSize="14" Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}"/>
-                                            <TextBlock FontSize="12" Foreground="#BAB8CF" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Summary}"/>
+                                            <TextBlock Classes="findingSummary" FontSize="12" Foreground="#BAB8CF" Text="{Binding Summary}"
+                                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Summary}"/>
+                                            <Grid Classes="findingDetails" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <ScrollViewer MaxHeight="124" HorizontalScrollBarVisibility="Disabled">
+                                                    <SelectableTextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="#D3D2E1" FontSize="13" LineHeight="19"/>
+                                                </ScrollViewer>
+                                                <Button Grid.Column="1" Name="CopyFindingButton" Click="CopyDetails" Classes="small ghost"
+                                                        ToolTip.Tip="{x:Static loc:UiText.CopyDetails}" AutomationProperties.Name="{x:Static loc:UiText.CopyDetails}" VerticalAlignment="Top">
+                                                    <Path Stroke="#BBA8F0" StrokeThickness="1.5" Data="M6 6H17V18H6Z M3 13H2V2H13V3"/>
+                                                </Button>
+                                            </Grid>
                                         </StackPanel>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <TextBlock Grid.Row="3" x:Name="EmptyFindings" Classes="hint" HorizontalAlignment="Center" TextAlignment="Center" Margin="8"/>
-                        <Border Grid.Row="4" x:Name="DetailsPanel" Background="#252531" CornerRadius="9" Padding="12" Margin="0,8,0,0" IsVisible="False">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <ScrollViewer x:Name="DetailsScroll" MaxHeight="106" Margin="0,0,8,0">
-                                    <SelectableTextBlock TextWrapping="Wrap" x:Name="DetailsText" Foreground="#D3D2E1" FontSize="13" LineHeight="19"/>
-                                </ScrollViewer>
-                                <Button Grid.Column="1" Click="CopyDetails" Classes="small ghost" ToolTip.Tip="{x:Static loc:UiText.CopyDetails}" AutomationProperties.Name="{x:Static loc:UiText.CopyDetails}" VerticalAlignment="Top">
-                                    <Path Stroke="#BBA8F0" StrokeThickness="1.5" Data="M6 6H17V18H6Z M3 13H2V2H13V3"/>
-                                </Button>
-                            </Grid>
-                        </Border>
-                        <TextBlock Grid.Row="5" x:Name="ReviewHint" Classes="hint" Margin="0,9,0,0" FontSize="12" LineHeight="17" Text="{x:Static loc:UiText.ReviewMore}"/>
+                        <TextBlock Grid.Row="4" x:Name="ReviewHint" Classes="hint" Margin="0,9,0,0" FontSize="12" LineHeight="17" Text="{x:Static loc:UiText.ReviewMore}"/>
                     </Grid>
                 </Border>
             </Grid>
 
-            <Grid Grid.Row="1" x:Name="VersionsView" RowDefinitions="Auto,Auto,*,Auto" IsVisible="False">
+            <Grid Grid.Row="1" x:Name="VersionsView" RowDefinitions="Auto,Auto,*" IsVisible="False">
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
                     <TextBox x:Name="VersionSearch" TextChanged="VersionSearchChanged" Watermark="{x:Static loc:UiText.VSearch}"
                              AutomationProperties.Name="{x:Static loc:UiText.VSearch}" VerticalContentAlignment="Center" MaxLength="160">
@@ -647,7 +656,7 @@
                 <Border Grid.Row="2" Classes="card" ClipToBounds="True">
                     <Grid RowDefinitions="Auto,*">
                         <Border Background="#21222D" Padding="15,11,17,10" x:Name="VersionHeaders" CornerRadius="13,13,0,0">
-                            <Grid ColumnDefinitions="*,154,Auto,Auto,127,112">
+                            <Grid ColumnDefinitions="*,154,Auto,Auto,127,112,35">
                                 <TextBlock Text="{x:Static loc:UiText.VMod}" Classes="colTitle"/>
                                 <TextBlock Grid.Column="1" Text="{x:Static loc:UiText.Version}" Classes="colTitle"/>
                                 <TextBlock Grid.Column="2" Text="{x:Static loc:UiText.VSize}" Width="94" Classes="colTitle versionSize"/>
@@ -655,11 +664,11 @@
                                 <TextBlock Grid.Column="4" Text="{x:Static loc:UiText.VState}" Classes="colTitle"/>
                             </Grid>
                         </Border>
-                        <ListBox Grid.Row="1" x:Name="VersionList" SelectionChanged="VersionSelection" DoubleTapped="VersionDoubleTapped" Margin="3,2,3,3"
+                        <ListBox Grid.Row="1" x:Name="VersionList" DoubleTapped="VersionDoubleTapped" Margin="3,2,3,3"
                                  AutomationProperties.Name="{x:Static loc:UiText.VTitle}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="w:VersionRow">
-                                    <Grid ColumnDefinitions="*,154,Auto,Auto,127,112" Margin="2,0" MinHeight="41">
+                                    <Grid ColumnDefinitions="*,154,Auto,Auto,127,112,35" Margin="2,0" MinHeight="41">
                                         <Grid ColumnDefinitions="68,*" Margin="0,0,12,0" ColumnSpacing="12">
                                             <Button Name="RowPreviewButton" Classes="previewTile" Height="39" Click="OpenPreview" AutomationProperties.Name="{Binding PreviewLabel}">
                                                 <Image Stretch="UniformToFill" Source="{Binding Preview}"/>
@@ -703,6 +712,20 @@
                                                 <Path Stroke="#CAB6FF" StrokeThickness="1.5" Data="M8 12V0M3 5L8 0L13 5M1 11V16H15V11" VerticalAlignment="Center"/>
                                             </Button>
                                         </Grid>
+                                        <Button Name="RowDetailsButton" Grid.Column="6" Click="OpenModDetails" Classes="ghost"
+                                                VerticalAlignment="Center" HorizontalAlignment="Right" Padding="0" Width="31" Height="32"
+                                                AutomationProperties.Name="{Binding DetailsLabel}">
+                                            <Path Data="M1 1L7 7L1 13" Stroke="#C4C1DA" StrokeThickness="1.7" StrokeLineCap="Round" StrokeJoin="Round"/>
+                                            <ToolTip.Tip>
+                                                <StackPanel Spacing="3">
+                                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                                        <TextBlock Text="{x:Static loc:UiText.RDetails}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="Enter" Foreground="#C4BCDC" FontSize="12"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{x:Static loc:UiText.RDetailsTip}" FontSize="12" TextWrapping="Wrap" MaxWidth="280"/>
+                                                </StackPanel>
+                                            </ToolTip.Tip>
+                                        </Button>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -714,24 +737,6 @@
                         </StackPanel>
                     </Grid>
                 </Border>
-                <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,12,0,0" x:Name="VersionFooter">
-                    <StackPanel Spacing="1" VerticalAlignment="Center">
-                        <TextBlock x:Name="VersionFootName" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="#D9D7E7"/>
-                        <TextBlock x:Name="VersionFootInfo" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="#A8ACC5"/>
-                    </StackPanel>
-                    <Button x:Name="OpenModPageButton" Grid.Column="1" Click="VisitModPage" Classes="small ghost"
-                            Content="Nexus Mods ↗" ToolTip.Tip="{x:Static loc:UiText.VDownloadWeb}"/>
-                    <Button x:Name="PreviewButton" Grid.Column="2" Click="OpenPreview" Classes="small" ToolTip.Tip="{x:Static loc:UiText.ArtShortcut}">
-                        <StackPanel Orientation="Horizontal" Spacing="7">
-                            <Path Data="M2 1H14Q16 1 16 3V12Q16 14 14 14H2Q0 14 0 12V3Q0 1 2 1ZM0 11L5 6L10 11L13 8L16 11M12 4.5A1 1 0 1 1 10 4.5A1 1 0 1 1 12 4.5"
-                                  Stroke="#D1BEFF" StrokeJoin="Round" StrokeThickness="1.4" VerticalAlignment="Center"/>
-                            <TextBlock Text="{x:Static loc:UiText.ArtPreview}" FontSize="13"/>
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="ModDetailsButton" Grid.Column="4" Click="OpenModDetails" Classes="small" Background="#39324D"
-                            Content="{x:Static loc:UiText.RDetails}" ToolTip.Tip="{x:Static loc:UiText.RDetailsTip}"/>
-                    <Button x:Name="ChooseFileButton" Grid.Column="3" Click="ChooseUpdateFile" Classes="small" Content="{x:Static loc:UiText.VChooseFile}"/>
-                </Grid>
             </Grid>
 
             <Grid Grid.Row="1" x:Name="VersionTools" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="15">
@@ -742,16 +747,17 @@
                             <TextBlock Text="{x:Static loc:UiText.RBack}" FontSize="13"/>
                         </StackPanel>
                     </Button>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" x:Name="DetailActions" IsVisible="False">
+                        <Button x:Name="OpenModPageButton" Click="VisitModPage" Classes="small ghost" Content="Nexus Mods ↗" ToolTip.Tip="{x:Static loc:UiText.VDownloadWeb}"/>
+                        <Button x:Name="ChooseFileButton" Click="ChooseUpdateFile" Classes="small" Content="{x:Static loc:UiText.VChooseFile}" ToolTip.Tip="{x:Static loc:UiText.VUpdateFromFile}"/>
+                    </StackPanel>
                     <Button Classes="filter" Grid.Column="2" x:Name="ToolsHistoryButton" Click="OpenHistory" Content="{x:Static loc:UiText.RHistory}"/>
                     <Button Classes="filter" Grid.Column="3" x:Name="ToolsQueueButton" Click="OpenTransfers" Content="{x:Static loc:UiText.RQueue}"/>
                 </Grid>
                 <Border Grid.Row="1" x:Name="ActivityPanel" Classes="card" IsVisible="False">
                     <Grid RowDefinitions="Auto,*">
                         <Border Background="#21222D" Padding="19,14,19,15" CornerRadius="13,13,0,0">
-                            <StackPanel Spacing="4">
-                                <TextBlock Classes="head" x:Name="ActivityTitle"/>
-                                <TextBlock Classes="hint" x:Name="ActivityHint"/>
-                            </StackPanel>
+                            <TextBlock Classes="hint" x:Name="ActivityHint"/>
                         </Border>
                         <TextBlock Grid.Row="1" x:Name="ActivityEmpty" Classes="hint" HorizontalAlignment="Center" FontSize="15" Margin="20"/>
                         <ListBox Grid.Row="1" x:Name="ActivityList" Margin="6,4" IsVisible="False">
@@ -789,8 +795,10 @@
                                 </Button>
                                 <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
                                     <TextBlock Classes="head" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock x:Name="DetailVersion" FontWeight="SemiBold" Foreground="#8BD2FF" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="DetailVersion" ToolTip.Tip="{Binding Description}" FontWeight="SemiBold" Foreground="#8BD2FF" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Classes="hint" Text="{Binding File}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding Description}"/>
+                                    <TextBlock Classes="hint" Text="{Binding Usage}" IsVisible="{Binding ShowUsage}"
+                                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding Usage}"/>
                                 </StackPanel>
                                 <Button Grid.Column="2" x:Name="PinButton" Classes="small" Click="TogglePin" ToolTip.Tip="{x:Static loc:UiText.RPinTip}">
                                     <StackPanel Orientation="Horizontal" Spacing="7">

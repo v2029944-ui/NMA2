@@ -166,7 +166,7 @@ public partial class WorkbenchView
         _previewFocus = null;
     }
 
-    private bool PreviewShortcut(KeyEventArgs e)
+    private bool VersionShortcut(KeyEventArgs e)
     {
         if (PreviewPanel.IsVisible)
         {
@@ -176,11 +176,12 @@ public partial class WorkbenchView
             else return e.KeyModifiers.HasFlag(KeyModifiers.Control);
             return true;
         }
-        if (e.Key != Key.Space || e.KeyModifiers != KeyModifiers.None || !VersionsView.IsVisible ||
+        if (e.Key is not (Key.Space or Key.Enter) || e.KeyModifiers != KeyModifiers.None || !VersionsView.IsVisible ||
             SelectedVersion == null || ConfirmPanel.IsVisible || _busy != Operation.None ||
             e.Source is not Control source || source is Button || source.FindAncestorOfType<Button>() != null ||
             (source != VersionList && source.FindAncestorOfType<ListBox>() != VersionList)) return false;
-        OpenPreview(null, e);
+        if (e.Key == Key.Space) OpenPreview(null, e);
+        else OpenModDetails(null, e);
         return true;
     }
 

@@ -67,10 +67,11 @@ public sealed record FindingRow(string Kind, string Label, string Summary, strin
             _ => (ErrorBrush, finding.Code == "limit" ? UiText.LimitsHelp : UiText.HowToFix),
         };
         var sources = string.Join("  ·  ", finding.Sources.Select(i => $"{i + 1}. {System.IO.Path.GetFileName(paths[i])}"));
-        var version = string.IsNullOrWhiteSpace(finding.Detail) ? "" : " " + string.Format(UiText.RequiresVersion, finding.Detail);
-        var summary = $"{title}  ·  {sources}";
+        var version = string.IsNullOrWhiteSpace(finding.Detail) ? "" : "  ·  " + string.Format(UiText.RequiresVersion, finding.Detail);
         var path = string.IsNullOrEmpty(finding.Path) ? sources : finding.Path;
-        var description = $"{title}{version}\n{sources}\n{help}";
+        var showSources = sources.Length != 0 && path != sources;
+        var summary = showSources ? $"{title}{version}  ·  {sources}" : title + version;
+        var description = showSources ? $"{title}{version}\n{sources}\n{help}" : $"{title}{version}\n{help}";
         return new FindingRow(finding.Kind, path, summary, description, brush);
     }
 }

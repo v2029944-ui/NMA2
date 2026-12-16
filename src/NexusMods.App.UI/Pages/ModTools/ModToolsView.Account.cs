@@ -40,6 +40,8 @@ public partial class ModToolsView
         _login = services.GetRequiredService<LoginManager>();
         _settings = UpdateSettings.For(services);
         _os = services.GetRequiredService<IOSInterop>();
+        RememberAccount.IsEnabled = OperatingSystem.IsWindows();
+        RememberAccount.IsChecked = RememberAccount.IsEnabled;
         CheckInterval.ItemsSource = new[]
         {
             UiText.AccountChecksOff, UiText.AccountEveryHour, UiText.AccountEverySix,
@@ -69,7 +71,6 @@ public partial class ModToolsView
     {
         PersonalKey.Text = string.Empty;
         OAuthExpander.IsExpanded = false;
-        RememberAccount.IsChecked = false;
         _changingAccount = false;
     }
 
@@ -83,17 +84,29 @@ public partial class ModToolsView
         var paid = info?.UserRole == UserRole.Premium;
         var plan = info?.UserRole.ToString() ?? UiText.AccountOffline;
         AccountPlan.Text = plan;
+        PlanBadge.IsVisible = connected || !_login.Saved;
         PlanBadge.Background = Brush.Parse(paid ? "#493820" : connected ? "#1E403A" : "#352F4B");
         AccountPlan.Foreground = Brush.Parse(paid ? "#FFD18A" : connected ? "#8FE9D2" : "#DACBFF");
         AccountName.Text = info?.Name ?? "Nexus Mods";
         var via = _login.ConnectionKind == NexusLoginKind.Browser ? UiText.AccountViaOAuth : UiText.AccountViaApi;
-        AccountMethod.Text = connected ? $"{via}  ·  {(_login.Saved ? UiText.AccountRemembered : UiText.AccountSessionOnly)}" : UiText.AccountLimits;
+        AccountMethod.Text = connected || _login.Saved
+            ? $"{via}  ·  {(_login.Saved ? UiText.AccountRemembered : UiText.AccountSessionOnly)}"
+            : UiText.AccountLimits;
         ToolTip.SetTip(AccountMethod, AccountMethod.Text);
-        PlanDescription.Text = _login.StorageError ? UiText.AccountStorageError :
-            !connected ? UiText.AccountOfflineHint : paid ? UiText.AccountPaidInfo : UiText.AccountFreeInfo;
-        SignedActions.IsVisible = connected;
-        StoredActions.IsVisible = !connected && (_login.Saved || _login.StorageError);
-        AccountEntry.IsVisible = !connected || _changingAccount;
+        PlanDescription.Text = _login.StorageError ? UiText.AccountStorageError
+            : connected ? paid ? UiText.AccountPaidInfo : UiText.AccountFreeInfo
+            : _login.RestoreStatus switch
+            {
+                RestoreStatus.Retrying => UiText.AccountRetrying,
+                RestoreStatus.Rejected => UiText.AccountInvalid,
+                RestoreStatus.Throttled => UiText.AccountThrottled,
+                _ => _login.Saved ? UiText.AccountSavedHint : UiText.AccountOfflineHint,
+            };
+        SignedActions.IsVisible = connected || _login.Saved || _login.StorageError;
+        RefreshAccountButton.Content = connected ? UiText.AccountRefresh : UiText.AccountCheckSaved;
+        LogoutButton.Content = connected ? UiText.AccountDisconnect : UiText.AccountReset;
+        SwitchAccountButton.IsVisible = (connected || _login.Saved) && !_changingAccount;
+        AccountEntry.IsVisible = (!connected && !_login.Saved) || _changingAccount;
         OAuthExpander.IsVisible = AccountEntry.IsVisible;
         if (!OAuthId.IsFocused) OAuthId.Text = _login.ClientId ?? string.Empty;
         OAuthCallback.Text = OAuth.OAuthRedirectUrl;
@@ -101,7 +114,6 @@ public partial class ModToolsView
         ConnectKeyButton.Classes.Set("primary", !_login.BrowserReady);
         var ownsNxm = OwnsNxm();
         OAuthNxmHint.IsVisible = _login.BrowserReady && !ownsNxm && OperatingSystem.IsWindows();
-        RememberAccount.IsEnabled = OperatingSystem.IsWindows();
         NxmButton.IsEnabled = OperatingSystem.IsWindows();
         NxmIndicator.Text = ownsNxm ? UiText.AccountNxmReady : UiText.AccountNxmUnknown;
         if (_avatarUrl != info?.AvatarUrl)
@@ -178,7 +190,7 @@ public partial class ModToolsView
     {
         if (_login != null)
             await AccountOperation(UiText.AccountConnecting, async token =>
-                await _login.RefreshAsync(token) ?? throw new UnauthorizedAccessException());
+                await _login.RefreshAsync(token) ?? throw new UnauthorizedAccessException(), rechecking: true);
     }
 
     private async void SignInBrowser(object? sender, RoutedEventArgs e)
@@ -207,7 +219,8 @@ public partial class ModToolsView
         });
     }
 
-    private Task AccountOperation(string label, Func<CancellationToken, Task<UserInfo>> action, bool browser = false) =>
+    private Task AccountOperation(string label, Func<CancellationToken, Task<UserInfo>> action,
+        bool browser = false, bool rechecking = false) =>
         Run(Operation.Account, label, async token =>
         {
             try
@@ -219,12 +232,15 @@ public partial class ModToolsView
             catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
+                // The account card already explains the failed check and how to recover.
+                if (rechecking && _login is { RestoreStatus: not RestoreStatus.None }) return;
                 // Do not serialize HTTP requests or error details into UI diagnostics.
                 Notify(ex switch
                 {
                     OperationCanceledException when browser => UiText.ROAuthDenied,
                     TimeoutException when browser => UiText.ROAuthTimed,
                     ArgumentException when !browser => UiText.AccountBadFormat,
+                    UnauthorizedAccessException when _login?.StorageError == true => UiText.AccountStorageError,
                     UnauthorizedAccessException => UiText.AccountInvalid,
                     OperationCanceledException => UiText.Cancelled,
                     CryptographicException or IOException or PlatformNotSupportedException => UiText.AccountStorageError,

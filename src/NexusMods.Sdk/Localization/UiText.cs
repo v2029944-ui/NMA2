@@ -61,7 +61,9 @@ public static class UiText
     public static string AccountRemembered => Get(nameof(AccountRemembered));
     public static string AccountReplace => Get(nameof(AccountReplace));
     public static string AccountReset => Get(nameof(AccountReset));
+    public static string AccountRetrying => Get(nameof(AccountRetrying));
     public static string AccountSaveFail => Get(nameof(AccountSaveFail));
+    public static string AccountSavedHint => Get(nameof(AccountSavedHint));
     public static string AccountSecure => Get(nameof(AccountSecure));
     public static string AccountSessionOnly => Get(nameof(AccountSessionOnly));
     public static string AccountSetNxm => Get(nameof(AccountSetNxm));

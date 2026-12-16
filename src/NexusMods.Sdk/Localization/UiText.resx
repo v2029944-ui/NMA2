@@ -54,8 +54,10 @@
     <data name="AccountRemembered" xml:space="preserve"><value>Saved on this PC</value></data>
     <data name="AccountReplace" xml:space="preserve"><value>Change account</value></data>
     <data name="AccountReset" xml:space="preserve"><value>Clear saved sign-in</value></data>
+    <data name="AccountRetrying" xml:space="preserve"><value>Couldn’t reach Nexus Mods. NMA2 will retry automatically using your saved sign-in.</value></data>
     <data name="AccountSaveFail" xml:space="preserve"><value>Could not save update preferences. Previous settings were kept.</value></data>
-    <data name="AccountSecure" xml:space="preserve"><value>Only your Windows account can open the saved credentials. Leave unchecked for this session only.</value></data>
+    <data name="AccountSavedHint" xml:space="preserve"><value>Your sign-in is saved. Check it again without entering your credentials.</value></data>
+    <data name="AccountSecure" xml:space="preserve"><value>Windows protects your saved sign-in. NMA2 will sign in automatically next time. Uncheck for this session only.</value></data>
     <data name="AccountSessionOnly" xml:space="preserve"><value>Until you close NMA2</value></data>
     <data name="AccountSetNxm" xml:space="preserve"><value>Choose app in Windows ↗</value></data>
     <data name="AccountSigned" xml:space="preserve"><value>Connected as {0} · {1}</value></data>

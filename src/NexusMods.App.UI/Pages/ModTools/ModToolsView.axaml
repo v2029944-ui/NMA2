@@ -732,7 +732,7 @@
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
                                         <TextBlock Classes="head" x:Name="AccountName" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock x:Name="AccountMethod" FontSize="12" Foreground="#ABAEBF" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="AccountMethod" FontSize="12" Foreground="#ABAEBF" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <Border Grid.Column="2" Background="#352F4B" CornerRadius="7" Padding="10,5" VerticalAlignment="Center" x:Name="PlanBadge">
                                         <TextBlock x:Name="AccountPlan" FontSize="13" FontWeight="SemiBold" Foreground="#DACBFF"/>
@@ -746,6 +746,8 @@
                                 </WrapPanel>
                                 <StackPanel x:Name="AccountEntry" Spacing="12">
                                     <Border Height="1" Background="#363744"/>
+                                    <CheckBox x:Name="RememberAccount" Content="{x:Static loc:UiText.AccountRemember}"/>
+                                    <TextBlock Classes="hint" Margin="0,-7,0,0" Text="{x:Static loc:UiText.AccountSecure}"/>
                                     <Button x:Name="SignInBrowserButton" Classes="primary" Click="SignInBrowser" HorizontalAlignment="Stretch"
                                             IsVisible="False" Content="{x:Static loc:UiText.AccountOAuthOpen}"/>
                                     <TextBlock x:Name="OAuthNxmHint" Classes="hint" Foreground="#F2C482" IsVisible="False" Text="{x:Static loc:UiText.ROAuthNxm}"/>
@@ -759,13 +761,7 @@
                                     <TextBlock Classes="hint" Text="{x:Static loc:UiText.AccountKeyHelp}"/>
                                     <Button x:Name="ConnectKeyButton" IsEnabled="False" Classes="primary" Click="ConnectKey"
                                             HorizontalAlignment="Stretch" Content="{x:Static loc:UiText.AccountConnectKey}"/>
-                                    <CheckBox x:Name="RememberAccount" Content="{x:Static loc:UiText.AccountRemember}"/>
-                                    <TextBlock Classes="hint" Margin="0,-7,0,0" Text="{x:Static loc:UiText.AccountSecure}"/>
                                 </StackPanel>
-                                <WrapPanel x:Name="StoredActions" IsVisible="False">
-                                    <Button Click="RefreshAccount" Classes="small" Content="{x:Static loc:UiText.AccountCheckSaved}" Margin="0,0,8,4"/>
-                                    <Button Click="DisconnectAccount" Classes="small ghost" Foreground="#F6B6C1" Content="{x:Static loc:UiText.AccountReset}"/>
-                                </WrapPanel>
                                 <Expander x:Name="OAuthExpander" Header="{x:Static loc:UiText.AccountOAuth}" HorizontalAlignment="Stretch"
                                           HorizontalContentAlignment="Stretch" ExpandDirection="Down" Background="#21222C">
                                     <StackPanel Spacing="10">
@@ -834,7 +830,7 @@
             <ScrollViewer Grid.Row="1" x:Name="AboutView" IsVisible="False">
                 <Border Classes="card" Padding="26,24">
                     <StackPanel Spacing="14">
-                        <TextBlock FontSize="23" LineHeight="32" FontWeight="SemiBold" Text="NMA2  ·  0.5.1"/>
+                        <TextBlock FontSize="23" LineHeight="32" FontWeight="SemiBold" Text="NMA2  ·  0.5.2"/>
                         <TextBlock Text="{x:Static loc:UiText.AboutInfo}" Classes="hint" FontSize="15" LineHeight="23"/>
                         <TextBlock Text="{x:Static loc:UiText.Privacy}" Classes="head" Margin="0,12,0,0"/>
                         <TextBlock Classes="hint" Text="{x:Static loc:UiText.PrivacyInfo}"/>

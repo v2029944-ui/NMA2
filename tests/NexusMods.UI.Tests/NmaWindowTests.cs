@@ -100,7 +100,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
     }
 
     [Fact]
-    public async Task AccountTabVerifiesUserWithoutSavingOrOpeningExternalApps()
+    public async Task AccountTabRemembersByDefaultAndRespectsSessionOnlySignIn()
     {
         await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
         await WindowHost.OnUi(async () =>
@@ -151,6 +151,9 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 choices.SelectedIndex = 0;
                 choices.SelectedItem.Should().Be(UiText.AccountChecksOff);
                 var key = View<TextBox>("PersonalKey");
+                var remember = View<CheckBox>("RememberAccount");
+                remember.IsChecked.Should().Be(OperatingSystem.IsWindows());
+                var vault = (NexusAccountTests.TestVault)services.GetRequiredService<NexusMods.Networking.NexusWebApi.Auth.IAccountStore>();
                 key.PasswordChar.Should().NotBe(default(char));
                 key.IsUndoEnabled.Should().BeFalse();
                 key.Text = "fixture-not-a-key";
@@ -159,12 +162,19 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 await Wait();
                 key.Text.Should().BeNullOrEmpty();
                 View<TextBlock>("Notice").Text.Should().Be(UiText.AccountInvalid);
+                vault.Value.Should().BeNull();
+                remember.IsChecked.Should().Be(OperatingSystem.IsWindows());
                 http.Mode = "desktop";
                 key.Text = "another-simulation";
                 Click("ConnectKeyButton");
                 await Wait();
                 View<TextBlock>("AccountPlan").Text.Should().Be("Premium");
                 View<TextBlock>("AccountName").Text.Should().Be("Aurora");
+                if (OperatingSystem.IsWindows())
+                {
+                    vault.Value!.Key.Should().Be("another-simulation");
+                    View<TextBlock>("AccountMethod").Text.Should().Contain(UiText.AccountRemembered);
+                }
                 View<TextBlock>("LastVersionCheck").IsVisible.Should().BeFalse();
                 View<StackPanel>("AccountEntry").IsVisible.Should().BeFalse();
                 await Frame(window, "account-connected");
@@ -185,9 +195,35 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 View<TextBlock>("LastVersionCheck").Text.Should().NotBe(UiText.AccountCheckError);
                 choices.SelectedIndex = 0;
                 http.AllowUpdateResponse = Task.CompletedTask;
+                if (OperatingSystem.IsWindows())
+                {
+                    http.Mode = "bad";
+                    Click("RefreshAccountButton");
+                    await Wait();
+                    View<TextBlock>("PlanDescription").Text.Should().Be(UiText.AccountInvalid);
+                    View<Button>("RefreshAccountButton").Content.Should().Be(UiText.AccountCheckSaved);
+                    http.Mode = "offline";
+                    Click("RefreshAccountButton");
+                    await Wait();
+                    View<TextBlock>("PlanDescription").Text.Should().Be(UiText.AccountRetrying);
+                    View<StackPanel>("AccountEntry").IsVisible.Should().BeFalse();
+                    View<Border>("PlanBadge").IsVisible.Should().BeFalse();
+                    View<TextBlock>("Notice").IsEffectivelyVisible.Should().BeFalse();
+                    vault.Value!.Key.Should().Be("another-simulation");
+                    await Frame(window, "account-retry");
+                    http.Mode = "desktop";
+                    Click("RefreshAccountButton");
+                    await Wait();
+                    View<TextBlock>("AccountName").Text.Should().Be("Aurora");
+                    View<Border>("PlanBadge").IsVisible.Should().BeTrue();
+                    View<TextBlock>("AccountMethod").Text.Should().Contain(UiText.AccountRemembered);
+                }
                 Click("LogoutButton");
                 await Wait();
                 View<TextBlock>("AccountPlan").Text.Should().Be(UiText.AccountOffline);
+                vault.Value.Should().BeNull();
+                remember.IsChecked.Should().Be(OperatingSystem.IsWindows());
+                remember.IsChecked = false;
                 http.Mode = "free";
                 key.Text = "free-simulation";
                 await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
@@ -195,6 +231,8 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 await Wait();
                 View<TextBlock>("AccountPlan").Text.Should().Be("Free");
                 View<TextBlock>("PlanDescription").Text.Should().Be(UiText.AccountFreeInfo);
+                View<TextBlock>("AccountMethod").Text.Should().Contain(UiText.AccountSessionOnly);
+                vault.Value.Should().BeNull();
                 key.Text.Should().BeNullOrEmpty();
                 await Frame(window, "account-free");
                 Click("LogoutButton");

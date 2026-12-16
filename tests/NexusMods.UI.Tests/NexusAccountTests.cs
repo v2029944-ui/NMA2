@@ -3,6 +3,7 @@ using System.Text;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using NexusMods.Abstractions.NexusWebApi;
 using NexusMods.Abstractions.NexusWebApi.Types;
 using NexusMods.MnemonicDB.Abstractions;
@@ -20,7 +21,7 @@ public class NexusAccountTests(IServiceProvider services)
     {
         internal AccountSecret? Value;
         internal bool Denied;
-        public AccountSecret? Read() => Value;
+        public AccountSecret? Read() => Denied ? throw new IOException("test storage unavailable") : Value;
         public void Save(AccountSecret secret)
         {
             if (Denied) throw new IOException("test storage unavailable");
@@ -98,6 +99,8 @@ public class NexusAccountTests(IServiceProvider services)
             {
                 "cancel" => throw new OperationCanceledException(token),
                 "bad" => Respond("{}", HttpStatusCode.Unauthorized),
+                "offline" => throw new HttpRequestException("simulated offline"),
+                "unavailable" => Respond("{}", HttpStatusCode.ServiceUnavailable),
                 "limit" => Respond("{}", HttpStatusCode.TooManyRequests),
                 "redirect" => Respond("{}", HttpStatusCode.TemporaryRedirect),
                 "missing" => Respond("""{"is_premium":true}"""),
@@ -118,13 +121,14 @@ public class NexusAccountTests(IServiceProvider services)
             Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
     }
 
-    private (NexusSession session, LoginManager manager, OAuth oauth) Create(TestVault store, NexusServiceClient http)
+    private (NexusSession session, LoginManager manager, OAuth oauth) Create(IAccountStore store, NexusServiceClient http,
+        TimeProvider? clock = null)
     {
         var oauth = new OAuth(services.GetRequiredService<IJobMonitor>(), services.GetRequiredService<ILogger<OAuth>>(),
             http, services.GetRequiredService<IIDGenerator>(), services.GetRequiredService<IOSInterop>());
-        var session = new NexusSession(store, http, oauth, TimeProvider.System);
+        var session = new NexusSession(store, http, oauth, clock ?? TimeProvider.System);
         return (session, new LoginManager(services.GetRequiredService<IConnection>(), session, oauth,
-            services.GetRequiredService<ILogger<LoginManager>>()), oauth);
+            services.GetRequiredService<ILogger<LoginManager>>(), clock), oauth);
     }
 
     [Fact]
@@ -242,20 +246,105 @@ public class NexusAccountTests(IServiceProvider services)
     }
 
     [Fact]
-    public void SavedCredentialsRoundTripOnlyThroughWindowsProtection()
+    public async Task SavedSignInSurvivesOfflineStartupAndUsesOneCheckWhenDue()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var handler = new FixtureHandler { Mode = "offline" };
+        using var client = new NexusServiceClient(handler);
+        var store = new TestVault { Value = NexusSession.Personal("test-offline") };
+        using var login = Create(store, client, clock).manager;
+        (await login.GetUserInfoAsync()).Should().BeNull();
+        login.RestoreStatus.Should().Be(RestoreStatus.Retrying);
+        login.Saved.Should().BeTrue();
+        login.RestoreRetryDue.Should().BeFalse();
+        (await login.GetUserInfoAsync()).Should().BeNull();
+        handler.Calls.Should().Be(1);
+        handler.Mode = "unavailable";
+        clock.Advance(TimeSpan.FromMinutes(1));
+        login.RestoreRetryDue.Should().BeTrue();
+        (await login.GetUserInfoAsync()).Should().BeNull();
+        clock.Advance(TimeSpan.FromMinutes(4));
+        login.RestoreRetryDue.Should().BeFalse();
+        clock.Advance(TimeSpan.FromMinutes(1));
+        login.RestoreRetryDue.Should().BeTrue();
+        handler.Mode = "free";
+        var results = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => login.GetUserInfoAsync().AsTask()));
+        results.Should().OnlyContain(user => user != null && user.UserRole == UserRole.Free);
+        handler.Calls.Should().Be(3);
+        login.RestoreStatus.Should().Be(RestoreStatus.None);
+        login.RestoreRetryDue.Should().BeFalse();
+        store.Value!.Key.Should().Be("test-offline");
+    }
+
+    [Theory]
+    [InlineData("bad", RestoreStatus.Rejected)]
+    [InlineData("limit", RestoreStatus.Throttled)]
+    public async Task RejectedOrThrottledSignInWaitsForAnExplicitCheck(string response, RestoreStatus expected)
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var handler = new FixtureHandler { Mode = response };
+        using var client = new NexusServiceClient(handler);
+        var store = new TestVault { Value = NexusSession.Personal("test-saved") };
+        using var login = Create(store, client, clock).manager;
+        (await login.GetUserInfoAsync()).Should().BeNull();
+        login.RestoreStatus.Should().Be(expected);
+        clock.Advance(TimeSpan.FromHours(1));
+        login.RestoreRetryDue.Should().BeFalse();
+        (await login.GetUserInfoAsync()).Should().BeNull();
+        handler.Calls.Should().Be(1);
+        handler.Mode = "free";
+        (await login.RefreshAsync()).Should().NotBeNull();
+        login.RestoreStatus.Should().Be(RestoreStatus.None);
+        login.Saved.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task StoreReadCanBeRetriedAndSignOutCancelsPendingRestore()
+    {
+        var handler = new FixtureHandler { Mode = "offline" };
+        using var client = new NexusServiceClient(handler);
+        var store = new TestVault { Value = NexusSession.Personal("test-locked"), Denied = true };
+        using var login = Create(store, client).manager;
+        (await login.GetUserInfoAsync()).Should().BeNull();
+        login.StorageError.Should().BeTrue();
+        handler.Calls.Should().Be(0);
+        store.Denied = false;
+        (await login.GetUserInfoAsync()).Should().BeNull();
+        login.StorageError.Should().BeFalse();
+        login.RestoreStatus.Should().Be(RestoreStatus.Retrying);
+        await login.Logout();
+        login.RestoreStatus.Should().Be(RestoreStatus.None);
+        login.Saved.Should().BeFalse();
+        store.Value.Should().BeNull();
+        (await login.GetUserInfoAsync()).Should().BeNull();
+        handler.Calls.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task SavedCredentialsRoundTripOnlyThroughWindowsProtection()
     {
         if (!OperatingSystem.IsWindows()) return;
         var folder = Directory.CreateTempSubdirectory("NMA2-проверка-ключа-");
         try
         {
-            var store = new WindowsAccountStore(folder.FullName);
+            var handler = new FixtureHandler();
+            using var client = new NexusServiceClient(handler);
             var sample = "not-a-real-credential-" + Guid.NewGuid().ToString("N");
-            store.Save(NexusSession.Personal(sample));
+            using (var first = Create(new WindowsAccountStore(folder.FullName), client).manager)
+                await first.ConnectPersonalAsync(sample, remember: true);
             var file = folder.GetFiles().Single();
             File.ReadAllBytes(file.FullName).AsSpan().IndexOf(Encoding.UTF8.GetBytes(sample)).Should().Be(-1);
-            store.Read()!.Key.Should().Be(sample);
-            store.Forget();
-            store.Read().Should().BeNull();
+            handler.Received = null;
+            using (var reopened = Create(new WindowsAccountStore(folder.FullName), client).manager)
+            {
+                (await reopened.GetUserInfoAsync()).Should().NotBeNull();
+                reopened.Saved.Should().BeTrue();
+                handler.Received.Should().Be(sample);
+                await reopened.Logout();
+            }
+            using var afterLogout = Create(new WindowsAccountStore(folder.FullName), client).manager;
+            (await afterLogout.GetUserInfoAsync()).Should().BeNull();
+            handler.Calls.Should().Be(2);
             folder.GetFiles().Should().BeEmpty();
         }
         finally { folder.Delete(recursive: true); }

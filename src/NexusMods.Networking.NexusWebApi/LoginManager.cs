@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.NexusWebApi;
 using NexusMods.Abstractions.NexusWebApi.Types;
@@ -12,6 +13,8 @@ using UserInDb = NexusMods.Abstractions.NexusModsLibrary.Models.User;
 
 namespace NexusMods.Networking.NexusWebApi;
 
+public enum RestoreStatus { None, Retrying, Throttled, Rejected }
+
 /// <summary>One verified identity for the native manager, workbench and NXM requests.</summary>
 public sealed class LoginManager : IDisposable, ILoginManager
 {
@@ -22,16 +25,20 @@ public sealed class LoginManager : IDisposable, ILoginManager
     private readonly SemaphoreSlim _changes = new(1, 1);
     private readonly BehaviorSubject<UserInfo?> _userInfo = new(initialValue: null);
     private readonly IDisposable _periodicRefresh;
-    private sealed record VerifiedProfile(UserInfo? Account, DateTimeOffset CheckedAt);
+    private readonly TimeProvider _clock;
+    private sealed record VerifiedProfile(UserInfo? Account, DateTimeOffset CheckedAt,
+        RestoreStatus Status = RestoreStatus.None, TimeSpan RetryDelay = default);
     private volatile VerifiedProfile _verified = new(null, DateTimeOffset.MinValue);
     private static readonly TimeSpan MaxAge = TimeSpan.FromHours(1);
 
-    public LoginManager(IConnection conn, NexusSession session, OAuth oauth, ILogger<LoginManager> logger)
+    public LoginManager(IConnection conn, NexusSession session, OAuth oauth, ILogger<LoginManager> logger,
+        TimeProvider? clock = null)
     {
         _conn = conn;
         _session = session;
         _oauth = oauth;
         _logger = logger;
+        _clock = clock ?? TimeProvider.System;
         _periodicRefresh = Observable.Timer(TimeSpan.FromMinutes(55), TimeSpan.FromMinutes(55))
             .SubscribeAwait(async (_, token) => await RefreshIfNeeded(TimeSpan.FromMinutes(50), token), configureAwait: false);
     }
@@ -42,19 +49,25 @@ public sealed class LoginManager : IDisposable, ILoginManager
         get
         {
             var verified = _verified;
-            return DateTimeOffset.UtcNow - verified.CheckedAt < MaxAge ? verified.Account : null;
+            return _clock.GetUtcNow() - verified.CheckedAt < MaxAge ? verified.Account : null;
         }
     }
     public NexusLoginKind ConnectionKind => _session.Kind;
     public bool Saved => _session.Saved;
     public bool StorageError => _session.StorageError;
+    public RestoreStatus RestoreStatus => _verified.Status;
+    public bool RestoreRetryDue => _verified is { Status: RestoreStatus.Retrying } pending &&
+        _clock.GetUtcNow() - pending.CheckedAt >= pending.RetryDelay;
     public string? ClientId => _oauth.ClientId;
     public bool BrowserReady => _oauth.Ready;
 
-    private async Task Publish(UserInfo? user)
+    private async Task Publish(UserInfo? user, RestoreStatus status = RestoreStatus.None)
     {
         var previous = _verified;
-        _verified = new VerifiedProfile(user, DateTimeOffset.UtcNow);
+        var delay = status == RestoreStatus.Retrying
+            ? TimeSpan.FromMinutes(previous.RetryDelay.TotalMinutes switch { 0 => 1, 1 => 5, _ => 15 })
+            : TimeSpan.Zero;
+        _verified = new VerifiedProfile(user, _clock.GetUtcNow(), status, delay);
         if (user == previous.Account) return;
         _userInfo.OnNext(user);
         if (user == null) return;
@@ -77,18 +90,35 @@ public sealed class LoginManager : IDisposable, ILoginManager
         finally { _changes.Release(); }
     }
 
-    public async Task<UserInfo?> RefreshAsync(CancellationToken token = default)
+    public Task<UserInfo?> RefreshAsync(CancellationToken token = default) => VerifyAsync(automatic: false, token);
+
+    private async Task<UserInfo?> VerifyAsync(bool automatic, CancellationToken token)
     {
         await _changes.WaitAsync(token);
         try
         {
+            // Recheck after acquiring the gate. Another window may have just restored this account.
+            if (automatic)
+            {
+                if (UserInfo is { } current) return current;
+                if (RestoreStatus != RestoreStatus.None && !RestoreRetryDue) return null;
+            }
             var result = await _session.Check(token);
             await Publish(result);
             return result;
         }
-        catch (UnauthorizedAccessException)
+        catch (Exception ex) when (!token.IsCancellationRequested && ex is not OutOfMemoryException)
         {
-            await Publish(null);
+            if (ex is UnauthorizedAccessException)
+                await Publish(null, Saved ? RestoreStatus.Rejected : RestoreStatus.None);
+            else if (Saved && UserInfo == null)
+                await Publish(null, ex switch
+                {
+                    HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } => RestoreStatus.Throttled,
+                    HttpRequestException { StatusCode: null or HttpStatusCode.RequestTimeout or >= HttpStatusCode.InternalServerError }
+                        or OperationCanceledException or TimeoutException => RestoreStatus.Retrying,
+                    _ => RestoreStatus.None,
+                });
             throw;
         }
         finally { _changes.Release(); }
@@ -97,7 +127,7 @@ public sealed class LoginManager : IDisposable, ILoginManager
     public async ValueTask<UserInfo?> GetUserInfoAsync(CancellationToken token = default)
     {
         if (UserInfo is { } current) return current;
-        try { return await RefreshAsync(token); }
+        try { return await VerifyAsync(automatic: true, token); }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
         catch (Exception)
         {
@@ -112,7 +142,7 @@ public sealed class LoginManager : IDisposable, ILoginManager
     private async Task RefreshIfNeeded(TimeSpan minAge, CancellationToken token)
     {
         var verified = _verified;
-        if (verified.Account == null || DateTimeOffset.UtcNow - verified.CheckedAt < minAge) return;
+        if (verified.Account == null || _clock.GetUtcNow() - verified.CheckedAt < minAge) return;
         try { await RefreshAsync(token); }
         catch (OperationCanceledException) { }
         catch (Exception) { _logger.LogWarning("Account refresh unavailable"); }

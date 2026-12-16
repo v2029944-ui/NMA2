@@ -8,7 +8,7 @@ $licenses = Join-Path $Destination 'licenses'
 [IO.Directory]::CreateDirectory($licenses) | Out-Null
 $notices = [Collections.Generic.List[string]]::new()
 $notices.AddRange([string[]]@(
-    'NMA2 0.5.1 | Windows x64',
+    'NMA2 0.5.2 | Windows x64',
     'Independent modification of Nexus Mods App, licensed under GPL-3.0. See LICENSE.md.',
     'Upstream https://github.com/Nexus-Mods/NexusMods.App/tree/48284f38c2d91e53904b41093090fbaa8b5113ed',
     'Skyrim SE thumbnail | Adapted from Skyrim logo.png (Bethesda Software, uploaded by Endry ondrop).',

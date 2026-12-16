@@ -105,11 +105,12 @@ public sealed class NexusSession : BaseHttpMessageFactory, IAuthenticatingMessag
         {
             if (!_loaded)
             {
-                _loaded = true;
                 try
                 {
                     _active = _store.Read();
                     Saved = _active != null;
+                    StorageError = false;
+                    _loaded = true;
                 }
                 catch (Exception e) when (e is not OutOfMemoryException)
                 {

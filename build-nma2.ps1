@@ -135,7 +135,8 @@ try {
     if ($Offline) {
         $nugetSource = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $HOME '.nuget/packages' }
         $cargoArgs += '--offline'
-        $common += '-p:Nma2Offline=true'
+        # Skip optional Avalonia build statistics in offline builds.
+        $common += @('-p:Nma2Offline=true', '-p:UsedAvaloniaProducts=')
     }
 
     if (!(Test-Path -LiteralPath 'extern/SMAPI/src/SMAPI.Toolkit')) {
@@ -208,7 +209,7 @@ try {
         [IO.File]::WriteAllText((Join-Path $OutputDirectory 'NMA2.oauth-client.txt'), $OAuthClientId)
     }
     & ./scripts/Write-Nma2Notices.ps1 -Destination $OutputDirectory -HostTriple $hostTriple
-    @("NMA2 0.5.1 win-x64", "Source $SourceRevision", ".NET SDK $sdk", "$rust ($hostTriple)",
+    @("NMA2 0.5.2 win-x64", "Source $SourceRevision", ".NET SDK $sdk", "$rust ($hostTriple)",
         '', 'SHA-256 of the embedded data files') + $inputs | Set-Content -LiteralPath (Join-Path $OutputDirectory 'BUILD-DATA.txt') -Encoding utf8
     & ./scripts/Test-Nma2Package.ps1 -Directory $OutputDirectory -CheckEngine:$Test
     Write-Host "Ready in $OutputDirectory"

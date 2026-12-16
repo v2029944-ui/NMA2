@@ -251,6 +251,8 @@ internal sealed class ModToolsSession : IDisposable
 
     private async Task RunScheduledTasksAsync()
     {
+        if (!_lifetime.IsCancellationRequested && !IsBusy && _login.RestoreRetryDue)
+            await RestoreAccountAsync(_lifetime.Token);
         await PurgeArchivesAsync();
         await CheckIfDueAsync();
     }

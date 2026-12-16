@@ -51,11 +51,13 @@
     <data name="AccountReadFail" xml:space="preserve"><value>Не удалось прочитать настройки обновлений. Автопроверка и очистка отключены.</value></data>
     <data name="AccountRefresh" xml:space="preserve"><value>Обновить статус</value></data>
     <data name="AccountRemember" xml:space="preserve"><value>Запомнить на этом компьютере</value></data>
-    <data name="AccountRemembered" xml:space="preserve"><value>Сохранён на компьютере</value></data>
+    <data name="AccountRemembered" xml:space="preserve"><value>Вход сохранён</value></data>
     <data name="AccountReplace" xml:space="preserve"><value>Сменить аккаунт</value></data>
     <data name="AccountReset" xml:space="preserve"><value>Удалить данные входа</value></data>
+    <data name="AccountRetrying" xml:space="preserve"><value>Не удалось связаться с Nexus Mods. Данные входа сохранены, NMA2 повторит проверку автоматически.</value></data>
     <data name="AccountSaveFail" xml:space="preserve"><value>Не удалось сохранить настройки обновления. Предыдущие значения сохранены.</value></data>
-    <data name="AccountSecure" xml:space="preserve"><value>Сохранённые данные защищены вашей учётной записью Windows. Без галочки вход действует до закрытия NMA2.</value></data>
+    <data name="AccountSavedHint" xml:space="preserve"><value>Данные входа сохранены. Для проверки не нужно вводить ключ заново.</value></data>
+    <data name="AccountSecure" xml:space="preserve"><value>Windows защитит данные входа. При следующем запуске NMA2 войдёт автоматически. Снимите флажок для входа на один сеанс.</value></data>
     <data name="AccountSessionOnly" xml:space="preserve"><value>До закрытия NMA2</value></data>
     <data name="AccountSetNxm" xml:space="preserve"><value>Выбрать в Windows ↗</value></data>
     <data name="AccountSigned" xml:space="preserve"><value>Аккаунт подключён · {0} · {1}</value></data>

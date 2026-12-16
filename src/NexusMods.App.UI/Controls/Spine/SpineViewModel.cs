@@ -2,14 +2,13 @@ using NexusMods.Sdk.Localization;
 using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
-using Avalonia.Media.Imaging;
 using DynamicData;
 using DynamicData.Binding;
 using DynamicData.Kernel;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using NexusMods.Abstractions.Games;
+using NexusMods.App.UI.Helpers;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.App.UI.Controls.LoadoutBadge;
 using NexusMods.App.UI.Controls.Navigation;
@@ -100,11 +99,12 @@ public class SpineViewModel : AViewModel<ISpineViewModel>, ISpineViewModel
                     .Filter(loadout => loadout.IsVisible())
                     .TransformAsync(async loadout =>
                         {
-                            await using var iconStream = await loadout.InstallationInstance.Game.IconImage.GetStreamAsync();
+                            var game = loadout.InstallationInstance.Game;
 
                             var vm = serviceProvider.GetRequiredService<IImageButtonViewModel>();
-                            vm.Name = loadout.InstallationInstance.Game.DisplayName + " - " + loadout.Name;
-                            vm.Image = LoadImageFromStream(iconStream);
+                            vm.Name = game.DisplayName + " - " + loadout.Name;
+                            var icon = await ImageHelper.LoadGameIconAsync(game, (int)ImageSizes.GameThumbnail.Width, _logger);
+                            if (icon != null) vm.Image = icon;
                             vm.LoadoutBadgeViewModel = new LoadoutBadgeViewModel(_conn, _syncService, hideOnSingleLoadout: true);
                             vm.LoadoutBadgeViewModel.LoadoutValue = loadout;
                             vm.WorkspaceContext = new LoadoutContext { LoadoutId = loadout.LoadoutId };
@@ -221,20 +221,6 @@ public class SpineViewModel : AViewModel<ISpineViewModel>, ISpineViewModel
 
         itemToActivate.IsActive = true;
         _activeSpineItem = itemToActivate;
-    }
-
-    private Bitmap LoadImageFromStream(Stream iconStream)
-    {
-        try
-        {
-            return Bitmap.DecodeToWidth(iconStream, (int) ImageSizes.GameThumbnail.Width);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Skia image load error, while loading image from stream");
-            // Null images are fine, they will be ignored
-            return null!;
-        }
     }
 
     public void NavigateToHome()

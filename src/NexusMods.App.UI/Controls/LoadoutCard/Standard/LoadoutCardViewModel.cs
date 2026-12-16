@@ -2,13 +2,12 @@ using System.Reactive;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using DynamicData;
 using DynamicData.Aggregation;
 using Humanizer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using NexusMods.Abstractions.Games;
+using NexusMods.App.UI.Helpers;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.App.UI.Controls.LoadoutBadge;
@@ -16,7 +15,6 @@ using NexusMods.App.UI.Extensions;
 using NexusMods.App.UI.Pages;
 using NexusMods.App.UI.Resources;
 using NexusMods.MnemonicDB.Abstractions;
-using NexusMods.Sdk.Games;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.UI.Sdk;
 using ReactiveUI;
@@ -55,7 +53,8 @@ public class LoadoutCardViewModel : AViewModel<ILoadoutCardViewModel>, ILoadoutC
         
         this.WhenActivated(d =>
         {
-            Observable.FromAsync(() => LoadImage(loadout.InstallationInstance))
+            Observable.FromAsync(() => ImageHelper.LoadGameIconAsync(
+                    loadout.InstallationInstance.Game, (int)ImageSizes.GameThumbnail.Width, _logger).AsTask())
                 .OnUI()
                 .BindToVM(this, x => x.LoadoutImage)
                 .DisposeWith(d);
@@ -144,23 +143,6 @@ public class LoadoutCardViewModel : AViewModel<ILoadoutCardViewModel>, ILoadoutC
         return string.Format(Language.LoadoutCardViewModel_FormatLastAppliedTime_Last_applied__0_, stringTime);
     }
 
-    private async Task<Bitmap?> LoadImage(GameInstallation source)
-    {
-        return await Task.Run(async () =>
-        {
-            try
-            {
-                var stream = await source.GetGame().IconImage.GetStreamAsync();
-                return Bitmap.DecodeToWidth(stream, (int) ImageSizes.GameThumbnail.Width);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "While loading game image for {GameName}", source.Game.DisplayName);
-                return null;
-            }
-        });
-    }
-    
     private Task DeleteLoadout(Loadout.ReadOnly loadout)
     {
         return Task.Run(() => _loadoutManager.DeleteLoadout(loadout));

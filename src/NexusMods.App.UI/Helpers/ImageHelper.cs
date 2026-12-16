@@ -1,6 +1,7 @@
+using Avalonia;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;
-using NexusMods.Abstractions.Games;
+using NexusMods.Sdk.Games;
 using NexusMods.UI.Sdk.Icons;
 
 namespace NexusMods.App.UI.Helpers;
@@ -17,7 +18,7 @@ public static class ImageHelper
     /// <param name="width">The width to decode the image to.</param>
     /// <param name="logger">Logger for error handling.</param>
     /// <returns>A Bitmap if successful, null otherwise.</returns>
-    public static async ValueTask<Bitmap?> LoadGameIconAsync(IGame? game, int width, ILogger logger)
+    public static async ValueTask<Bitmap?> LoadGameIconAsync(IGameData? game, int width, ILogger logger)
     {
         if (game is null)
             return null;
@@ -25,13 +26,29 @@ public static class ImageHelper
         try
         {
             await using var iconStream = await game.IconImage.GetStreamAsync();
-            return Bitmap.DecodeToWidth(iconStream, width);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+            return await Task.Run(() =>
+            {
+                using var original = new Bitmap(iconStream);
+                return ScaleIcon(original, width);
+            });
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "While loading game image for {GameName}", game.DisplayName);
             return null;
         }
+    }
+
+    // A single large reduction loses thin strokes on the 20–48 px game buttons.
+    private static Bitmap ScaleIcon(Bitmap source, int width)
+    {
+        var size = source.PixelSize;
+        var next = Math.Max(width, size.Width / 2);
+        var height = Math.Max(1, (int)Math.Round(size.Height * (double)next / size.Width));
+        var scaled = source.CreateScaledBitmap(new PixelSize(next, height));
+        if (next == width) return scaled;
+        using (scaled) return ScaleIcon(scaled, width);
     }
 
     /// <summary>

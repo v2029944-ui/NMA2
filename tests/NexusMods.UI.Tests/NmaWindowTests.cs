@@ -377,6 +377,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 var games = window.GetVisualDescendants().OfType<MiniGameWidget>().Where(card => card.IsEffectivelyVisible).ToArray();
                 games.Select(card => card.ViewModel!.Name).Should().BeEquivalentTo(
                     "Baldur's Gate 3", "Fallout 4", "Mount & Blade II: Bannerlord", "Skyrim Special Edition", "Stardew Valley");
+                AssertSkyrimIcon(games.Single(card => card.ViewModel!.Name == "Skyrim Special Edition"));
                 foreach (var card in games)
                 {
                     card.FindControl<TextBlock>("NameTextBlock")!.Text.Should().Be(card.ViewModel!.Name);
@@ -1168,6 +1169,28 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
         image.Source.Should().BeNull();
         window.Width = 1280;
         window.Height = 800;
+    }
+
+    private static void AssertSkyrimIcon(MiniGameWidget card)
+    {
+        var image = card.ViewModel!.Image;
+        image.Should().NotBeNull();
+        using var data = new MemoryStream();
+        image.Save(data);
+        using var icon = SkiaSharp.SKBitmap.Decode(data.ToArray());
+        var size = icon.Width;
+        icon.Height.Should().Be(size);
+        var visible = Enumerable.Range(0, size * size)
+            .Where(i => icon.GetPixel(i % size, i / size).Red > 64).ToArray();
+        visible.Should().NotBeEmpty();
+        var left = visible.Min(i => i % size);
+        var right = size - 1 - visible.Max(i => i % size);
+        var top = visible.Min(i => i / size);
+        var bottom = size - 1 - visible.Max(i => i / size);
+        new[] { left, right, top, bottom }.Should().OnlyContain(margin => margin >= 2);
+        Math.Abs(left - right).Should().BeLessThanOrEqualTo(2);
+        Math.Abs(top - bottom).Should().BeLessThanOrEqualTo(2);
+        (size - top - bottom).Should().BeGreaterThan(size * 2 / 3);
     }
 
     private static async Task Frame(MainWindow host, string name)

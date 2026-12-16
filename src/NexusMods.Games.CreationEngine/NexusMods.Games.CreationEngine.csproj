@@ -6,8 +6,8 @@
         <ProjectReference Include="..\NexusMods.App.Generators.Diagnostics\NexusMods.App.Generators.Diagnostics.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>
     <ItemGroup>
-      <None Remove="Resources\SkyrimSE\thumbnail.webp" />
-      <EmbeddedResource Include="Resources\SkyrimSE\thumbnail.webp" />
+      <None Remove="Resources\SkyrimSE\thumbnail.png" />
+      <EmbeddedResource Include="Resources\SkyrimSE\thumbnail.png" />
       <None Remove="Resources\SkyrimSE\tile.webp" />
       <EmbeddedResource Include="Resources\SkyrimSE\tile.webp" />
       <None Remove="Resources\Fallout4\thumbnail.webp" />

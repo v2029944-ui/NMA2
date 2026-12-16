@@ -14,7 +14,11 @@ public static class Services
     public static IServiceCollection AddGames(this IServiceCollection services)
     {
         return services
-            .AddSingleton<SortOrderManager>()
+            // Every game retains its own instance via Lazy<ISortOrderManager>.
+            // Sharing one manager would overwrite another game's registered order varieties.
+            .AddTransient<SortOrderManager>()
+            .AddSingleton<SortOrderSubscriptions>()
+            .AddHostedService<SortOrderSubscriptions>(s => s.GetRequiredService<SortOrderSubscriptions>())
             .AddSortOrderItemModel()
             .AddSortOrderQueriesSql()
             .AddLoadoutItemGroupPriorityModel();

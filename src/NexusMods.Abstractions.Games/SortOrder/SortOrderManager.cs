@@ -105,9 +105,7 @@ public class SortOrderManager : ISortOrderManager, IDisposable
     protected void SubscribeToChanges(NexusModsGameId nexusModsGameId)
     {
         var compositeDisposable = new CompositeDisposable();
-        var conn = _connection;
- 
-        
+
         // Listen to Loadouts additions/removals
         Loadout.ObserveAll(_connection)
             .StartWithEmpty()
@@ -217,13 +215,9 @@ public class SortOrderManager : ISortOrderManager, IDisposable
             })
             .AddTo(compositeDisposable);
         
-        _subscription = compositeDisposable;
+        Interlocked.Exchange(ref _subscription, compositeDisposable)?.Dispose();
+        _serviceProvider.GetRequiredService<SortOrderSubscriptions>().Track(this, _connection);
     }
 
-    public void Dispose()
-    {
-        _subscription?.Dispose();
-    }
+    public void Dispose() => Interlocked.Exchange(ref _subscription, null)?.Dispose();
 }
-
-

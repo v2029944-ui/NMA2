@@ -32,6 +32,23 @@ public class RedModDeployToolTests : ACyberpunkIsolatedGameTest<Cyberpunk2077Gam
     }
 
     [Fact]
+    public async Task InitializingAnotherGameKeepsTheActiveProfilesSortRules()
+    {
+        var profile = await CreateLoadout();
+        var active = InitAndGetSortOrderManager();
+        var different = ServiceProvider.GetRequiredService<SortOrderManager>();
+        different.Should().NotBeSameAs(active);
+        different.RegisterSortOrderVarieties([], Game);
+        var variety = active.GetSortOrderVarieties().Should().ContainSingle().Which.Should().BeOfType<RedModSortOrderVariety>().Subject;
+        InitAndGetSortOrderManager().Should().BeSameAs(active);
+        profile = await AddRedMods(profile);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await active.UpdateLoadOrders(profile.LoadoutId, token: timeout.Token);
+        var id = variety.GetSortOrderIdFor(profile.LoadoutId).Value;
+        variety.GetSortOrderItems(id, Connection.Db).Should().NotBeEmpty();
+    }
+
+    [Fact]
     public void LoadOrderAndModExplanationsUseTheSelectedLanguage()
     {
         var order = ServiceProvider.GetRequiredService<RedModSortOrderVariety>();

@@ -1075,7 +1075,7 @@
         </Border>
 
         <Grid x:Name="PreviewPanel" Grid.ColumnSpan="2" Grid.RowSpan="3" IsVisible="False" ZIndex="3"
-              KeyboardNavigation.TabNavigation="Cycle">
+              Focusable="True" KeyboardNavigation.TabNavigation="Cycle">
             <Border Background="#D5090A10" PointerPressed="DismissPreview"/>
             <Border Classes="card" Margin="42,32" MaxHeight="840" MaxWidth="1190" ClipToBounds="True">
                 <Grid RowDefinitions="Auto,*,Auto">
@@ -1106,7 +1106,7 @@
                                 <Button Name="ChooseEmptyCover" Content="{x:Static loc:UiText.VCover}" Click="ChooseCover" Classes="primary"/>
                             </StackPanel>
                         </StackPanel>
-                        <Border x:Name="PreviewLoading" Padding="16,10" Background="#E91B1C25" CornerRadius="8" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <Border x:Name="PreviewLoading" IsVisible="False" Padding="16,10" Background="#E91B1C25" CornerRadius="8" VerticalAlignment="Center" HorizontalAlignment="Center">
                             <TextBlock Text="{x:Static loc:UiText.ArtLoading}" FontSize="14"/>
                         </Border>
                         <Button x:Name="PreviewPrev" Classes="pictureNav" Click="PreviousPicture" Margin="14,0" HorizontalAlignment="Left"

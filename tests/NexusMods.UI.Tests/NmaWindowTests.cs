@@ -801,10 +801,16 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
         viewer.IsVisible.Should().BeFalse();
         image.Source.Should().BeNull();
 
-        list.Focus();
+        // Click the row text, not its thumbnail. Space-up must not trigger the close button.
+        var item = list.GetVisualDescendants().OfType<ListBoxItem>().Single(x => x.DataContext == row);
+        var text = item.TranslatePoint(new Point(125, item.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(text, MouseButton.Left);
+        window.MouseUp(text, MouseButton.Left);
+        item.IsFocused.Should().BeTrue();
         Press(PhysicalKey.Space);
         await Loaded();
         viewer.IsVisible.Should().BeTrue();
+        image.Source.Should().NotBeNull();
         Click("PreviewNext");
         await Loaded();
         Click("SetCoverButton");

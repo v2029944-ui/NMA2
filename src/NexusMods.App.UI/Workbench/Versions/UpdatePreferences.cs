@@ -13,7 +13,7 @@ namespace NexusMods.App.UI.Workbench;
 internal sealed record UpdatePreferences(
     [property: JsonRequired] bool RemoveOld = true,
     [property: JsonRequired] bool Snapshot = false,
-    [property: JsonRequired] int CheckHours = 0)
+    [property: JsonRequired] int CheckHours = 6)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool KeepRollback { get; init; }
@@ -54,7 +54,7 @@ internal sealed class UpdateSettings
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
         {
             // Never treat a corrupted opt-out as consent to remove files or contact a service.
-            _current = new UpdatePreferences(RemoveOld: false);
+            _current = new UpdatePreferences(RemoveOld: false, CheckHours: 0);
             ReadFailed = true;
         }
     }

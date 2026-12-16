@@ -54,7 +54,6 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
     public string EmptyLibrarySubtitleText { get; }
 
     public ReactiveCommand<Unit> UpdateAllCommand { get; }
-    public ReactiveCommand<Unit> RefreshUpdatesCommand { get; }
     public ReactiveCommand<Unit> InstallSelectedItemsCommand { get; }
 
     public ReactiveCommand<Unit> InstallSelectedItemsWithAdvancedInstallerCommand { get; }
@@ -136,11 +135,6 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
         {
             Adapter.ClearSelection();
         });
-
-        RefreshUpdatesCommand = new ReactiveCommand<Unit>(
-            executeAsync: (_, token) => RefreshUpdates(token),
-            awaitOperation: AwaitOperation.Switch
-        );
 
         // Create an observable that determines when UpdateAll can execute
         var canUpdateAll = this.WhenAnyValue(vm => vm.IsUpdatingAll)
@@ -456,13 +450,6 @@ After asking design, we're choosing to simply open the mod page for now.
         var os = _serviceProvider.GetRequiredService<IOSInterop>();
         os.OpenUri(url);
         return ValueTask.CompletedTask;
-    }
-
-    // Note(sewer): ValueTask because of R3 constraints with ReactiveCommand API
-    private async ValueTask RefreshUpdates(CancellationToken token) 
-    {
-        var game = _loadout.InstallationInstance.Game.NexusModsGameId;
-        if (game.HasValue) await _modUpdateService.CheckAndUpdateModPages(token, notify: true, game: game.Value);
     }
 
     private async ValueTask InstallItems(LibraryItemId[] ids, LoadoutItemGroupId targetLoadoutGroup, bool useAdvancedInstaller, CancellationToken cancellationToken)

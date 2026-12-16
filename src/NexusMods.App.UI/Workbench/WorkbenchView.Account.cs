@@ -46,7 +46,7 @@ public partial class WorkbenchView
         var token = _accountLifetime.Token;
         CheckInterval.ItemsSource = new[]
         {
-            UiText.AccountManual, UiText.AccountEveryHour, UiText.AccountEverySix,
+            UiText.AccountChecksOff, UiText.AccountEveryHour, UiText.AccountEverySix,
             UiText.AccountEveryTwelve, UiText.AccountDaily,
         };
         SyncUpdateSettings();
@@ -56,6 +56,7 @@ public partial class WorkbenchView
             {
                 if (token.IsCancellationRequested) return;
                 DisplayAccount();
+                _ = CheckIfDueAsync();
                 if (_tab == Tab.Versions && _busy == Operation.None && !DialogOpen && IsVisible)
                     _ = ReadVersionsAsync();
             });
@@ -100,6 +101,7 @@ public partial class WorkbenchView
     {
         if (_login == null) return;
         var info = _login.UserInfo;
+        SetCheckAccount(info?.UserId.Value);
         var connected = info != null;
         var paid = info?.UserRole == UserRole.Premium;
         var plan = info?.UserRole.ToString() ?? UiText.AccountOffline;

@@ -102,8 +102,7 @@ internal sealed partial class VersionCatalog
         if (!await _checkGate.WaitAsync(0, token)) return (CacheUpdaterResultStatus.Throttled, 0);
         try
         {
-            // A manual check covers the selected game. A scheduled check covers all
-            // managed profiles, once per page and game. Never send paths or archives.
+            // Background checks cover all profiles once per page and game. Only IDs go to Nexus.
             var items = await Task.Run(() => ReadAsync(profile, token), token);
             var db = _conn.Db;
             var selected = profile.HasValue ? Loadout.Load(db, profile.Value).Game : null;

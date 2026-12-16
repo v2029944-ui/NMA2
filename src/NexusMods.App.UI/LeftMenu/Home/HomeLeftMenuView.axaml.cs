@@ -1,6 +1,9 @@
 using System.Reactive.Disposables;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.ReactiveUI;
 using JetBrains.Annotations;
+using NexusMods.App.UI.Windows;
 using ReactiveUI;
 
 namespace NexusMods.App.UI.LeftMenu.Home;
@@ -21,5 +24,8 @@ public partial class HomeLeftMenuView : ReactiveUserControl<IHomeLeftMenuViewMod
                 .DisposeWith(d);
         });
     }
+
+    private void OpenWorkshop(object? sender, RoutedEventArgs e) =>
+        (TopLevel.GetTopLevel(this) as MainWindow)?.OpenWorkshop();
 }
 

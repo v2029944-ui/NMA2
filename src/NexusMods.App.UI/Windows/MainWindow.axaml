@@ -7,7 +7,6 @@
     MinHeight="620" MinWidth="940"
     WindowStartupLocation="CenterScreen"
     xmlns:studio="clr-namespace:NexusMods.App.UI.Workbench"
-    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk"
     mc:Ignorable="d"
     x:Class="NexusMods.App.UI.Windows.MainWindow"
     x:TypeArguments="windows:MainWindowViewModel"
@@ -30,7 +29,7 @@
     </Design.DataContext>
 
     <Grid>
-        <Grid x:Name="ManagerFrame" ColumnDefinitions="72,232,*" RowDefinitions="Auto,*,44"
+        <Grid x:Name="ManagerFrame" ColumnDefinitions="72,232,*" RowDefinitions="Auto,*"
               IsVisible="{Binding !#Workshop.IsVisible}">
             <Border x:Name="TopBarBorder"
                     Grid.Column="1"
@@ -58,22 +57,6 @@
                     Padding="0,0,12,12">
 
                 <workspace:WorkspaceView x:Name="WorkspaceView" />
-            </Border>
-
-            <Border Grid.ColumnSpan="3" Grid.Row="2" Background="#181820" Padding="12,3" BorderBrush="#30303C" BorderThickness="0,1,0,0">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                    <Button x:Name="ReturnToWorkshop" Click="OpenWorkshop" Background="#352F4B" Foreground="#DFD2FF"
-                            CornerRadius="7" Padding="14,6" VerticalAlignment="Center" ToolTip.Tip="Ctrl+Shift+M">
-                        <StackPanel Orientation="Horizontal" Spacing="9">
-                            <Path Stroke="#DFD2FF" StrokeThickness="1.5" Data="M14 7H1L7 1M1 7L7 13" VerticalAlignment="Center"/>
-                            <TextBlock Text="{x:Static loc:UiText.OpenWorkshop}" Foreground="#DFD2FF" FontWeight="SemiBold"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Grid.Column="1" x:Name="OpenModVersions" Click="OpenVersions" Foreground="#D0C4FF"
-                            Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Center"
-                            CornerRadius="7" Padding="14,6" Margin="7,0" Content="{x:Static loc:UiText.VTitle}"/>
-                    <TextBlock Grid.Column="2" FontSize="13" Foreground="#A8A4BC" Margin="8,0,12,0" Text="NMA2  ·  0.4.1" VerticalAlignment="Center"/>
-                </Grid>
             </Border>
         </Grid>
         <studio:WorkbenchView x:Name="Workshop" ZIndex="1"/>

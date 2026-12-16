@@ -21,6 +21,7 @@ public static class UiText
     public static string AccountCheckNo => Get(nameof(AccountCheckNo));
     public static string AccountCheckSaved => Get(nameof(AccountCheckSaved));
     public static string AccountChecks => Get(nameof(AccountChecks));
+    public static string AccountChecksOff => Get(nameof(AccountChecksOff));
     public static string AccountConnect => Get(nameof(AccountConnect));
     public static string AccountConnectKey => Get(nameof(AccountConnectKey));
     public static string AccountConnecting => Get(nameof(AccountConnecting));
@@ -36,7 +37,6 @@ public static class UiText
     public static string AccountKeyHelp => Get(nameof(AccountKeyHelp));
     public static string AccountKeyHint => Get(nameof(AccountKeyHint));
     public static string AccountLimits => Get(nameof(AccountLimits));
-    public static string AccountManual => Get(nameof(AccountManual));
     public static string AccountNxmAfter => Get(nameof(AccountNxmAfter));
     public static string AccountNxmError => Get(nameof(AccountNxmError));
     public static string AccountNxmPortable => Get(nameof(AccountNxmPortable));
@@ -625,7 +625,6 @@ public static class UiText
     public static string OpenGitHub => Get(nameof(OpenGitHub));
     public static string OpenMods => Get(nameof(OpenMods));
     public static string OpenNexus => Get(nameof(OpenNexus));
-    public static string OpenWorkshop => Get(nameof(OpenWorkshop));
     public static string OptionalInstructions => Get(nameof(OptionalInstructions));
     public static string OrderEmpty => Get(nameof(OrderEmpty));
     public static string OrderEmptyHelp => Get(nameof(OrderEmptyHelp));
@@ -975,9 +974,7 @@ public static class UiText
     public static string VMod => Get(nameof(VMod));
     public static string VNoUpdate => Get(nameof(VNoUpdate));
     public static string VNoVersions => Get(nameof(VNoVersions));
-    public static string VOffline => Get(nameof(VOffline));
     public static string VOld => Get(nameof(VOld));
-    public static string VOnline => Get(nameof(VOnline));
     public static string VPagesSkipped => Get(nameof(VPagesSkipped));
     public static string VPrevious => Get(nameof(VPrevious));
     public static string VProfile => Get(nameof(VProfile));
@@ -997,13 +994,11 @@ public static class UiText
     public static string VRemove => Get(nameof(VRemove));
     public static string VRemoving => Get(nameof(VRemoving));
     public static string VSearch => Get(nameof(VSearch));
-    public static string VSearchUpdates => Get(nameof(VSearchUpdates));
     public static string VSelected => Get(nameof(VSelected));
     public static string VSize => Get(nameof(VSize));
     public static string VSnapshot => Get(nameof(VSnapshot));
     public static string VState => Get(nameof(VState));
     public static string VStored => Get(nameof(VStored));
-    public static string VThrottled => Get(nameof(VThrottled));
     public static string VTitle => Get(nameof(VTitle));
     public static string VUnknown => Get(nameof(VUnknown));
     public static string VUpdate => Get(nameof(VUpdate));

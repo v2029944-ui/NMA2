@@ -23,7 +23,7 @@ public partial class WorkbenchView : UserControl
     private ILogger<WorkbenchView>? _log;
     private bool _loaded;
     private bool _refreshingProfiles;
-    internal bool HasActiveDatabaseWork => IsMutating || _busy is Operation.ReadVersions or Operation.Account || _reading > 0 || _checkingSchedule || _purging;
+    internal bool HasActiveDatabaseWork => IsMutating || _busy is Operation.ReadVersions or Operation.Account || _reading > 0 || _scheduledCall != null || _purging;
 
     private ProfileOption? Selected => ProfilePicker.SelectedItem as ProfileOption;
     private ProfileOption? Point => PointList.SelectedItem as ProfileOption;
@@ -281,6 +281,7 @@ public partial class WorkbenchView : UserControl
             _busy = Operation.None;
             _cancellation = null;
             UpdateControls();
+            if (operation == Operation.Account) _ = CheckIfDueAsync();
         }
     }
 

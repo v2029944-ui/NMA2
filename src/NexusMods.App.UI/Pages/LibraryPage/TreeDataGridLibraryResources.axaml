@@ -208,9 +208,6 @@
                                     <TextBlock Text="{CompiledBinding Value.Value.Current}" VerticalAlignment="Center" MaxWidth="65" TextTrimming="CharacterEllipsis"/>
                                     <Path Theme="{StaticResource ModVersionArrow}"/>
                                     <TextBlock Text="{CompiledBinding Value.Value.Target}" VerticalAlignment="Center" Foreground="#87C8FF" MaxWidth="65" TextTrimming="CharacterEllipsis"/>
-                                    <Border Background="#293E57" CornerRadius="4" Padding="7,5" IsVisible="{CompiledBinding Value.Value.Update}">
-                                        <Path Stroke="#99D8FF" StrokeThickness="1.6" Data="M6 0V9M1 5L6 10L11 5M0 14H12" VerticalAlignment="Center"/>
-                                    </Border>
                                     <Border Background="#382A36" CornerRadius="4" Padding="7,5" IsVisible="{CompiledBinding !Value.Value.Update}">
                                         <Path Stroke="#FFAEBC" StrokeThickness="1.35" Data="M0 3H15M5 3V1H10V3M2 3L3 15H12L13 3M6 6V12M9 6V12" VerticalAlignment="Center"/>
                                     </Border>

@@ -154,14 +154,6 @@
                                     </MenuFlyout>
                                 </controls:StandardButton.Flyout>
                             </controls:StandardButton>
-                            <controls:StandardButton x:Name="Refresh"
-                                                     ShowIcon="Left"
-                                                     ShowLabel="False"
-                                                     Size="Toolbar"
-                                                     Type="Tertiary"
-                                                     Fill="None"
-                                                     LeftIcon="{x:Static icons:IconValues.Refresh}"
-                                                     ToolTip.Tip="{x:Static resources:Language.FileOriginsPage_CheckForUpdates_ToolTip}" />
                             <controls:StandardButton x:Name="UpdateAllButton"
                                                      Text="{x:Static resources:Language.FileOriginPage_UpdateAll}"
                                                      ShowIcon="Left"

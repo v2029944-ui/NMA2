@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using NexusMods.MnemonicDB.Abstractions;
-using NexusMods.Networking.ModUpdates;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
 
@@ -74,12 +73,18 @@ public partial class WorkbenchView
     private Task ReadVersionsAsync(EntityId? item = null) =>
         Run(Operation.ReadVersions, UiText.VLoading, token => ReloadVersionsAsync(token, item));
 
-    private async Task ReloadVersionsAsync(CancellationToken token, EntityId? item = null)
+    private bool CanRefreshVersionList =>
+        IsVisible && _tab == Tab.Versions && _tool == VersionTool.None && _busy == Operation.None && !DialogOpen;
+
+    private async Task ReloadVersionsAsync(CancellationToken token, EntityId? item = null, bool background = false)
     {
         if (_catalog == null || _artwork == null) return;
+        var previous = _versions;
         var profile = Selected?.Id;
         var entries = await Task.Run(() => _catalog.ReadAsync(profile, token), token);
         token.ThrowIfCancellationRequested();
+        // The user may have opened a preview, changed profiles or refreshed the list during the read.
+        if (background && (!CanRefreshVersionList || Selected?.Id != profile || _versions != previous)) return;
         StopPreviews();
         _previews = new CancellationTokenSource();
         _versions = entries.Select(x => new VersionRow(x, profile, _artwork, _catalog.DirectDownload, _previews.Token)).ToArray();
@@ -88,37 +93,6 @@ public partial class WorkbenchView
         TransferCount.IsVisible = transfers != 0;
         TransferCount.Text = transfers.ToString();
         RefreshTools();
-    }
-
-    private async void CheckVersions(object? sender, RoutedEventArgs e)
-    {
-        if (_catalog == null) return;
-        await Run(Operation.ReadVersions, UiText.VChecking, async token =>
-        {
-            var online = _catalog.SignedIn;
-            var failed = false;
-            var result = (Status: CacheUpdaterResultStatus.NotLoggedIn, Missing: 0);
-            if (online)
-            {
-                try { result = await _catalog.CheckOnlineAsync(Selected?.Id, token); }
-                catch (Exception ex) when (!token.IsCancellationRequested)
-                {
-                    Failure(ex, UiText.VWebFail);
-                    failed = true;
-                }
-            }
-            await ReloadVersionsAsync(token);
-            if (failed) return;
-            var count = _versions.Where(r => r.HasUpdate).DistinctBy(r => r.Choice.Target).Count();
-            var text = result.Status switch
-            {
-                CacheUpdaterResultStatus.Ok => string.Format(UiText.VChecked, count),
-                CacheUpdaterResultStatus.NotLoggedIn => UiText.VOffline,
-                _ => UiText.VThrottled,
-            };
-            if (result.Missing > 0) text += " " + string.Format(UiText.VPagesSkipped, result.Missing);
-            Notify(text);
-        });
     }
 
     private void VersionSearchChanged(object? sender, TextChangedEventArgs e) => FilterVersions();

@@ -9,11 +9,12 @@
     <data name="AccountAutoDeleteHelp" xml:space="preserve"><value>Only unused copies in the library. The original archives on disk stay where they are.</value></data>
     <data name="AccountBadFormat" xml:space="preserve"><value>Enter a personal API key without spaces or line breaks.</value></data>
     <data name="AccountCheckDone" xml:space="preserve"><value>Checked at {0} · {1} updates</value></data>
-    <data name="AccountCheckError" xml:space="preserve"><value>Check paused. Use the mod versions page to try again.</value></data>
-    <data name="AccountCheckHint" xml:space="preserve"><value>Runs while NMA2 is open and signed in. Checks use game and mod IDs. Nothing is installed in the background.</value></data>
-    <data name="AccountCheckNo" xml:space="preserve"><value>No scheduled checks yet</value></data>
+    <data name="AccountCheckError" xml:space="preserve"><value>Could not check for updates. NMA2 will retry automatically.</value></data>
+    <data name="AccountCheckHint" xml:space="preserve"><value>After sign-in NMA2 checks all profiles while the app is open. Only game and mod IDs are sent. Installing updates requires confirmation.</value></data>
+    <data name="AccountCheckNo" xml:space="preserve"><value>Waiting for the first check</value></data>
     <data name="AccountCheckSaved" xml:space="preserve"><value>Check saved sign-in</value></data>
-    <data name="AccountChecks" xml:space="preserve"><value>Check for updates</value></data>
+    <data name="AccountChecks" xml:space="preserve"><value>Automatic update checks</value></data>
+    <data name="AccountChecksOff" xml:space="preserve"><value>Off</value></data>
     <data name="AccountConnect" xml:space="preserve"><value>Connect Nexus Mods</value></data>
     <data name="AccountConnectKey" xml:space="preserve"><value>Verify and connect</value></data>
     <data name="AccountConnecting" xml:space="preserve"><value>Checking your Nexus Mods account…</value></data>
@@ -29,7 +30,6 @@
     <data name="AccountKeyHelp" xml:space="preserve"><value>Create a key on Nexus Mods for this private test build. Do not share it with anyone.</value></data>
     <data name="AccountKeyHint" xml:space="preserve"><value>Paste your personal key here</value></data>
     <data name="AccountLimits" xml:space="preserve"><value>Your plan is provided by Nexus Mods.</value></data>
-    <data name="AccountManual" xml:space="preserve"><value>Manually</value></data>
     <data name="AccountNxmAfter" xml:space="preserve"><value>Select NMA2 for the NXM protocol in Windows. Keep NMA2 open while downloading.</value></data>
     <data name="AccountNxmError" xml:space="preserve"><value>Could not open Windows default apps. Choose NMA2 manually in system settings.</value></data>
     <data name="AccountNxmPortable" xml:space="preserve"><value>Open this copy in portable mode to receive NXM links in the same library.</value></data>
@@ -618,7 +618,6 @@
     <data name="OpenGitHub" xml:space="preserve"><value>Open GitHub</value></data>
     <data name="OpenMods" xml:space="preserve"><value>Installed mods</value></data>
     <data name="OpenNexus" xml:space="preserve"><value>Open Nexus Mods</value></data>
-    <data name="OpenWorkshop" xml:space="preserve"><value>Back to workshop</value></data>
     <data name="OptionalInstructions" xml:space="preserve"><value>Optional Mod Instructions</value></data>
     <data name="OrderEmpty" xml:space="preserve"><value>No Sortable Mods detected</value></data>
     <data name="OrderEmptyHelp" xml:space="preserve"><value>Some mods may modify the same game assets. When detected, they will be sortable via this interface.</value></data>
@@ -725,7 +724,7 @@
     <data name="RKeepHint" xml:space="preserve"><value>After cleanup the old file is hidden. You can undo the update in History. Snapshots keep their own copies.</value></data>
     <data name="RKind" xml:space="preserve"><value>Link type</value></data>
     <data name="RLink" xml:space="preserve"><value>Link</value></data>
-    <data name="RLinkDone" xml:space="preserve"><value>Link saved. Check for updates to refresh the file list.</value></data>
+    <data name="RLinkDone" xml:space="preserve"><value>Link saved. NMA2 will use it when checking for updates.</value></data>
     <data name="RLinks" xml:space="preserve"><value>Linked mods</value></data>
     <data name="RLinksHelp" xml:space="preserve"><value>Choose a translation, dependency or companion installed in the same profile.</value></data>
     <data name="RLinksNone" xml:space="preserve"><value>Install both mods in the selected profile to link them.</value></data>
@@ -758,7 +757,7 @@
     <data name="RPinnedInfo" xml:space="preserve"><value>Version {0} is pinned in all profiles.</value></data>
     <data name="RQueue" xml:space="preserve"><value>Queue</value></data>
     <data name="RQueueAccount" xml:space="preserve"><value>Sign in with the account that started this update.</value></data>
-    <data name="RQueueChanged" xml:space="preserve"><value>Files, profiles or rules changed. Check for updates again and remove the old queue entry.</value></data>
+    <data name="RQueueChanged" xml:space="preserve"><value>Files, profiles or rules changed. Remove the outdated queue entry and review the available versions.</value></data>
     <data name="RQueueEmpty" xml:space="preserve"><value>No paused downloads</value></data>
     <data name="RQueueIntro" xml:space="preserve"><value>Resume an interrupted update. Completed downloads are reused. Free accounts confirm each remaining file on Nexus Mods.</value></data>
     <data name="RReadMore" xml:space="preserve"><value>Show all</value></data>
@@ -968,9 +967,7 @@
     <data name="VMod" xml:space="preserve"><value>Mod</value></data>
     <data name="VNoUpdate" xml:space="preserve"><value>Select a newer version of this same mod and variant. The archive was kept in the library.</value></data>
     <data name="VNoVersions" xml:space="preserve"><value>No previous versions can be removed.</value></data>
-    <data name="VOffline" xml:space="preserve"><value>Local versions checked. Sign in to check Nexus Mods, or choose an update file.</value></data>
     <data name="VOld" xml:space="preserve"><value>Older versions</value></data>
-    <data name="VOnline" xml:space="preserve"><value>Look up linked files and Nexus Mods page numbers of installed archives for the selected game</value></data>
     <data name="VPagesSkipped" xml:space="preserve"><value>Unavailable pages · {0}.</value></data>
     <data name="VPrevious" xml:space="preserve"><value>Older version</value></data>
     <data name="VProfile" xml:space="preserve"><value>Profile</value></data>
@@ -990,13 +987,11 @@
     <data name="VRemove" xml:space="preserve"><value>Delete old version</value></data>
     <data name="VRemoving" xml:space="preserve"><value>Cleaning up old versions…</value></data>
     <data name="VSearch" xml:space="preserve"><value>Name, version or archive</value></data>
-    <data name="VSearchUpdates" xml:space="preserve"><value>Check for updates</value></data>
     <data name="VSelected" xml:space="preserve"><value>Archives selected · {0}   ·   {1}</value></data>
     <data name="VSize" xml:space="preserve"><value>Size</value></data>
     <data name="VSnapshot" xml:space="preserve"><value>Snapshot</value></data>
     <data name="VState" xml:space="preserve"><value>Status</value></data>
     <data name="VStored" xml:space="preserve"><value>In library</value></data>
-    <data name="VThrottled" xml:space="preserve"><value>Showing cached versions. Please wait before checking again.</value></data>
     <data name="VTitle" xml:space="preserve"><value>Mod versions</value></data>
     <data name="VUnknown" xml:space="preserve"><value>Unknown</value></data>
     <data name="VUpdate" xml:space="preserve"><value>Update</value></data>

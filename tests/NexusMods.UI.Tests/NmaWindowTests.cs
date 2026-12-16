@@ -2,6 +2,8 @@ using System.IO.Compression;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
+using NexusMods.Abstractions.NexusModsLibrary;
+using NexusMods.Abstractions.NexusWebApi.Types;
 using NexusMods.Games.RedEngine.Cyberpunk2077;
 using NexusMods.Sdk.Games;
 using NexusMods.Games.StardewValley;
@@ -20,6 +22,7 @@ using NexusMods.Sdk.Library;
 using Avalonia.Threading;
 using FluentAssertions;
 using NexusMods.Sdk.Localization;
+using NexusMods.Sdk.NexusModsApi;
 using NexusMods.UI.Tests.Framework;
 
 namespace NexusMods.UI.Tests;
@@ -65,12 +68,15 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 repeat.IsChecked = true;
                 View<CheckBox>("SnapshotSwitch").IsChecked.Should().BeFalse();
                 var choices = View<ComboBox>("CheckInterval");
-                choices.SelectedIndex.Should().Be(0);
+                choices.SelectedItem.Should().Be(UiText.AccountEverySix);
+                choices.SelectedIndex = 1;
+                UpdateSettings.For(services).Current.CheckHours.Should().Be(1);
                 choices.SelectedIndex = 2;
                 View<CheckBox>("SnapshotSwitch").IsChecked = true;
                 UpdateSettings.For(services).Current.Should().Be(new UpdatePreferences(true, true, 6));
                 View<CheckBox>("SnapshotSwitch").IsChecked = false;
                 choices.SelectedIndex = 0;
+                choices.SelectedItem.Should().Be(UiText.AccountChecksOff);
                 var key = View<TextBox>("PersonalKey");
                 key.PasswordChar.Should().NotBe(default(char));
                 key.IsUndoEnabled.Should().BeFalse();
@@ -86,6 +92,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 await Wait();
                 View<TextBlock>("AccountPlan").Text.Should().Be("Premium");
                 View<TextBlock>("AccountName").Text.Should().Be("Aurora");
+                View<TextBlock>("LastVersionCheck").IsVisible.Should().BeFalse();
                 View<StackPanel>("AccountEntry").IsVisible.Should().BeFalse();
                 await Frame(window, "account-connected");
                 Click("LogoutButton");
@@ -225,7 +232,13 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 Click("NavGames");
                 await Frame(window, "games");
                 workshop.IsVisible.Should().BeFalse();
-                window.FindControl<Button>("ReturnToWorkshop")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                window.FindControl<Button>("ReturnToWorkshop").Should().BeNull();
+                window.FindControl<Button>("OpenModVersions").Should().BeNull();
+                var item = window.GetVisualDescendants().OfType<Button>()
+                    .Single(b => b.Name == "WorkshopItem" && b.IsEffectivelyVisible);
+                var center = item.TranslatePoint(new Point(item.Bounds.Width / 2, item.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(center, MouseButton.Left);
+                window.MouseUp(center, MouseButton.Left);
                 workshop.IsVisible.Should().BeTrue();
                 Click("NavArchiveCheck");
                 Click("ClearButton");
@@ -322,7 +335,8 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             }
             void ReturnToWorkbench()
             {
-                window.FindControl<Button>("ReturnToWorkshop")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                window.KeyPressQwerty(PhysicalKey.M, RawInputModifiers.Control | RawInputModifiers.Shift);
+                window.KeyReleaseQwerty(PhysicalKey.M, RawInputModifiers.Control | RawInputModifiers.Shift);
                 workshop.IsVisible.Should().BeTrue();
             }
             async Task WaitForCompletion(string expected)
@@ -405,6 +419,8 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 Click(page);
                 await Frame(window, page);
                 workshop.IsVisible.Should().BeFalse(page);
+                if (page == "NavLibrary")
+                    window.GetVisualDescendants().OfType<Button>().Should().NotContain(b => b.Name == "Refresh" && b.IsEffectivelyVisible);
                 ReturnToWorkbench();
                 ((ProfileOption)profiles.SelectedItem!).Id.Should().Be(copy.Id);
             }
@@ -552,12 +568,11 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
 
             search.Text = "";
             Click("VAll");
-            Click("CheckVersionsButton");
-            await WaitForCompletion(UiText.VOffline);
+            workshop.FindControl<Button>("CheckVersionsButton").Should().BeNull();
             Click("NavOpenMods");
             await Frame(window, "installed-versions");
             window.GetVisualDescendants().OfType<VersionLink>().Should().NotBeEmpty();
-            window.FindControl<Button>("OpenModVersions")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            ReturnToWorkbench();
             await Ready();
             workshop.IsVisible.Should().BeTrue();
             View<Grid>("VersionsView").IsVisible.Should().BeTrue();
@@ -682,11 +697,50 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             Click("NavAccount");
             var mock = services.GetRequiredService<NexusAccountTests.FixtureHandler>();
             mock.Mode = "free";
+            using (var tx = conn.BeginTransaction())
+            {
+                _ = new NexusModsModPageMetadata.New(tx)
+                {
+                    Name = "Night City",
+                    Uid = new ModUid(ModId.From(98531), installation.Game.NexusModsGameId.Value),
+                    GameDomain = GameDomain.From("cyberpunk2077"),
+                    UpdatedAt = DateTimeOffset.UtcNow,
+                    DataUpdatedAt = DateTimeOffset.UtcNow,
+                };
+                await tx.Commit();
+            }
+            var initialChecks = mock.UpdateChecks;
+            var response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            mock.AllowUpdateResponse = response.Task;
             View<TextBox>("PersonalKey").Text = "preview-only";
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
             Click("ConnectKeyButton");
             await Ready();
             View<TextBlock>("AccountPlan").Text.Should().Be("Free");
+            var status = View<TextBlock>("LastVersionCheck");
+            // A background response must not close the gallery or change the selected archive.
+            status.Text.Should().Be(UiText.VChecking);
+            Click("NavVersions");
+            await Ready();
+            var visible = Rows().Single(r => r.Choice.File.Id == added[3].Id);
+            versions.SelectedItem = visible;
+            RowAction(versions, "RowPreviewButton");
+            View<Grid>("PreviewPanel").IsVisible.Should().BeTrue();
+            response.SetResult();
+            using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
+                while (status.Text == UiText.AccountCheckNo || status.Text == UiText.VChecking)
+                    await Task.Delay(25, timeout.Token);
+            status.Text.Should().NotBeNullOrEmpty().And.NotBe(UiText.AccountCheckError);
+            View<Grid>("PreviewPanel").IsVisible.Should().BeTrue();
+            versions.SelectedItem.Should().BeSameAs(visible);
+            Click("ClosePreviewButton");
+            Click("NavAccount");
+            status.IsEffectivelyVisible.Should().BeTrue();
+            mock.UpdateChecks.Should().Be(initialChecks + 1);
+            View<ComboBox>("CheckInterval").SelectedIndex = 1;
+            await Frame(window, "automatic-check");
+            mock.UpdateChecks.Should().Be(initialChecks + 1);
+            View<ComboBox>("CheckInterval").SelectedIndex = 2;
             Click("NavVersions");
             await Ready();
             versions.SelectedItem = Rows().Single(r => r.Choice.File.Id == added[3].Id);

@@ -97,15 +97,13 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         });
     }
 
-    private void OpenWorkshop(object? sender, RoutedEventArgs e)
+    internal void OpenWorkshop()
     {
         var current = ViewModel?.WorkspaceController.ActiveWorkspace.Context as LoadoutContext;
         Workshop.Enter(current?.LoadoutId);
     }
 
     internal void OpenNexusAccount() => Workshop.OpenAccount();
-
-    private void OpenVersions(object? sender, RoutedEventArgs e) => OpenVersionsFor(null);
 
     internal void OpenVersionsFor(NexusMods.MnemonicDB.Abstractions.EntityId? item, Workbench.VersionHint? hint = null)
     {
@@ -122,7 +120,7 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         if (OverlayBorder.IsVisible) return;
         if (e.Key == Key.M && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && !Workshop.IsVisible)
         {
-            OpenWorkshop(sender, e);
+            OpenWorkshop();
             e.Handled = true;
             return;
         }

@@ -589,7 +589,7 @@
             </Grid>
 
             <Grid Grid.Row="1" x:Name="VersionsView" RowDefinitions="Auto,Auto,*" IsVisible="False">
-                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
                     <TextBox x:Name="VersionSearch" TextChanged="VersionSearchChanged" Watermark="{x:Static loc:UiText.VSearch}"
                              AutomationProperties.Name="{x:Static loc:UiText.VSearch}" VerticalContentAlignment="Center" MaxLength="160">
                         <TextBox.InnerLeftContent>
@@ -611,13 +611,7 @@
                             <TextBlock x:Name="TransferCount" IsVisible="False" FontSize="13" FontWeight="SemiBold" Foreground="#8BEBCA"/>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="CheckVersionsButton" Click="CheckVersions" Grid.Column="3" ToolTip.Tip="{x:Static loc:UiText.VOnline}">
-                        <StackPanel Orientation="Horizontal" Spacing="9">
-                            <Path Stroke="#CFC7E9" StrokeThickness="1.5" Data="M14 6A6.5 6.5 0 0 0 2 6M2 1V6H7M2 10A6.5 6.5 0 0 0 14 10M14 15V10H9" VerticalAlignment="Center"/>
-                            <TextBlock Text="{x:Static loc:UiText.VSearchUpdates}" FontSize="13"/>
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="AddVersionsButton" Grid.Column="4" Click="Pick" Classes="primary" ToolTip.Tip="Ctrl+O">
+                    <Button x:Name="AddVersionsButton" Grid.Column="3" Click="Pick" Classes="primary" ToolTip.Tip="Ctrl+O">
                         <StackPanel Orientation="Horizontal" Spacing="9">
                             <Path Stroke="#261946" StrokeThickness="1.8" Data="M7 0V14M0 7H14" VerticalAlignment="Center"/>
                             <TextBlock Text="{x:Static loc:UiText.VAdd}" Foreground="#20153A" FontWeight="SemiBold" FontSize="13"/>

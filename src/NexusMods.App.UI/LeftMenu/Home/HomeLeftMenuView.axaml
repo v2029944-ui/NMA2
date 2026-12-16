@@ -10,7 +10,10 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:reactiveUi="http://reactiveui.net"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:items="clr-namespace:NexusMods.App.UI.LeftMenu.Items">
+    xmlns:items="clr-namespace:NexusMods.App.UI.LeftMenu.Items"
+    xmlns:navigation="clr-namespace:NexusMods.App.UI.Controls.Navigation"
+    xmlns:icons="clr-namespace:NexusMods.UI.Sdk.Icons;assembly=NexusMods.UI.Sdk"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk">
 
     <Design.DataContext>
         <home:HomeLeftMenuDesignViewModel />
@@ -20,6 +23,13 @@
         <StackPanel Margin="12,0,12,12" x:Name="LeftMenuStack">
             <items:LeftMenuItemView x:Name="MyGamesItem" />
             <items:LeftMenuItemView x:Name="MyLoadoutsItem" />
+            <navigation:LeftMenuNavButton x:Name="WorkshopItem" Click="OpenWorkshop" ContextMenu="{x:Null}"
+                                          ToolTip.Tip="Ctrl+Shift+M" AutomationProperties.Name="{x:Static loc:UiText.Workshop}">
+                <DockPanel>
+                    <icons:UnifiedIcon DockPanel.Dock="Left" Value="{x:Static icons:IconValues.DotsGrid}" />
+                    <TextBlock Text="{x:Static loc:UiText.Workshop}" />
+                </DockPanel>
+            </navigation:LeftMenuNavButton>
         </StackPanel>
     </ScrollViewer>
 

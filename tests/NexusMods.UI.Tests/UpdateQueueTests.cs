@@ -90,13 +90,15 @@ public class UpdateQueueTests
     }
 
     [Fact]
-    public void ManualIsDefaultAndChecksRunOnlyAtTheSelectedInterval()
+    public void ChecksStartAutomaticallyAndRespectTheSelectedInterval()
     {
         var now = DateTimeOffset.UtcNow;
         var options = new UpdatePreferences();
         options.RemoveOld.Should().BeTrue();
         options.Snapshot.Should().BeFalse();
-        options.IsDue(now, null).Should().BeFalse();
+        options.CheckHours.Should().Be(6);
+        options.IsDue(now, null).Should().BeTrue();
+        (options with { CheckHours = 0 }).IsDue(now, null).Should().BeFalse();
         foreach (var interval in new[] { 1, 6, 12, 24 })
         {
             var scheduled = options with { CheckHours = interval };

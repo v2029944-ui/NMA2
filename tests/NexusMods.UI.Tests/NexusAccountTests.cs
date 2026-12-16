@@ -36,6 +36,8 @@ public class NexusAccountTests(IServiceProvider services)
         internal string? Received;
         internal int RefreshCount;
         internal int Images;
+        internal int UpdateChecks;
+        internal Task AllowUpdateResponse = Task.CompletedTask;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
@@ -63,6 +65,11 @@ public class NexusAccountTests(IServiceProvider services)
                 request.Headers.Contains("apikey").Should().BeFalse();
                 request.Headers.Authorization!.Scheme.Should().Be("Bearer");
                 return Respond("""{"sub":"332","name":"Browser example","membership_roles":["lifetimepremium"]}""");
+            }
+            if (request.RequestUri.AbsolutePath == "/v1/games/cyberpunk2077/mods/updated.json")
+            {
+                Interlocked.Increment(ref UpdateChecks);
+                return UpdateFeedAsync(token);
             }
             const string mod = "/v1/games/cyberpunk2077/mods/95422";
             if (request.RequestUri.AbsolutePath.StartsWith(mod, StringComparison.Ordinal))
@@ -99,6 +106,12 @@ public class NexusAccountTests(IServiceProvider services)
                 "supporter" => Respond("""{"user_id":333,"name":"Sunset","is_supporter":true}"""),
                 _ => Respond("""{"user_id":331,"name":"Ночной город","is_premium":false,"profile_url":"https://invalid.example/avatar"}"""),
             };
+        }
+
+        private async Task<HttpResponseMessage> UpdateFeedAsync(CancellationToken token)
+        {
+            await AllowUpdateResponse.WaitAsync(token);
+            return await Respond("[]");
         }
 
         private static Task<HttpResponseMessage> Respond(string body, HttpStatusCode status = HttpStatusCode.OK) =>

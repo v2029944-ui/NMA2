@@ -28,7 +28,7 @@ public sealed class NmaImportRow : ReactiveObject
         }
         var game = string.IsNullOrEmpty(mod.Game) ? UiText.NmaImportNoGame : mod.Game;
         Caption = game + "   ·   " + ArchiveRow.FormatSize((long)mod.Bytes);
-        _search = $"{Name} {mod.FileName} {Version} {game}";
+        _search = $"{Name} {mod.DisplayFileName} {Version} {game}";
     }
 
     internal NmaImportRow(NmaProfile profile, Action<NmaImportRow> changed)

@@ -24,8 +24,10 @@ public sealed record NmaMod(EntityId Id, string Name, string FileName, string Ve
     ulong Bytes, int Files, NmaStatus Status, string[] SamplePaths)
 {
     public bool Selectable => Status is NmaStatus.Ready or NmaStatus.Repair;
-    /// <summary>Reads one local cover on demand without retaining a database handle or using the network.</summary>
-    public Func<CancellationToken, Task<byte[]>>? ReadCover { get; init; }
+    /// <summary>Local Nexus thumbnail and optional embedded artwork. Neither retains a database handle.</summary>
+    public Func<CancellationToken, Task<byte[]>>? ReadThumbnail { get; init; }
+    public Func<CancellationToken, Task<byte[]>>? ReadArchiveCover { get; init; }
+    public string DisplayFileName { get; init; } = FileName;
 }
 
 public sealed record NmaProfile(EntityId Id, string Name, string Destination, string Game, NmaStatus Status,

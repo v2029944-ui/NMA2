@@ -834,7 +834,7 @@
             <ScrollViewer Grid.Row="1" x:Name="AboutView" IsVisible="False">
                 <Border Classes="card" Padding="26,24">
                     <StackPanel Spacing="14">
-                        <TextBlock FontSize="23" LineHeight="32" FontWeight="SemiBold" Text="NMA2  ·  0.5.0"/>
+                        <TextBlock FontSize="23" LineHeight="32" FontWeight="SemiBold" Text="NMA2  ·  0.5.1"/>
                         <TextBlock Text="{x:Static loc:UiText.AboutInfo}" Classes="hint" FontSize="15" LineHeight="23"/>
                         <TextBlock Text="{x:Static loc:UiText.Privacy}" Classes="head" Margin="0,12,0,0"/>
                         <TextBlock Classes="hint" Text="{x:Static loc:UiText.PrivacyInfo}"/>

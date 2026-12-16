@@ -338,7 +338,8 @@ public partial class NmaImportView : UserControl
         {
             DetailMeta.Text = string.Format(UiText.NmaImportModInfo, ArchiveRow.FormatSize((long)mod.Bytes), mod.Files);
             DetailFiles.Text = string.Join(Environment.NewLine,
-                (row.Name == mod.FileName ? Array.Empty<string>() : [mod.FileName, ""]).Concat(mod.SamplePaths));
+                (string.IsNullOrWhiteSpace(mod.DisplayFileName) || row.Name.Equals(mod.DisplayFileName, StringComparison.OrdinalIgnoreCase)
+                    ? Array.Empty<string>() : [mod.DisplayFileName, ""]).Concat(mod.SamplePaths));
         }
         else if (row.Profile is { } profile)
         {
@@ -365,7 +366,7 @@ public partial class NmaImportView : UserControl
         var old = Cover.Source as Bitmap;
         Cover.Source = null;
         old?.Dispose();
-        if (mod?.ReadCover is not { } read) return;
+        if (mod == null || mod.ReadThumbnail == null && mod.ReadArchiveCover == null) return;
         using var request = new CancellationTokenSource();
         _coverRead = request;
         var token = request.Token;
@@ -373,22 +374,12 @@ public partial class NmaImportView : UserControl
         {
             // Debounce keyboard navigation. At most one selected image remains in the view.
             await Task.Delay(95, token);
-            var image = await Task.Run(async () =>
-            {
-                var bytes = await read(token).ConfigureAwait(false);
-                token.ThrowIfCancellationRequested();
-                if (bytes.Length == 0) return null;
-                using var stream = new MemoryStream(PreviewImage.Render(bytes, thumbnail: true));
-                return new Bitmap(stream);
-            }, token);
+            var image = await Task.Run(() => NmaImportArtwork.LoadAsync(mod, token), token);
             if (token.IsCancellationRequested) { image?.Dispose(); return; }
             Cover.Source = image;
             CoverPanel.IsVisible = image != null;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A missing or unreadable cover never prevents selecting the mod.
-        }
+        catch (OperationCanceledException) { }
         finally { if (_coverRead == request) _coverRead = null; }
     }
 

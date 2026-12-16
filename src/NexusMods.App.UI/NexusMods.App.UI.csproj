@@ -66,6 +66,7 @@
         <PackageReference Include="Avalonia.ReactiveUI" />
         <PackageReference Include="Avalonia.Svg.Skia" />
         <PackageReference Include="Avalonia.Skia" />
+        <PackageReference Include="QoiSharp" />
         <PackageReference Include="SkiaSharp"/>
         <PackageReference Include="SkiaSharp.HarfBuzz"/>
         <PackageReference Include="SkiaSharp.NativeAssets.Linux"/>

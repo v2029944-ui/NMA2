@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using FluentAssertions;
@@ -10,6 +11,7 @@ using NexusMods.Abstractions.Loadouts.Synchronizers.Conflicts;
 using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.Abstractions.NexusWebApi.Types;
 using NexusMods.App.UI;
+using NexusMods.App.UI.Pages.ModTools;
 using NexusMods.App.UI.Workbench;
 using NexusMods.Archives.Nx.FileProviders;
 using NexusMods.Archives.Nx.Headers;
@@ -100,6 +102,60 @@ internal sealed class NmaFixture : IDisposable
 public sealed class NmaImportTests
 {
     [Fact]
+    public async Task CollectionManifestsAreExcludedBeforeCountingWithoutDroppingRealArchives()
+    {
+        using var lab = new NmaFixture();
+        await lab.Populate();
+        var legacy = $"{Guid.NewGuid():D}.tmp";
+        var mod = $"{Guid.NewGuid():D}.tmp";
+        var nested = $"{Guid.NewGuid():D}.tmp";
+        await using (var source = lab.Open(source: true))
+        {
+            var conn = source.GetRequiredService<IConnection>();
+            var library = source.GetRequiredService<ILibraryService>();
+            var fs = source.GetRequiredService<IFileSystem>();
+            using var tx = conn.BeginTransaction();
+            async Task Add(string archive, bool marked, params string[] files)
+            {
+                var path = Path.Combine(lab.Root.FullName, archive);
+                using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
+                {
+                    foreach (var entry in files)
+                    {
+                        using var writer = new StreamWriter(zip.CreateEntry(entry).Open());
+                        writer.Write(JsonSerializer.Serialize(new { name = archive }));
+                    }
+                }
+                var file = await library.AddLibraryFile(tx, fs.FromUnsanitizedFullPath(path));
+                if (marked)
+                {
+                    tx.Add(file.Id, NexusModsCollectionLibraryFile.CollectionSlug, CollectionSlug.From("abcdef"));
+                    tx.Add(file.Id, NexusModsCollectionLibraryFile.CollectionRevisionNumber, RevisionNumber.From(1));
+                }
+                File.Delete(path);
+            }
+            await Add("bundle.zip", true, "collection.json", "bundled/readme.txt");
+            await Add(legacy, false, "Collection.JSON");
+            await Add(mod, false, "collection.json", "archive/pc/mod/real.archive");
+            await Add(nested, false, "data/collection.json");
+            await Add("personal.zip", false, "collection.json");
+            await tx.Commit();
+        }
+        var before = NmaFixture.Digest(lab.Folder);
+        await using var target = lab.Open();
+        var api = target.GetRequiredService<INmaImportService>();
+        var connTarget = target.GetRequiredService<IConnection>();
+        var txBefore = connTarget.Db.BasisTxId;
+        var preview = await api.PreviewAsync(lab.Source, null, default);
+        preview.Mods.Should().HaveCount(7);
+        preview.Mods.Select(m => m.FileName).Should().Contain([mod, nested, "personal.zip"])
+            .And.NotContain(legacy).And.NotContain("bundle.zip");
+        preview.Profiles.Should().OnlyContain(p => p.Mods.Length == 2);
+        connTarget.Db.BasisTxId.Should().Be(txBefore);
+        NmaFixture.Digest(lab.Folder).Should().Equal(before);
+    }
+
+    [Fact]
     public async Task OriginalNexusIdsVersionsAndCachedArtworkAreAvailableWithoutAnAccount()
     {
         using var lab = new NmaFixture();
@@ -124,7 +180,8 @@ public sealed class NmaImportTests
             foreach (var i in new uint[] { 1, 2 })
             {
                 var name = $"Вариант {i}";
-                var path = VersionCatalogTests.Archive(lab.Root, name, $"1.{i}.0");
+                var path = Path.Combine(lab.Root.FullName, $"{Guid.NewGuid():D}.tmp");
+                File.Move(VersionCatalogTests.Archive(lab.Root, name, $"1.{i}.0"), path);
                 var metadata = new NexusModsFileMetadata.New(tx)
                 {
                     Uid = new FileUid(FileId.From(60000 + i), game), ModPageId = page.Id, Name = name,
@@ -144,7 +201,10 @@ public sealed class NmaImportTests
         var api = target.GetRequiredService<INmaImportService>();
         var first = await api.PreviewAsync(lab.Source, null, default);
         first.Mods.Should().HaveCount(2).And.OnlyContain(m => m.Name == "Ночной свет" && m.Game == "Cyberpunk 2077");
-        (await first.Mods[0].ReadCover!(default)).Should().Equal(image);
+        first.Mods.Select(m => m.DisplayFileName).Should().BeEquivalentTo(["Вариант 1", "Вариант 2"]);
+        new NmaImportRow(first.Mods[0], _ => { }).Matches("Вариант 1").Should().BeTrue();
+        first.Mods[0].ReadThumbnail.Should().BeSameAs(first.Mods[1].ReadThumbnail);
+        (await first.Mods[0].ReadThumbnail!(default)).Should().Equal(image);
         await api.ConnectAsync(first, new([first.Mods[0].Id], []), null, default);
         var second = await api.PreviewAsync(lab.Source, null, default);
         second.Mods.Count(m => m.Status == NmaStatus.Existing).Should().Be(1);

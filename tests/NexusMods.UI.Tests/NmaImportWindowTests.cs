@@ -19,12 +19,80 @@ using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Localization;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.UI.Tests.Framework;
+using QoiSharp;
+using QoiSharp.Codec;
+using SkiaSharp;
 
 namespace NexusMods.UI.Tests;
 
 [Collection("NMA2 batch database")]
 public sealed class NmaImportWindowTests(AvaloniaApp app, IServiceProvider services)
 {
+    private static NmaMod Thumbnail(byte[] data) => new(EntityId.From(1), "Мод", "mod.zip", "1.0",
+        "Cyberpunk 2077", 100, 1, NmaStatus.Ready, [])
+    {
+        ReadThumbnail = _ => Task.FromResult(data),
+    };
+
+    private static byte[] QoiCover()
+    {
+        var pixels = new byte[90 * 50 * 4];
+        for (var i = 0; i < pixels.Length; i += 4)
+        {
+            pixels[i] = 220;
+            pixels[i + 1] = 80;
+            pixels[i + 2] = 40;
+            pixels[i + 3] = 255;
+        }
+        return QoiEncoder.Encode(new QoiImage(pixels, 90, 50, Channels.RgbWithAlpha, ColorSpace.SRgb));
+    }
+
+    [Fact]
+    public async Task OriginalQoiThumbnailKeepsItsSizeAndColorsAndDoesNotReadTheArchive()
+    {
+        await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
+        var reads = 0;
+        var mod = Thumbnail(QoiCover()) with
+        {
+            ReadArchiveCover = _ => { reads++; return Task.FromResult(Array.Empty<byte>()); },
+        };
+        using var image = await NmaImportArtwork.LoadAsync(mod, default);
+        image.Should().NotBeNull();
+        reads.Should().Be(0);
+        image!.PixelSize.Should().Be(new PixelSize(90, 50));
+        using var stream = new MemoryStream();
+        image.Save(stream);
+        using var pixels = SKBitmap.Decode(stream.ToArray());
+        pixels.GetPixel(32, 19).Should().Be(new SKColor(220, 80, 40, 255));
+    }
+
+    [Fact]
+    public async Task InvalidThumbnailFallsBackToEmbeddedImageAndCancellationStopsBothReads()
+    {
+        await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
+        var bytes = QoiCover();
+        var oversized = bytes.ToArray();
+        oversized[4] = 0x7f;
+        foreach (var bad in new[] { Array.Empty<byte>(), bytes[..13], bytes[..^2], oversized })
+        {
+            var item = Thumbnail(bad);
+            (await NmaImportArtwork.LoadAsync(item, default)).Should().BeNull();
+            var fallback = item with { ReadArchiveCover = _ => Task.FromResult(VersionArt.FullCover(1)) };
+            using var picture = await NmaImportArtwork.LoadAsync(fallback, default);
+            picture!.PixelSize.Should().Be(new PixelSize(256, 144));
+        }
+        var reads = 0;
+        var cancelled = Thumbnail(bytes) with
+        {
+            ReadArchiveCover = _ => { reads++; return Task.FromResult(bytes); },
+        };
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+        await FluentActions.Awaiting(() => NmaImportArtwork.LoadAsync(cancelled, source.Token))
+            .Should().ThrowAsync<OperationCanceledException>();
+        reads.Should().Be(0);
+    }
+
     private sealed class LargeLibrary : INmaImportService
     {
         public string DefaultFolder => @"D:\Synthetic";

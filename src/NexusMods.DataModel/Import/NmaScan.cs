@@ -23,6 +23,8 @@ internal sealed partial class NmaScan
     private static readonly Hash EmptyFile = Array.Empty<byte>().xxHash3();
     private readonly Dictionary<Hash, Part> _parts = [];
     private readonly Dictionary<EntityId, ModTree> _trees = [];
+    private readonly Dictionary<EntityId, Func<CancellationToken, Task<byte[]>>> _thumbnails = [];
+    private int _thumbnailBudget = 16 * 1024 * 1024;
     private readonly IDb _source;
     private readonly IDb _target;
     private readonly IConnection _connection;
@@ -61,6 +63,7 @@ internal sealed partial class NmaScan
         foreach (var root in roots)
         {
             token.ThrowIfCancellationRequested();
+            if (IsCollectionDescriptor(root)) continue;
             var mod = InspectMod(root);
             mods.Add(mod.Id, mod);
             fingerprint.Append('|').Append(mod.Id).Append(mod.Status).Append(_trees[mod.Id].Existing);
@@ -105,6 +108,25 @@ internal sealed partial class NmaScan
 
     [GeneratedRegex(@"(?:^|[ _.-])v?(\d+(?:[._]\d+){1,4})(?=$|[ _.-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex VersionInName();
+
+    private static bool TemporaryName(string name) =>
+        name.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) &&
+        Guid.TryParse(Path.GetFileNameWithoutExtension(name), out _);
+
+    private bool IsCollectionDescriptor(LibraryFile.ReadOnly root)
+    {
+        // NMA also downloads regular mods under GUID.tmp names. Preserve real
+        // downloads, local archives and anything referenced as a profile mod.
+        var collection = root.TryGetAsNexusModsCollectionLibraryFile(out _);
+        if (!collection && !TemporaryName(root.FileName.ToString())) return false;
+        if (NexusModsLibraryItem.Load(_source, root.Id).IsValid() ||
+            LibraryLinkedLoadoutItem.FindByLibraryItem(_source, root.Id).Any()) return false;
+        if (collection) return true;
+        if (!root.TryGetAsLibraryArchive(out var archive)) return false;
+        var entries = archive.Children.Take(2).ToArray();
+        return entries.Length == 1 &&
+               entries[0].Path.ToString().Equals("collection.json", StringComparison.OrdinalIgnoreCase);
+    }
 
     private NmaMod InspectMod(LibraryFile.ReadOnly root)
     {
@@ -179,10 +201,28 @@ internal sealed partial class NmaScan
         return new NmaMod(root.Id, name, label, version, game?.DisplayName ?? (isNexus ? nexus.ModPageMetadata.GameDomain.ToString() : ""),
             root.Size.Value, files, status, samples.ToArray())
         {
-            ReadCover = cover != null ? ArchiveCover(cover, _fs) :
-                isNexus && NexusModsModPageMetadata.ThumbnailResource.TryGetValue(nexus.ModPageMetadata, out var resource)
-                    ? CachedCover(_services, _location, _identity, resource) : null,
+            DisplayFileName = isNexus && TemporaryName(label) ? nexus.FileMetadata.Name : label,
+            ReadThumbnail = isNexus && NexusModsModPageMetadata.ThumbnailResource.TryGetValue(nexus.ModPageMetadata, out var resource)
+                ? Thumbnail(resource) : null,
+            ReadArchiveCover = cover != null ? ArchiveCover(cover, _fs) : null,
         };
+    }
+
+    // Versions of one Nexus page share the same small encoded thumbnail. Keep a
+    // bounded preview in memory so selecting rows doesn't repeatedly reopen RocksDB.
+    private Func<CancellationToken, Task<byte[]>>? Thumbnail(EntityId id)
+    {
+        if (_thumbnails.TryGetValue(id, out var read)) return read;
+        if (_thumbnailBudget <= 0) return CachedCover(_services, _location, _identity, id);
+        var resource = PersistedDbResource.Load(_source, id);
+        if (!resource.IsValid()) return null;
+        var data = resource.Data;
+        if (data.Length is 0 or > 8388608) return null;
+        if (data.Length > _thumbnailBudget) return CachedCover(_services, _location, _identity, id);
+        _thumbnailBudget -= data.Length;
+        var bytes = data.ToArray();
+        return _thumbnails[id] = token => token.IsCancellationRequested
+            ? Task.FromCanceled<byte[]>(token) : Task.FromResult(bytes);
     }
 
     // Static factories keep the source DB and archive index out of the preview's lifetime.

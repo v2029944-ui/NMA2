@@ -196,7 +196,7 @@
                         <ScrollViewer x:Name="DetailScroll">
                             <StackPanel Spacing="9">
                                 <Border x:Name="CoverPanel" IsVisible="False" CornerRadius="7" ClipToBounds="True">
-                                    <Image x:Name="Cover" Stretch="UniformToFill" Height="112"/>
+                                    <Image x:Name="Cover" Stretch="Uniform" Height="112"/>
                                 </Border>
                                 <TextBlock x:Name="DetailName" FontSize="16" LineHeight="22" TextWrapping="Wrap" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="DetailMeta" Classes="hint"/>

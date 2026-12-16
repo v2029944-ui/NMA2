@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Library.Jobs;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Paths;
+using NexusMods.Sdk.Games;
 using NexusMods.Sdk.Jobs;
 using NexusMods.Sdk.Library;
 
@@ -10,15 +11,17 @@ namespace NexusMods.Library;
 internal class AddLocalFileJob : IJobDefinitionWithStart<AddLocalFileJob, LocalFile.ReadOnly>, IAddLocalFile
 { 
     public required AbsolutePath FilePath { get; init; }
+    internal GameId? TargetGame { get; init; }
     internal required IConnection Connection { get; init; }
     internal required IServiceProvider ServiceProvider { get; set; }
     
-    public static IJobTask<AddLocalFileJob, LocalFile.ReadOnly> Create(IServiceProvider provider, AbsolutePath filePath)
+    public static IJobTask<AddLocalFileJob, LocalFile.ReadOnly> Create(IServiceProvider provider, AbsolutePath filePath, GameId? targetGame = null)
     {
         var monitor = provider.GetRequiredService<IJobMonitor>();
         var job = new AddLocalFileJob
         {
             FilePath = filePath,
+            TargetGame = targetGame,
             Connection = provider.GetRequiredService<IConnection>(),
             ServiceProvider = provider,
         };
@@ -34,6 +37,7 @@ internal class AddLocalFileJob : IJobDefinitionWithStart<AddLocalFileJob, LocalF
         {
             LibraryFile = libraryFile,
             OriginalPath = FilePath.ToString(),
+            TargetGame = TargetGame,
         };
 
         var transactionResult = await tx.Commit();

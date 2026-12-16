@@ -31,24 +31,26 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
         _connection = serviceProvider.GetRequiredService<IConnection>();
     }
 
-    // TODO: update once we have game information on Local Files
+    // Removing a game must not discard local archives from the library.
     public LibraryFile.ReadOnly[] GetAllFiles(GameId gameId, IDb? db = null) => [];
 
     public IObservable<IChangeSet<CompositeItemModel<EntityId>, EntityId>> ObserveLibraryItems(LibraryFilter libraryFilter)
     {
         var hints = new VersionHints(_services, libraryFilter.LoadoutId);
-        return LocalFile
-            .ObserveAll(_connection)
+        return LibraryFiles(libraryFilter.Game.GameId)
             .Transform(localFile => ToLibraryItemModel(libraryFilter, localFile, hints));
     }
 
     public IObservable<int> CountLibraryItems(LibraryFilter libraryFilter)
     {
-        return LocalFile
-            .ObserveAll(_connection)
+        return LibraryFiles(libraryFilter.Game.GameId)
             .QueryWhenChanged(query => query.Count)
             .Prepend(0);
     }
+
+    private IObservable<IChangeSet<LocalFile.ReadOnly, EntityId>> LibraryFiles(GameId game) =>
+        LocalFile.ObserveAll(_connection)
+            .FilterImmutable(file => !file.TargetGame.HasValue || file.TargetGame.Value == game);
 
     private CompositeItemModel<EntityId> ToLibraryItemModel(LibraryFilter libraryFilter, LocalFile.ReadOnly localFile, VersionHints hints)
     {

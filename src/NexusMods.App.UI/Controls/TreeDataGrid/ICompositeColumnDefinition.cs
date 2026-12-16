@@ -24,19 +24,23 @@ public interface ICompositeColumnDefinition<TSelf>
         Optional<ListSortDirection> sortDirection = default,
         Optional<GridLength> width = default,
         bool canUserSortColumn = true,
-        bool canUserResizeColumn = true)
+        bool canUserResizeColumn = true,
+        GridLength? minWidth = null)
         where TKey : notnull
     {
+        var options = new TemplateColumnOptions<CompositeItemModel<TKey>>
+        {
+            CanUserSortColumn = canUserSortColumn,
+            CanUserResizeColumn = canUserResizeColumn,
+            CompareAscending = static (a, b) => TSelf.Compare(Optional<CompositeItemModel<TKey>>.Create(a), b),
+            CompareDescending = static (a, b) => TSelf.Compare(Optional<CompositeItemModel<TKey>>.Create(b), a),
+        };
+        if (minWidth.HasValue) options.MinWidth = minWidth.Value;
+
         return new CustomTemplateColumn<CompositeItemModel<TKey>>(
             header: columnHeader.HasValue ? columnHeader.Value : TSelf.GetColumnHeader(),
             cellTemplateResourceKey: TSelf.GetColumnTemplateResourceKey(),
-            options: new TemplateColumnOptions<CompositeItemModel<TKey>>
-            {
-                CanUserSortColumn = canUserSortColumn,
-                CanUserResizeColumn = canUserResizeColumn,
-                CompareAscending = static (a, b) => TSelf.Compare(Optional<CompositeItemModel<TKey>>.Create(a), b),
-                CompareDescending = static (a, b) => TSelf.Compare(Optional<CompositeItemModel<TKey>>.Create(b), a),
-            },
+            options: options,
             width: width.ValueOrDefault()
         )
         {

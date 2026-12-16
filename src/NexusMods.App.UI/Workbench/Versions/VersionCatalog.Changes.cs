@@ -28,7 +28,14 @@ internal sealed partial class VersionCatalog
             if (!oldFile.IsValid() || !keepFile.IsValid()) continue;
             var current = RecheckLink(db, await Describe(db, oldFile, token), choice.File);
             var newer = RecheckLink(db, await Describe(db, keepFile, token), keep);
-            if (current.Pinned || !current.Unused || !HasProvider(db, current.Id) || !HasProvider(db, newer.Id) || !newer.IsUpgradeOf(current)) continue;
+            if (current.Pinned || !current.Unused || !HasProvider(db, current.Id) || !HasProvider(db, newer.Id)) continue;
+
+            // The last link to an unassigned archive disappeared during replacement.
+            // Recover its game only when the confirmed successor now occupies that slot.
+            if (current.TargetGame == null && choice.File.TargetGame is { } game &&
+                choice.File.Uses.Any(before => newer.Uses.Any(after => after.Profile == before.Profile && after.Parent == before.Parent)))
+                current = current with { TargetGame = game };
+            if (!newer.IsUpgradeOf(current)) continue;
             removal.TryAdd(current.Id, newer.Id);
             if (current.Linked != null && current.MetadataId is { } reference) linked[current.Id] = reference;
         }

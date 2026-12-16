@@ -211,7 +211,8 @@ public partial class ModToolsView
             });
             try
             {
-                additions = await Task.Run(() => _catalog.AddArchivesAsync(paths, token, progress, report, from?.Choice.Download), token);
+                var profile = from?.Profile ?? _pinnedProfile ?? (_tab == ModTool.Versions ? Selected?.Id : null);
+                additions = await Task.Run(() => _catalog.AddArchivesAsync(paths, token, progress, report, from?.Choice.Download, profile), token);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

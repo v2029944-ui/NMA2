@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using DynamicData;
 using Microsoft.Extensions.DependencyInjection;
@@ -141,7 +142,8 @@ public class LoadoutTreeDataGridAdapter :
 
     protected override IColumn<CompositeItemModel<EntityId>>[] CreateColumns(bool viewHierarchical)
     {
-        var nameColumn = ColumnCreator.Create<EntityId, SharedColumns.Name>();
+        var nameColumn = ColumnCreator.Create<EntityId, SharedColumns.Name>(
+            width: new GridLength(1, GridUnitType.Star), minWidth: new GridLength(184));
 
         return
         [

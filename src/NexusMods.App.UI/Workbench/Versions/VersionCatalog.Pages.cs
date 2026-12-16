@@ -89,7 +89,8 @@ internal sealed partial class VersionCatalog
             if (selected == null) return rule with { Metadata = null };
             var game = Loadout.Load(db, profile).Game;
             var remote = NexusModsFileMetadata.Load(db, selected.Id);
-            if (!remote.IsValid() || !remote.ModPage.IsValid() || remote.Uid.GameId != game.NexusModsGameId ||
+            if ((file.TargetGame.HasValue && file.TargetGame != game.GameId) ||
+                !remote.IsValid() || !remote.ModPage.IsValid() || remote.Uid.GameId != game.NexusModsGameId ||
                 remote.Uid.FileId.Value != selected.Number || remote.Name != selected.Name || remote.Version != selected.Version ||
                 References(db, file.Id).Any(u => u.Game != game.GameId))
                 throw new InvalidOperationException("Incorrect page or game");

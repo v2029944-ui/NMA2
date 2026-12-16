@@ -55,7 +55,8 @@ public static partial class ColumnCreator
         Optional<ListSortDirection> sortDirection = default,
         Optional<GridLength> width = default,
         bool canUserSortColumn = true,
-        bool canUserResizeColumn = true)
+        bool canUserResizeColumn = true,
+        GridLength? minWidth = null)
         where TKey : notnull
         where TColumn : class, ICompositeColumnDefinition<TColumn>
     {
@@ -64,7 +65,8 @@ public static partial class ColumnCreator
             sortDirection: sortDirection,
             width: width,
             canUserSortColumn: canUserSortColumn,
-            canUserResizeColumn: canUserResizeColumn
+            canUserResizeColumn: canUserResizeColumn,
+            minWidth: minWidth
         );
     }
 }

@@ -78,7 +78,7 @@ public sealed class ProfileActions(IServiceProvider services)
         {
             token.ThrowIfCancellationRequested();
             progress.Report(i);
-            var item = await library.AddLocalFile(fs.FromUnsanitizedFullPath(files[i]));
+            var item = await library.AddLocalFile(fs.FromUnsanitizedFullPath(files[i]), copy.Game.GameId);
             token.ThrowIfCancellationRequested();
             var result = await _manager.InstallItem(item.AsLibraryFile().AsLibraryItem(), copy.LoadoutId);
             if (result.LoadoutItemGroup is null) throw new InvalidOperationException("No installed group");

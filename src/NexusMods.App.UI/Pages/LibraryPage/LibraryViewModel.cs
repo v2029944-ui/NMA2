@@ -2,6 +2,7 @@ using NexusMods.Sdk.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Reactive.Linq;
+using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Platform.Storage;
 using DynamicData;
@@ -532,7 +533,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
             body: async (i, innerCancellationToken) =>
             {
                 var path = paths[i];
-                await _libraryService.AddLocalFile(path);
+                await _libraryService.AddLocalFile(path, _loadout.Game.GameId);
             },
             cancellationToken: cancellationToken
         );
@@ -682,7 +683,8 @@ public class LibraryTreeDataGridAdapter :
 
     protected override IColumn<CompositeItemModel<EntityId>>[] CreateColumns(bool viewHierarchical)
     {
-        var nameColumn = ColumnCreator.Create<EntityId, SharedColumns.Name>();
+        var nameColumn = ColumnCreator.Create<EntityId, SharedColumns.Name>(
+            width: new GridLength(1, GridUnitType.Star), minWidth: new GridLength(268));
 
         return
         [

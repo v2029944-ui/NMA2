@@ -135,7 +135,7 @@ public static class LoadoutManagementVerbs
     {
         return await renderer.WithProgress(token, async () =>
         {
-            var localFile = await libraryService.AddLocalFile(file); 
+            var localFile = await libraryService.AddLocalFile(file, loadout.Game.GameId);
             await loadoutManager.InstallItem(localFile.AsLibraryFile().AsLibraryItem(), loadout);
             return 0;
         });

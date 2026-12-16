@@ -1029,4 +1029,5 @@
     <data name="GameModFiles" xml:space="preserve"><value>Individual mod files</value></data>
     <data name="CannotPreviewChanges" xml:space="preserve"><value>Could not preview the changes. {0}</value></data>
     <data name="PreviewGameFolder" xml:space="preserve"><value>Game folder · {0}</value></data>
+    <data name="LocalFileWrongGame" xml:space="preserve"><value>This file belongs to another game. Add it from the intended game’s library.</value></data>
 </root>

@@ -73,7 +73,8 @@ public sealed partial class GameSupportTests
             var connection = service.GetRequiredService<IConnection>();
             var a = await manager.CreateLoadout(game, "Первая сборка");
             var b = await manager.CreateLoadout(game, "Вторая сборка");
-            var releases = await catalog.AddArchivesAsync([Archive(1), Archive(2)], default);
+            var releases = await catalog.AddArchivesAsync([Archive(1), Archive(2)], default, profile: a.LoadoutId);
+            releases.Should().OnlyContain(release => release.TargetGame == game.Game.GameId);
             foreach (var profile in new[] { a, b })
                 await manager.InstallItem(LibraryItem.Load(connection.Db, releases[0].Id), profile.LoadoutId);
             var sync = game.GetGame().Synchronizer;

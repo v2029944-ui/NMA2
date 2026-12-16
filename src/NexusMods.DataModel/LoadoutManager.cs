@@ -451,6 +451,11 @@ internal partial class LoadoutManager : ILoadoutManager
         ILibraryItemInstaller? fallbackInstaller = null,
         string? previousChoices = null)
     {
+        var db = _connection.Db;
+        var local = LocalFile.Load(db, libraryItem.Id);
+        if (local.IsValid() && local.TargetGame.HasValue && local.TargetGame.Value != Loadout.Load(db, targetLoadout).Game.GameId)
+            throw new InvalidOperationException(UiText.LocalFileWrongGame);
+
         var mainTransaction = inputTx is null ? _connection.BeginTransaction() : null;
         var tx = inputTx ?? mainTransaction!;
 

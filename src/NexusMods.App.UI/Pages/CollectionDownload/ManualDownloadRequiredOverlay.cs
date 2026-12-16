@@ -4,6 +4,7 @@ using Humanizer;
 using Humanizer.Bytes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NexusMods.Sdk.Games;
 using NexusMods.Abstractions.Library;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
 using NexusMods.Abstractions.NexusWebApi;
@@ -93,7 +94,9 @@ public class ManualDownloadRequiredOverlayViewModel : AOverlayViewModel<IManualD
 
                 IsCheckingFile = true;
 
-                var localFile = await libraryService.AddLocalFile(file);
+                var game = serviceProvider.GetServices<IGameData>()
+                    .FirstOrDefault(g => g.NexusModsGameId == revision.Collection.GameId);
+                var localFile = await libraryService.AddLocalFile(file, game?.GameId);
                 var receivedHash = localFile.AsLibraryFile().Md5.Value;
                 ReceivedHash = receivedHash.ToString();
 

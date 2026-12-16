@@ -1029,4 +1029,5 @@
     <data name="GameModFiles" xml:space="preserve"><value>Отдельные файлы модов</value></data>
     <data name="CannotPreviewChanges" xml:space="preserve"><value>Не удалось показать изменения. {0}</value></data>
     <data name="PreviewGameFolder" xml:space="preserve"><value>Папка игры · {0}</value></data>
+    <data name="LocalFileWrongGame" xml:space="preserve"><value>Этот файл относится к другой игре. Добавьте его через библиотеку нужной игры.</value></data>
 </root>

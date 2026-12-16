@@ -554,6 +554,7 @@ public static class UiText
     public static string LimitedResults => Get(nameof(LimitedResults));
     public static string LimitsHelp => Get(nameof(LimitsHelp));
     public static string LocalAccess => Get(nameof(LocalAccess));
+    public static string LocalFileWrongGame => Get(nameof(LocalFileWrongGame));
     public static string LocalPrefix => Get(nameof(LocalPrefix));
     public static string LocateGameFolder => Get(nameof(LocateGameFolder));
     public static string LogDebugLevel => Get(nameof(LogDebugLevel));

@@ -33,8 +33,20 @@ internal sealed record ModRelease(
     public ulong? ManualMetadata { get; init; }
     public uint? ManualFileNumber { get; init; }
 
-    public bool IsUpgradeOf(ModRelease old) => Info.NewerThan(old.Info) ||
-        (PageId.HasValue && PageId == old.PageId && (Linked ?? Info).NewerThan(old.Linked ?? old.Info));
+    public GameId? TargetGame { get; init; }
+    public bool ImportedForGame { get; init; }
+
+    public bool IsUpgradeOf(ModRelease old)
+    {
+        if (TargetGame.HasValue && old.TargetGame.HasValue && TargetGame != old.TargetGame) return false;
+        // A game-specific import does not make an unassigned, unused archive obsolete.
+        // A game inferred only from installed profiles can disappear after an update.
+        if (ImportedForGame && !old.TargetGame.HasValue && old.Uses.Length == 0 &&
+            (!PageId.HasValue || PageId != old.PageId)) return false;
+        if (TargetGame.HasValue && old.Editable.Any(use => use.Game != TargetGame.Value)) return false;
+        return Info.NewerThan(old.Info) ||
+            (PageId.HasValue && PageId == old.PageId && (Linked ?? Info).NewerThan(old.Linked ?? old.Info));
+    }
     public bool Unused => Uses.Length == 0 && !Collection;
     public bool IsInstalled(LoadoutId? profile) => Uses.Any(x => x.Profile == profile);
     public bool IsLocked(LoadoutId? profile) => IsInstalled(profile) && !Editable.Any(x => x.Profile == profile);
@@ -124,9 +136,18 @@ internal sealed partial class VersionCatalog(IServiceProvider services)
         if (nexus.IsValid() && Path.GetExtension(label).ToLowerInvariant() is not (".zip" or ".7z" or ".rar"))
             label = $"{nexus.FileMetadata.Name} · {nexus.FileMetadata.Version}";
         var rule = Rule(db, item.LibraryItemId);
+        var uses = References(db, item.LibraryItemId);
+        var local = LocalFile.Load(db, file.Id);
+        GameId? targetGame = local.IsValid() && local.TargetGame.HasValue ? local.TargetGame.Value : null;
+        if (targetGame == null && uses.Length > 0 && uses.All(u => u.Game == uses[0].Game))
+            targetGame = uses[0].Game;
+        if (targetGame == null && nexus.IsValid())
+            targetGame = services.GetServices<IGameData>().FirstOrDefault(g => g.NexusModsGameId == nexus.FileMetadata.Uid.GameId)?.GameId;
         var release = new ModRelease(item.LibraryItemId, label, (long)file.Size.Value, item.GetCreatedAt(),
-            info, References(db, item.LibraryItemId), InCollection(db, file), page, metadata)
+            info, uses, InCollection(db, file), page, metadata)
         {
+            TargetGame = targetGame,
+            ImportedForGame = local.IsValid() && local.TargetGame.HasValue,
             Pinned = rule.Pinned,
             ManualMetadata = rule.Metadata,
         };
@@ -138,7 +159,9 @@ internal sealed partial class VersionCatalog(IServiceProvider services)
         var db = _conn.Db;
         var game = profile.HasValue ? Loadout.Load(db, profile.Value).Game : null;
         var releases = new List<ModRelease>();
-        var files = LocalFile.All(db).Select(x => x.AsLibraryFile())
+        var files = LocalFile.All(db)
+            .Where(x => game == null || !x.TargetGame.HasValue || x.TargetGame.Value == game.GameId)
+            .Select(x => x.AsLibraryFile())
             .Concat(NexusModsLibraryItem.All(db)
                 .Where(x => game == null || x.FileMetadata.Uid.GameId == game.NexusModsGameId)
                 .Select(x => LibraryFile.Load(db, x.Id)))
@@ -171,16 +194,16 @@ internal sealed partial class VersionCatalog(IServiceProvider services)
         IReadOnlyDictionary<EntityId, NexusModsFileMetadata.ReadOnly> available, LoadoutId? profile)
     {
         var candidates = entries.Where(x => x.Info.Number is { IsPrerelease: false } && x.Info.Family.Length > 0)
-            .GroupBy(x => (x.Info.Family, x.Info.Anchor))
-            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Info.Number).ThenByDescending(x => x.Added).First());
+            .OrderByDescending(x => x.Info.Number).ThenByDescending(x => x.Added)
+            .ToLookup(x => (x.Info.Family, x.Info.Anchor));
         var linked = entries.Where(x => x.PageId.HasValue && (x.Linked ?? x.Info).Number is { IsPrerelease: false })
             .GroupBy(x => (x.PageId, (x.Linked ?? x.Info).Family))
             .ToDictionary(g => g.Key, g => g.OrderByDescending(x => (x.Linked ?? x.Info).Number).ThenByDescending(x => x.Added).First());
         var local = entries.Select(r => r.MetadataId).OfType<EntityId>().ToHashSet();
         return entries.Select(current =>
         {
-            candidates.TryGetValue((current.Info.Family, current.Info.Anchor), out var latest);
-            var next = latest != null && latest.IsUpgradeOf(current) ? latest : null;
+            var next = candidates[(current.Info.Family, current.Info.Anchor)]
+                .FirstOrDefault(candidate => candidate.IsUpgradeOf(current));
             if (current.PageId.HasValue && linked.TryGetValue((current.PageId, (current.Linked ?? current.Info).Family), out var other) &&
                 other.IsUpgradeOf(current) && (next == null || other.IsUpgradeOf(next))) next = other;
             NexusModsFileMetadata.ReadOnly? download = null;
@@ -240,7 +263,7 @@ internal sealed partial class VersionCatalog(IServiceProvider services)
     }
 
     public async Task<ModRelease[]> AddArchivesAsync(string[] paths, CancellationToken token, IProgress<int>? progress = null,
-        ReviewReport? reviewed = null, NexusModsFileMetadata.ReadOnly? expected = null)
+        ReviewReport? reviewed = null, NexusModsFileMetadata.ReadOnly? expected = null, LoadoutId? profile = null)
     {
         var report = reviewed ?? await ArchiveReview.ScanAsync(paths, token, progress);
         if (!report.CanImport) throw new InvalidDataException("Archive preflight failed");
@@ -253,12 +276,14 @@ internal sealed partial class VersionCatalog(IServiceProvider services)
                 throw new VersionMismatchException();
             return [await AddBrowserDownloadAsync(paths[0], remote, token)];
         }
+        GameId? targetGame = profile.HasValue ? Loadout.Load(_conn.Db, profile.Value).Game.GameId : null;
         var result = new List<ModRelease>();
         for (var i = 0; i < paths.Length; ++i)
         {
             token.ThrowIfCancellationRequested();
             var path = _fs.FromUnsanitizedFullPath(paths[i]);
-            var existing = LocalFile.All(_conn.Db).Where(x => x.OriginalPath == path.ToString())
+            var existing = LocalFile.All(_conn.Db).Where(x => x.OriginalPath == path.ToString() &&
+                    (x.TargetGame.HasValue ? x.TargetGame.Value == targetGame : !targetGame.HasValue))
                 .Select(x => x.AsLibraryFile()).ToArray();
             if (existing.Length != 0)
             {
@@ -271,7 +296,7 @@ internal sealed partial class VersionCatalog(IServiceProvider services)
                     continue;
                 }
             }
-            var file = await _library.AddLocalFile(path);
+            var file = await _library.AddLocalFile(path, targetGame);
             result.Add(await Describe(_conn.Db, file.AsLibraryFile(), token));
         }
         return result.ToArray();

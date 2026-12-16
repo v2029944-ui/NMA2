@@ -1,4 +1,5 @@
 using JetBrains.Annotations;
+using NexusMods.Sdk.Games;
 using NexusMods.MnemonicDB.Abstractions.Attributes;
 using NexusMods.MnemonicDB.Abstractions.Models;
 
@@ -17,4 +18,7 @@ public partial class LocalFile : IModelDefinition
     /// The original path from where the local file originated from.
     /// </summary>
     public static readonly StringAttribute OriginalPath = new(Namespace, nameof(OriginalPath));
+
+    /// <summary>Game selected at import. Files added without a game remain unassigned.</summary>
+    public static readonly GameIdAttribute TargetGame = new(Namespace, nameof(TargetGame)) { IsOptional = true };
 }

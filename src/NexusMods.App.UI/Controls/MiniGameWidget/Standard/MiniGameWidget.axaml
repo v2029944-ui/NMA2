@@ -18,18 +18,18 @@
             BorderBrush="{StaticResource StrokeTranslucentWeakBrush}"
             BorderThickness="1"
             CornerRadius="8"
-            Padding="12"
-            Width="194">
+            Padding="10"
+            Width="172">
         
         <Grid RowDefinitions="Auto, *, Auto">
 
             <!-- Thumbnail -->
             <Panel Grid.Row="0" HorizontalAlignment="Left" Margin="0 0 0 8">
                 <Image x:Name="GameImage"
-                       Width="48"
-                       Height="48">
+                       Width="40"
+                       Height="40">
                     <Image.Clip>
-                        <RectangleGeometry Rect="0 0 48 48" RadiusX="8" RadiusY="8" />
+                        <RectangleGeometry Rect="0 0 40 40" RadiusX="8" RadiusY="8" />
                     </Image.Clip>
                 </Image>
                 <Border x:Name="ThumbnailBorder"
@@ -45,7 +45,7 @@
                            d:Text="Stardew Valley"
                            Theme="{StaticResource BodyMDSemiTheme}"
                            Foreground="{StaticResource NeutralModerateBrush}"
-                           TextTrimming="CharacterEllipsis"/>
+                           MinHeight="42" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
 
                 <!-- Game stores supported -->
 

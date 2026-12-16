@@ -900,8 +900,6 @@
     <data name="UnknownDepVersion" xml:space="preserve"><value>Unable to compare versions</value></data>
     <data name="UnsafeLink" xml:space="preserve"><value>Unsupported link in archive</value></data>
     <data name="UnsafePath" xml:space="preserve"><value>Invalid destination path</value></data>
-    <data name="Unsupported" xml:space="preserve"><value>Enable unsupported games</value></data>
-    <data name="UnsupportedHelp" xml:space="preserve"><value>Allows you to manage unsupported games.</value></data>
     <data name="UpdateDesktopDb" xml:space="preserve"><value>Updates the database containing a cache of MIME types handled by desktop files.</value></data>
     <data name="UpdateNotes" xml:space="preserve"><value>Update Changelog</value></data>
     <data name="UpdatedCollection" xml:space="preserve"><value>Your Collection Has Been Updated</value></data>
@@ -1014,4 +1012,20 @@
     <data name="WorksLocally" xml:space="preserve"><value>What the check covers</value></data>
     <data name="XboxSupported" xml:space="preserve"><value>Xbox supported</value></data>
     <data name="Yes" xml:space="preserve"><value>Yes</value></data>
+    <data name="DuplicateModule" xml:space="preserve"><value>Two enabled modules have the same identifier «{0}». Disable one copy.</value></data>
+    <data name="ModuleCycle" xml:space="preserve"><value>A dependency cycle prevents ordering these modules or their dependants: {0}.</value></data>
+    <data name="InvalidPlugin" xml:space="preserve"><value>Cannot read the header of {0}. Check the game and the version of the mod.</value></data>
+    <data name="RequiredPlugin" xml:space="preserve"><value>Enable {1} before loading {0}.</value></data>
+    <data name="InvalidModSettings" xml:space="preserve"><value>Unable to read modsettings.lsx. The existing file has not been replaced.</value></data>
+    <data name="ConfigChanged" xml:space="preserve"><value>{0} changed during deployment. Refresh the profile and try again.</value></data>
+    <data name="ConfigTooLarge" xml:space="preserve"><value>The settings file {0} is too large to edit safely.</value></data>
+    <data name="InvalidPakModule" xml:space="preserve"><value>Cannot read the module metadata in {0}.</value></data>
+    <data name="MissingBannerlordModules" xml:space="preserve"><value>Cannot find the base game modules. Check the game folder.</value></data>
+    <data name="DxModuleOrderTitle" xml:space="preserve"><value>The module load order is invalid</value></data>
+    <data name="DxModuleOrderSummary" xml:space="preserve"><value>Cannot apply the profile. {Reason}</value></data>
+    <data name="DxModuleOrderDetails" xml:space="preserve"><value>Review the mod files and dependencies. The existing configuration is kept until the problem is fixed.</value></data>
+    <data name="DuplicateDestination" xml:space="preserve"><value>Multiple files would be installed to {0}. Select a single variant.</value></data>
+    <data name="BannerlordInvalidManifest" xml:space="preserve"><value>SubModule.xml must specify a valid module name and identifier.</value></data>
+    <data name="GameModFiles" xml:space="preserve"><value>Individual mod files</value></data>
+    <data name="CannotPreviewChanges" xml:space="preserve"><value>Could not preview the changes. {0}</value></data>
 </root>

@@ -109,7 +109,7 @@ public interface ILoadoutSynchronizer
     /// <param name="previousState">The old state, e.g. last applied DiskState</param>
     /// <param name="lastScannedState">The last scanned state, e.g. the last time the game folder was scanned</param>
     /// <returns>A tree of all the files with associated <see cref="FileChangeType"/></returns>
-    FileDiffTree LoadoutToDiskDiff(Loadout.ReadOnly loadout, List<PathPartPair> previousState, List<PathPartPair> lastScannedState);
+    Task<FileDiffTree> LoadoutToDiskDiffAsync(Loadout.ReadOnly loadout, List<PathPartPair> previousState, List<PathPartPair> lastScannedState);
 
     Task<Sdk.Games.GameInstallMetadata.ReadOnly> ReindexState(GameInstallation installation);
     ValueTask BuildProcessRun(Loadout.ReadOnly loadout, Sdk.Games.GameInstallMetadata.ReadOnly state, CancellationToken cancellationToken);

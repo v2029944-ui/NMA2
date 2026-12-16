@@ -14,6 +14,7 @@ using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Games.CreationEngine.Abstractions;
 using NexusMods.Games.CreationEngine.Emitters;
 using NexusMods.Games.CreationEngine.Installers;
+using NexusMods.Games.Generic.Installers;
 using NexusMods.Games.FOMOD;
 using NexusMods.Hashing.xxHash3;
 using NexusMods.Paths;
@@ -68,6 +69,8 @@ public class SkyrimSE : ICreationEngineGame, IGameData<SkyrimSE>
         [
             FomodXmlInstaller.Create(provider, new GamePath(LocationId.Game, "Data")),
             // Files in a Data folder
+            new SingleGameFileInstaller(provider, new GamePath(LocationId.Game, "Data"),
+                new(".esm"), new(".esp"), new(".esl"), new(".bsa")),
             new StopPatternInstaller(provider)
             {
                 GameId = GameId,
@@ -80,18 +83,8 @@ public class SkyrimSE : ICreationEngineGame, IGameData<SkyrimSE>
         ];
     }
 
-    public ImmutableDictionary<LocationId, AbsolutePath> GetLocations(IFileSystem fileSystem, GameLocatorResult gameLocatorResult)
-    {
-        var postfix = "";
-        if (gameLocatorResult.Store == GameStore.GOG) postfix = " GOG";
-
-        return new Dictionary<LocationId, AbsolutePath>()
-        {
-            { LocationId.Game, gameLocatorResult.Path },
-            { LocationId.AppData, fileSystem.GetKnownPath(KnownPath.LocalApplicationDataDirectory) / "Skyrim Special Edition" },
-            { LocationId.Preferences, fileSystem.GetKnownPath(KnownPath.MyGamesDirectory) / ("Skyrim Special Edition" + postfix)},
-        }.ToImmutableDictionary();
-    }
+    public ImmutableDictionary<LocationId, AbsolutePath> GetLocations(IFileSystem fileSystem, GameLocatorResult gameLocatorResult) =>
+        KnownPaths.Locations(fileSystem, gameLocatorResult, "Skyrim Special Edition", separateGog: true);
 
     public GamePath GetPrimaryFile(GameInstallation installation) => new(LocationId.Game, "SkyrimSE.exe");
 
@@ -107,5 +100,5 @@ public class SkyrimSE : ICreationEngineGame, IGameData<SkyrimSE>
         return SkyrimMod.CreateFromBinary(frame, SkyrimRelease.SkyrimSE, EmptyGroupMask);
     }
 
-    public GamePath PluginsFile => new(LocationId.AppData, "Plugins.txt");
+    public GamePath PluginsFile => SkyrimSEKnownPaths.PluginsFile;
 }

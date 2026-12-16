@@ -1,3 +1,5 @@
+using NexusMods.Games.Generic;
+using NexusMods.Sdk.Localization;
 using Bannerlord.ModuleManager;
 using Bannerlord.ModuleManager.Models.Issues;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,7 +8,6 @@ using NexusMods.Abstractions.Diagnostics;
 using NexusMods.Abstractions.Diagnostics.Emitters;
 using NexusMods.Abstractions.Diagnostics.Values;
 using NexusMods.Abstractions.Loadouts;
-using NexusMods.Abstractions.Loadouts.Extensions;
 using NexusMods.Abstractions.NexusWebApi;
 using NexusMods.Abstractions.NexusWebApi.Types;
 using NexusMods.Games.MountAndBlade2Bannerlord.Models;
@@ -42,42 +43,24 @@ internal partial class BannerlordDiagnosticEmitter : ILoadoutDiagnosticEmitter
     public async IAsyncEnumerable<Diagnostic> Diagnose(Loadout.ReadOnly loadout, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var modulesAndMods = await Helpers.GetAllManifestsAsync(_logger, loadout, _manifestPipeline, cancellationToken).ToArrayAsync(cancellationToken);
-        var modulesOnly = modulesAndMods.Select(x => x.Item2).ToArray();
-        var isEnabledDict = new Dictionary<ModuleInfoExtended, bool>(modulesOnly.Length);
+        var installed = Helpers.InstalledGameModules(loadout.InstallationInstance, _logger, cancellationToken);
+        if (!installed.Any(m => m.Id.Equals("Native", StringComparison.OrdinalIgnoreCase)))
+            yield return ModuleDiagnostics.Invalid(UiText.MissingBannerlordModules);
+        var modulesOnly = installed.Concat(modulesAndMods
+            .Where(pair => Helpers.SinglePlayer(pair.Item2))
+            .Select(pair => pair.Item2)).ToArray();
+        foreach (var duplicate in modulesOnly.GroupBy(module => module.Id, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+            yield return ModuleDiagnostics.Invalid(string.Format(UiText.DuplicateModule, duplicate.Key));
+        modulesOnly = modulesOnly.DistinctBy(module => module.Id, StringComparer.OrdinalIgnoreCase).ToArray();
 
-        // Populate the dict declaring if item is enabled.
-        foreach (var module in modulesAndMods)
-        {
-            var mod = module.Item1;
-            var loadoutItem = mod.AsLoadoutItemGroup().AsLoadoutItem();
-            
-            // Note(sewer): We create a LoadoutItemGroup for each module, which is a child of the one
-            //              used for the archive. Since in theory the item can be disabled at any level
-            //              in the tree, we need to check if the parent is disabled.
-            var isEnabled = loadoutItem.IsEnabled();
-            isEnabledDict[module.Item2] = isEnabled;
-        }
-        
-        // TODO: HACK. Pretend base game modules are installed before we can properly ingest them.
-        foreach (var module in Hack.GetDummyBaseGameModules())
-            isEnabledDict[module] = true;
-        modulesOnly = modulesOnly.Concat(Hack.GetDummyBaseGameModules()).ToArray();
-        // TODO: HACK. Pretend base game modules are installed before we can properly ingest them.
-
-        // Emit diagnostics
         var isBlseInstalled = loadout.IsBLSEInstalled();
-        if (isBlseInstalled && !IsHarmonyAvailable(modulesOnly, isEnabledDict))
+        if (isBlseInstalled && !modulesOnly.Any(m => m.Id.Equals("Bannerlord.Harmony", StringComparison.OrdinalIgnoreCase)))
             yield return Diagnostics.CreateMissingHarmony(HarmonyLink);
 
-        foreach (var moduleAndMod in isEnabledDict)
+        foreach (var moduleInfo in modulesOnly)
         {
-            var moduleInfo = moduleAndMod.Key;
-            if (!moduleAndMod.Value)
-                continue;
-
-            // Note(sewer): All modules are valid by definition
-            //              All modules are selected by definition.
-            foreach (var diagnostic in ModuleUtilities.ValidateModuleEx(modulesOnly, moduleInfo, module => isEnabledDict.ContainsKey(module), _ => true, false).Select(x => CreateDiagnostic(x, isBlseInstalled)))
+            cancellationToken.ThrowIfCancellationRequested();
+            foreach (var diagnostic in ModuleUtilities.ValidateModuleEx(modulesOnly, moduleInfo, _ => true, _ => true, false).Select(x => CreateDiagnostic(x, isBlseInstalled)))
             {
                 if (diagnostic != null)
                     yield return diagnostic;
@@ -242,11 +225,5 @@ internal partial class BannerlordDiagnosticEmitter : ILoadoutDiagnosticEmitter
                          "which is not handled on our end in a switch statement.\n" +
                          "Issue text is below: {Issue}", issue);
         return null;
-    }
-
-    private bool IsHarmonyAvailable(ModuleInfoExtended[] modulesOnly, Dictionary<ModuleInfoExtended, bool> isEnabledDict)
-    {
-        var harmonyModule = modulesOnly.FirstOrDefault(x => x.Id == "Bannerlord.Harmony");
-        return harmonyModule != default(ModuleInfoExtended?) && isEnabledDict[harmonyModule];
     }
 }

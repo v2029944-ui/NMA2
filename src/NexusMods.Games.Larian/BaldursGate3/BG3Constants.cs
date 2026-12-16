@@ -14,5 +14,6 @@ public static class Bg3Constants
 
     public static readonly LocationId ScriptExtenderConfigLocationId = LocationId.From("ScriptExtenderConfig");
 
+    public static readonly GamePath ModSettingsPath = new(PlayerProfilesLocationId, "modsettings.lsx");
     public static readonly GamePath BG3SEGamePath = new(LocationId.Game, "bin/DWrite.dll");
 }

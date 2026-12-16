@@ -131,7 +131,7 @@ namespace NexusMods.Games.Larian.BaldursGate3.Utils.LsxXmlParsing
                                 }
                             }
 
-                            if (LsxXmlFormat.DependencyUuidsToIgnore.Contains(dependency.Uuid))
+                            if (LsxXmlFormat.DependencyUuidsToIgnore.Contains(dependency.Uuid, StringComparer.OrdinalIgnoreCase))
                                 continue;
                             dependencies.Add(dependency);
                         }

@@ -900,8 +900,6 @@
     <data name="UnknownDepVersion" xml:space="preserve"><value>Не удалось сравнить версии</value></data>
     <data name="UnsafeLink" xml:space="preserve"><value>Ссылка внутри архива</value></data>
     <data name="UnsafePath" xml:space="preserve"><value>Недопустимый путь</value></data>
-    <data name="Unsupported" xml:space="preserve"><value>Показывать экспериментальные игры</value></data>
-    <data name="UnsupportedHelp" xml:space="preserve"><value>Включает управление играми с неполной поддержкой.</value></data>
     <data name="UpdateDesktopDb" xml:space="preserve"><value>Обновление базы типов MIME, связанных с приложениями рабочего стола.</value></data>
     <data name="UpdateNotes" xml:space="preserve"><value>Обновить список изменений</value></data>
     <data name="UpdatedCollection" xml:space="preserve"><value>Коллекция обновлена</value></data>
@@ -1014,4 +1012,20 @@
     <data name="WorksLocally" xml:space="preserve"><value>Что проверяет NMA2</value></data>
     <data name="XboxSupported" xml:space="preserve"><value>Xbox</value></data>
     <data name="Yes" xml:space="preserve"><value>Да</value></data>
+    <data name="DuplicateModule" xml:space="preserve"><value>Два активных модуля используют один идентификатор «{0}». Отключите одну из копий.</value></data>
+    <data name="ModuleCycle" xml:space="preserve"><value>Из-за цикла зависимостей не удалось упорядочить модули и их дополнения. Проверьте связи между ними. Модули: {0}.</value></data>
+    <data name="InvalidPlugin" xml:space="preserve"><value>Не удалось прочитать заголовок {0}. Проверьте, для какой игры и версии выпущен мод.</value></data>
+    <data name="RequiredPlugin" xml:space="preserve"><value>Для загрузки {0} установите и включите {1}.</value></data>
+    <data name="InvalidModSettings" xml:space="preserve"><value>Не удалось прочитать modsettings.lsx. Исходный файл сохранён.</value></data>
+    <data name="ConfigChanged" xml:space="preserve"><value>Файл {0} изменился во время применения. Проверьте изменения и повторите попытку.</value></data>
+    <data name="ConfigTooLarge" xml:space="preserve"><value>Файл настроек {0} слишком большой для автоматического изменения.</value></data>
+    <data name="InvalidPakModule" xml:space="preserve"><value>Не удалось прочитать описание модуля в {0}.</value></data>
+    <data name="MissingBannerlordModules" xml:space="preserve"><value>Базовые модули Bannerlord не найдены. Проверьте папку игры.</value></data>
+    <data name="DxModuleOrderTitle" xml:space="preserve"><value>Ошибка в порядке загрузки модулей</value></data>
+    <data name="DxModuleOrderSummary" xml:space="preserve"><value>Невозможно применить профиль. {Reason}</value></data>
+    <data name="DxModuleOrderDetails" xml:space="preserve"><value>Проверьте файлы мода и его зависимости. До устранения ошибки текущая конфигурация сохранится.</value></data>
+    <data name="DuplicateDestination" xml:space="preserve"><value>Несколько файлов устанавливаются по одному пути «{0}». Выберите один вариант мода.</value></data>
+    <data name="BannerlordInvalidManifest" xml:space="preserve"><value>Проверьте название и идентификатор модуля в SubModule.xml.</value></data>
+    <data name="GameModFiles" xml:space="preserve"><value>Отдельные файлы модов</value></data>
+    <data name="CannotPreviewChanges" xml:space="preserve"><value>Не удалось показать изменения. {0}</value></data>
 </root>

@@ -7,6 +7,7 @@ using Avalonia.Platform.Storage;
 using DynamicData;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Library;
 using NexusMods.Abstractions.Library.Installers;
 using NexusMods.Abstractions.Loadouts;
@@ -503,18 +504,19 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
 
     private async ValueTask AddFilesFromDisk(IStorageProvider storageProvider, CancellationToken cancellationToken)
     {
+        var filters = new List<FilePickerFileType>
+        {
+            new(Language.LoadoutGridView_AddMod_FileType_Archive) { Patterns = ["*.zip", "*.7z", "*.rar"] },
+        };
+        var loose = _loadout.InstallationInstance.GetGame().LibraryItemInstallers
+            .OfType<IStandaloneFileInstaller>().SelectMany(installer => installer.Extensions)
+            .Select(extension => $"*{extension}").Distinct().ToArray();
+        if (loose.Length > 0) filters.Add(new FilePickerFileType(UiText.GameModFiles) { Patterns = loose });
         var files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             AllowMultiple = true,
             Title = Language.LoadoutGridView_AddMod_FilePicker_Title,
-            FileTypeFilter =
-            [
-                // TODO: fetch from some service
-                new FilePickerFileType(Language.LoadoutGridView_AddMod_FileType_Archive)
-                {
-                    Patterns = ["*.zip", "*.7z", "*.rar"],
-                },
-            ],
+            FileTypeFilter = filters,
         });
 
         var paths = files

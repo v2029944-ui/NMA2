@@ -77,5 +77,13 @@ public sealed class Bannerlord : IGame, IGameData<Bannerlord>
         }.ToImmutableDictionary();
     }
 
-    public GamePath GetPrimaryFile(GameInstallation installation) => GamePathProvier.PrimaryLauncherFile(installation.LocatorResult.Store);
+    public GamePath GetPrimaryFile(GameInstallation installation)
+    {
+        var store = installation.LocatorResult.Store;
+        var game = GamePathProvier.PrimaryStandaloneFile(store);
+        if (installation.Locations.ToAbsolutePath(game).FileExists) return game;
+        return store == GameStore.XboxGamePass
+            ? GamePathProvier.PrimaryXboxLauncherFile(store)
+            : GamePathProvier.PrimaryLauncherFile(store);
+    }
 }

@@ -2,6 +2,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
+using Microsoft.Extensions.DependencyInjection;
+using NexusMods.Abstractions.Games;
 using NexusMods.Hashing.xxHash3;
 using NexusMods.Sdk.FileStore;
 using NexusMods.Sdk.Library;
@@ -126,7 +128,14 @@ internal sealed partial record ModDetails(string Name, string Family, string Ver
     {
         var fileName = file.FileName.ToString();
         var fallback = FromName(fileName);
-        if (!file.TryGetAsLibraryArchive(out var archive)) return fallback with { Family = "" };
+        var readers = file.Db.Connection.ServiceProvider.GetServices<IModManifestReader>().ToArray();
+        if (!file.TryGetAsLibraryArchive(out var archive))
+        {
+            var reader = readers.FirstOrDefault(r => r.Accepts(file.FileName));
+            return reader == null ? fallback with { Family = "" } :
+                await FromGameManifest(reader, file.Hash, fallback, token) ?? fallback with { Family = "" };
+        }
+        (IModManifestReader Reader, Hash Hash)? gameManifest = null;
         var pictures = new ArchivePictures();
         var manifestHashes = new List<(Hash Hash, string Path)>();
         string? anchor = null;
@@ -141,6 +150,12 @@ internal sealed partial record ModDetails(string Name, string Family, string Ver
             if (rank < 100 && part.Size.Value is > 0 and <= 8388608)
                 pictures.Add(rank, path, part.Hash);
             var name = Path.GetFileName(path);
+            foreach (var reader in readers)
+            {
+                if (!reader.Accepts(child.Path)) continue;
+                if (gameManifest.HasValue) ambiguous = true;
+                gameManifest = (reader, part.Hash);
+            }
             if (("/" + path).EndsWith("/fomod/ModuleConfig.xml", StringComparison.OrdinalIgnoreCase))
             {
                 if (config.HasValue) ambiguous = true;
@@ -183,7 +198,32 @@ internal sealed partial record ModDetails(string Name, string Family, string Ver
             }
         }
         if (parsed != null) return parsed with { Pictures = images };
+        if (gameManifest is { } manifest)
+        {
+            var details = await FromGameManifest(manifest.Reader, manifest.Hash, fallback, token);
+            return (details ?? fallback with { Family = "" }) with { Pictures = images };
+        }
         // No manifest. Require the same file layout as well as a matching name before replacing or cleaning.
         return fallback with { Pictures = images, Anchor = anchor?.ToUpperInvariant(), Family = anchor == null ? "" : fallback.Family };
+    }
+
+    private static async Task<ModDetails?> FromGameManifest(IModManifestReader reader, Hash hash, ModDetails fallback, CancellationToken token)
+    {
+        try
+        {
+            var module = await reader.ReadAsync(hash, token);
+            if (module == null || module.Id.Length > 256 || module.Name.Length > 256 ||
+                module.Id.Any(char.IsControl) || module.Name.Any(char.IsControl)) return null;
+            var variant = Variants(fallback.Name);
+            var family = $"module/{module.Game}/{module.Id.ToUpperInvariant()}/{variant}";
+            // Authors sometimes ship several releases with the same embedded version.
+            // Preserve the explicit release version and use the manifest for unlabelled files.
+            return new ModDetails(module.Name, family, fallback.Number == null ? module.Version : fallback.Version);
+        }
+        catch (Exception e) when (e is JsonException or XmlException or IOException or InvalidDataException or
+                                     ArgumentException or FormatException or OverflowException or KeyNotFoundException)
+        {
+            return null;
+        }
     }
 }

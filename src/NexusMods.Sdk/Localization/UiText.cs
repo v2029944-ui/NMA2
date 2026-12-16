@@ -120,6 +120,7 @@ public static class UiText
     public static string BackupNamed => Get(nameof(BackupNamed));
     public static string BackupStardew => Get(nameof(BackupStardew));
     public static string BadCompression => Get(nameof(BadCompression));
+    public static string BannerlordInvalidManifest => Get(nameof(BannerlordInvalidManifest));
     public static string BeforeImport => Get(nameof(BeforeImport));
     public static string Blocking => Get(nameof(Blocking));
     public static string BrowseDownload => Get(nameof(BrowseDownload));
@@ -130,6 +131,7 @@ public static class UiText
     public static string CancelDownload => Get(nameof(CancelDownload));
     public static string CancelSelected => Get(nameof(CancelSelected));
     public static string Cancelled => Get(nameof(Cancelled));
+    public static string CannotPreviewChanges => Get(nameof(CannotPreviewChanges));
     public static string ChangeLocation => Get(nameof(ChangeLocation));
     public static string ChangeVisibility => Get(nameof(ChangeVisibility));
     public static string Changed => Get(nameof(Changed));
@@ -280,6 +282,8 @@ public static class UiText
     public static string ComparePoint => Get(nameof(ComparePoint));
     public static string ComparePointInfo => Get(nameof(ComparePointInfo));
     public static string ComparingFiles => Get(nameof(ComparingFiles));
+    public static string ConfigChanged => Get(nameof(ConfigChanged));
+    public static string ConfigTooLarge => Get(nameof(ConfigTooLarge));
     public static string ConflictAbout => Get(nameof(ConflictAbout));
     public static string Conflicts => Get(nameof(Conflicts));
     public static string ConflictsOf => Get(nameof(ConflictsOf));
@@ -317,6 +321,8 @@ public static class UiText
     public static string DraftHelp => Get(nameof(DraftHelp));
     public static string DropHeading => Get(nameof(DropHeading));
     public static string DropInfo => Get(nameof(DropInfo));
+    public static string DuplicateDestination => Get(nameof(DuplicateDestination));
+    public static string DuplicateModule => Get(nameof(DuplicateModule));
     public static string Duplicates => Get(nameof(Duplicates));
     public static string DxCreationEngineMissingMasterDetails => Get(nameof(DxCreationEngineMissingMasterDetails));
     public static string DxCreationEngineMissingMasterIsDisabledDetails => Get(nameof(DxCreationEngineMissingMasterIsDisabledDetails));
@@ -345,6 +351,9 @@ public static class UiText
     public static string DxLarianOutdatedDependencyTemplateDetails => Get(nameof(DxLarianOutdatedDependencyTemplateDetails));
     public static string DxLarianOutdatedDependencyTemplateSummary => Get(nameof(DxLarianOutdatedDependencyTemplateSummary));
     public static string DxLarianOutdatedDependencyTemplateTitle => Get(nameof(DxLarianOutdatedDependencyTemplateTitle));
+    public static string DxModuleOrderDetails => Get(nameof(DxModuleOrderDetails));
+    public static string DxModuleOrderSummary => Get(nameof(DxModuleOrderSummary));
+    public static string DxModuleOrderTitle => Get(nameof(DxModuleOrderTitle));
     public static string DxMountAndBlade2BannerlordBothRequiredAndIncompatibleTemplateDetails => Get(nameof(DxMountAndBlade2BannerlordBothRequiredAndIncompatibleTemplateDetails));
     public static string DxMountAndBlade2BannerlordBothRequiredAndIncompatibleTemplateSummary => Get(nameof(DxMountAndBlade2BannerlordBothRequiredAndIncompatibleTemplateSummary));
     public static string DxMountAndBlade2BannerlordBothRequiredAndIncompatibleTemplateTitle => Get(nameof(DxMountAndBlade2BannerlordBothRequiredAndIncompatibleTemplateTitle));
@@ -494,6 +503,7 @@ public static class UiText
     public static string GameFolderBusy => Get(nameof(GameFolderBusy));
     public static string GameFolderHint => Get(nameof(GameFolderHint));
     public static string GameMissing => Get(nameof(GameMissing));
+    public static string GameModFiles => Get(nameof(GameModFiles));
     public static string GameSpecific => Get(nameof(GameSpecific));
     public static string GamesMissing => Get(nameof(GamesMissing));
     public static string General => Get(nameof(General));
@@ -529,6 +539,9 @@ public static class UiText
     public static string Installed => Get(nameof(Installed));
     public static string InstallingFile => Get(nameof(InstallingFile));
     public static string InvalidArchive => Get(nameof(InvalidArchive));
+    public static string InvalidModSettings => Get(nameof(InvalidModSettings));
+    public static string InvalidPakModule => Get(nameof(InvalidPakModule));
+    public static string InvalidPlugin => Get(nameof(InvalidPlugin));
     public static string KeepExisting => Get(nameof(KeepExisting));
     public static string Kib => Get(nameof(Kib));
     public static string Language => Get(nameof(Language));
@@ -564,6 +577,7 @@ public static class UiText
     public static string MatchAbout => Get(nameof(MatchAbout));
     public static string Maximize => Get(nameof(Maximize));
     public static string Mib => Get(nameof(Mib));
+    public static string MissingBannerlordModules => Get(nameof(MissingBannerlordModules));
     public static string MissingGameFile => Get(nameof(MissingGameFile));
     public static string MissingGroupReference => Get(nameof(MissingGroupReference));
     public static string MissingId => Get(nameof(MissingId));
@@ -575,6 +589,7 @@ public static class UiText
     public static string ModName => Get(nameof(ModName));
     public static string ModReadOnly => Get(nameof(ModReadOnly));
     public static string Mods => Get(nameof(Mods));
+    public static string ModuleCycle => Get(nameof(ModuleCycle));
     public static string MoreGamesSoon => Get(nameof(MoreGamesSoon));
     public static string MoreInstructions => Get(nameof(MoreInstructions));
     public static string MoveDown => Get(nameof(MoveDown));
@@ -813,6 +828,7 @@ public static class UiText
     public static string RepeatedName => Get(nameof(RepeatedName));
     public static string Report => Get(nameof(Report));
     public static string Required => Get(nameof(Required));
+    public static string RequiredPlugin => Get(nameof(RequiredPlugin));
     public static string RequiresVersion => Get(nameof(RequiresVersion));
     public static string Rescan => Get(nameof(Rescan));
     public static string Restore => Get(nameof(Restore));
@@ -907,8 +923,6 @@ public static class UiText
     public static string UnknownDepVersion => Get(nameof(UnknownDepVersion));
     public static string UnsafeLink => Get(nameof(UnsafeLink));
     public static string UnsafePath => Get(nameof(UnsafePath));
-    public static string Unsupported => Get(nameof(Unsupported));
-    public static string UnsupportedHelp => Get(nameof(UnsupportedHelp));
     public static string UpdateDesktopDb => Get(nameof(UpdateDesktopDb));
     public static string UpdateNotes => Get(nameof(UpdateNotes));
     public static string UpdatedCollection => Get(nameof(UpdatedCollection));

@@ -4,15 +4,19 @@ CREATE SCHEMA IF NOT EXISTS synchronizer;
 -- The sources of items in the loadout.
 CREATE TYPE synchronizer.ItemType AS ENUM ('Loadout', 'Game', 'Deleted', 'Intrinsic');
 
--- Gets all loadout item groups and their enabled state
+-- A module may be nested inside an archive inside a collection. Use the
+-- same ancestor rules as LoadoutItem.IsEnabled(), including disabled parents.
 CREATE OR REPLACE MACRO synchronizer.LoadoutGroups (db) AS TABLE
-SELECT
-  loadout_item_group.*,
-  loadout_item_group.Disabled = FALSE
-  AND COALESCE(collection_group.Disabled, FALSE) = FALSE AS IsEnabled
-FROM
-  MDB_LOADOUTITEMGROUP (Db => db) loadout_item_group
-  LEFT JOIN MDB_COLLECTIONGROUP (Db => db) collection_group ON loadout_item_group.Parent = collection_group.Id;
+WITH RECURSIVE item_groups AS (
+    SELECT * FROM MDB_LOADOUTITEMGROUP (Db => db)
+), disabled_groups(Id) AS (
+    SELECT Id FROM item_groups WHERE Disabled
+    UNION
+    SELECT child.Id FROM item_groups child JOIN disabled_groups parent ON child.Parent = parent.Id
+)
+SELECT item_groups.*, disabled_groups.Id IS NULL AS IsEnabled
+FROM item_groups
+LEFT JOIN disabled_groups ON item_groups.Id = disabled_groups.Id;
 
 -- All leaf loadout items with a target path
 CREATE OR REPLACE MACRO synchronizer.LeafLoadoutItems (db) AS TABLE
@@ -23,14 +27,11 @@ SELECT
   loadout_item.TargetPath,
   loadout_file.Hash,
   loadout_file.Size,
-  loadout_item.Disabled = FALSE
-  AND loadout_item_group.Disabled = FALSE
-  AND COALESCE(collection_group.Disabled, FALSE) = FALSE AS IsEnabled,
+  NOT loadout_item.Disabled AND loadout_item_group.IsEnabled AS IsEnabled,
   deleted_file.Id IS NOT NULL AS IsDeleted
 FROM
   MDB_LOADOUTITEMWITHTARGETPATH (Db => db) loadout_item
-  LEFT JOIN MDB_LOADOUTITEMGROUP (Db => db) loadout_item_group ON loadout_item.Parent = loadout_item_group.Id
-  LEFT JOIN MDB_COLLECTIONGROUP (Db => db) collection_group ON loadout_item_group.Parent = collection_group.Id
+  LEFT JOIN synchronizer.LoadoutGroups (db) loadout_item_group ON loadout_item.Parent = loadout_item_group.Id
   LEFT JOIN MDB_DELETEDFILE (Db => db) deleted_file ON loadout_item.Id = deleted_file.Id
   LEFT JOIN MDB_LOADOUTFILE (Db => db) loadout_file on loadout_item.Id = loadout_file.Id;
 

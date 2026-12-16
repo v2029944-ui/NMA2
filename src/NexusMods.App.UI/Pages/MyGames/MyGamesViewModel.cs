@@ -26,7 +26,6 @@ using System.Reactive.Linq;
 using DynamicData.Aggregation;
 using NexusMods.Abstractions.Library;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
-using NexusMods.Sdk.Settings;
 using NexusMods.App.UI.Controls.MarkdownRenderer;
 using NexusMods.App.UI.Controls.MiniGameWidget.Standard;
 using NexusMods.App.UI.Dialog;
@@ -34,7 +33,6 @@ using NexusMods.App.UI.Dialog.Enums;
 using NexusMods.App.UI.Extensions;
 using NexusMods.App.UI.Overlays;
 using NexusMods.App.UI.Pages.LibraryPage;
-using NexusMods.App.UI.Settings;
 using NexusMods.Collections;
 using NexusMods.MnemonicDB.Abstractions.TxFunctions;
 using NexusMods.Paths;
@@ -80,9 +78,6 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
         ISynchronizerService syncService,
         IGameRegistry gameRegistry) : base(windowManager)
     {
-        var settingsManager = serviceProvider.GetRequiredService<ISettingsManager>();
-        var experimentalSettings = settingsManager.Get<ExperimentalSettings>();
-
         var libraryDataProviders = serviceProvider.GetServices<ILibraryDataProvider>().ToArray();
 
         _collectionDownloader = serviceProvider.GetRequiredService<CollectionDownloader>();
@@ -103,8 +98,6 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
         var folders = serviceProvider.GetRequiredService<IManualGameFolders>();
         var picker = serviceProvider.GetRequiredService<IAvaloniaInterop>();
         var notifications = serviceProvider.GetRequiredService<IWindowNotificationService>();
-        bool Supported(IGameData g) => experimentalSettings.EnableAllGames || experimentalSettings.SupportedGames.Contains(g.GameId);
-
         this.WhenActivated(d =>
             {
                 var detected = new SourceList<GameInstallation>().DisposeWith(d);
@@ -184,17 +177,16 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
 
                 void Populate(IReadOnlyList<GameInstallation> games)
                 {
-                    var enabled = games.Where(i => Supported(i.Game)).ToArray();
                     detected.Edit(items =>
                     {
                         items.Clear();
-                        items.AddRange(enabled);
+                        items.AddRange(games);
                     });
                     available.Clear();
                     foreach (var game in serviceProvider.GetServices<IGameData>().OfType<IGame>()
-                                 .Where(Supported).DistinctBy(g => g.GameId).OrderBy(g => g.DisplayName))
+                                 .DistinctBy(g => g.GameId).OrderBy(g => g.DisplayName))
                     {
-                        if (enabled.Any(i => i.Game.GameId == game.GameId)) continue;
+                        if (games.Any(i => i.Game.GameId == game.GameId)) continue;
                         var vm = serviceProvider.GetRequiredService<IMiniGameWidgetViewModel>();
                         vm.Game = game;
                         vm.Name = game.DisplayName;

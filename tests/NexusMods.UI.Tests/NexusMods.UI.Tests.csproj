@@ -34,4 +34,8 @@
         <DependentUpon>IconUtilsTests.cs</DependentUpon>
       </None>
     </ItemGroup>
+    <ItemGroup>
+        <None Include="../Games/NexusMods.Games.Larian.Tests/BaldursGate3/Resources/**/*"
+              Link="BG3/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
 </Project>

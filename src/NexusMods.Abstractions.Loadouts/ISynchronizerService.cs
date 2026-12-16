@@ -30,7 +30,7 @@ public interface ISynchronizerService
     /// <summary>
     /// Get the diff tree of the unapplied changes of a loadout.
     /// </summary>
-    public FileDiffTree GetApplyDiffTree(LoadoutId loadout);
+    public Task<FileDiffTree> GetApplyDiffTreeAsync(LoadoutId loadout);
     
     /// <summary>
     /// Returns the last applied loadout for a given game installation.

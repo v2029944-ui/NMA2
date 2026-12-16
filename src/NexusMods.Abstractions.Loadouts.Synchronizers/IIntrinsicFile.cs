@@ -1,23 +1,15 @@
-using NexusMods.MnemonicDB.Abstractions;
+using NexusMods.Hashing.xxHash3;
 using NexusMods.Sdk.Games;
 using NexusMods.Sdk.Loadouts;
 
 namespace NexusMods.Abstractions.Loadouts.Synchronizers;
 
+/// <summary>A game configuration derived from the enabled, winning files in a profile.</summary>
 public interface IIntrinsicFile
 {
-    /// <summary>
-    /// The game path of this file.
-    /// </summary>
-    public GamePath Path { get; }
+    GamePath Path { get; }
 
-    /// <summary>
-    /// Write the contents of this file to the stream.
-    /// </summary>
-    public Task Write(Stream stream, Loadout.ReadOnly loadout, Dictionary<GamePath, SyncNode> syncTree);
-
-    /// <summary>
-    /// Ingest the contents of the stream into the loadout
-    /// </summary>
-    public Task Ingest(Stream stream, Loadout.ReadOnly loadout, Dictionary<GamePath, SyncNode> syncTree, ITransaction tx);
+    /// <summary>Render before the first disk change. Return null to leave an unrelated file alone.</summary>
+    Task<byte[]?> RenderAsync(Loadout.ReadOnly loadout, IReadOnlyDictionary<GamePath, SyncNode> files,
+        IReadOnlyDictionary<GamePath, Hash> previouslyManaged, byte[]? current);
 }

@@ -13,6 +13,7 @@ public static class Services
     {
         services
             .AddGame<BaldursGate3>()
+            .AddSingleton<IModManifestReader, PakManifestReader>()
             .AddSingleton<ITool, BG3RunGameTool>()
             .AddSettings<BaldursGate3Settings>()
             .AddPipelines()

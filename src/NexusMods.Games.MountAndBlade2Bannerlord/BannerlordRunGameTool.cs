@@ -1,4 +1,3 @@
-using Bannerlord.LauncherManager.Utils;
 using CliWrap;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -7,13 +6,9 @@ using NexusMods.Games.Generic;
 using NexusMods.Paths;
 using NexusMods.Sdk.Games;
 using NexusMods.Sdk.Loadouts;
-using static Bannerlord.LauncherManager.Constants;
+
 namespace NexusMods.Games.MountAndBlade2Bannerlord;
 
-/// <summary>
-/// This is to run the game or SMAPI using the shell, which allows them to start their own console,
-/// allowing users to interact with it.
-/// </summary>
 public class BannerlordRunGameTool : RunGameTool<Bannerlord>
 {
     private readonly ILogger<BannerlordRunGameTool> _logger;
@@ -57,8 +52,7 @@ public class BannerlordRunGameTool : RunGameTool<Bannerlord>
         }
         else
         {
-            if (install.LocatorResult.Store != GameStore.XboxGamePass) { exe = exe/BinFolder/Win64Configuration/BannerlordExecutable; }
-            else { exe = exe/BinFolder/XboxConfiguration/BannerlordExecutable; }
+            exe = install.Locations.ToAbsolutePath(install.GetGame().GetPrimaryFile(install));
         }
 
         var command = Cli.Wrap(exe.ToString())
@@ -71,20 +65,9 @@ public class BannerlordRunGameTool : RunGameTool<Bannerlord>
         await _runner.ExecuteAsync(loadout, command, true, cancellationToken);
     }
 
-    // TODO: Refactor Bannerlord.LauncherManager so we don't have to copy (some) of the commandline logic.
-    //       (Since LauncherManager has dependencies on code we don't need/want to provide).
     private async Task<string[]> GetBannerlordExeCommandlineArgs(Loadout.ReadOnly loadout, string[] commandLineArgs, CancellationToken cancellationToken)
     {
-        // Set the (automatic) load order.
-        // Copied from Bannerlord.LauncherManager
-        var manifestPipeline = Pipelines.GetManifestPipeline(_serviceProvider);
-        var modules = (await Helpers.GetAllManifestsAsync(_logger, loadout, manifestPipeline, cancellationToken).ToArrayAsync(cancellationToken))
-            .Select(x => x.Item2);
-        var sortedModules = SortHelper.AutoSort(Hack.GetDummyBaseGameModules()
-            .Concat(modules)).Select(x => x.Id).ToArray();
-        var loadOrderCli = sortedModules.Length > 0 ? $"_MODULES_*{string.Join("*", sortedModules)}*_MODULES_" : string.Empty;
-
-        // Add the new arguments
-        return commandLineArgs.Concat(["/singleplayer", loadOrderCli]).ToArray();
+        var modules = await Helpers.SinglePlayerLoadOrderAsync(_serviceProvider, _logger, loadout, cancellationToken);
+        return [.. commandLineArgs, "/singleplayer", $"_MODULES_*{string.Join("*", modules)}*_MODULES_"];
     }
 }

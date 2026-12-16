@@ -25,15 +25,23 @@ public static class PakFileParser
     {
         using var br = new BinaryReader(pakFileStream);
         var headerData = ParseHeaderInternal(br);
-        var fileList = ParseFileListInternal(br, (int)headerData.FileListOffset, headerData);
+        var fileList = ParseFileListInternal(br, checked((long)headerData.FileListOffset), headerData);
 
-        var fileEntryInfo = fileList.FirstOrOptional(f => f.Name.Contains("meta.lsx"));
+        static string Normalize(string name) => name.Replace('\\', '/');
+        var fileEntryInfo = fileList.FirstOrOptional(f =>
+            Normalize(f.Name).EndsWith("/meta.lsx", StringComparison.OrdinalIgnoreCase) ||
+            f.Name.Equals("meta.lsx", StringComparison.OrdinalIgnoreCase));
         if (!fileEntryInfo.HasValue)
         {
-            throw new InvalidDataException($"Unable to find `meta.lsx` file in pak archive");
+            // Resource-only overrides do not contain a selectable module.
+            if (fileList.Any(f => Normalize(f.Name).StartsWith("Public/", StringComparison.OrdinalIgnoreCase) ||
+                                  Normalize(f.Name).StartsWith("Generated/", StringComparison.OrdinalIgnoreCase) ||
+                                  Normalize(f.Name).StartsWith("Localization/", StringComparison.OrdinalIgnoreCase)))
+                return new LspkPackageFormat.PakMetaData { IsOverride = true };
+            throw new InvalidDataException("Missing meta.lsx in mod package");
         }
 
-        var metaStream = GetFileEntryStream(br, fileEntryInfo.Value);
+        using var metaStream = new MemoryStream(GetFileEntryBytes(br, fileEntryInfo.Value), writable: false);
         var metaFile = MetaLsxParser.ParseMetaFile(metaStream);
 
         var seConfig = GetScriptExtenderConfigMetaData(fileList, br);
@@ -48,7 +56,7 @@ public static class PakFileParser
     private static Optional<LspkPackageFormat.ScriptExtenderConfigMetadata> GetScriptExtenderConfigMetaData(List<LspkPackageFormat.FileEntryInfoCommon> fileList, BinaryReader br)
     {
         var seConfig = fileList.FirstOrOptional(
-            f => f.Name.EndsWith("ScriptExtender/Config.json")
+            f => f.Name.Replace('\\', '/').EndsWith("ScriptExtender/Config.json", StringComparison.OrdinalIgnoreCase)
         );
 
         if (seConfig.HasValue)
@@ -121,7 +129,7 @@ public static class PakFileParser
         }
     }
 
-    private static List<LspkPackageFormat.FileEntryInfoCommon> ParseFileListInternal(BinaryReader br, int offset, LspkPackageFormat.HeaderCommon header)
+    private static List<LspkPackageFormat.FileEntryInfoCommon> ParseFileListInternal(BinaryReader br, long offset, LspkPackageFormat.HeaderCommon header)
     {
         br.BaseStream.Seek(offset, SeekOrigin.Begin);
 
@@ -129,9 +137,15 @@ public static class PakFileParser
 
         var compressedSize = br.ReadInt32();
 
-        var compressedBytes = br.ReadBytes(compressedSize);
+        var entrySize = LspkPackageFormat.GetFileEntrySize(header);
+        const int maxDirectoryBytes = 256 * 1024 * 1024;
+        if (numOfFiles <= 0 || numOfFiles > maxDirectoryBytes / entrySize ||
+            compressedSize <= 0 || compressedSize > maxDirectoryBytes || compressedSize > br.BaseStream.Length - br.BaseStream.Position)
+            throw new InvalidDataException("Invalid PAK directory size");
+        var compressedBytes = new byte[compressedSize];
+        br.BaseStream.ReadExactly(compressedBytes);
 
-        var decompressedBytes = new byte[numOfFiles * LspkPackageFormat.GetFileEntrySize(header)];
+        var decompressedBytes = new byte[numOfFiles * entrySize];
 
         // Assumption that we always have LZ4 for v15-18 (same as LSLib) but could be wrong
         var numDecodedBytes = LZ4Codec.Decode(
@@ -207,132 +221,33 @@ public static class PakFileParser
 
     private static byte[] GetFileEntryBytes(BinaryReader br, LspkPackageFormat.FileEntryInfoCommon fileMeta)
     {
+        if (fileMeta.SizeOnDisk > 16 * 1024 * 1024 || fileMeta.UncompressedSize > 16 * 1024 * 1024 ||
+            fileMeta.OffsetInFile > (ulong)br.BaseStream.Length || fileMeta.SizeOnDisk > (ulong)br.BaseStream.Length - fileMeta.OffsetInFile)
+            throw new InvalidDataException("Invalid PAK metadata entry size");
         br.BaseStream.Seek((long)fileMeta.OffsetInFile, SeekOrigin.Begin);
 
-        var rawData = br.ReadBytes((int)fileMeta.SizeOnDisk);
+        var rawData = new byte[fileMeta.SizeOnDisk];
+        br.BaseStream.ReadExactly(rawData);
+        var method = fileMeta.Flags.Method();
+        if (method == LspkPackageFormat.CompressionMethod.None) return rawData;
 
-        return fileMeta.Flags.Method() switch
+        var decoded = new byte[fileMeta.UncompressedSize];
+        if (method == LspkPackageFormat.CompressionMethod.LZ4)
         {
-            LspkPackageFormat.CompressionMethod.None => rawData,
-            LspkPackageFormat.CompressionMethod.LZ4 => DecompressLz4(fileMeta, rawData),
-            LspkPackageFormat.CompressionMethod.Zlib => DecompressZlib(fileMeta, rawData),
-            LspkPackageFormat.CompressionMethod.Zstd => DecompressZstd(fileMeta, rawData),
-            _ => throw new InvalidDataException($"Unsupported compression method {fileMeta.Flags.Method()} for file {fileMeta.Name}")
+            if (LZ4Codec.Decode(rawData, 0, rawData.Length, decoded, 0, decoded.Length) != decoded.Length)
+                throw new InvalidDataException($"Invalid length for PAK entry {fileMeta.Name}");
+            return decoded;
+        }
+
+        using var input = new MemoryStream(rawData, writable: false);
+        using Stream decompressor = method switch
+        {
+            LspkPackageFormat.CompressionMethod.Zlib => new ZLibStream(input, CompressionMode.Decompress),
+            LspkPackageFormat.CompressionMethod.Zstd => new DecompressionStream(input),
+            _ => throw new InvalidDataException($"Unsupported compression method {method} for {fileMeta.Name}"),
         };
-
-        byte[] DecompressLz4(LspkPackageFormat.FileEntryInfoCommon fileEntryInfoCommon, byte[] bytes)
-        {
-            var decompressedBytes = new byte[fileEntryInfoCommon.UncompressedSize];
-
-            var decodedSize = LZ4Codec.Decode(bytes, 0, bytes.Length,
-                decompressedBytes, 0, decompressedBytes.Length
-            );
-            if (decodedSize != decompressedBytes.Length)
-            {
-                throw new InvalidDataException(
-                    $"Failed to extract {fileEntryInfoCommon.Name} from Pak archive: decompressed size {decodedSize} does not match expected size {fileEntryInfoCommon.UncompressedSize}"
-                );
-            }
-
-            return decompressedBytes;
-        }
-
-        byte[] DecompressZlib(LspkPackageFormat.FileEntryInfoCommon fileEntryInfoCommon, byte[] bytes)
-        {
-            using var ms = new MemoryStream(bytes);
-            using var ds = new ZLibStream(ms, CompressionMode.Decompress);
-            var decompressedBytes = new byte[fileEntryInfoCommon.UncompressedSize];
-            var read = ds.Read(decompressedBytes, 0, decompressedBytes.Length);
-            if (read != decompressedBytes.Length)
-            {
-                throw new InvalidDataException(
-                    $"Failed to extract {fileEntryInfoCommon.Name} from Pak archive: decompressed size {read} does not match expected size {fileEntryInfoCommon.UncompressedSize}"
-                );
-            }
-
-            return decompressedBytes;
-        }
-
-        byte[] DecompressZstd(LspkPackageFormat.FileEntryInfoCommon fileEntryInfoCommon, byte[] bytes)
-        {
-            using var ms = new MemoryStream(bytes);
-            using var ds = new DecompressionStream(ms);
-            var decompressedBytes = new byte[fileEntryInfoCommon.UncompressedSize];
-            var read = ds.Read(decompressedBytes, 0, decompressedBytes.Length);
-            if (read != decompressedBytes.Length)
-            {
-                throw new InvalidDataException(
-                    $"Failed to extract {fileEntryInfoCommon.Name} from Pak archive: decompressed size {read} does not match expected size {fileEntryInfoCommon.UncompressedSize}"
-                );
-            }
-
-            return decompressedBytes;
-        }
-    }
-
-    private static Stream GetFileEntryStream(BinaryReader br, LspkPackageFormat.FileEntryInfoCommon fileMeta)
-    {
-        br.BaseStream.Seek((long)fileMeta.OffsetInFile, SeekOrigin.Begin);
-
-        var rawData = br.ReadBytes((int)fileMeta.SizeOnDisk);
-
-        return fileMeta.Flags.Method() switch
-        {
-            LspkPackageFormat.CompressionMethod.None => new MemoryStream(rawData),
-            LspkPackageFormat.CompressionMethod.LZ4 => DecompressLz4(fileMeta, rawData),
-            LspkPackageFormat.CompressionMethod.Zlib => DecompressZlib(fileMeta, rawData),
-            LspkPackageFormat.CompressionMethod.Zstd => DecompressZstd(fileMeta, rawData),
-            _ => throw new InvalidDataException($"Unsupported compression method {fileMeta.Flags.Method()} for file {fileMeta.Name}")
-        };
-
-        Stream DecompressLz4(LspkPackageFormat.FileEntryInfoCommon fileEntryInfoCommon, byte[] bytes)
-        {
-            var decompressedBytes = new byte[fileEntryInfoCommon.UncompressedSize];
-
-            var decodedSize = LZ4Codec.Decode(bytes, 0, bytes.Length,
-                decompressedBytes, 0, decompressedBytes.Length
-            );
-            if (decodedSize != decompressedBytes.Length)
-            {
-                throw new InvalidDataException(
-                    $"Failed to extract {fileEntryInfoCommon.Name} from Pak archive: decompressed size {decodedSize} does not match expected size {fileEntryInfoCommon.UncompressedSize}"
-                );
-            }
-
-            return new MemoryStream(decompressedBytes);
-        }
-
-        Stream DecompressZlib(LspkPackageFormat.FileEntryInfoCommon fileEntryInfoCommon, byte[] bytes)
-        {
-            using var ms = new MemoryStream(bytes);
-            using var ds = new ZLibStream(ms, CompressionMode.Decompress);
-            var decompressedBytes = new byte[fileEntryInfoCommon.UncompressedSize];
-            var read = ds.Read(decompressedBytes, 0, decompressedBytes.Length);
-            if (read != decompressedBytes.Length)
-            {
-                throw new InvalidDataException(
-                    $"Failed to extract {fileEntryInfoCommon.Name} from Pak archive: decompressed size {read} does not match expected size {fileEntryInfoCommon.UncompressedSize}"
-                );
-            }
-
-            return new MemoryStream(decompressedBytes);
-        }
-
-        Stream DecompressZstd(LspkPackageFormat.FileEntryInfoCommon fileEntryInfoCommon, byte[] bytes)
-        {
-            using var ms = new MemoryStream(bytes);
-            using var ds = new DecompressionStream(ms);
-            var decompressedBytes = new byte[fileEntryInfoCommon.UncompressedSize];
-            var read = ds.Read(decompressedBytes, 0, decompressedBytes.Length);
-            if (read != decompressedBytes.Length)
-            {
-                throw new InvalidDataException(
-                    $"Failed to extract {fileEntryInfoCommon.Name} from Pak archive: decompressed size {read} does not match expected size {fileEntryInfoCommon.UncompressedSize}"
-                );
-            }
-
-            return new MemoryStream(decompressedBytes);
-        }
+        decompressor.ReadExactly(decoded);
+        return decoded;
     }
 
 #endregion

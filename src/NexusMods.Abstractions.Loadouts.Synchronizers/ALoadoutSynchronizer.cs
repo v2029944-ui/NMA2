@@ -21,6 +21,7 @@ using NexusMods.Paths;
 using NexusMods.Sdk;
 using NexusMods.Sdk.FileStore;
 using NexusMods.Sdk.Games;
+using NexusMods.Sdk.Hashes;
 using NexusMods.Sdk.IO;
 using NexusMods.Sdk.Jobs;
 using NexusMods.Sdk.Loadouts;
@@ -388,6 +389,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         using var tx = Connection.BeginTransaction();
         var gameMetadataId = loadout.InstallationId;
         var locations = loadout.InstallationInstance.Locations;
+        var generated = await PrepareConfigurations(loadout, syncTree, tx);
         HashSet<GamePath> foldersWithDeletedFiles = [];
         EntityId? overridesGroup = null;
 
@@ -410,7 +412,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                 
                 case Actions.AdaptLoadout:
                     job?.SetStatus(UiText.StepUpdate);
-                    await AdaptLoadout(syncTree, locations, loadout, tx);
+                    // External settings were merged with the new profile in PrepareConfigurations.
                     break;
 
                 case Actions.DeleteFromDisk:
@@ -425,7 +427,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                 
                 case Actions.WriteIntrinsic:
                     job?.SetStatus(UiText.StepIntrinsic);
-                    await ActionWriteIntrinsics(syncTree, locations, tx, loadout, job);
+                    await WriteConfigurations(generated, syncTree, locations, tx, gameMetadataId);
                     break;
 
                 case Actions.AddReifiedDelete:
@@ -467,38 +469,6 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
 
 
         return loadout;
-    }
-
-    private async Task ActionWriteIntrinsics(Dictionary<GamePath, SyncNode> syncTree, GameLocations gameLocations, IMainTransaction tx, Loadout.ReadOnly loadout, SynchronizeLoadoutJob? job)
-    {
-        var intrinsicFiles = IntrinsicFiles(loadout);
-        foreach (var (path, node) in syncTree)
-        {
-            if (!node.Actions.HasFlag(Actions.WriteIntrinsic)) continue;
-            if (node.SourceItemType != LoadoutSourceItemType.Intrinsic) throw new Exception("WriteIntrinsic should only be called on intrinsic files");
-
-            var instance = intrinsicFiles[path];
-            var resolvedPath = gameLocations.ToAbsolutePath(path);
-            resolvedPath.Parent.CreateDirectory();
-            await using var stream = resolvedPath.Create();
-            stream.SetLength(0);
-            await instance.Write(stream, loadout, syncTree);
-        }
-    }
-
-    private async Task AdaptLoadout(Dictionary<GamePath, SyncNode> syncTree, GameLocations gameLocations, Loadout.ReadOnly loadout, IMainTransaction tx)
-    {
-        var intrinsicFiles = IntrinsicFiles(loadout);
-        foreach (var (path, node) in syncTree)
-        {
-            if (!node.Actions.HasFlag(Actions.AdaptLoadout)) continue;
-            if (node.SourceItemType != LoadoutSourceItemType.Intrinsic) throw new Exception("AdaptLoadout should only be called on intrinsic files");
-
-            var instance = intrinsicFiles[path];
-            var resolvedPath = gameLocations.ToAbsolutePath(path);
-            await using var stream = resolvedPath.Read();
-            await instance.Ingest(stream, loadout, syncTree, tx);
-        }
     }
 
     /// <summary>
@@ -958,6 +928,13 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
             var prevLoadout = Loadout.Load(loadout.Db, lastAppliedId);
             if (prevLoadout.IsValid())
             {
+                // Reject a broken target before removing a working profile from disk.
+                if (IntrinsicFiles(loadout).Count > 0)
+                {
+                    var pending = await BuildSyncTree(loadout);
+                    ProcessSyncTree(pending);
+                    await PrepareConfigurations(loadout, pending, tx: null);
+                }
                 await _loadoutManager.DeactivateCurrentLoadout(loadout.InstallationInstance);
                 await _loadoutManager.ActivateLoadout(loadout);
                 return loadout.Rebase();
@@ -1003,25 +980,47 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         // Process the sync tree to get the actions populated in the nodes
         ProcessSyncTree(syncTree);
         
-        return syncTree.Any(n => n.Value.Actions != Actions.DoNothing);
+        return syncTree.Values.Any(node => node.SourceItemType != LoadoutSourceItemType.Intrinsic
+            ? node.Actions != Actions.DoNothing
+            : node.Disk.Hash != node.Previous.Hash) || OrderChanged(loadout);
     }
     
     /// <inheritdoc />
-    public FileDiffTree LoadoutToDiskDiff(Loadout.ReadOnly loadout, List<PathPartPair> previousDiskState, List<PathPartPair> lastScannedDiskState)
+    public async Task<FileDiffTree> LoadoutToDiskDiffAsync(Loadout.ReadOnly loadout, List<PathPartPair> previousDiskState, List<PathPartPair> lastScannedDiskState)
     {
         var syncTree = BuildSyncTree(lastScannedDiskState, previousDiskState, loadout);
         // Process the sync tree to get the actions populated in the nodes
         ProcessSyncTree(syncTree);
 
+        var generated = await PrepareConfigurations(loadout, syncTree, tx: null);
         List<KeyValuePair<GamePath, DiskDiffEntry>> diffs = [];
 
         foreach (var (path, node) in syncTree)
         {
-            var syncNode = node;
-            var actions = syncNode.Actions;
+            var actions = node.Actions;
             DiskDiffEntry entry;
-            
-            if (actions.HasFlag(Actions.DoNothing))
+
+            if (node.SourceItemType == LoadoutSourceItemType.Intrinsic)
+            {
+                if (generated.TryGetValue(path, out var bytes))
+                    entry = new DiskDiffEntry
+                    {
+                        Hash = Xx3Hasher.Hash(bytes),
+                        Size = Size.FromLong(bytes.LongLength),
+                        ChangeType = node.HaveDisk ? FileChangeType.Modified : FileChangeType.Added,
+                        GamePath = path,
+                    };
+                else if (node.HaveDisk)
+                    entry = new DiskDiffEntry
+                    {
+                        Hash = node.Disk.Hash,
+                        Size = node.Disk.Size,
+                        ChangeType = FileChangeType.None,
+                        GamePath = path,
+                    };
+                else continue;
+            }
+            else if (actions.HasFlag(Actions.DoNothing))
             {
                 entry = new DiskDiffEntry
                 {
@@ -1030,7 +1029,6 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                     ChangeType = FileChangeType.None,
                     GamePath = path,
                 };
-                diffs.Add(KeyValuePair.Create(path, entry));
             }
             else if (actions.HasFlag(Actions.WarnOfUnableToExtract))
             {
@@ -1372,6 +1370,8 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
             foreach (var (path, part) in LocalGameFiles(metadata))
                 desiredState.Add(path, GameFile(part));
         }
+
+        RestoreOriginalConfigurations(metadata, desiredState);
 
         // Merge the states into a tree. Passing in the current state as the current and previous state. 
         // This fakes the synchronizer into thinking that there are no changes on disk and we only want to do a

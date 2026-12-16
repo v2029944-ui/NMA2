@@ -6,7 +6,7 @@ using NexusMods.Sdk.Hashes;
 namespace NexusMods.Abstractions.Loadouts;
 
 /// <summary>
-/// An update to an unmanaged file when the store has no matching manifest.
+/// A change to an unmanaged file or to the user-owned settings in a generated file.
 /// The initial scan stays immutable. This overlay follows the installation,
 /// independently of profile history and snapshots.
 /// </summary>

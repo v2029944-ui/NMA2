@@ -1,8 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-
 using NexusMods.Abstractions.Loadouts;
-using NexusMods.Abstractions.Loadouts.Sorting;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Games.CreationEngine.Abstractions;
 using NexusMods.Paths;
@@ -14,10 +10,10 @@ namespace NexusMods.Games.CreationEngine;
 
 public abstract class ACreationEngineSynchronizer : ALoadoutSynchronizer
 {
-    private Dictionary<GamePath, IIntrinsicFile> _intrinsicFiles;
+    private readonly Dictionary<GamePath, IIntrinsicFile> _intrinsicFiles;
     protected ACreationEngineSynchronizer(IServiceProvider provider, ICreationEngineGame game) : base(provider)
     {
-        var pluginsFile = new PluginsFile(provider.GetRequiredService<ILogger<PluginsFile>>(), game, provider.GetRequiredService<ISorter>());
+        var pluginsFile = new PluginsFile(game);
         _intrinsicFiles = new Dictionary<GamePath, IIntrinsicFile>()
         {
             {pluginsFile.Path, pluginsFile},
@@ -27,6 +23,8 @@ public abstract class ACreationEngineSynchronizer : ALoadoutSynchronizer
     
     private static readonly GamePath SavesPath = new GamePath(LocationId.Preferences, "Saves");
     protected override IGamePathFilter GamePathFilter { get; } = NexusMods.Abstractions.Loadouts.Synchronizers.GamePathFilters.Create(path => path.InFolder(SavesPath));
+
+    protected void RegisterConfiguration(IIntrinsicFile file) => _intrinsicFiles.Add(file.Path, file);
 
     public override Dictionary<GamePath, IIntrinsicFile> IntrinsicFiles(Loadout.ReadOnly _) => _intrinsicFiles;
     

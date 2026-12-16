@@ -14,6 +14,7 @@ using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Games.CreationEngine.Abstractions;
 using NexusMods.Games.CreationEngine.Emitters;
 using NexusMods.Games.CreationEngine.Installers;
+using NexusMods.Games.Generic.Installers;
 using NexusMods.Games.FOMOD;
 using NexusMods.Hashing.xxHash3;
 using NexusMods.Paths;
@@ -67,6 +68,8 @@ public class Fallout4 : ICreationEngineGame, IGameData<Fallout4>
         LibraryItemInstallers = 
         [
             FomodXmlInstaller.Create(provider, new GamePath(LocationId.Game, "Data")),
+            new SingleGameFileInstaller(provider, new GamePath(LocationId.Game, "Data"),
+                new(".esm"), new(".esp"), new(".esl"), new(".ba2")),
             new StopPatternInstaller(provider)
             {
                 GameId = GameId,
@@ -87,15 +90,8 @@ public class Fallout4 : ICreationEngineGame, IGameData<Fallout4>
         ];
     }
 
-    public ImmutableDictionary<LocationId, AbsolutePath> GetLocations(IFileSystem fileSystem, GameLocatorResult gameLocatorResult)
-    {
-        return new Dictionary<LocationId, AbsolutePath>()
-        {
-            { LocationId.Game, gameLocatorResult.Path },
-            { LocationId.AppData, fileSystem.GetKnownPath(KnownPath.LocalApplicationDataDirectory) / "Fallout4" },
-            { LocationId.Preferences, fileSystem.GetKnownPath(KnownPath.MyGamesDirectory) / "Fallout4" },
-        }.ToImmutableDictionary();
-    }
+    public ImmutableDictionary<LocationId, AbsolutePath> GetLocations(IFileSystem fileSystem, GameLocatorResult gameLocatorResult) =>
+        KnownPaths.Locations(fileSystem, gameLocatorResult, "Fallout4");
 
     public GamePath GetPrimaryFile(GameInstallation installation) => new(LocationId.Game, "Fallout4.exe");
 

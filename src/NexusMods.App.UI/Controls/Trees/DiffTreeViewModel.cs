@@ -55,7 +55,7 @@ public class DiffTreeViewModel : AViewModel<IFileTreeViewModel>, IFileTreeViewMo
         TreeSource = CreateTreeSource(_items);
     }
 
-    public void Refresh()
+    public async Task RefreshAsync()
     {
         var loadout = Loadout.Load(_conn.Db, _loadoutId);
         if (!loadout.IsValid())
@@ -63,7 +63,7 @@ public class DiffTreeViewModel : AViewModel<IFileTreeViewModel>, IFileTreeViewMo
             throw new KeyNotFoundException($"Loadout with ID {_loadoutId} not found.");
         }
 
-        var diffTree = _syncService.GetApplyDiffTree(loadout);
+        var diffTree = await _syncService.GetApplyDiffTreeAsync(loadout);
 
         Dictionary<GamePath, IFileTreeNodeViewModel> fileViewModelNodes = [];
 

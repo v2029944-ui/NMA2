@@ -1,5 +1,6 @@
 using System.Reactive;
-using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
+using NexusMods.Sdk.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.App.UI.Controls.Trees;
@@ -17,14 +18,12 @@ namespace NexusMods.App.UI.Pages.Diff.ApplyDiff;
 
 public class ApplyDiffViewModel : APageViewModel<IApplyDiffViewModel>, IApplyDiffViewModel
 {
-    private IServiceProvider _serviceProvider;
+    private readonly IServiceProvider _serviceProvider;
     private DiffTreeViewModel? _fileTreeViewModel;
-    private LoadoutId _loadoutId;
 
     [Reactive] public IViewModelInterface BodyViewModel { get; set; } = null!;
 
     public ReactiveCommand<Unit, Unit> RefreshCommand { get; }
-
 
     public ApplyDiffViewModel(IWindowManager windowManager, IServiceProvider serviceProvider) : base(windowManager)
     {
@@ -33,36 +32,31 @@ public class ApplyDiffViewModel : APageViewModel<IApplyDiffViewModel>, IApplyDif
 
         _serviceProvider = serviceProvider;
 
-        RefreshCommand = ReactiveCommand.Create( () =>
-        {
-            if (_fileTreeViewModel is null)
-            {
-                return;
-            }
-
-            Refresh(_fileTreeViewModel);
-        });
+        RefreshCommand = ReactiveCommand.CreateFromTask(RefreshAsync);
     }
-
 
     public void Initialize(LoadoutId loadoutId)
     {
-        _loadoutId = loadoutId;
-        _fileTreeViewModel = new DiffTreeViewModel(_loadoutId,
+        _fileTreeViewModel = new DiffTreeViewModel(loadoutId,
             _serviceProvider.GetRequiredService<ISynchronizerService>(),
             _serviceProvider.GetRequiredService<IConnection>()
         );
-
-        Refresh(_fileTreeViewModel);
+        BodyViewModel = _fileTreeViewModel;
+        RefreshCommand.Execute().Subscribe();
     }
-    
-    private void Refresh(DiffTreeViewModel diffTreeViewModel)
-    {
-        diffTreeViewModel.Refresh();
 
-        Dispatcher.UIThread.Invoke(() =>
+    private async Task RefreshAsync()
+    {
+        if (_fileTreeViewModel is not { } tree) return;
+        try
         {
-            BodyViewModel = diffTreeViewModel;
-        });
+            await Task.Run(tree.RefreshAsync);
+        }
+        catch (Exception ex)
+        {
+            _serviceProvider.GetRequiredService<ILogger<ApplyDiffViewModel>>().LogWarning(ex, "Unable to preview changes");
+            _serviceProvider.GetRequiredService<IWindowNotificationService>()
+                .ShowToast(string.Format(UiText.CannotPreviewChanges, ex.Message));
+        }
     }
 }

@@ -48,7 +48,7 @@ public class SynchronizerService : ISynchronizerService
     }
 
     /// <inheritdoc />
-    public FileDiffTree GetApplyDiffTree(LoadoutId loadoutId)
+    public Task<FileDiffTree> GetApplyDiffTreeAsync(LoadoutId loadoutId)
     {
         var db = _conn.Db;
         var loadout = Loadout.Load(db, loadoutId);
@@ -59,7 +59,7 @@ public class SynchronizerService : ISynchronizerService
         var lastScannedDiskState = synchronizer.GetLastScannedDiskState(metaData);
         var previousDiskState = hasPreviousLoadout ? synchronizer.GetPreviouslyAppliedDiskState(metaData) : lastScannedDiskState;
         
-        return synchronizer.LoadoutToDiskDiff(loadout, previousDiskState, lastScannedDiskState);
+        return synchronizer.LoadoutToDiskDiffAsync(loadout, previousDiskState, lastScannedDiskState);
     }
 
     public IJobTask<ProcessLoadoutChangesJob, bool> GetShouldSynchronize(LoadoutId loadoutId)

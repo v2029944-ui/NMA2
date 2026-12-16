@@ -43,7 +43,7 @@ public static class Pipelines
                         var metaFileData = PakFileParser.ParsePakMeta(resource.Data);
                         return ValueTask.FromResult(resource.WithData(Outcome.FromResult(metaFileData)));
                     }
-                    catch (InvalidDataException e)
+                    catch (Exception e) when (e is InvalidDataException or IOException or System.Xml.XmlException or System.Text.Json.JsonException or OverflowException or ArgumentException)
                     {
                         return ValueTask.FromResult(resource.WithData(Outcome.FromException<LspkPackageFormat.PakMetaData>(e)));
                     }

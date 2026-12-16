@@ -84,23 +84,29 @@ public partial class ALoadoutSynchronizer
         void Update(GamePath path, Hash hash, Size size, bool removed)
         {
             if (owned.Contains(path)) return;
-            if (changes.TryGetValue(path, out var entry))
+            SetLocalChange(tx, metadata, changes, path, hash, size, removed);
+        }
+    }
+
+    private static void SetLocalChange(ITransaction tx, GameInstallMetadata.ReadOnly metadata,
+        Dictionary<GamePath, LocalGameChange.ReadOnly> changes, GamePath path, Hash hash, Size size, bool removed)
+    {
+        if (changes.TryGetValue(path, out var entry))
+        {
+            tx.Add(entry.Id, LocalGameChange.Hash, hash);
+            tx.Add(entry.Id, LocalGameChange.Size, size);
+            tx.Add(entry.Id, LocalGameChange.Removed, removed);
+        }
+        else
+        {
+            _ = new LocalGameChange.New(tx)
             {
-                tx.Add(entry.Id, LocalGameChange.Hash, hash);
-                tx.Add(entry.Id, LocalGameChange.Size, size);
-                tx.Add(entry.Id, LocalGameChange.Removed, removed);
-            }
-            else
-            {
-                _ = new LocalGameChange.New(tx)
-                {
-                    GameId = metadata.Id,
-                    Path = path.ToGamePathParentTuple(metadata.Id),
-                    Hash = hash,
-                    Size = size,
-                    Removed = removed,
-                };
-            }
+                GameId = metadata.Id,
+                Path = path.ToGamePathParentTuple(metadata.Id),
+                Hash = hash,
+                Size = size,
+                Removed = removed,
+            };
         }
     }
 }

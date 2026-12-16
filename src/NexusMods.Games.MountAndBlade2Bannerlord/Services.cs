@@ -14,6 +14,7 @@ public static class Services
     {
         return services
             .AddGame<Bannerlord>()
+            .AddSingleton<IModManifestReader, ModuleManifestReader>()
             .AddSingleton<ITool, BannerlordRunGameTool>()
 
             // Installers

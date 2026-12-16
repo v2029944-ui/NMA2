@@ -123,7 +123,7 @@ public class StopPatternInstaller(IServiceProvider serviceProvider) : ALibraryAr
     {
         _dataPrefix = RelativePath.FromUnsanitizedInput(DataFolderName);
         _gameFolders = GameAliases.Select(g => RelativePath.FromUnsanitizedInput(g)).ToArray();
-        _engineFiles = CombineRegexes(EngineFiles);
+        _engineFiles = CombineRegexes(EngineFiles.Select(pattern => $@"\A(?:{pattern})\z").ToArray());
         _topLevelPaths = TopLevelDirs.Select(t => RelativePath.FromUnsanitizedInput(t)).ToArray();
         _isBuilt = true;
 
@@ -131,12 +131,9 @@ public class StopPatternInstaller(IServiceProvider serviceProvider) : ALibraryAr
         
         List<string> patterns = new();
         
-        foreach (var ext in PluginLikeExtensions)
-            patterns.Add($"\\{ext.ToString()}$");
-        
-        foreach (var ext in ArchiveLikeExtensions)
-            patterns.Add($"\\.{ext.ToString()}$");
-        
+        foreach (var ext in PluginLikeExtensions.Concat(ArchiveLikeExtensions))
+            patterns.Add(Regex.Escape(ext.ToString()) + "$");
+
         foreach (var dir in TopLevelDirs)
             patterns.Add($"(^|/)({dir})(/|$)");
         
@@ -155,7 +152,7 @@ public class StopPatternInstaller(IServiceProvider serviceProvider) : ALibraryAr
     private Regex CombineRegexes(params string[] patterns)
     {
         var combined = string.Join("|", patterns.Select(p => $"(?:{p})"));
-        return new Regex(combined, RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        return new Regex(combined, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
     
 
@@ -173,17 +170,22 @@ public class StopPatternInstaller(IServiceProvider serviceProvider) : ALibraryAr
 
         // Compute the root prefix
         var rootPrefix = ComputeEffectiveRootPrefix(allFiles);
+        var targets = new HashSet<GamePath>();
 
         foreach (var file in allFiles)
         {
-            if (!file.Path.InFolder(rootPrefix))
+            cancellationToken.ThrowIfCancellationRequested();
+            if (rootPrefix != RelativePath.Empty && !file.Path.InFolder(rootPrefix))
                 continue;
             
-            var rel = StripLeadingData(file.Path.RelativeTo(rootPrefix));
+            var rel = rootPrefix == RelativePath.Empty ? file.Path : file.Path.RelativeTo(rootPrefix);
+            while (rel.InFolder(_dataPrefix)) rel = rel.RelativeTo(_dataPrefix);
 
             var targetBase = _engineFiles.IsMatch(rel.ToString()) ? EnginePath : DataPath;
 
             var target = new GamePath(targetBase.LocationId, targetBase.Path / rel);
+            if (!targets.Add(target)) throw new InvalidDataException(string.Format(
+                global::NexusMods.Sdk.Localization.UiText.DuplicateDestination, target.Path));
             
             var libFile = file.AsLibraryFile();
             _ = new LoadoutFile.New(transaction, out var id)
@@ -208,105 +210,23 @@ public class StopPatternInstaller(IServiceProvider serviceProvider) : ALibraryAr
 
     private RelativePath ComputeEffectiveRootPrefix(LibraryArchiveFileEntry.ReadOnly[] files)
     {
-        var firstSegments = files
-            .Select(file => file.Path.TopParent)
-            .Where(file => file != default(RelativePath))
-            .Distinct()
-            .ToArray();
-
-        if (firstSegments.Length == 1)
+        // Peel only folders shared by all game content. A README beside an archive
+        // wrapper must not turn Data/Foo.esp into Data/Wrapper/Data/Foo.esp.
+        var content = files.Where(f => _stopPatterns.IsMatch(f.Path.ToString()) ||
+                                       _engineFiles.IsMatch(f.Path.FileName.ToString())).ToArray();
+        if (content.Length == 0) content = files;
+        var root = RelativePath.Empty;
+        var remaining = content.Select(f => f.Path).ToArray();
+        while (remaining.Length > 0)
         {
-            var top = firstSegments[0];
-            
-            // Case A: The first segment is the game's root folder, step into it
-            if (top == _dataPrefix)
-                return top;
-            
-            // Case B: The first segment is a game folder, step into it
-            if (_gameFolders.Contains(top))
-                return top;
-            
-            if (_topLevelPaths.Contains(top))
-                return RelativePath.Empty;
-            
-            // Case C: single top folder that's a generic wrapper (e.g. the mod's name)
-            // If its children show any stop patterns: (esl/esp, fomod, common dirs), 
-            // then step into the pointless wrapper
-            if (FolderLikelyWrapper(files, top))
-                return top;
-            
-            return RelativePath.Empty;
+            var first = remaining[0].TopParent;
+            if (first == RelativePath.Empty || remaining.Any(path => path == first || !path.InFolder(first))) break;
+            if (first == _dataPrefix || _topLevelPaths.Contains(first) || _stopPatterns.IsMatch(first.ToString())) break;
+            if (!_gameFolders.Contains(first) && !remaining.Any(path => _stopPatterns.IsMatch(path.ToString()) ||
+                                                                       _engineFiles.IsMatch(path.FileName.ToString()))) break;
+            root = root == RelativePath.Empty ? first : root / first;
+            remaining = remaining.Select(path => path.RelativeTo(first)).ToArray();
         }
-        
-        // Multiple Top Folders
-        
-        // Stop patterns at root
-        if (HasStopPatternAtOrBelow(files, _dataPrefix))
-            return RelativePath.Empty;
-        
-        // Data folder at the top level
-        if (firstSegments.Any(p => p == _dataPrefix))
-            return _dataPrefix;
-            
-        // Game folder at the top level
-        if (firstSegments.Where(p => _gameFolders.Contains(p)).TryGetFirst(out var gameTop))
-            return gameTop;
-        
-        return RelativePath.Empty;
-    }
-
-    /// <summary>
-    /// Returns true if the folder is likely to be a wrapper for a mod.
-    /// </summary>
-    private bool FolderLikelyWrapper(LibraryArchiveFileEntry.ReadOnly[] files, RelativePath prefix)
-    {
-        foreach (var file in files)
-        {
-            if (TryToRelativePathBelow(file.Path, prefix, out var below) && StopMatched(below))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private bool HasStopPatternAtOrBelow(LibraryArchiveFileEntry.ReadOnly[] files, RelativePath prefix)
-    {
-        foreach (var file in files)
-        {
-            if (file.Path == default(RelativePath) || file.Path.InFolder(prefix))
-            {
-                if (StopMatched(file.Path))
-                    return true;
-                
-            }
-        }
-        return false;
-    }
-    
-    private RelativePath StripLeadingData(RelativePath path)
-    {
-        if (path.InFolder(_dataPrefix))
-            return path.RelativeTo(_dataPrefix);
-        return path;
-    }
-
-    /// <summary>
-    /// Returns true if the file's path is below the given prefix and matches any of the stop patterns.
-    /// </summary>
-    private bool TryToRelativePathBelow(RelativePath filePath, RelativePath prefix, out RelativePath below)
-    {
-        if (!filePath.InFolder(prefix))
-        {
-            below = default(RelativePath);
-            return false;
-        }
-        below = filePath.RelativeTo(prefix);
-        return true;
-    }
-
-    private bool StopMatched(RelativePath path)
-    {
-        return _stopPatterns.IsMatch(path.ToString());
+        return root;
     }
 }

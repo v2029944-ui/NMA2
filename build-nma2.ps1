@@ -164,7 +164,7 @@ try {
     if ($Test) {
         $testResults = Join-Path $PSScriptRoot "artifacts/tests/$([guid]::NewGuid().ToString('N').Substring(0,12))"
         $env:VSTEST_ARTIFACTS_DIRECTORY = $testResults
-        Test-Project 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' 'FullyQualifiedName~NmaWindowTests|FullyQualifiedName~ArchiveReviewTests|FullyQualifiedName~ManagerUsabilityTests'
+        Test-Project 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' 'FullyQualifiedName~NmaWindowTests|FullyQualifiedName~ArchiveReviewTests|FullyQualifiedName~ManagerUsabilityTests|FullyQualifiedName~GameSupportTests'
         $uiTests = 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj'
         Test-Project $uiTests 'FullyQualifiedName~VersionCatalogTests|FullyQualifiedName~ModArtworkTests|FullyQualifiedName~UpdateBatchTests|FullyQualifiedName~UpdateHistoryTests|FullyQualifiedName~FomodChoiceTests|FullyQualifiedName~UpdatePersistenceTests|FullyQualifiedName~UpdateQueueTests|FullyQualifiedName~NexusUpdateFlowTests' '-Versions'
         $accounts = 'FullyQualifiedName~NexusAccountTests'

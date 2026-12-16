@@ -25,6 +25,7 @@ using NexusMods.App.UI.Pages.LibraryPage;
 using NexusMods.App.UI.Pages.LoadoutPage;
 using NexusMods.App.UI.Pages.ModTools;
 using NexusMods.App.UI.Pages.MyGames;
+using NexusMods.App.UI.Controls.MiniGameWidget.Standard;
 using NexusMods.App.UI.Pages.Settings;
 using NexusMods.App.UI.Workbench;
 using NexusMods.App.UI.WorkspaceSystem;
@@ -373,6 +374,14 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 Tool(window).FindControl<ComboBox>("ProfilePicker")!.IsVisible.Should().BeFalse();
                 SelectMenu(window, "MyGamesItem");
                 await Frame(window, "games");
+                var games = window.GetVisualDescendants().OfType<MiniGameWidget>().Where(card => card.IsEffectivelyVisible).ToArray();
+                games.Select(card => card.ViewModel!.Name).Should().BeEquivalentTo(
+                    "Baldur's Gate 3", "Fallout 4", "Mount & Blade II: Bannerlord", "Skyrim Special Edition", "Stardew Valley");
+                foreach (var card in games)
+                {
+                    card.FindControl<TextBlock>("NameTextBlock")!.Text.Should().Be(card.ViewModel!.Name);
+                    card.FindControl<Control>("ButtonGameNotFound")!.IsEffectivelyEnabled.Should().BeTrue();
+                }
                 window.ActiveTool.Should().BeNull();
                 window.FindControl<Button>("ReturnToWorkshop").Should().BeNull();
                 window.FindControl<Button>("OpenModVersions").Should().BeNull();

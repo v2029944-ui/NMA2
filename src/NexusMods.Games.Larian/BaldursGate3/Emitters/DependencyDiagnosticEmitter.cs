@@ -1,12 +1,14 @@
+using System.Collections.Frozen;
 using System.Runtime.CompilerServices;
-using DynamicData.Kernel;
 using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.Diagnostics;
 using NexusMods.Abstractions.Diagnostics.Emitters;
 using NexusMods.Abstractions.Diagnostics.References;
 using NexusMods.Abstractions.Diagnostics.Values;
 using NexusMods.Abstractions.Loadouts;
-using NexusMods.Abstractions.Loadouts.Extensions;
+using NexusMods.Abstractions.Games;
+using NexusMods.Abstractions.Loadouts.Synchronizers;
+using NexusMods.Games.Generic;
 using NexusMods.Abstractions.NexusWebApi;
 using NexusMods.Abstractions.NexusWebApi.Types;
 using NexusMods.Games.Larian.BaldursGate3.Utils.LsxXmlParsing;
@@ -38,16 +40,27 @@ public class DependencyDiagnosticEmitter : ILoadoutDiagnosticEmitter
 
     public async IAsyncEnumerable<Diagnostic> Diagnose(Loadout.ReadOnly loadout, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var bg3LoadoutFile = GetScriptExtenderLoadoutFile(loadout);
-        
+        cancellationToken.ThrowIfCancellationRequested();
+        var tree = await loadout.InstallationInstance.GetGame().Synchronizer.BuildSyncTree(loadout);
+        await foreach (var diagnostic in Diagnose(loadout, tree.ToFrozenDictionary(), cancellationToken))
+            yield return diagnostic;
+    }
+
+    public async IAsyncEnumerable<Diagnostic> Diagnose(Loadout.ReadOnly loadout, FrozenDictionary<GamePath, SyncNode> tree,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var hasExtender = tree.TryGetValue(Bg3Constants.BG3SEGamePath, out var extender) && extender.HaveLoadout;
+        var packages = tree.Where(pair => ModSettingsFile.IsPak(pair.Key) && pair.Value.Loadout.HaveEntityId)
+            .Select(pair => LoadoutFile.Load(loadout.Db, pair.Value.Loadout.EntityId)).ToArray();
+
         // BG3SE WINEDLLOVERRIDE diagnostic
-        if (_os.IsLinux  && bg3LoadoutFile.HasValue && loadout.Installation.Store == GameStore.Steam)
+        if (_os.IsLinux && hasExtender && loadout.Installation.Store == GameStore.Steam)
         {
             // yield return Diagnostics.
             yield return Diagnostics.CreateBg3SeWineDllOverrideSteam(Template: "text");
         }
 
-        var diagnostics = await DiagnosePakModulesAsync(loadout, bg3LoadoutFile, cancellationToken);
+        var diagnostics = await DiagnosePakModulesAsync(loadout, packages, hasExtender, cancellationToken);
         foreach (var diagnostic in diagnostics)
         {
             yield return diagnostic;
@@ -56,9 +69,9 @@ public class DependencyDiagnosticEmitter : ILoadoutDiagnosticEmitter
 
 #region Diagnosers
 
-    private async Task<IEnumerable<Diagnostic>> DiagnosePakModulesAsync(Loadout.ReadOnly loadout, Optional<LoadoutFile.ReadOnly> bg3LoadoutFile, CancellationToken cancellationToken)
+    private async Task<IEnumerable<Diagnostic>> DiagnosePakModulesAsync(Loadout.ReadOnly loadout,
+        LoadoutFile.ReadOnly[] pakLoadoutFiles, bool hasExtender, CancellationToken cancellationToken)
     {
-        var pakLoadoutFiles = GetAllPakLoadoutFiles(loadout, onlyEnabledMods: true);
         var metaFileTuples = await GetAllPakMetadata(pakLoadoutFiles,
                 _metadataPipeline,
                 _logger,
@@ -67,6 +80,14 @@ public class DependencyDiagnosticEmitter : ILoadoutDiagnosticEmitter
             .ToArrayAsync(cancellationToken: cancellationToken);
 
         var diagnostics = new List<Diagnostic>();
+        var modules = metaFileTuples.Where(t => t.Item2.Exception == null && !t.Item2.Result.IsOverride)
+            .Select(t => t.Item2.Result.MetaFileData).ToArray();
+        try
+        {
+            if (modules.All(m => !string.IsNullOrWhiteSpace(m.ModuleShortDesc.Uuid)))
+                ModuleOrder.Resolve(modules, m => m.ModuleShortDesc.Uuid, m => m.Dependencies.Select(dep => dep.Uuid));
+        }
+        catch (InvalidDataException ex) { diagnostics.Add(ModuleDiagnostics.Invalid(ex.Message)); }
 
         foreach (var metaFileTuple in metaFileTuples)
         {
@@ -74,7 +95,10 @@ public class DependencyDiagnosticEmitter : ILoadoutDiagnosticEmitter
             var loadoutItemGroup = mod.AsLoadoutItemWithTargetPath().AsLoadoutItem().Parent;
 
             // error case
-            if (metadataOrError.Exception is not null)
+            if (metadataOrError.Exception is null && metadataOrError.Result.IsOverride) continue;
+            if (metadataOrError.Exception is not null ||
+                !Guid.TryParse(metadataOrError.Result.MetaFileData.ModuleShortDesc.Uuid, out var id) || id == Guid.Empty ||
+                string.IsNullOrWhiteSpace(metadataOrError.Result.MetaFileData.ModuleShortDesc.Folder))
             {
                 diagnostics.Add(Diagnostics.CreateInvalidPakFile(
                         ModName: loadoutItemGroup.ToReference(loadout),
@@ -89,7 +113,7 @@ public class DependencyDiagnosticEmitter : ILoadoutDiagnosticEmitter
 
             // check if the mod requires the script extender and if SE is missing
             if (pakMetaData.ScriptExtenderConfigMetadata is { HasValue: true, Value.RequiresScriptExtender: true } &&
-                !bg3LoadoutFile.HasValue)
+                !hasExtender)
             {
                 diagnostics.Add(Diagnostics.CreateMissingRequiredScriptExtender(
                     ModName: loadoutItemGroup.ToReference(loadout),
@@ -108,7 +132,7 @@ public class DependencyDiagnosticEmitter : ILoadoutDiagnosticEmitter
                 var matchingDeps = metaFileTuples.Where(
                         x =>
                             x.Item2.Exception is null &&
-                            x.Item2.Result.MetaFileData.ModuleShortDesc.Uuid == dependencyUuid
+                            !x.Item2.Result.IsOverride && string.Equals(x.Item2.Result.MetaFileData.ModuleShortDesc.Uuid, dependencyUuid, StringComparison.OrdinalIgnoreCase)
                     )
                     .ToArray();
 
@@ -160,19 +184,6 @@ public class DependencyDiagnosticEmitter : ILoadoutDiagnosticEmitter
 
 #region Helpers
 
-    private static Optional<LoadoutFile.ReadOnly> GetScriptExtenderLoadoutFile(Loadout.ReadOnly loadout)
-    {
-        return LoadoutItem.FindByLoadout(loadout.Db, loadout).OfTypeLoadoutItemGroup()
-            .Where(g => g.AsLoadoutItem().IsEnabled())
-            .SelectMany(group => group.Children.OfTypeLoadoutItemWithTargetPath()
-                .OfTypeLoadoutFile()
-                .Where(file => file.AsLoadoutItemWithTargetPath().TargetPath.Item2 == Bg3Constants.BG3SEGamePath.LocationId &&
-                               file.AsLoadoutItemWithTargetPath().TargetPath.Item3 == Bg3Constants.BG3SEGamePath.Path
-                )
-            ).FirstOrOptional(_ => true);
-    }
-
-
     private static async IAsyncEnumerable<ValueTuple<LoadoutFile.ReadOnly, Outcome<LspkPackageFormat.PakMetaData>>> GetAllPakMetadata(
         LoadoutFile.ReadOnly[] pakLoadoutFiles,
         IResourceLoader<Hash, Outcome<LspkPackageFormat.PakMetaData>> metadataPipeline,
@@ -181,42 +192,23 @@ public class DependencyDiagnosticEmitter : ILoadoutDiagnosticEmitter
     {
         foreach (var pakLoadoutFile in pakLoadoutFiles)
         {
-            Resource<Outcome<LspkPackageFormat.PakMetaData>> resource;
+            Outcome<LspkPackageFormat.PakMetaData> outcome;
             try
             {
-                resource = await metadataPipeline.LoadResourceAsync(pakLoadoutFile.Hash, cancellationToken);
+                outcome = (await metadataPipeline.LoadResourceAsync(pakLoadoutFile.Hash, cancellationToken)).Data;
             }
-            catch (Exception e)
+            catch (Exception e) when (e is not OperationCanceledException)
             {
-                logger.LogError(e, "Exception while getting metadata for `{Name}`", pakLoadoutFile.AsLoadoutItemWithTargetPath().TargetPath.Item3);
-                continue;
+                outcome = Outcome.FromException<LspkPackageFormat.PakMetaData>(e);
             }
 
-            // Log the InvalidDataException case, but still return the resource
-            if (resource.Data.Exception is not null)
+            if (outcome.Exception is not null)
             {
-                logger.LogWarning(resource.Data.Exception, "Detected invalid BG3 Pak file: `{Name}`", pakLoadoutFile.AsLoadoutItemWithTargetPath().TargetPath.Item3);
+                logger.LogWarning(outcome.Exception, "Detected invalid BG3 Pak file: `{Name}`", pakLoadoutFile.AsLoadoutItemWithTargetPath().TargetPath.Item3);
             }
 
-            yield return (pakLoadoutFile, resource.Data);
+            yield return (pakLoadoutFile, outcome);
         }
-    }
-
-    private static LoadoutFile.ReadOnly[] GetAllPakLoadoutFiles(
-        Loadout.ReadOnly loadout,
-        bool onlyEnabledMods)
-    {
-        return LoadoutItem.FindByLoadout(loadout.Db, loadout)
-            .OfTypeLoadoutItemGroup()
-            .Where(group => !onlyEnabledMods || !group.AsLoadoutItem().IsDisabled)
-            // TODO: Quite inefficient way to find pak files, need to add markers on pak LoadoutFiles and mods containing them
-            .SelectMany(group => group.Children.OfTypeLoadoutItemWithTargetPath()
-                .OfTypeLoadoutFile()
-                .Where(file => file.AsLoadoutItemWithTargetPath().TargetPath.Item2 == Bg3Constants.ModsLocationId &&
-                               file.AsLoadoutItemWithTargetPath().TargetPath.Item3.Extension == Bg3Constants.PakFileExtension
-                )
-            )
-            .ToArray();
     }
 
     private NamedLink NexusModsLink => new("Nexus Mods - Baldur's Gate 3", NexusModsUrlBuilder.GetGameUri(_gameDomain));

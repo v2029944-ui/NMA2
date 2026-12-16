@@ -1,5 +1,4 @@
 using System.Reactive;
-using System.Xml;
 using Bannerlord.ModuleManager;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Sdk.Resources;
@@ -35,9 +34,7 @@ internal static class Pipelines
         var pipeline = new FileStoreStreamLoader(fileStore)
             .ThenDo(Unit.Default, static (_, _, resource, _) =>
             {
-                var doc = new XmlDocument();
-                doc.Load(resource.Data);
-                var data = ModuleInfoExtended.FromXml(doc);
+                var data = Helpers.ReadModule(resource.Data);
                 return ValueTask.FromResult(resource.WithData(data));
             })
             .StoreInMemory<BannerlordModuleLoadoutItem.ReadOnly, Hash, ModuleInfoExtended>(

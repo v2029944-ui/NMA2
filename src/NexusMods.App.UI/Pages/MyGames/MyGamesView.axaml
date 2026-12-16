@@ -26,7 +26,7 @@
     <ScrollViewer>
         <StackPanel Margin="24"
                     Orientation="Vertical"
-                    Spacing="24">
+                    Spacing="16">
 
             <Border x:Name="AddGamesToGetStarted"
                     Padding="0"

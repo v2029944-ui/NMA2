@@ -1,8 +1,5 @@
-using System.Diagnostics;
-using System.Xml;
 using Bannerlord.LauncherManager.Models;
 using Bannerlord.ModuleManager;
-using DynamicData.Kernel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -16,6 +13,7 @@ using NexusMods.Sdk.FileStore;
 using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Games;
 using NexusMods.Sdk.Loadouts;
+using NexusMods.Sdk.Localization;
 using static NexusMods.Games.MountAndBlade2Bannerlord.BannerlordConstants;
 using GameStore = Bannerlord.LauncherManager.Models.GameStore;
 
@@ -35,16 +33,15 @@ public sealed class BannerlordModInstaller : ALibraryArchiveInstaller
     public override async ValueTask<InstallerResult> ExecuteAsync(LibraryArchive.ReadOnly libraryArchive, LoadoutItemGroup.New loadoutGroup, ITransaction transaction, Loadout.ReadOnly loadout, CancellationToken cancellationToken)
     {
         var moduleInfoFileTuples = await GetModuleInfoFiles(libraryArchive, cancellationToken);
-        if (moduleInfoFileTuples.Count == 0) return new NotSupported(Reason: "Found no module info files in the archive"); // TODO: Will it install in root folder the content?
+        if (moduleInfoFileTuples.Count == 0) return new NotSupported(Reason: "Found no module info files in the archive");
 
+        var files = libraryArchive.Children.ToDictionary(x => x.Path);
         var launcherManager = _launcherManagerFactory.Get(loadout.Installation);
-        var store = loadout.Installation.Store;
-        var isXboxStore = store == Sdk.Games.GameStore.XboxGamePass;
-        var isNonXboxStore = !isXboxStore;
-
-        foreach (var tuple in moduleInfoFileTuples)
+        var xbox = loadout.Installation.Store == Sdk.Games.GameStore.XboxGamePass;
+        var destinations = new Dictionary<RelativePath, RelativePath>();
+        foreach (var (moduleInfoFile, moduleInfo) in moduleInfoFileTuples)
         {
-            var (moduleInfoFile, moduleInfo) = tuple;
+            cancellationToken.ThrowIfCancellationRequested();
             var parent = moduleInfoFile.Path.Parent;
             
             var moduleInfoWithPath = new ModuleInfoExtendedWithMetadata(moduleInfo, ModuleProviderType.Vortex, moduleInfoFile.Path);
@@ -60,81 +57,47 @@ public sealed class BannerlordModInstaller : ALibraryArchiveInstaller
                 },
             };
             
-            var moduleInfoLoadoutItemId = Optional<EntityId>.None;
-            
-            var moduleFiles = libraryArchive.Children.Where(x => x.Path.InFolder(parent)).Select(x => x.Path.ToString()).ToArray();
-            // InstallModuleContent will only install mods if the ModuleInfoExtendedWithPath for a mod was provided
-            var installResult = launcherManager.InstallModuleContent(moduleFiles, [moduleInfoWithPath]);
-            var filesToCopy = installResult.Instructions.OfType<CopyInstallInstruction>();
-            foreach (var instruction in filesToCopy)
+            EntityId? manifest = null;
+            void AddFile(RelativePath source, RelativePath destination)
             {
-                RelativePath source = instruction.Source;
-                RelativePath destination = instruction.Destination;
-                moduleInfoLoadoutItemId = AddFileFromFilesToCopy(libraryArchive, transaction, loadout,
-                    source, destination, modGroup, moduleInfoFile,
-                    moduleInfoLoadoutItemId
-                );
+                if (destinations.TryGetValue(destination, out var previous))
+                {
+                    if (previous != source) throw new InvalidDataException(string.Format(UiText.DuplicateModule, destination));
+                    return;
+                }
+                destinations.Add(destination, source);
+                var file = files[source];
+                var isManifest = file.Id == moduleInfoFile.Id;
+                var id = AddFileToModule(transaction, loadout, file, destination, modGroup, isManifest);
+                if (isManifest) manifest = id;
             }
-            
-            var storeFilesToCopy = installResult.Instructions.OfType<CopyStoreInstallInstruction>().ToArray();
-            var hasXboxFiles = storeFilesToCopy.Any(x => x.Store == GameStore.Xbox);
-            var hasNonXboxFiles = storeFilesToCopy.Any(x => x.Store != GameStore.Xbox);
-            var usedDestinations = new HashSet<RelativePath>();
-            
-            foreach (var instruction in storeFilesToCopy)
+
+            var moduleFiles = files.Keys.Where(x => x.InFolder(parent)).Select(x => x.ToString()).ToArray();
+            var instructions = launcherManager.InstallModuleContent(moduleFiles, [moduleInfoWithPath]).Instructions;
+            foreach (var copy in instructions.OfType<CopyInstallInstruction>())
+                AddFile(copy.Source, copy.Destination);
+
+            // The launcher can return identical instructions for several PC stores.
+            // Prefer native binaries. Only alias directories for single-platform packages.
+            var binaries = instructions.OfType<CopyStoreInstallInstruction>().ToArray();
+            var hasNative = binaries.Any(copy => (copy.Store == GameStore.Xbox) == xbox);
+            foreach (var copy in binaries)
             {
-                // Note(sewer) Alias Xbox store with Steam store files, in case mod author
-                //      included files for only one version of the game.
-                //      For more info, see `0004-MountAndBlade2Bannerlord.md`.
-                RelativePath source = instruction.Source;
-                RelativePath destination = instruction.Destination;
-                
-                // If this mod has no files for Xbox store, and we're on Xbox store.
-                // InstallModuleContent emits multiple stores for `Win64_Shipping_Client`,
-                // so we want to avoid adding multiple times, hence the hashset.
-                
-                // Alias non-Xbox files onto Xbox files, if only non-Xbox files exist.
-                if (!hasXboxFiles && isXboxStore && !usedDestinations.Contains(destination))
+                if (hasNative && (copy.Store == GameStore.Xbox) != xbox) continue;
+                var destination = copy.Destination;
+                if (!hasNative)
                 {
-                    destination = destination.Path.Replace("Win64_Shipping_Client", "Gaming.Desktop.x64_Shipping_Client");
-                    if (!usedDestinations.Contains(destination))
-                    {
-                        moduleInfoLoadoutItemId = AddFileFromFilesToCopy(libraryArchive, transaction, loadout,
-                            source, destination, modGroup, moduleInfoFile,
-                            moduleInfoLoadoutItemId
-                        );
-                    }
+                    destination = xbox
+                        ? destination.Replace("Win64_Shipping_Client", "Gaming.Desktop.x64_Shipping_Client", StringComparison.OrdinalIgnoreCase)
+                        : destination.Replace("Gaming.Desktop.x64_Shipping_Client", "Win64_Shipping_Client", StringComparison.OrdinalIgnoreCase);
                 }
-
-                // Alias Xbox files onto non-Xbox files, if only Xbox files exist.
-                if (!hasNonXboxFiles && isNonXboxStore)
-                {
-                    destination = destination.Path.Replace("Gaming.Desktop.x64_Shipping_Client", "Win64_Shipping_Client");
-                    if (!usedDestinations.Contains(destination))
-                    {
-                        moduleInfoLoadoutItemId = AddFileFromFilesToCopy(libraryArchive, transaction, loadout,
-                            source, destination, modGroup, moduleInfoFile,
-                            moduleInfoLoadoutItemId
-                        );
-                    }
-                }
-
-                if (!usedDestinations.Contains(destination))
-                {
-                    moduleInfoLoadoutItemId = AddFileFromFilesToCopy(libraryArchive, transaction, loadout,
-                        source, destination, modGroup, moduleInfoFile,
-                        moduleInfoLoadoutItemId
-                    );
-                }
-
-                usedDestinations.Add(destination);
+                AddFile(copy.Source, destination);
             }
-            
-            Debug.Assert(moduleInfoLoadoutItemId.HasValue);
+
 
             _ = new BannerlordModuleLoadoutItem.New(transaction, modGroupEntityId)
             {
-                ModuleInfoId = moduleInfoLoadoutItemId.Value,
+                ModuleInfoId = manifest ?? throw new InvalidDataException(UiText.BannerlordInvalidManifest),
                 LoadoutItemGroup = modGroup,
             };
         }
@@ -142,10 +105,9 @@ public sealed class BannerlordModInstaller : ALibraryArchiveInstaller
         return new Success();
     }
 
-    private static Optional<EntityId> AddFileFromFilesToCopy(
-        LibraryArchive.ReadOnly libraryArchive, ITransaction transaction, Loadout.ReadOnly loadout, RelativePath source, RelativePath destination, LoadoutItemGroup.New modGroup, LibraryArchiveFileEntry.ReadOnly moduleInfoFile, Optional<EntityId> moduleInfoLoadoutItemId)
+    private static EntityId AddFileToModule(ITransaction transaction, Loadout.ReadOnly loadout,
+        LibraryArchiveFileEntry.ReadOnly fileEntry, RelativePath destination, LoadoutItemGroup.New modGroup, bool isManifest)
     {
-        var fileEntry = libraryArchive.Children.First(x => x.Path.Equals(source));
         var to = new GamePath(LocationId.Game, destination);
         var loadoutFile = new LoadoutFile.New(transaction, out var entityId)
         {
@@ -163,17 +125,14 @@ public sealed class BannerlordModInstaller : ALibraryArchiveInstaller
             },
         };
 
-        if (fileEntry.Id != moduleInfoFile.Id) 
-            return moduleInfoLoadoutItemId;
- 
-        moduleInfoLoadoutItemId = entityId;
-                
+        if (!isManifest) return entityId;
+
         _ = new ModuleInfoFileLoadoutFile.New(transaction, entityId)
         {
             IsModuleInfoFile = true,
             LoadoutFile = loadoutFile,
         };
-        return moduleInfoLoadoutItemId;
+        return entityId;
     }
 
     private async ValueTask<List<ValueTuple<LibraryArchiveFileEntry.ReadOnly, ModuleInfoExtended>>> GetModuleInfoFiles(
@@ -182,23 +141,14 @@ public sealed class BannerlordModInstaller : ALibraryArchiveInstaller
     {
         var results = new List<(LibraryArchiveFileEntry.ReadOnly, ModuleInfoExtended)>();
 
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var fileEntry in libraryArchive.Children)
         {
-            if (!fileEntry.Path.FileName.Equals(SubModuleFile)) continue;
-
-            try
-            {
-                await using var stream = await _fileStore.GetFileStream(fileEntry.AsLibraryFile().Hash, token: cancellationToken);
-                var doc = new XmlDocument();
-                doc.Load(stream);
-                var data = ModuleInfoExtended.FromXml(doc);
-
-                results.Add((fileEntry, data));
-            }
-            catch (Exception e)
-            {
-                Logger.LogError(e, "Exception while deserializing {Path} from {Archive}", fileEntry.Path, fileEntry.Parent.AsLibraryFile().FileName);
-            }
+            if (fileEntry.Path.FileName != SubModuleFile) continue;
+            await using var stream = await _fileStore.GetFileStream(fileEntry.AsLibraryFile().Hash, token: cancellationToken);
+            var module = Helpers.ReadModule(stream);
+            if (!ids.Add(module.Id)) throw new InvalidDataException(string.Format(UiText.DuplicateModule, module.Id));
+            results.Add((fileEntry, module));
         }
 
         return results;

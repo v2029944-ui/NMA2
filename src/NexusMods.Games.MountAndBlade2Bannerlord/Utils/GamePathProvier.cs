@@ -9,7 +9,10 @@ public static class GamePathProvier
     // Note(Aragas, Sewer) https://github.com/Nexus-Mods/NexusMods.App/pull/2180#discussion_r1823624814
     // 'Xbox is only supported with BLSE', so skipping 'PrimaryXboxLauncherFile' here is correct behaviour.
     // BLSE requirement will be emitted as diagnostic.
-    private static RelativePath GetConfiguration(GameStore store) => LauncherManagerHandler.GetConfigurationByPlatform(LauncherManagerHandler.FromStore(Converter.ToGameStoreTW(store)));
+    private static RelativePath GetConfiguration(GameStore store) =>
+        store == GameStore.ManuallyAdded
+            ? (RelativePath)"Win64_Shipping_Client"
+            : LauncherManagerHandler.GetConfigurationByPlatform(LauncherManagerHandler.FromStore(Converter.ToGameStoreTW(store)));
 
     private static RelativePath GetBinPath(GameStore store) => RelativePath.FromUnsanitizedInput("bin").Join(GetConfiguration(store));
 

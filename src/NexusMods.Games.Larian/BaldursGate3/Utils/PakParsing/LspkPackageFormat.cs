@@ -12,6 +12,7 @@ public static class LspkPackageFormat
 
     public struct PakMetaData
     {
+        public bool IsOverride;
         public LsxXmlFormat.MetaFileData MetaFileData;
         public Optional<ScriptExtenderConfigMetadata> ScriptExtenderConfigMetadata;
     }

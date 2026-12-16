@@ -52,6 +52,7 @@ public class BaldursGate3 : IGame, IGameData<BaldursGate3>
         LibraryItemInstallers =
         [
             new BG3SEInstaller(provider),
+            new SingleGameFileInstaller(provider, new GamePath(Bg3Constants.ModsLocationId, ""), Bg3Constants.PakFileExtension),
             new GenericPatternMatchInstaller(provider)
             {
                 InstallFolderTargets =
@@ -111,7 +112,11 @@ public class BaldursGate3 : IGame, IGameData<BaldursGate3>
     {
         if (installation.LocatorResult.TargetOS.IsOSX) return new GamePath(LocationId.Game, "Contents/MacOS/Baldur's Gate 3");
 
-        // Use launcher to allow choosing between DirectX11 and Vulkan on GOG, Steam already always starts the launcher
-        return new GamePath(LocationId.Game, "Launcher/LariLauncher.exe");
+        // Older installations have a launcher. The game can also ship without it.
+        var launcher = new GamePath(LocationId.Game, "Launcher/LariLauncher.exe");
+        if (installation.Locations.ToAbsolutePath(launcher).FileExists) return launcher;
+        var directX = new GamePath(LocationId.Game, "bin/bg3_dx11.exe");
+        if (installation.Locations.ToAbsolutePath(directX).FileExists) return directX;
+        return new GamePath(LocationId.Game, "bin/bg3.exe");
     }
 }

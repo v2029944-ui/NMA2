@@ -1,5 +1,6 @@
 using Avalonia;
 using System.Diagnostics;
+using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -14,6 +15,7 @@ using NexusMods.App.UI.Controls.Settings.SettingEntries;
 using NexusMods.App.UI.Helpers;
 using NexusMods.App.UI.LeftMenu.Items;
 using NexusMods.App.UI.Pages.ModTools;
+using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Localization;
@@ -28,6 +30,23 @@ namespace NexusMods.UI.Tests;
 [Collection("NMA2 batch database")]
 public sealed class NmaImportWindowTests(AvaloniaApp app, IServiceProvider services)
 {
+    [Fact]
+    public void SavedToolTabsRestoreWithAndWithoutAProfile()
+    {
+        var options = services.GetRequiredService<JsonSerializerOptions>();
+        var profile = LoadoutId.From(EntityId.From(12345));
+        foreach (var tool in Enum.GetValues<ModTool>())
+        {
+            foreach (var id in new LoadoutId?[] { null, profile })
+            {
+                var tab = new ModToolContext { Tool = tool, Profile = id }.Page();
+                var json = JsonSerializer.Serialize(tab, options);
+                json.Should().Contain("NexusMods.App.UI.Pages.ModToolContext");
+                JsonSerializer.Deserialize<PageData>(json, options).Should().Be(tab);
+            }
+        }
+    }
+
     private static NmaMod Thumbnail(byte[] data) => new(EntityId.From(1), "Мод", "mod.zip", "1.0",
         "Cyberpunk 2077", 100, 1, NmaStatus.Ready, [])
     {
@@ -60,6 +79,19 @@ public sealed class NmaImportWindowTests(AvaloniaApp app, IServiceProvider servi
         image.Should().NotBeNull();
         reads.Should().Be(0);
         image!.PixelSize.Should().Be(new PixelSize(90, 50));
+        await WindowHost.OnUi(() =>
+        {
+            var wizard = new NmaImportView();
+            var panel = wizard.FindControl<Border>("CoverPanel")!;
+            var cover = wizard.FindControl<Image>("Cover")!;
+            cover.Source = image;
+            panel.IsVisible = true;
+            panel.Measure(new Size(214, 300));
+            panel.Arrange(new Rect(0, 0, 214, panel.DesiredSize.Height));
+            cover.Bounds.Size.Should().Be(new Size(90, 50));
+            cover.Source = null;
+            return Task.CompletedTask;
+        });
         using var stream = new MemoryStream();
         image.Save(stream);
         using var pixels = SKBitmap.Decode(stream.ToArray());
@@ -280,6 +312,7 @@ public sealed class NmaImportWindowTests(AvaloniaApp app, IServiceProvider servi
             first.IsChecked.Should().BeTrue();
             Get<TextBlock>("DetailFiles").Text.Should().Contain("1.11.3").And.Contain("2.1.0").And.Contain(UiText.NmaImportOff);
             await Frame("profiles");
+            Get<Border>("Details").Bounds.Width.Should().Be(244);
             Click(Get<Button>("ModsButton"));
             list.Items.OfType<NmaImportRow>().Count(r => r.Selected).Should().Be(3);
             list.Items.OfType<NmaImportRow>().Count(r => r.Selected && !r.CanSelect).Should().Be(2);
@@ -290,10 +323,13 @@ public sealed class NmaImportWindowTests(AvaloniaApp app, IServiceProvider servi
             window.Width = 1000;
             window.Height = 660;
             await Frame("narrow");
+            Get<Border>("Details").Bounds.Width.Should().Be(182);
             next.TranslatePoint(new Point(next.Bounds.Width, next.Bounds.Height), window)!.Value.Y.Should().BeLessThan(window.Bounds.Height);
             window.Width = 1280;
             window.Height = 800;
             await Frame("wide");
+            Get<Border>("Details").Bounds.Width.Should().Be(208);
+            Get<Border>("Details").Bounds.Height.Should().BeLessThan(list.Bounds.Height);
             Click(next);
             await WaitFor(NmaImportView.Step.Confirm);
             next.IsEnabled.Should().BeFalse();

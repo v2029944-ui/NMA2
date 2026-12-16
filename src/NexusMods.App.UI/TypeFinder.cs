@@ -9,6 +9,7 @@ using NexusMods.App.UI.Pages.Downloads;
 using NexusMods.App.UI.Pages.LibraryPage;
 using NexusMods.App.UI.Pages.LoadoutGroupFilesPage;
 using NexusMods.App.UI.Pages.LoadoutPage;
+using NexusMods.App.UI.Pages.ModTools;
 using NexusMods.App.UI.Pages.MyGames;
 using NexusMods.App.UI.Pages.MyLoadouts;
 using NexusMods.App.UI.Pages.ObservableInfo;
@@ -29,6 +30,7 @@ internal class TypeFinder : ITypeFinder
     {
         // factory context
         typeof(MyGamesPageContext),
+        typeof(ModToolContext),
         typeof(DiagnosticListPageContext),
         typeof(ApplyDiffPageContext),
         typeof(SettingsPageContext),

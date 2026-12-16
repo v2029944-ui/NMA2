@@ -45,7 +45,7 @@ public partial class NmaImportView : UserControl
         {
             Layout.Width = Math.Max(588, e.NewSize.Width - 48);
             Layout.Height = Math.Max(466, e.NewSize.Height - 38);
-            Details.Width = Layout.Width > 800 ? 244 : 182;
+            ResizeDetails();
         };
         SourceFolder.Text = service.DefaultFolder;
         SourceFolder.TextChanged += (_, _) => SetActions();
@@ -245,9 +245,12 @@ public partial class NmaImportView : UserControl
         }
     }
 
+    private void ResizeDetails() => Details.Width = Layout.Width <= 800 ? 182 : _showProfiles ? 244 : 208;
+
     private void Switch(bool profiles)
     {
         _showProfiles = profiles;
+        ResizeDetails();
         ModsButton.Classes.Set("active", !profiles);
         ProfilesButton.Classes.Set("active", profiles);
         PickHint.Text = profiles ? UiText.NmaImportProfileHelp : UiText.NmaImportModHelp;

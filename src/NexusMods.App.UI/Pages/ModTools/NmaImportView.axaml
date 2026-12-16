@@ -192,13 +192,14 @@
                             <TextBlock x:Name="EmptyMessage" HorizontalAlignment="Center" Classes="hint" IsVisible="False"/>
                         </Grid>
                     </Border>
-                    <Border x:Name="Details" Grid.Column="1" Classes="card" Padding="14" Width="244">
+                    <Border x:Name="Details" Grid.Column="1" Classes="card" Padding="12" Width="208" VerticalAlignment="Top">
                         <ScrollViewer x:Name="DetailScroll">
-                            <StackPanel Spacing="9">
-                                <Border x:Name="CoverPanel" IsVisible="False" CornerRadius="7" ClipToBounds="True">
-                                    <Image x:Name="Cover" Stretch="Uniform" Height="112"/>
+                            <StackPanel Spacing="7">
+                                <Border x:Name="CoverPanel" IsVisible="False" HorizontalAlignment="Left"
+                                        CornerRadius="5" ClipToBounds="True">
+                                    <Image x:Name="Cover" MaxHeight="112" Stretch="Uniform" StretchDirection="DownOnly"/>
                                 </Border>
-                                <TextBlock x:Name="DetailName" FontSize="16" LineHeight="22" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="DetailName" FontSize="15" LineHeight="20" TextWrapping="Wrap" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="DetailMeta" Classes="hint"/>
                                 <TextBlock x:Name="DetailNote" TextWrapping="Wrap" FontSize="13"/>
                                 <TextBlock x:Name="DetailFiles" Classes="hint"/>

@@ -17,11 +17,29 @@ public class OAuth
 {
     // NOTE(erri120): The backend has a list of valid redirect URLs and client IDs.
     // We can't change these on our own.
-    private const string OAuthRedirectUrl = "nxm://oauth/callback";
+    public const string OAuthRedirectUrl = "nxm://oauth/callback";
+    internal const string RegistrationFile = "NMA2.oauth-client.txt";
     // The public client identifier belongs to this independent application. It is
     // never a client secret, an API key, or the ID of the original Nexus Mods App.
-    public static bool IsConfigured => Valid(Environment.GetEnvironmentVariable("NMA2_OAUTH_CLIENT_ID"));
-    private static string? DefaultClient => IsConfigured ? Environment.GetEnvironmentVariable("NMA2_OAUTH_CLIENT_ID") : null;
+    public static bool IsConfigured => DefaultClient != null;
+    private static string? DefaultClient => RegisteredClient(AppContext.BaseDirectory,
+        Environment.GetEnvironmentVariable("NMA2_OAUTH_CLIENT_ID"));
+
+    internal static string? RegisteredClient(string directory, string? configured)
+    {
+        if (Valid(configured)) return configured;
+        try { return ReadClient(Path.Combine(directory, RegistrationFile)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private static string? ReadClient(string path)
+    {
+        var file = new FileInfo(path);
+        if (!file.Exists || file.Length > 256) return null;
+        var value = File.ReadAllText(path).Trim();
+        return Valid(value) ? value : null;
+    }
+
     private readonly string? _directory;
     public string? ClientId { get; private set; }
     public bool Ready => Valid(ClientId);
@@ -81,12 +99,7 @@ public class OAuth
         if (directory == null) return;
         try
         {
-            var file = new FileInfo(Path.Combine(directory, "OAuth.client"));
-            if (file.Exists && file.Length <= 256)
-            {
-                var text = File.ReadAllText(file.FullName).Trim();
-                if (Valid(text)) ClientId = text;
-            }
+            ClientId = ReadClient(Path.Combine(directory, "OAuth.client")) ?? ClientId;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -155,9 +168,10 @@ public class OAuth
         CancellationToken cancel,
         string clientId)
     {
+        NexusServiceClient.RequireOfficial(ClientConfig.OAuthUrl);
         var request = new Dictionary<string, string> {
             { "grant_type", "authorization_code" },
-            { "client_id", clientId ?? DefaultClient ?? throw new InvalidOperationException("OAuth client is not configured") },
+            { "client_id", clientId },
             { "redirect_uri", OAuthRedirectUrl },
             { "code", code },
             { "code_verifier", verifier },

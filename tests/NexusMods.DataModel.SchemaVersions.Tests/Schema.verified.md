@@ -3,13 +3,15 @@ This schema is written to a markdown file for both documentation and validation 
 models in the app, then validate the tests to update this file. 
 
 ## Statistics
-   - Fingerprint: 0x455629077DC4CE2A
-   - Total attributes: 239
-   - Total namespaces: 76
+   - Fingerprint: 0x17F49B81F9EEF7DA
+   - Total attributes: 243
+   - Total namespaces: 77
    
 ## Attributes
 | AttributeId                                                                        | Type                    | Indexed | Many  | NoHistory |
 | ---------------------------------------------------------------------------------- | ----------------------- | ------- | ----- | --------- |
+| NMA2.Library.UpdateDocument/Key                                                    | Utf8                    | True    | False | False     |
+| NMA2.Library.UpdateDocument/Payload                                                | Utf8                    | False   | False | False     |
 | NMA2.LocalGameChange/Game                                                          | Reference               | False   | False | False     |
 | NMA2.LocalGameChange/Hash                                                          | UInt64                  | False   | False | False     |
 | NMA2.LocalGameChange/Path                                                          | Tuple3_Ref_UShort_Utf8I | False   | False | False     |
@@ -120,6 +122,8 @@ models in the app, then validate the tests to update this file.
 | NexusMods.Loadouts.LoadoutItem/Name                                                | Utf8                    | False   | False | False     |
 | NexusMods.Loadouts.LoadoutItem/Parent                                              | Reference               | True    | False | False     |
 | NexusMods.Loadouts.LoadoutItemGroup/Group                                          | Null                    | True    | False | False     |
+| NexusMods.Loadouts.LoadoutItemGroup/InstallerChoices                               | Utf8                    | False   | False | False     |
+| NexusMods.Loadouts.LoadoutItemGroup/UpdateStamp                                    | Utf8                    | False   | False | False     |
 | NexusMods.Loadouts.LoadoutItemGroupPriority/Loadout                                | Reference               | False   | False | False     |
 | NexusMods.Loadouts.LoadoutItemGroupPriority/Priority                               | UInt64                  | False   | False | False     |
 | NexusMods.Loadouts.LoadoutItemGroupPriority/Target                                 | Reference               | False   | False | False     |

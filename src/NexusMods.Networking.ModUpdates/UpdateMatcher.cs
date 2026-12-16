@@ -14,6 +14,17 @@ public static partial class UpdateMatcher
     [DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory)]
     private static partial byte MatchNative(string a, string? versionA, string b, string? versionB);
 
+    [LibraryImport("nma2_match", EntryPoint = "nma2_requirement_v1", StringMarshalling = StringMarshalling.Utf8)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory)]
+    private static partial byte RequirementNative(string installed, string minimum);
+
+    public static bool? MeetsRequirement(string? version, string minimum)
+    {
+        if (string.IsNullOrWhiteSpace(version) || version.Length > 512 || minimum.Length > 512 ||
+            version.Contains('\0') || minimum.Contains('\0') || !NativeAvailable) return null;
+        return RequirementNative(version, minimum) switch { 1 => false, 2 => true, _ => null };
+    }
+
     private static readonly bool NativeAvailable = File.Exists(Path.Combine(AppContext.BaseDirectory,
         OperatingSystem.IsWindows() ? "nma2_match.dll" :
         OperatingSystem.IsMacOS() ? "libnma2_match.dylib" : "libnma2_match.so"));

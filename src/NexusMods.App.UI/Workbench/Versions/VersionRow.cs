@@ -29,6 +29,7 @@ public sealed class VersionRow : INotifyPropertyChanged
     public bool Protected => !Choice.File.Unused && Choice.Obsolete && !HasUpdate;
     public bool ShowFileButton => CanChooseFile && !HasUpdate;
     public bool CanChooseFile { get; }
+    public bool Pinned => Choice.File.Pinned;
     public bool Installed { get; }
     public bool Locked => Choice.File.IsLocked(Profile);
     public string Status { get; }
@@ -50,11 +51,11 @@ public sealed class VersionRow : INotifyPropertyChanged
         Choice = choice;
         Installed = choice.File.IsInstalled(profile);
         HasUpdate = choice.HasUpdate;
-        CanChooseFile = Installed && !Locked && (choice.Download.HasValue ||
+        CanChooseFile = Installed && !Pinned && !Locked && (choice.Download.HasValue ||
             (choice.File.PageId == null || choice.File.Linked != null) && choice.File.Info.Number != null && choice.File.Info.Family.Length > 0);
-        Status = Installed ? UiText.VInstalled : CanRemove ? UiText.VPrevious :
+        Status = Pinned ? UiText.RPinned : Installed ? UiText.VInstalled : CanRemove ? UiText.VPrevious :
             Protected ? UiText.VKept : !choice.File.Unused ? UiText.VUsed : UiText.VStored;
-        Color = Brush.Parse(Installed ? "#7EE1BA" : CanRemove ? "#FFC686" : "#BEC0D4");
+        Color = Brush.Parse(Pinned ? "#D4BEFF" : Installed ? "#7EE1BA" : CanRemove ? "#FFC686" : "#BEC0D4");
         Action = choice.Download.HasValue && (!direct || !choice.Installations.Any())
             ? UiText.VDownload : UiText.VUpdate;
     }

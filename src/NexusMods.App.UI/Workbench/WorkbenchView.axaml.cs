@@ -23,7 +23,7 @@ public partial class WorkbenchView : UserControl
     private ILogger<WorkbenchView>? _log;
     private bool _loaded;
     private bool _refreshingProfiles;
-    internal bool HasActiveDatabaseWork => IsMutating || _busy is Operation.ReadVersions or Operation.Account || _reading > 0 || _checkingSchedule;
+    internal bool HasActiveDatabaseWork => IsMutating || _busy is Operation.ReadVersions or Operation.Account || _reading > 0 || _checkingSchedule || _purging;
 
     private ProfileOption? Selected => ProfilePicker.SelectedItem as ProfileOption;
     private ProfileOption? Point => PointList.SelectedItem as ProfileOption;
@@ -122,6 +122,7 @@ public partial class WorkbenchView : UserControl
 
     private void ChangeTab(Tab tab, bool reload = true)
     {
+        _tool = VersionTool.None;
         if (_tab == Tab.Versions && tab != _tab) StopPreviews();
         if (_tab == Tab.Account && tab != _tab) ClearEntry();
         if (tab == Tab.Account) DisplayAccount();
@@ -157,7 +158,9 @@ public partial class WorkbenchView : UserControl
         PageDescription.Text = _tab switch { Tab.Scan => UiText.ReviewSubtitle, Tab.Points => UiText.PointInfo, Tab.Versions => UiText.VDescription, Tab.Account => UiText.AccountSubtitle, _ => UiText.AboutInfo };
         PageDescription.IsVisible = _tab != Tab.About;
         PointsView.IsVisible = _tab == Tab.Points;
-        VersionsView.IsVisible = _tab == Tab.Versions;
+        VersionsView.IsVisible = _tab == Tab.Versions && _tool == VersionTool.None;
+        VersionTools.IsVisible = _tab == Tab.Versions && _tool != VersionTool.None;
+        VersionTools.IsEnabled = idle;
         VersionsView.IsEnabled = idle;
         AboutView.IsVisible = _tab == Tab.About;
         EmptyView.IsVisible = scan && !hasQueue;
@@ -186,7 +189,13 @@ public partial class WorkbenchView : UserControl
     {
         Classes.Set("dense", ProfileNav.IsVisible && Bounds.Height < 810);
         Classes.Set("narrow", Bounds.Width < 1130);
+        ConfirmationScroll.MaxHeight = Math.Clamp(Bounds.Height - 320, 160, 510);
+        VersionSearch.Watermark = Bounds.Width < 1050 ? UiText.RSearchShort : UiText.VSearch;
         var stacked = Bounds.Width < 1070;
+        Grid.SetColumnSpan(ModLeft, stacked ? 2 : 1);
+        Grid.SetColumnSpan(ModRight, stacked ? 2 : 1);
+        Grid.SetColumn(ModRight, stacked ? 0 : 1);
+        Grid.SetRow(ModRight, stacked ? 1 : 0);
         Grid.SetColumnSpan(IdentityColumn, stacked ? 2 : 1);
         Grid.SetColumnSpan(UpdateColumn, stacked ? 2 : 1);
         Grid.SetColumn(UpdateColumn, stacked ? 0 : 1);
@@ -201,6 +210,7 @@ public partial class WorkbenchView : UserControl
     private void ProfileChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (_refreshingProfiles) return;
+        _tool = VersionTool.None;
         UpdateControls();
         if (_loaded && _tab == Tab.Versions && IsVisible) _ = ReadVersionsAsync();
         RefreshComparison();
@@ -296,6 +306,7 @@ public partial class WorkbenchView : UserControl
             if (ConfirmPanel.IsVisible) CloseConfirmation();
             else if (_busy != Operation.None) RequestCancellation();
             else if (NoticePanel.IsVisible) Dismiss(this, e);
+            else if (_tool != VersionTool.None) BackToVersions(this, e);
             else return false;
             return true;
         }

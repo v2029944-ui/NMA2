@@ -35,16 +35,21 @@ public partial class WorkbenchView
         AskBatch(_filteredVersions.Where(row => row.HasUpdate && row.Choice.Installations.Any())
             .Select(row => row.Choice));
 
-    private void AskBatch(IEnumerable<ModChoice> requested, bool? cleanByDefault = null)
+    private void AskBatch(IEnumerable<ModChoice> requested, bool? cleanByDefault = null, PendingBatch? resume = null)
     {
         if (_catalog == null || _busy != Operation.None || ConfirmPanel.IsVisible) return;
-        var choices = VersionCatalog.Plan(requested, _versions.Select(x => x.Choice));
-        if (choices.Length == 0) { Notify(UiText.VChanged, true); return; }
+        var review = VersionCatalog.Review(requested, _versions.Select(x => x.Choice), _catalog.Relations());
+        var choices = review.Choices;
+        if (choices.Length == 0)
+        {
+            Notify(review.Notes.Length == 0 ? UiText.VChanged : string.Join("\n", review.Notes.Take(3)), true);
+            return;
+        }
         if (choices.SelectMany(c => c.Installations.Select(i => (i.Profile, i.Parent, c.Target)))
             .GroupBy(x => x).Any(g => g.Count() > 1)) { Notify(UiText.VQueueConflict, true); return; }
         var preferences = _settings?.Current ?? new UpdatePreferences();
         var profiles = choices.SelectMany(x => x.Installations).DistinctBy(u => u.Profile).ToArray();
-        var snapshot = preferences.Snapshot && profiles.Length != 0;
+        var snapshot = (resume?.Snapshot ?? preferences.Snapshot) && profiles.Length != 0;
         var eligible = choices.Any(x => x.CanReleaseAfterUpdate && (!snapshot || !x.Installations.Any()));
         var lines = choices.Select(x =>
         {
@@ -57,6 +62,7 @@ public partial class WorkbenchView
         var scope = profiles.Length == 0 ? UiText.VLibraryOnly :
             string.Format(UiText.VApplyInfo, profiles.Length, string.Join(", ", profiles.Select(x => x.Name)));
         var message = $"{scope}\n\n{string.Join("\n\n", lines)}";
+        if (review.Notes.Length != 0) message = string.Join("\n", review.Notes) + "\n\n" + message;
         if (snapshot) message += $"\n\n{UiText.VBackupInfo}";
         if (choices.Any(x => !x.CanReleaseAfterUpdate)) message += $"\n\n{UiText.VProtected}";
         if (!_catalog.DirectDownload && choices.Any(x => x.Next == null))
@@ -65,9 +71,14 @@ public partial class WorkbenchView
         var title = targetCount == 1 ? string.Format(UiText.VConfirmUpdate, choices[0].File.Info.Name) : UiText.VConfirmMany;
         var button = profiles.Length == 0 ? UiText.VDownload : targetCount == 1 ? UiText.VUpdate : UiText.VUpdateAll;
         var selected = Selected?.Id;
+        var canKeep = eligible && !snapshot && profiles.Length != 0;
         AskVersions(title, message, button, eligible, remove =>
-            UpdateVersionsAsync(choices, selected, remove, snapshot));
-        RemovePreviousVersion.IsChecked = eligible && (cleanByDefault ?? preferences.RemoveOld);
+            UpdateVersionsAsync(choices, remove, snapshot, new BatchOptions(selected,
+                canKeep && remove && RetainPreviousVersion.IsChecked == true,
+                resume?.RepeatChoices ?? !preferences.AskForComponents, review.Rules, resume?.Id)));
+        RemovePreviousVersion.IsChecked = eligible && (resume?.Remove ?? cleanByDefault ?? preferences.RemoveOld);
+        RetainPreviousVersion.IsVisible = canKeep;
+        RetainPreviousVersion.IsChecked = resume?.Retain ?? preferences.KeepRollback;
     }
 
     private bool _awaitingDownload;
@@ -96,6 +107,7 @@ public partial class WorkbenchView
     {
         _awaitingDownload = true;
         var sequence = ++_downloadSequence;
+        CancelButton.Content = UiText.RPause;
         CancelButton.IsVisible = true;
         var label = $"{number}/{count} · {string.Format(UiText.VDownloading, remote.Name)}";
         BusyText.Text = label;
@@ -124,20 +136,22 @@ public partial class WorkbenchView
             PendingArchiveButton.IsVisible = false;
             _awaitingDownload = false;
             CancelButton.IsVisible = false;
+            CancelButton.Content = UiText.Cancel;
             BusyProgress.IsIndeterminate = true;
             BusyText.Text = UiText.VBusy;
         }
     }
 
-    private Task UpdateVersionsAsync(ModChoice[] choices, NexusMods.Sdk.Loadouts.LoadoutId? selected,
-        bool remove, bool snapshot) => Run(Operation.Versions, UiText.VBusy, async token =>
+    private Task UpdateVersionsAsync(ModChoice[] choices, bool remove, bool snapshot, BatchOptions options) =>
+        Run(Operation.Versions, UiText.VBusy, async token =>
     {
+        var selected = options.Profile;
         if (_catalog == null || selected != Selected?.Id) { Notify(UiText.VChanged, true); return; }
         var focus = choices[0].File.Id;
         try
         {
             var result = await _catalog.UpdateBatchAsync(choices, remove, snapshot, token, DownloadVersionAsync,
-                () => BusyText.Text = UiText.VQueueInstalling);
+                () => BusyText.Text = UiText.VQueueInstalling, options);
             focus = result.First.Id;
             string message;
             if (result.Profiles == 0)
@@ -149,12 +163,18 @@ public partial class WorkbenchView
                 message = string.Format(format, result.First.Info.Version);
             }
             else message = string.Format(UiText.VQueueFinish, result.Targets, result.Profiles, result.Removed);
+            if (result.Reserved > 0) message += " " + UiText.RRetained;
             if (result.CleanupFailed) message += " " + UiText.VKeptOnError;
             Notify(message, result.CleanupFailed);
+            _tool = VersionTool.None;
             _versionFilter = "all";
             VersionSearch.Text = "";
         }
-        catch (OperationCanceledException) { Notify(UiText.VQueueCancel); }
+        catch (OperationCanceledException)
+        {
+            Notify(_catalog.Pending().Any(p => p.Items.Any(i => i.Source == choices[0].File.Key)) ?
+                UiText.RPaused : UiText.VQueueCancel);
+        }
         catch (Exception ex)
         {
             _log?.LogWarning("Update preparation failed ({Type})", ex.GetType().Name);

@@ -448,12 +448,13 @@ internal partial class LoadoutManager : ILoadoutManager
         bool addPriority = true,
         Optional<LoadoutItemGroupId> parent = default,
         ILibraryItemInstaller? installer = null,
-        ILibraryItemInstaller? fallbackInstaller = null)
+        ILibraryItemInstaller? fallbackInstaller = null,
+        string? previousChoices = null)
     {
         var mainTransaction = inputTx is null ? _connection.BeginTransaction() : null;
         var tx = inputTx ?? mainTransaction!;
 
-        var job = InstallLoadoutItemJob.Create(_serviceProvider, libraryItem, targetLoadout, tx, groupId: parent, installer: installer, fallbackInstaller: fallbackInstaller);
+        var job = InstallLoadoutItemJob.Create(_serviceProvider, libraryItem, targetLoadout, tx, groupId: parent, installer: installer, fallbackInstaller: fallbackInstaller, previousChoices: previousChoices);
         return _jobMonitor.Begin(job, async context =>
         {
             var result = await job.StartAsync(context);
@@ -627,7 +628,7 @@ internal partial class LoadoutManager : ILoadoutManager
     }
 
     public async ValueTask ReplaceBatch(IReadOnlyList<LoadoutReplacement> changes, bool createCheckpoints = false,
-        CancellationToken cancellationToken = default, IDb? confirmedDb = null)
+        CancellationToken cancellationToken = default, IDb? confirmedDb = null, ReplacementOptions? options = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var batch = changes.ToArray();
@@ -667,12 +668,22 @@ internal partial class LoadoutManager : ILoadoutManager
                 var priorities = LoadoutItemGroupPriority.FindByTarget(db, change.Group).ToArray();
                 var priority = priorities.Length != 0 ? priorities[0].Priority :
                     ConflictPriority.From(checked(GetNextPriority(change.Profile, db).Value + offset++));
-                var job = InstallItem(replacement, change.Profile, inputTx: tx, addPriority: false,
-                    parent: item.Parent.LoadoutItemGroupId);
-                using var cancel = cancellationToken.Register(() => _jobMonitor.Cancel(job));
-                var installed = await job;
-                cancellationToken.ThrowIfCancellationRequested();
-                var newId = installed.GroupTxId;
+                EntityId newId;
+                if (options?.RestoreFrom is { } previous)
+                {
+                    newId = RestoreGroup(tx, previous, change, item.ParentId, cancellationToken);
+                }
+                else
+                {
+                    var job = InstallItem(replacement, change.Profile, inputTx: tx, addPriority: false,
+                        parent: item.Parent.LoadoutItemGroupId,
+                        previousChoices: options?.RepeatChoices == true && group.InstallerChoices.HasValue ? group.InstallerChoices.Value : null);
+                    using var cancel = cancellationToken.Register(() => _jobMonitor.Cancel(job));
+                    var installed = await job;
+                    cancellationToken.ThrowIfCancellationRequested();
+                    newId = installed.GroupTxId;
+                    if (options?.UpdateStamp is { } stamp) tx.Add(newId, LoadoutItemGroup.UpdateStamp, stamp);
+                }
                 if (item.Contains(LoadoutItem.Disabled)) tx.Add(newId, LoadoutItem.Disabled, Null.Instance);
 
                 foreach (var oldPriority in priorities) tx.Delete(oldPriority.Id, recursive: false);
@@ -687,6 +698,7 @@ internal partial class LoadoutManager : ILoadoutManager
         }
 
         // The installers may display dialogs. Revalidate links and user edits at the actual commit.
+        options?.StageRecords?.Invoke(tx);
         tx.Add(new RequireUnchangedInstallation(db, batch, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         await tx.Commit();

@@ -1,0 +1,146 @@
+NMA2 0.4.0 для Windows x64
+Регистрация приложения в Nexus Mods и первый вход через браузер
+
+У этой тестовой сборки пока нет выданного Nexus Mods публичного Client ID.
+Регистрация нужна разработчику приложения один раз. Пользователям готовой
+зарегистрированной сборки останется нажать «Войти через браузер».
+
+До регистрации
+
+Офлайн доступны локальные моды, закрепление, история и откат. Для личного
+тестирования откройте «Nexus Mods» → «Получить ключ». Создайте личный ключ
+на сайте и вставьте в скрытое поле «Личный API-ключ» в NMA2. Для проверки
+без сохранения оставьте флажок «Запомнить на этом компьютере» снятым.
+
+Не передавайте свой ключ, токены, пароль, файлы профиля или папку данных
+NMA2 в поддержку. Каждый тестировщик использует собственный ключ.
+Условия личного тестирования и регистрации приложения
+https://help.nexusmods.com/article/114-api-acceptable-use-policy
+
+1. Подготовьте заявку
+
+Напишите с адреса разработчика на support@nexusmods.com. Поддержка просит
+предоставить тестовую сборку, работающую с персональным ключом. Передайте
+ссылку на чистый NMA2-0.4.0-win-x64.zip с ограниченным доступом для проверки.
+Добавьте SHA-256 файла и соответствующие исходники NMA2-0.4.0-source.zip
+с лицензией. Убедитесь, что получатель сможет скачать оба архива.
+Папки на вашем компьютере и закрытые ссылки GitHub для этого не подходят.
+
+Используйте оригинальный ZIP из поставки. Уже запущенная переносимая копия
+может содержать ваши данные. Для описания можно приложить логотип NMA2.svg
+и снимки окна с тестовыми модами. Не публикуйте тестовую версию с личными
+ключами для массового использования. Согласуйте условия с Nexus Mods.
+
+В заявке укажите
+
+  Название                  NMA2
+  Версия                    0.4.0
+  Тип                       Public native desktop client, Windows x64
+  Сценарий                  Authorization Code + PKCE, S256
+  Redirect URI              nxm://oauth/callback
+  Запрашиваемые scopes      openid profile
+  Пользовательский вход     Системный браузер
+  Пароль и client secret    Приложению не нужны
+
+Общая инструкция Nexus Mods описывает выдачу идентификатора SSO (slug).
+Попросите отдельно подтвердить поддержку публичного клиента OAuth 2.0
+с PKCE и выдать Client ID именно для NMA2 и указанного адреса возврата.
+Не подставляйте slug без подтверждения. Уточните, доступны ли для этого
+клиента нужные REST и GraphQL методы, обновление токенов и сведения о тарифе.
+Пример реализации со стороны Nexus Mods
+https://github.com/Nexus-Mods/oauth2-demo-app
+
+2. Черновик письма
+
+Замените подсказки в квадратных скобках перед отправкой.
+
+To: support@nexusmods.com
+Subject: NMA2 0.4.0 desktop app review and public OAuth client registration
+
+Hello Nexus Mods team,
+
+I maintain NMA2, an independent, GPL-licensed Windows x64 fork of Nexus Mods
+App. I would like to register NMA2 for review and request a public OAuth 2.0
+client ID for the native desktop app. The current build is for private
+testing and accepts the reviewer's own personal API key.
+
+Application name: NMA2
+Short description: A desktop manager for local mods and profiles, with Nexus
+Mods file matching, changelogs, a download queue and reversible updates.
+Test build: [private review link]
+SHA-256: [SHA-256 of the Windows ZIP]
+Corresponding source and license: [source ZIP link]
+Logo: [attach NMA2.svg or provide a link]
+
+To try the build, extract the ZIP, run NMA2.exe and open Nexus Mods in the
+sidebar. The default UI language is Russian. Enter your own personal key
+under “Личный API-ключ” and click “Проверить и подключить”. Saving credentials
+is optional. The app verifies the account and its membership with Nexus Mods.
+
+The app looks up mod pages, files, update data and changelogs, and requests
+downloads after user confirmation. Free users approve each download on the
+website. Direct downloads require a Premium account. Scheduled checks are
+opt-in. Credentials are kept locally and saved only on request using Windows
+DPAPI. We do not operate an intermediary authentication or download service.
+
+We request Authorization Code with PKCE (S256), using the system browser.
+Redirect URI: nxm://oauth/callback
+Requested scopes: openid profile
+Client type: public native application, without an embedded client secret.
+
+Can you confirm the redirect URI and scopes, refresh-token support and access
+to membership information, REST v1 and GraphQL for this client? If the initial
+registration provides an SSO slug, please advise how to obtain the OAuth
+client ID for the PKCE flow. We are happy to address feedback before release.
+
+Thank you,
+[developer name and contact]
+
+3. После ответа поддержки
+
+Проверьте совпадение адреса возврата, включая регистр и отсутствие косой
+черты в конце. Если поддержка предлагает другой протокол, адрес или scopes,
+сначала адаптируйте код и повторите тесты. Указание другого ID само по себе
+не меняет параметры авторизации.
+
+  1. Распакуйте сборку в постоянную папку. Запустите NMA2.exe. При работе
+     в переносимом режиме используйте NMA2-Portable.cmd и оставьте окно
+     открытым во время авторизации.
+  2. В разделе «Nexus Mods» откройте «Ссылки на моды» → «Выбрать в Windows».
+     Назначьте NMA2 обработчиком NXM. Windows использует этот обработчик
+     также для загрузок модов. Запомните прежний выбор, если используете
+     ещё один менеджер. Сменить выбор можно в приложениях по умолчанию.
+  3. Откройте «Вход через браузер · OAuth». Если уже подключён другой
+     аккаунт, сначала выберите смену аккаунта. При активном входе OAuth
+     перед сменой ID выйдите. Вставьте только публичный Client ID и нажмите
+     «Сохранить ID». Пересобирать программу для этого не нужно.
+  4. По желанию включите «Запомнить на этом компьютере». Нажмите
+     «Войти через браузер», проверьте адрес сайта Nexus Mods, подтвердите
+     доступ и разрешите открыть NMA2. На возврат отводятся три минуты.
+  5. Сверьте имя и тариф в NMA2 с профилем на сайте. Нажмите «Проверить
+     обновления». Проверьте страницу, список изменений и загрузку небольшого
+     разрешённого файла на отдельном тестовом профиле. На Free подтвердите
+     Mod Manager Download на сайте для каждого файла. Для Premium проверьте
+     прямую загрузку. Перед применением просмотрите список изменений.
+  6. Проверьте отказ от входа, перезапуск с сохранением и без сохранения,
+     обновление сеанса и выход. «Выйти» удаляет локальные данные входа.
+     Разрешение приложения можно отозвать на стороне Nexus Mods.
+
+4. Для сборщика
+
+Чтобы включить выданный публичный идентификатор в пакет, положите рядом
+с NMA2.exe файл NMA2.oauth-client.txt из одной строки (UTF-8, без кавычек)
+или передайте его скрипту сборки из PowerShell 7.2 или новее.
+
+  ./build-nma2.ps1 -Test -OAuthClientId $publicId
+
+В переменной $publicId должен быть только выданный публичный идентификатор.
+Сборка без этого аргумента не включает ID. При запуске приоритет имеют
+сохранённое значение в настройках, затем переменная NMA2_OAUTH_CLIENT_ID,
+затем файл рядом с программой. Для сброса локального значения очистите
+поле и снова нажмите «Сохранить ID».
+
+Если окно не получает ответ, проверьте, что NXM открывает текущую копию
+NMA2, а в браузере выбран нужный аккаунт. Не пересылайте ссылку возврата
+или полный адрес загрузки. Если поддержка выдала только SSO slug, запросите
+уточнение о доступе к OAuth, оставив тестовую сборку в частном режиме.

@@ -18,6 +18,9 @@ public partial class LoadoutItemGroup : IModelDefinition
     /// </summary>
     public static readonly MarkerAttribute Group = new(Namespace, nameof(Group)) { IsIndexed = true };
 
+    public static readonly StringAttribute UpdateStamp = new(Namespace, nameof(UpdateStamp)) { IsOptional = true };
+    public static readonly StringAttribute InstallerChoices = new(Namespace, nameof(InstallerChoices)) { IsOptional = true };
+
     /// <summary>
     /// Children of the group.
     /// </summary>

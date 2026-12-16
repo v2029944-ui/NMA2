@@ -86,7 +86,7 @@ internal sealed partial class VersionCatalog
             return page.IsValid() ? NexusModsUrlBuilder.GetModUri(page.GameDomain, page.Uid.ModId) : null;
         }
         if (!profile.HasValue || !file.IsInstalled(profile) || ModDetails.PageNumber(file.FileName) is not { } number) return null;
-        var game = Loadout.Load(_conn.Db, profile.Value).InstallationInstance.Game.NexusModsGameId;
+        var game = Loadout.Load(_conn.Db, profile.Value).Game.NexusModsGameId;
         if (!game.HasValue) return null;
         var domain = services.GetRequiredService<IGameDomainToGameIdMappingCache>().GetDomain(game.Value);
         return NexusModsUrlBuilder.GetModUri(domain, ModId.From(number));
@@ -106,7 +106,7 @@ internal sealed partial class VersionCatalog
             // managed profiles, once per page and game. Never send paths or archives.
             var items = await Task.Run(() => ReadAsync(profile, token), token);
             var db = _conn.Db;
-            var selected = profile.HasValue ? Loadout.Load(db, profile.Value).InstallationInstance.Game : null;
+            var selected = profile.HasValue ? Loadout.Load(db, profile.Value).Game : null;
             if (selected != null && !selected.NexusModsGameId.HasValue) return (CacheUpdaterResultStatus.Ok, 0);
             var missing = 0;
             var lookups = new HashSet<(uint Page, NexusModsGameId Game)>();
@@ -118,7 +118,7 @@ internal sealed partial class VersionCatalog
                 {
                     var loadout = Loadout.Load(db, use.Profile);
                     if (!loadout.IsValid()) continue;
-                    var game = loadout.InstallationInstance.Game;
+                    var game = loadout.Game;
                     if (selected != null && game.GameId != selected.GameId) continue;
                     if (game.NexusModsGameId.HasValue) lookups.Add((page, game.NexusModsGameId.Value));
                 }

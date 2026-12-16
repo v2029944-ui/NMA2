@@ -49,7 +49,14 @@ public sealed class UiDelegates : FomodInstaller.Interface.ui.IUIDelegates, IDis
     private static void DummyCancelInstaller() { }
 
     private readonly ILogger<UiDelegates> _logger;
-    private readonly IGuidedInstaller _guidedInstaller;
+    private IGuidedInstaller _guidedInstaller;
+
+    internal RememberedInstaller RecordChoices(string script, string? previous)
+    {
+        var recorder = new RememberedInstaller(_guidedInstaller, script, previous);
+        _guidedInstaller = recorder;
+        return recorder;
+    }
 
     private SelectOptions _selectOptions = DummySelectOptions;
     private ContinueToNextStep _continueToNextStep = DummyContinueToNextStep;

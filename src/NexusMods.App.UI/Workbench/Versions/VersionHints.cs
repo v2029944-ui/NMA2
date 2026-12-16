@@ -50,6 +50,7 @@ internal sealed class VersionHints
         var conn = services.GetRequiredService<IConnection>();
         var catalog = VersionCatalog.For(services);
         _changes = Observable.Merge(
+                UpdateDocument.ObserveAll(conn).Select(_ => 0),
                 LocalFile.ObserveAll(conn).Select(_ => 0),
                 NexusModsLibraryItem.ObserveAll(conn).Select(_ => 0),
                 LibraryLinkedLoadoutItem.ObserveAll(conn).Select(_ => 0),

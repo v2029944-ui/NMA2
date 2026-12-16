@@ -29,7 +29,12 @@ public class WindowHost : IAsyncDisposable
             // so either we can use the platform renderer (and have flashing windows during testing)
             // or we hide the window instead :|
             _window.Hide();
+            // Drop the visual tree on the dispatcher while the database is still alive.
+            // Hide alone keeps live workspace queries and workbench timers subscribed.
+            _window.Content = null;
+            _window.DataContext = null;
         });
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
     }
 
     /// <summary>

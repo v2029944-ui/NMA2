@@ -22,13 +22,13 @@ internal sealed partial class VersionCatalog
         var linked = new Dictionary<LibraryItemId, EntityId>();
         foreach (var choice in confirmed)
         {
-            if (choice.Next is not { } keep || keep.Id == choice.File.Id) continue;
+            if (choice.File.Pinned || choice.Next is not { } keep || keep.Id == choice.File.Id) continue;
             var oldFile = LibraryFile.Load(db, choice.File.Id);
             var keepFile = LibraryFile.Load(db, keep.Id);
             if (!oldFile.IsValid() || !keepFile.IsValid()) continue;
             var current = RecheckLink(db, await Describe(db, oldFile, token), choice.File);
             var newer = RecheckLink(db, await Describe(db, keepFile, token), keep);
-            if (!current.Unused || !newer.IsUpgradeOf(current)) continue;
+            if (current.Pinned || !current.Unused || !HasProvider(db, current.Id) || !HasProvider(db, newer.Id) || !newer.IsUpgradeOf(current)) continue;
             removal.TryAdd(current.Id, newer.Id);
             if (current.Linked != null && current.MetadataId is { } reference) linked[current.Id] = reference;
         }
@@ -37,8 +37,12 @@ internal sealed partial class VersionCatalog
         if (removal.Count == 0) return 0;
         using var tx = _conn.BeginTransaction();
         tx.Add(new RequireUnused(removal, linked));
+        UpdateRecords.RequireUnchanged(tx, db, UpdateRecords.Settings, UpdateRecords.Reserved);
         foreach (var id in removal.Keys)
+        {
             tx.Delete(id.Value, recursive: true);
+            UpdateRecords.Remove(tx, db, UpdateRecords.FileKey(id));
+        }
         token.ThrowIfCancellationRequested();
         var result = await tx.Commit();
         var removed = removal.Keys.Count(id => !LibraryItem.Load(result.Db, id).IsValid());
@@ -68,7 +72,8 @@ internal sealed partial class VersionCatalog
             foreach (var (id, keep) in removal)
             {
                 var file = LibraryFile.Load(basis, id);
-                if (!file.IsValid() || !LibraryFile.Load(basis, keep).IsValid() ||
+                if (!file.IsValid() || !LibraryFile.Load(basis, keep).IsValid() || Rule(basis, id).Pinned ||
+                    !HasProvider(basis, id) || !HasProvider(basis, keep) ||
                     LibraryLinkedLoadoutItem.FindByLibraryItem(basis, id).Any() || InCollection(basis, file))
                     throw new InvalidOperationException("The archive is no longer eligible for cleanup");
                 if (!linked.TryGetValue(id, out var metadata)) continue;

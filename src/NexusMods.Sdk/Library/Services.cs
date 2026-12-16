@@ -15,6 +15,7 @@ public static class Services
     public static IServiceCollection AddLibraryModels(this IServiceCollection serviceCollection)
     {
         return serviceCollection
+            .AddUpdateDocumentModel()
             .AddLibraryItemModel()
             .AddLibraryFileModel()
             .AddDownloadedFileModel()

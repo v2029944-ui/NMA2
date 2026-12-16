@@ -72,7 +72,7 @@
                     <Button Grid.Column="1" x:Name="OpenModVersions" Click="OpenVersions" Foreground="#D0C4FF"
                             Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Center"
                             CornerRadius="7" Padding="14,6" Margin="7,0" Content="{x:Static loc:UiText.VTitle}"/>
-                    <TextBlock Grid.Column="2" FontSize="13" Foreground="#A8A4BC" Margin="8,0,12,0" Text="NMA2  ·  0.3.0" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" FontSize="13" Foreground="#A8A4BC" Margin="8,0,12,0" Text="NMA2  ·  0.4.0" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
         </Grid>

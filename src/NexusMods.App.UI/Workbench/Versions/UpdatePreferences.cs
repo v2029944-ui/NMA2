@@ -15,6 +15,12 @@ internal sealed record UpdatePreferences(
     [property: JsonRequired] bool Snapshot = false,
     [property: JsonRequired] int CheckHours = 0)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KeepRollback { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AskForComponents { get; init; }
+
     internal static readonly int[] Intervals = [0, 1, 6, 12, 24];
     internal bool IsDue(DateTimeOffset now, DateTimeOffset? previous) =>
         CheckHours > 0 && Intervals.Contains(CheckHours) &&

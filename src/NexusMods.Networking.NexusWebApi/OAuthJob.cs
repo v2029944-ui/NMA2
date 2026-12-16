@@ -80,6 +80,11 @@ internal sealed class OAuthJob : IOAuthJob, IJobDefinitionWithStart<OAuthJob, Op
             var token = await OAuth.AuthorizeToken(codeVerifier, code, _httpClient, cts.Token, _clientId);
             return token;
         }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested &&
+            !_token.IsCancellationRequested && !context.CancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException("OAuth sign-in timed out");
+        }
         finally { await cts.CancelAsync(); }
     }
 

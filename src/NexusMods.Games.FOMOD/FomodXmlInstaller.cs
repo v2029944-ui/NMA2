@@ -22,9 +22,8 @@ using FomodMod = FomodInstaller.Interface.Mod;
 
 namespace NexusMods.Games.FOMOD;
 
-public class FomodXmlInstaller : ALibraryArchiveInstaller
+public class FomodXmlInstaller : ALibraryArchiveInstaller, IRepeatableInstaller
 {
-    private readonly ICoreDelegates _delegates;
     private readonly XmlScriptType _scriptType = new();
     private readonly ILogger<FomodXmlInstaller> _logger;
     private readonly GamePath _fomodInstallationPath;
@@ -51,11 +50,14 @@ public class FomodXmlInstaller : ALibraryArchiveInstaller
         _logger = logger;
         _fomodInstallationPath = fomodInstallationPath;
 
-        _delegates = serviceProvider.GetRequiredService<ICoreDelegates>();
         _temporaryFileManager = serviceProvider.GetRequiredService<TemporaryFileManager>();
         _fileSystem = serviceProvider.GetRequiredService<IFileSystem>();
         _fileStore = serviceProvider.GetRequiredService<IFileStore>();
     }
+
+    public ValueTask<InstallerResult> RepeatAsync(LibraryItem.ReadOnly item, LoadoutItemGroup.New group,
+        ITransaction transaction, Loadout.ReadOnly loadout, string choices, CancellationToken token) =>
+        ExecuteAsync(LibraryArchive.Load(item.Db, item.Id), group, transaction, loadout, null, token, choices);
 
     public override async ValueTask<InstallerResult> ExecuteAsync(
         LibraryArchive.ReadOnly libraryArchive,
@@ -73,7 +75,8 @@ public class FomodXmlInstaller : ALibraryArchiveInstaller
         ITransaction transaction,
         Loadout.ReadOnly loadout,
         FomodOption[]? options,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? previous = null)
     {
         if (!libraryArchive.Children.TryGetFirst(x => x.Path.EndsWith(FomodConstants.XmlConfigRelativePath), out var xmlFile))
             return new NotSupported(Reason: "Found no FOMOD data in the archive");
@@ -101,7 +104,8 @@ public class FomodXmlInstaller : ALibraryArchiveInstaller
         await mod.InitializeWithoutLoadingScript();
 
         // NOTE(erri120): The FOMOD library calls us, so this is the only way we can pass data along.
-        var installerDelegates = _delegates as InstallerDelegates;
+        var delegates = ServiceProvider.GetRequiredService<ICoreDelegates>();
+        var installerDelegates = delegates as InstallerDelegates;
         if (installerDelegates is not null)
         {
             if (options is not null)
@@ -118,22 +122,29 @@ public class FomodXmlInstaller : ALibraryArchiveInstaller
 
         var rawScript = await LoadScript(xmlFile.AsLibraryFile().Hash, cancellationToken);
 
-        var executor = _scriptType.CreateExecutor(mod, _delegates);
+        var recorder = options == null ? installerDelegates?.UiDelegates.RecordChoices(rawScript, previous) : null;
+        var executor = _scriptType.CreateExecutor(mod, delegates);
         var installScript = _scriptType.LoadScript(rawScript, true);
         FixScript(installScript, fomodArchiveFiles, _logger);
 
-        var instructions = await executor.Execute(installScript, "", null);
+        IList<Instruction> instructions;
+        try { instructions = await executor.Execute(installScript, "", null); }
+        finally
+        {
+            if (installerDelegates != null) installerDelegates.UiDelegates.CurrentFomodArchiveFiles = null;
+            recorder?.CleanupInstaller();
+        }
+        cancellationToken.ThrowIfCancellationRequested();
 
-        // NOTE(err120): Reset the previously provided data
-        if (installerDelegates is not null) installerDelegates.UiDelegates.CurrentFomodArchiveFiles = fomodArchiveFiles;
-
+        if (recorder?.Cancelled == true) throw new OperationCanceledException("FOMOD installation cancelled");
         var errors = instructions.Where(instruction => instruction.type == "error").ToArray();
         if (errors.Length != 0) throw new Exception(string.Join("; ", errors.Select(err => err.source)));
 
         foreach (var warning in instructions.Where(instruction => instruction.type == "unsupported"))
             _logger.LogWarning("Installer uses unsupported function: {}", warning.source);
 
-        InstructionsToLoadoutItems(transaction, loadout, loadoutGroup,instructions, fomodArchiveFiles, _fomodInstallationPath);
+        InstructionsToLoadoutItems(transaction, loadout, loadoutGroup, instructions, fomodArchiveFiles, _fomodInstallationPath);
+        if (recorder?.Save() is { } saved) transaction.Add(loadoutGroup.Id, LoadoutItemGroup.InstallerChoices, saved);
         return new Success();
     }
 

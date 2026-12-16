@@ -41,6 +41,7 @@ public partial class WorkbenchView
     {
         _versionConfirmation = null;
         RemovePreviousVersion.IsVisible = false;
+        RetainPreviousVersion.IsVisible = false;
         RemovePreviousVersion.IsChecked = false;
         ConfirmationScroll.Offset = default;
         _previousFocus = Host?.FocusManager?.GetFocusedElement() as Control;
@@ -69,6 +70,7 @@ public partial class WorkbenchView
         _subject = null;
         _versionConfirmation = null;
         RemovePreviousVersion.IsVisible = false;
+        RetainPreviousVersion.IsVisible = false;
         RemovePreviousVersion.IsChecked = false;
         _confirmation = Operation.None;
         _previousFocus?.Focus();

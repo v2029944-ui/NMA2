@@ -37,7 +37,7 @@
     <data name="AccountNxmText" xml:space="preserve"><value>Выберите NMA2 для ссылок nxm от кнопки «Mod Manager Download» и входа через браузер. Выбор можно изменить в Windows.</value></data>
     <data name="AccountNxmUnknown" xml:space="preserve"><value>Ссылки NXM не привязаны к этой копии</value></data>
     <data name="AccountOAuth" xml:space="preserve"><value>Вход через браузер · OAuth</value></data>
-    <data name="AccountOAuthHelp" xml:space="preserve"><value>Только для зарегистрированного клиента NMA2. Адрес возврата — nxm://oauth/callback. Укажите публичный Client ID. Личный ключ сюда не вводите.</value></data>
+    <data name="AccountOAuthHelp" xml:space="preserve"><value>Для входа через браузер нужна регистрация NMA2 в Nexus Mods. Здесь указывают только публичный Client ID. Не вставляйте личный API-ключ или секрет клиента.</value></data>
     <data name="AccountOAuthId" xml:space="preserve"><value>Публичный Client ID для NMA2</value></data>
     <data name="AccountOAuthOpen" xml:space="preserve"><value>Войти через браузер ↗</value></data>
     <data name="AccountOAuthSet" xml:space="preserve"><value>Сохранить ID</value></data>
@@ -671,6 +671,106 @@
     <data name="Published" xml:space="preserve"><value>Опубликовано</value></data>
     <data name="PublishedExample" xml:space="preserve"><value>Коллекция «Моя новая коллекция» опубликована по ссылке. Её видят только те, у кого есть ссылка.</value></data>
     <data name="Queue" xml:space="preserve"><value>Архивы</value></data>
+    <data name="RBack" xml:space="preserve"><value>К списку модов</value></data>
+    <data name="RBadMinimum" xml:space="preserve"><value>Введите версию, например 1.2.0, или оставьте поле пустым.</value></data>
+    <data name="RBind" xml:space="preserve"><value>Связать с Nexus Mods</value></data>
+    <data name="RBindGame" xml:space="preserve"><value>Выберите профиль игры для привязки локального архива.</value></data>
+    <data name="RBindHelp" xml:space="preserve"><value>Введите адрес страницы или номер мода для выбранной игры. Затем выберите файл, который соответствует текущему архиву.</value></data>
+    <data name="RBindInfo" xml:space="preserve"><value>Выбранный файл определит текущую версию во всех профилях. Содержимое архива останется прежним.</value></data>
+    <data name="RBindTitle" xml:space="preserve"><value>Проверять обновления по этому файлу?</value></data>
+    <data name="RBound" xml:space="preserve"><value>Привязан к файлу Nexus № {0}</value></data>
+    <data name="RCallback" xml:space="preserve"><value>Адрес возврата для публичного клиента PKCE</value></data>
+    <data name="RCanUndo" xml:space="preserve"><value>Прежние файлы сохранены</value></data>
+    <data name="RCompanion" xml:space="preserve"><value>Связанный мод</value></data>
+    <data name="RConnect" xml:space="preserve"><value>Чтобы получить данные, подключите аккаунт Nexus Mods.</value></data>
+    <data name="RDeleteRule" xml:space="preserve"><value>Убрать правило</value></data>
+    <data name="RDependency" xml:space="preserve"><value>Зависимость</value></data>
+    <data name="RDetails" xml:space="preserve"><value>Подробнее</value></data>
+    <data name="RDetailsTip" xml:space="preserve"><value>Закрепить версию, связать моды или прочитать список изменений</value></data>
+    <data name="RDiscard" xml:space="preserve"><value>Убрать из очереди</value></data>
+    <data name="RDiscardInfo" xml:space="preserve"><value>Незавершённые загрузки будут удалены. Готовые файлы и профили сохранятся.</value></data>
+    <data name="RDiscardTitle" xml:space="preserve"><value>Убрать обновление из очереди?</value></data>
+    <data name="RDiscarded" xml:space="preserve"><value>Обновление убрано из очереди.</value></data>
+    <data name="RExpired" xml:space="preserve"><value>Срок хранения копии истёк</value></data>
+    <data name="RFileHint" xml:space="preserve"><value>Выберите установленный файл</value></data>
+    <data name="RFind" xml:space="preserve"><value>Найти</value></data>
+    <data name="RHeld" xml:space="preserve"><value>Обновление отложено</value></data>
+    <data name="RHistory" xml:space="preserve"><value>История</value></data>
+    <data name="RHistoryEmpty" xml:space="preserve"><value>Здесь появится следующее обновление</value></data>
+    <data name="RHistoryIntro" xml:space="preserve"><value>Здесь собраны обновления всех игр. Откат вернёт только затронутые моды в перечисленных профилях.</value></data>
+    <data name="RInvalidPage" xml:space="preserve"><value>Укажите номер мода или ссылку на страницу Nexus Mods для выбранной игры.</value></data>
+    <data name="RJoined" xml:space="preserve"><value>Выбраны вместе</value></data>
+    <data name="RKeep" xml:space="preserve"><value>Хранить копию для отката 7 дней</value></data>
+    <data name="RKeepHint" xml:space="preserve"><value>После очистки старая версия скроется из списка. Обновление можно отменить в истории. Снимки профиля сохраняют свои копии.</value></data>
+    <data name="RKind" xml:space="preserve"><value>Тип связи</value></data>
+    <data name="RLink" xml:space="preserve"><value>Связать</value></data>
+    <data name="RLinkDone" xml:space="preserve"><value>Привязка сохранена. Запустите проверку обновлений, чтобы освежить список файлов.</value></data>
+    <data name="RLinks" xml:space="preserve"><value>Связанные моды</value></data>
+    <data name="RLinksHelp" xml:space="preserve"><value>Выберите русификатор, зависимость или дополнение из того же профиля.</value></data>
+    <data name="RLinksNone" xml:space="preserve"><value>Чтобы связать моды, установите оба в выбранный профиль.</value></data>
+    <data name="RLower" xml:space="preserve"><value>Минимальная версия, если нужна</value></data>
+    <data name="RMinimum" xml:space="preserve"><value>Минимальная версия</value></data>
+    <data name="RMissing" xml:space="preserve"><value>Нет или отключён в профилях</value></data>
+    <data name="RNoUndo" xml:space="preserve"><value>Старые файлы недоступны или установка изменилась</value></data>
+    <data name="RNotes" xml:space="preserve"><value>Что изменилось</value></data>
+    <data name="RNotesButton" xml:space="preserve"><value>Показать изменения</value></data>
+    <data name="RNotesFail" xml:space="preserve"><value>Не удалось получить список изменений. Попробуйте позже.</value></data>
+    <data name="RNotesHelp" xml:space="preserve"><value>Посмотрите, что автор мода написал об изменениях на Nexus Mods.</value></data>
+    <data name="RNotesNo" xml:space="preserve"><value>Автор ещё не опубликовал список изменений.</value></data>
+    <data name="RNotify" xml:space="preserve"><value>Только предупреждать</value></data>
+    <data name="RNotifyHint" xml:space="preserve"><value>Напомнить о связи перед установкой и оставить решение за вами.</value></data>
+    <data name="ROAuthAup" xml:space="preserve"><value>Условия регистрации ↗</value></data>
+    <data name="ROAuthDenied" xml:space="preserve"><value>Вход через браузер отклонён или отменён. Текущий аккаунт не изменился.</value></data>
+    <data name="ROAuthFailed" xml:space="preserve"><value>Не удалось войти через браузер. Проверьте подключение, публичный Client ID и параметры регистрации.</value></data>
+    <data name="ROAuthGuide" xml:space="preserve"><value>Инструкция по регистрации находится в файле OAuth-ru.txt рядом с NMA2.exe.</value></data>
+    <data name="ROAuthNxm" xml:space="preserve"><value>Выберите эту копию NMA2 для ссылок NXM, чтобы браузер смог вернуть вас в приложение.</value></data>
+    <data name="ROAuthReady" xml:space="preserve"><value>Client ID сохранён. Теперь можно войти через браузер.</value></data>
+    <data name="ROAuthTimed" xml:space="preserve"><value>Ответ не получен за три минуты. Проверьте привязку NXM и зарегистрированный адрес возврата.</value></data>
+    <data name="RPageHint" xml:space="preserve"><value>Ссылка или номер мода</value></data>
+    <data name="RPageMissing" xml:space="preserve"><value>Страница или файлы недоступны для этой игры.</value></data>
+    <data name="RPause" xml:space="preserve"><value>Пауза</value></data>
+    <data name="RPaused" xml:space="preserve"><value>Обновление приостановлено. Продолжить можно в очереди. Профили не изменены.</value></data>
+    <data name="RPeer" xml:space="preserve"><value>Выберите второй мод</value></data>
+    <data name="RPin" xml:space="preserve"><value>Закрепить версию</value></data>
+    <data name="RPinTip" xml:space="preserve"><value>Пропускать обновления и очистку этого архива во всех профилях.</value></data>
+    <data name="RPinned" xml:space="preserve"><value>Закреплено</value></data>
+    <data name="RPinnedInfo" xml:space="preserve"><value>Версия {0} закреплена во всех профилях.</value></data>
+    <data name="RQueue" xml:space="preserve"><value>Очередь</value></data>
+    <data name="RQueueAccount" xml:space="preserve"><value>Войдите в аккаунт, из которого начали обновление.</value></data>
+    <data name="RQueueChanged" xml:space="preserve"><value>Файлы, профили или правила изменились. Проверьте обновления заново и уберите устаревшую запись из очереди.</value></data>
+    <data name="RQueueEmpty" xml:space="preserve"><value>Приостановленных загрузок нет</value></data>
+    <data name="RQueueIntro" xml:space="preserve"><value>Продолжите прерванное обновление. Готовые файлы не скачаются повторно. На Free нужно подтвердить каждый оставшийся файл на Nexus Mods.</value></data>
+    <data name="RReadMore" xml:space="preserve"><value>Показать всё</value></data>
+    <data name="RReady" xml:space="preserve"><value>Готово {0} из {1}</value></data>
+    <data name="RRepeat" xml:space="preserve"><value>Повторять выбор компонентов FOMOD</value></data>
+    <data name="RRepeatHint" xml:space="preserve"><value>Менеджер запоминает выбор для каждого профиля. Если установщик изменится, мастер откроется снова.</value></data>
+    <data name="RResume" xml:space="preserve"><value>Продолжить</value></data>
+    <data name="RRetained" xml:space="preserve"><value>В течение 7 дней обновление можно отменить в истории.</value></data>
+    <data name="RRule" xml:space="preserve"><value>При обновлении</value></data>
+    <data name="RRuleGone" xml:space="preserve"><value>Правило обновления удалено.</value></data>
+    <data name="RSaveRule" xml:space="preserve"><value>Сохранить правило</value></data>
+    <data name="RSearchShort" xml:space="preserve"><value>Найти мод</value></data>
+    <data name="RSizeWarning" xml:space="preserve"><value>Размеры файлов различаются. Проверьте версию и вариант мода перед привязкой.</value></data>
+    <data name="RTogether" xml:space="preserve"><value>Обновлять вместе при наличии обновления</value></data>
+    <data name="RTogetherHint" xml:space="preserve"><value>Если у второго мода есть обновление, добавить его в список. Для зависимостей учитывается минимальная версия.</value></data>
+    <data name="RTranslation" xml:space="preserve"><value>Русификатор</value></data>
+    <data name="RUnbind" xml:space="preserve"><value>Снять привязку</value></data>
+    <data name="RUnbound" xml:space="preserve"><value>Ручная привязка снята. Распознавание по имени архива остаётся включённым.</value></data>
+    <data name="RUndo" xml:space="preserve"><value>Откатить</value></data>
+    <data name="RUndoDone" xml:space="preserve"><value>Прежние версии восстановлены. Примените профиль, чтобы перенести изменения в игру.</value></data>
+    <data name="RUndoFailed" xml:space="preserve"><value>Не удалось откатить обновление. Проверьте закреплённые версии и более поздние обновления.</value></data>
+    <data name="RUndoInfo" xml:space="preserve"><value>Каждый профиль получит свои прежние файлы и компоненты. Загруженные версии останутся в библиотеке.</value></data>
+    <data name="RUndoTitle" xml:space="preserve"><value>Вернуть прежние версии?</value></data>
+    <data name="RUndone" xml:space="preserve"><value>Отменено {0}</value></data>
+    <data name="RUnpaired" xml:space="preserve"><value>Недоступен</value></data>
+    <data name="RUnpin" xml:space="preserve"><value>Открепить</value></data>
+    <data name="RUnpinnedInfo" xml:space="preserve"><value>Версию снова можно обновлять.</value></data>
+    <data name="RUntil" xml:space="preserve"><value>Откат доступен до {0}</value></data>
+    <data name="RUnverified" xml:space="preserve"><value>Совместимость перевода не подтверждена</value></data>
+    <data name="RUpdated" xml:space="preserve"><value>Правило обновления сохранено.</value></data>
+    <data name="RWait" xml:space="preserve"><value>Ждать обновления обоих модов</value></data>
+    <data name="RWaitHint" xml:space="preserve"><value>Дождаться обновления второго мода во всех затронутых профилях. Совместимость проверьте по списку изменений.</value></data>
+    <data name="RWaitTranslation" xml:space="preserve"><value>Дождаться перевода</value></data>
     <data name="ReadArchive" xml:space="preserve"><value>Архив недоступен</value></data>
     <data name="ReadFailed" xml:space="preserve"><value>Не удалось прочитать файлы. Проверьте доступ к ним и повторите попытку.</value></data>
     <data name="ReadOnly" xml:space="preserve"><value>Только чтение</value></data>

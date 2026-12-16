@@ -37,7 +37,7 @@
     <data name="AccountNxmText" xml:space="preserve"><value>Choose NMA2 to open nxm links from “Mod Manager Download” and browser sign-in. Windows lets you change the app back at any time.</value></data>
     <data name="AccountNxmUnknown" xml:space="preserve"><value>NXM links are not assigned to this copy</value></data>
     <data name="AccountOAuth" xml:space="preserve"><value>Browser sign-in · OAuth</value></data>
-    <data name="AccountOAuthHelp" xml:space="preserve"><value>For a registered NMA2 client only. Return address: nxm://oauth/callback. Use the public client ID, never your API key.</value></data>
+    <data name="AccountOAuthHelp" xml:space="preserve"><value>Nexus Mods must register NMA2 for browser sign-in. Enter only the public Client ID. Never paste a personal API key or client secret here.</value></data>
     <data name="AccountOAuthId" xml:space="preserve"><value>NMA2 public Client ID</value></data>
     <data name="AccountOAuthOpen" xml:space="preserve"><value>Sign in via browser ↗</value></data>
     <data name="AccountOAuthSet" xml:space="preserve"><value>Save ID</value></data>
@@ -671,6 +671,106 @@
     <data name="Published" xml:space="preserve"><value>Published</value></data>
     <data name="PublishedExample" xml:space="preserve"><value>'My new collection' has been published as unlisted. Only people with the link can view it.</value></data>
     <data name="Queue" xml:space="preserve"><value>Archives</value></data>
+    <data name="RBack" xml:space="preserve"><value>Back to mods</value></data>
+    <data name="RBadMinimum" xml:space="preserve"><value>Enter a version such as 1.2.0 or leave it empty.</value></data>
+    <data name="RBind" xml:space="preserve"><value>Link to Nexus Mods</value></data>
+    <data name="RBindGame" xml:space="preserve"><value>Choose a game profile to link a local archive.</value></data>
+    <data name="RBindHelp" xml:space="preserve"><value>Enter the page address or mod ID for the selected game. Then choose the file matching your current archive.</value></data>
+    <data name="RBindInfo" xml:space="preserve"><value>The file you select sets the current version for all profiles. The archive contents will not change.</value></data>
+    <data name="RBindTitle" xml:space="preserve"><value>Use this file to check for updates?</value></data>
+    <data name="RBound" xml:space="preserve"><value>Linked to Nexus file #{0}</value></data>
+    <data name="RCallback" xml:space="preserve"><value>Callback for the public PKCE client</value></data>
+    <data name="RCanUndo" xml:space="preserve"><value>Original files available</value></data>
+    <data name="RCompanion" xml:space="preserve"><value>Companion mod</value></data>
+    <data name="RConnect" xml:space="preserve"><value>Sign in to Nexus Mods to request this information.</value></data>
+    <data name="RDeleteRule" xml:space="preserve"><value>Remove rule</value></data>
+    <data name="RDependency" xml:space="preserve"><value>Dependency</value></data>
+    <data name="RDetails" xml:space="preserve"><value>Details</value></data>
+    <data name="RDetailsTip" xml:space="preserve"><value>Pin this version, link another mod or read the changelog</value></data>
+    <data name="RDiscard" xml:space="preserve"><value>Remove from queue</value></data>
+    <data name="RDiscardInfo" xml:space="preserve"><value>Partial downloads will be deleted. Completed files and profiles are kept.</value></data>
+    <data name="RDiscardTitle" xml:space="preserve"><value>Remove this update from the queue?</value></data>
+    <data name="RDiscarded" xml:space="preserve"><value>Update removed from the queue.</value></data>
+    <data name="RExpired" xml:space="preserve"><value>Backup period ended</value></data>
+    <data name="RFileHint" xml:space="preserve"><value>Select the installed file</value></data>
+    <data name="RFind" xml:space="preserve"><value>Find</value></data>
+    <data name="RHeld" xml:space="preserve"><value>Update postponed</value></data>
+    <data name="RHistory" xml:space="preserve"><value>History</value></data>
+    <data name="RHistoryEmpty" xml:space="preserve"><value>Your next update will appear here</value></data>
+    <data name="RHistoryIntro" xml:space="preserve"><value>Updates across all games. Undo restores only the affected mods in the listed profiles.</value></data>
+    <data name="RInvalidPage" xml:space="preserve"><value>Use a mod number or a Nexus Mods URL for the selected game.</value></data>
+    <data name="RJoined" xml:space="preserve"><value>Selected together</value></data>
+    <data name="RKeep" xml:space="preserve"><value>Keep a backup for 7 days</value></data>
+    <data name="RKeepHint" xml:space="preserve"><value>After cleanup the old file is hidden. You can undo the update in History. Snapshots keep their own copies.</value></data>
+    <data name="RKind" xml:space="preserve"><value>Link type</value></data>
+    <data name="RLink" xml:space="preserve"><value>Link</value></data>
+    <data name="RLinkDone" xml:space="preserve"><value>Link saved. Check for updates to refresh the file list.</value></data>
+    <data name="RLinks" xml:space="preserve"><value>Linked mods</value></data>
+    <data name="RLinksHelp" xml:space="preserve"><value>Choose a translation, dependency or companion installed in the same profile.</value></data>
+    <data name="RLinksNone" xml:space="preserve"><value>Install both mods in the selected profile to link them.</value></data>
+    <data name="RLower" xml:space="preserve"><value>Minimum version, optional</value></data>
+    <data name="RMinimum" xml:space="preserve"><value>Minimum version</value></data>
+    <data name="RMissing" xml:space="preserve"><value>Missing or disabled in</value></data>
+    <data name="RNoUndo" xml:space="preserve"><value>Original files are unavailable or the installation has changed</value></data>
+    <data name="RNotes" xml:space="preserve"><value>Changelog</value></data>
+    <data name="RNotesButton" xml:space="preserve"><value>Read changelog</value></data>
+    <data name="RNotesFail" xml:space="preserve"><value>Could not load the changelog. Try again later.</value></data>
+    <data name="RNotesHelp" xml:space="preserve"><value>Read release notes published by the mod author on Nexus Mods.</value></data>
+    <data name="RNotesNo" xml:space="preserve"><value>The author has not published a changelog.</value></data>
+    <data name="RNotify" xml:space="preserve"><value>Warn only</value></data>
+    <data name="RNotifyHint" xml:space="preserve"><value>Show a reminder before installation. You decide whether to proceed.</value></data>
+    <data name="ROAuthAup" xml:space="preserve"><value>Registration requirements ↗</value></data>
+    <data name="ROAuthDenied" xml:space="preserve"><value>Browser sign-in was declined or cancelled. Your current account is unchanged.</value></data>
+    <data name="ROAuthFailed" xml:space="preserve"><value>Browser sign-in failed. Check the connection, the public Client ID and the registration details.</value></data>
+    <data name="ROAuthGuide" xml:space="preserve"><value>See OAuth-ru.txt next to NMA2.exe for registration instructions.</value></data>
+    <data name="ROAuthNxm" xml:space="preserve"><value>Choose this copy of NMA2 for NXM links so the browser can return you to the app.</value></data>
+    <data name="ROAuthReady" xml:space="preserve"><value>Client ID saved. You can now sign in through your browser.</value></data>
+    <data name="ROAuthTimed" xml:space="preserve"><value>No reply in three minutes. Check the NXM association and the registered callback address.</value></data>
+    <data name="RPageHint" xml:space="preserve"><value>Page URL or mod ID</value></data>
+    <data name="RPageMissing" xml:space="preserve"><value>The page or file list is unavailable for this game.</value></data>
+    <data name="RPause" xml:space="preserve"><value>Pause</value></data>
+    <data name="RPaused" xml:space="preserve"><value>The update was paused. Resume it in Queue. Profiles are unchanged.</value></data>
+    <data name="RPeer" xml:space="preserve"><value>Select another mod</value></data>
+    <data name="RPin" xml:space="preserve"><value>Pin version</value></data>
+    <data name="RPinTip" xml:space="preserve"><value>Keep this archive in every profile. Skip updates and automatic cleanup.</value></data>
+    <data name="RPinned" xml:space="preserve"><value>Pinned</value></data>
+    <data name="RPinnedInfo" xml:space="preserve"><value>Version {0} is pinned in all profiles.</value></data>
+    <data name="RQueue" xml:space="preserve"><value>Queue</value></data>
+    <data name="RQueueAccount" xml:space="preserve"><value>Sign in with the account that started this update.</value></data>
+    <data name="RQueueChanged" xml:space="preserve"><value>Files, profiles or rules changed. Check for updates again and remove the old queue entry.</value></data>
+    <data name="RQueueEmpty" xml:space="preserve"><value>No paused downloads</value></data>
+    <data name="RQueueIntro" xml:space="preserve"><value>Resume an interrupted update. Completed downloads are reused. Free accounts confirm each remaining file on Nexus Mods.</value></data>
+    <data name="RReadMore" xml:space="preserve"><value>Show all</value></data>
+    <data name="RReady" xml:space="preserve"><value>Ready {0} of {1}</value></data>
+    <data name="RRepeat" xml:space="preserve"><value>Reuse FOMOD choices</value></data>
+    <data name="RRepeatHint" xml:space="preserve"><value>Use the choices saved for each profile. If the installer changes, the wizard will open again.</value></data>
+    <data name="RResume" xml:space="preserve"><value>Resume</value></data>
+    <data name="RRetained" xml:space="preserve"><value>You can undo this update in History for 7 days.</value></data>
+    <data name="RRule" xml:space="preserve"><value>When updating</value></data>
+    <data name="RRuleGone" xml:space="preserve"><value>Update rule removed.</value></data>
+    <data name="RSaveRule" xml:space="preserve"><value>Save rule</value></data>
+    <data name="RSearchShort" xml:space="preserve"><value>Find a mod</value></data>
+    <data name="RSizeWarning" xml:space="preserve"><value>File sizes differ. Check the version and variant before linking.</value></data>
+    <data name="RTogether" xml:space="preserve"><value>Update together when available</value></data>
+    <data name="RTogetherHint" xml:space="preserve"><value>Include the linked mod when it has an update. Required dependencies must meet the minimum version.</value></data>
+    <data name="RTranslation" xml:space="preserve"><value>Translation</value></data>
+    <data name="RUnbind" xml:space="preserve"><value>Remove manual link</value></data>
+    <data name="RUnbound" xml:space="preserve"><value>Manual link removed. Matching by archive name is still enabled.</value></data>
+    <data name="RUndo" xml:space="preserve"><value>Undo update</value></data>
+    <data name="RUndoDone" xml:space="preserve"><value>Previous versions restored. Apply the profile to put the changes in the game.</value></data>
+    <data name="RUndoFailed" xml:space="preserve"><value>Unable to restore this update. Check the pinned versions and later updates in History.</value></data>
+    <data name="RUndoInfo" xml:space="preserve"><value>Every listed profile will get its own original files and components. New downloads stay in the library.</value></data>
+    <data name="RUndoTitle" xml:space="preserve"><value>Restore the previous versions?</value></data>
+    <data name="RUndone" xml:space="preserve"><value>Undone on {0}</value></data>
+    <data name="RUnpaired" xml:space="preserve"><value>Unavailable</value></data>
+    <data name="RUnpin" xml:space="preserve"><value>Unpin</value></data>
+    <data name="RUnpinnedInfo" xml:space="preserve"><value>Updates are available for this archive again.</value></data>
+    <data name="RUntil" xml:space="preserve"><value>Undo until {0}</value></data>
+    <data name="RUnverified" xml:space="preserve"><value>Translation compatibility is unknown</value></data>
+    <data name="RUpdated" xml:space="preserve"><value>Update rule saved.</value></data>
+    <data name="RWait" xml:space="preserve"><value>Wait for both releases</value></data>
+    <data name="RWaitHint" xml:space="preserve"><value>Wait for an update to the linked mod in every affected profile. Check compatibility in the changelog.</value></data>
+    <data name="RWaitTranslation" xml:space="preserve"><value>Wait for translation</value></data>
     <data name="ReadArchive" xml:space="preserve"><value>Archive unavailable</value></data>
     <data name="ReadFailed" xml:space="preserve"><value>Cannot read the selected files. Check permissions and try again.</value></data>
     <data name="ReadOnly" xml:space="preserve"><value>Read Only</value></data>

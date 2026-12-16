@@ -47,3 +47,7 @@ coverage.json
 native/**/target/
 artifacts/
 *.userprefs
+
+# Optional local OAuth registration
+NMA2.oauth-client.txt
+OAuth.client

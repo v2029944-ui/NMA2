@@ -153,6 +153,42 @@ public sealed class OAuthTests(ILogger<OAuth> logger, IJobMonitor jobMonitor)
     }
 
     [Fact]
+    public void PackagedRegistrationIsPublicAndCanBeOverridden()
+    {
+        var folder = Directory.CreateTempSubdirectory("NMA2-oauth-");
+        try
+        {
+            var file = Path.Combine(folder.FullName, OAuth.RegistrationFile);
+            OAuth.RegisteredClient(folder.FullName, null).Should().BeNull();
+            File.WriteAllText(file, ClientId + "\n");
+            OAuth.RegisteredClient(folder.FullName, null).Should().Be(ClientId);
+            OAuth.RegisteredClient(folder.FullName, "local-client").Should().Be("local-client");
+            File.WriteAllText(file, "invalid client\nline two");
+            OAuth.RegisteredClient(folder.FullName, null).Should().BeNull();
+            File.WriteAllText(file, new string('a', 257));
+            OAuth.RegisteredClient(folder.FullName, null).Should().BeNull();
+            using var http = new HttpClient(new Exchange());
+            OAuth Load() => new(jobMonitor, logger, http, new IDGenerator(), Substitute.For<IOSInterop>(), folder.FullName);
+            Load().Configure(ClientId);
+            var reopened = Load();
+            reopened.ClientId.Should().Be(ClientId);
+            reopened.Configure(null);
+            File.Exists(Path.Combine(folder.FullName, "OAuth.client")).Should().BeFalse();
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public void AmbiguousOrUnexpectedCallbacksCannotSupplyACode()
+    {
+        NXMUrl.Parse("nxm://oauth/callback?state=a&code=b&error=access_denied").OAuth.Code.Should().BeNull();
+        NXMUrl.Parse("nxm://oauth/callback?state=a&code=b&code=c").OAuth.Code.Should().BeNull();
+        NXMUrl.Parse("nxm://oauth/callback?state=a&state=b&code=c").OAuth.State.Should().BeNull();
+        foreach (var url in new[] { "nxm://oauth/other", "nxm://oauth:12/callback", "nxm://oauth/callback#fragment" })
+            FluentActions.Invoking(() => NXMUrl.Parse(url)).Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
     public async Task InvalidRegistrationCannotOpenAnAuthorizationPage()
     {
         var browser = Substitute.For<IOSInterop>();

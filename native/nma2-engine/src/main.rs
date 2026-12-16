@@ -1,4 +1,5 @@
 mod archive;
+mod dependencies;
 mod manifest;
 mod paths;
 mod report;
@@ -32,7 +33,9 @@ fn analyze(request: &Request, mut progress: impl FnMut(usize)) -> Report {
         }
     }
     progress(request.paths.len());
-    manifest::check(&mut report);
+    for issue in dependencies::check(&report.packages) {
+        report.add(issue);
+    }
     archive::compare(files, &mut report);
     report
 }

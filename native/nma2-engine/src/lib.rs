@@ -1,5 +1,8 @@
 //! File lineage matching for NMA2. Called only for uploads on the same mod page.
 //! 0 = different, 1 = same name, 2 = newer rename, 3 = older rename.
+mod requirement;
+pub use requirement::meets_version;
+
 use std::cmp::Ordering;
 use std::ffi::{CStr, c_char};
 use unicode_normalization::UnicodeNormalization;

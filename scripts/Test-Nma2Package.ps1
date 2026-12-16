@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $Directory).Path
 foreach ($name in @(
     'NMA2.exe', 'NMA2.dll', 'NMA2.deps.json', 'NMA2.runtimeconfig.json', 'coreclr.dll',
-    'nma2-engine.exe', 'nma2_match.dll', 'NMA2-Portable.cmd', 'BUILD-DATA.txt', 'README-ru.txt',
+    'nma2-engine.exe', 'nma2_match.dll', 'NMA2-Portable.cmd', 'BUILD-DATA.txt', 'README-ru.txt', 'OAuth-ru.txt', 'NMA2.svg',
     'ru/NexusMods.App.UI.resources.dll', 'ru/NexusMods.Sdk.resources.dll',
     'ru/NexusMods.Games.FOMOD.UI.resources.dll', 'ru/NexusMods.Games.AdvancedInstaller.UI.resources.dll',
     'runtimes/win-x64/native/7z.exe', 'runtimes/win-x64/native/7z.dll', 'runtimes/win-x64/native/License.txt',
@@ -28,7 +28,8 @@ foreach ($key in $dependencies.libraries.Keys) {
 }
 if (Test-Path -LiteralPath (Join-Path $root 'NMA2')) { throw 'Portable data directory found in package' }
 foreach ($file in (Get-ChildItem -LiteralPath $root -Recurse -Force -File)) {
-    if ($file.Extension -in @('.pdb','.trx','.log','.dmp','.sync') -or
+    if ($file.Name -in @('OAuth.client','Updates.json','Nexus.dpapi') -or
+        $file.Extension -in @('.resume','.part','.pdb','.trx','.log','.dmp','.sync') -or
         $file.Name -eq 'uninstall-helper.ps1' -or ($file.Extension -eq '.dll' -and $file.Name -match $disallowed)) {
         throw "Unexpected file in package ($($file.Name))"
     }

@@ -50,6 +50,8 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
     /// The destination of the download.
     /// </summary>
     public required AbsolutePath Destination { get; init; }
+    public bool ResumeFromDisk { get; init; }
+    private bool _checkedDisk;
     
     /// <summary>
     /// Only exists for extension by derived classes.
@@ -77,7 +79,8 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
         IServiceProvider provider,
         Uri uri,
         Uri downloadPage,
-        AbsolutePath destination)
+        AbsolutePath destination,
+        bool resumeFromDisk = false)
     {
         var monitor = provider.GetRequiredService<IJobMonitor>();
         var job = new HttpDownloadJob
@@ -85,6 +88,7 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
             Uri = uri,
             DownloadPageUri = downloadPage,
             Destination = destination,
+            ResumeFromDisk = resumeFromDisk,
             Logger = provider.GetRequiredService<ILogger<HttpDownloadJob>>(),
             Client = provider.GetRequiredService<HttpClient>(),
         };
@@ -114,6 +118,11 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
         await FetchMetadata(context);
         await context.YieldAsync();
         await using var file = Destination.Open(FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+        if (ResumeFromDisk && !_checkedDisk)
+        {
+            _resumeOffset = await DownloadCheckpoint.Resume(Destination, file, _state, context.CancellationToken);
+            _checkedDisk = true;
+        }
         if (!_state.AcceptRanges.Value || file.Length < _resumeOffset ||
             (_state.ContentLength.HasValue && (ulong)_resumeOffset >= _state.ContentLength.Value.Value))
             _resumeOffset = 0;
@@ -159,6 +168,11 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
                 _state.LastModified = response.Content.Headers.LastModified;
                 expected = length;
             }
+            else if (_state.ETag.HasValue && response.Headers.ETag is { } actual && !actual.Equals(_state.ETag.Value))
+            {
+                // A server that ignored If-Match must not label new bytes with the previous validator.
+                throw new HttpIOException(HttpRequestError.InvalidResponse, "Download changed after metadata lookup");
+            }
             if (length.HasValue && expected.HasValue && length != expected)
                 throw new HttpIOException(HttpRequestError.InvalidResponse, "Inconsistent download size");
             expected ??= length;
@@ -190,6 +204,12 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
                 throw new HttpIOException(HttpRequestError.ResponseEnded, "Incomplete download");
             }
             await file.FlushAsync(context.CancellationToken);
+        }
+        catch
+        {
+            if (ResumeFromDisk && file.Length == output.Position)
+                await DownloadCheckpoint.Save(Destination, file, _state);
+            throw;
         }
         finally
         {

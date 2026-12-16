@@ -17,6 +17,7 @@ namespace NexusMods.DataModel;
 
 internal class InstallLoadoutItemJob : IJobDefinitionWithStart<InstallLoadoutItemJob, InstallLoadoutItemJobResult>, IInstallLoadoutItemJob
 {
+    private string? PreviousChoices { get; init; }
     public required ILogger Logger { get; init; }
     public ILibraryItemInstaller? Installer { get; init; }
     public ILibraryItemInstaller? FallbackInstaller { get; init; }
@@ -41,12 +42,14 @@ internal class InstallLoadoutItemJob : IJobDefinitionWithStart<InstallLoadoutIte
         ITransaction transaction,
         Optional<LoadoutItemGroupId> groupId = default,
         ILibraryItemInstaller? installer = null,
-        ILibraryItemInstaller? fallbackInstaller = null)
+        ILibraryItemInstaller? fallbackInstaller = null,
+        string? previousChoices = null)
     {
         var connection = serviceProvider.GetRequiredService<IConnection>();
         var job = new InstallLoadoutItemJob
         {
             Logger = serviceProvider.GetRequiredService<ILogger<InstallLoadoutItemJob>>(),
+            PreviousChoices = previousChoices,
             Installer = installer,
             FallbackInstaller = fallbackInstaller,
             LibraryItem = libraryItem,
@@ -132,7 +135,9 @@ internal class InstallLoadoutItemJob : IJobDefinitionWithStart<InstallLoadoutIte
             // TODO(erri120): add safeguards to only allow groups to be added to the parent groups
             try
             {
-                var result = await installer.ExecuteAsync(LibraryItem, loadoutGroup, subTransaction, loadout, context.CancellationToken);
+                var result = PreviousChoices != null && installer is IRepeatableInstaller repeatable
+                    ? await repeatable.RepeatAsync(LibraryItem, loadoutGroup, subTransaction, loadout, PreviousChoices, context.CancellationToken)
+                    : await installer.ExecuteAsync(LibraryItem, loadoutGroup, subTransaction, loadout, context.CancellationToken);
                 if (result.IsNotSupported(out var reason))
                 {
                     if (Logger.IsEnabled(LogLevel.Trace) && !string.IsNullOrEmpty(reason))

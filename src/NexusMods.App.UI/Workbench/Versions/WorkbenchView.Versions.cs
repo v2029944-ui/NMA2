@@ -83,6 +83,10 @@ public partial class WorkbenchView
         _previews = new CancellationTokenSource();
         _versions = entries.Select(x => new VersionRow(x, profile, _artwork, _catalog.DirectDownload, _previews.Token)).ToArray();
         FilterVersions(item);
+        var transfers = _catalog.Pending().Length;
+        TransferCount.IsVisible = transfers != 0;
+        TransferCount.Text = transfers.ToString();
+        RefreshTools();
     }
 
     private async void CheckVersions(object? sender, RoutedEventArgs e)
@@ -136,11 +140,15 @@ public partial class WorkbenchView
         VAll.Content = string.Format(UiText.VCount, matches.Length);
         VUpdates.Content = $"{UiText.VFound} {matches.Count(r => r.HasUpdate)}";
         VOlder.Content = $"{UiText.VOld} {matches.Count(r => r.CanRemove)}";
+        var pinned = matches.Count(r => r.Pinned);
+        VPinned.IsVisible = pinned > 0 || _versionFilter == "pinned";
+        PinnedCount.Text = pinned.ToString();
         foreach (var filter in VersionFilters.Children.OfType<Button>())
             filter.Classes.Set("active", filter.Tag as string == _versionFilter);
         _filteredVersions = _versionFilter switch
         {
             "updates" => matches.Where(r => r.HasUpdate).ToArray(),
+            "pinned" => matches.Where(r => r.Pinned).ToArray(),
             "older" => matches.Where(r => r.CanRemove).ToArray(),
             _ => matches,
         };

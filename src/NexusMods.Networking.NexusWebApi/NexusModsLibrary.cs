@@ -201,11 +201,11 @@ public partial class NexusModsLibrary
     public async Task<IJobTask<NexusModsDownloadJob, AbsolutePath>> CreateDownloadJob(
         AbsolutePath destination,
         NXMModUrl url,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool resumeFromDisk = false)
     {
         var nxmData = url.Key is not null && url.ExpireTime is not null ? (url.Key.Value, url.ExpireTime.Value) : Optional.None<(NXMKey, DateTime)>();
         var gameId = _mappingCache[GameDomain.From(url.Game)];
-        return await CreateDownloadJob(destination, gameId, url.ModId, url.FileId, nxmData, cancellationToken);
+        return await CreateDownloadJob(destination, gameId, url.ModId, url.FileId, nxmData, cancellationToken, resumeFromDisk);
     }
 
     /// <summary>
@@ -217,7 +217,7 @@ public partial class NexusModsLibrary
         ModId modId,
         FileId fileId,
         Optional<(NXMKey, DateTime)> nxmData = default,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool resumeFromDisk = false)
     {
         var modPage = await GetOrAddModPage(modId, nexusModsGameId, cancellationToken);
         var file = await GetOrAddFile(fileId, modPage, cancellationToken);
@@ -225,7 +225,7 @@ public partial class NexusModsLibrary
         var uri = await GetDownloadUri(file, nxmData, cancellationToken: cancellationToken);
 
         var domain = _mappingCache[nexusModsGameId];
-        var httpJob = HttpDownloadJob.Create(_serviceProvider, uri, NexusModsUrlBuilder.GetModUri(domain, modId), destination);
+        var httpJob = HttpDownloadJob.Create(_serviceProvider, uri, NexusModsUrlBuilder.GetModUri(domain, modId), destination, resumeFromDisk);
         var nexusJob = NexusModsDownloadJob.Create(_serviceProvider, httpJob, file);
 
         return nexusJob;
@@ -235,12 +235,12 @@ public partial class NexusModsLibrary
         AbsolutePath destination,
         NexusModsFileMetadata.ReadOnly fileMetadata,
         Optional<CollectionRevisionMetadata.ReadOnly> parentRevision = default,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool resumeFromDisk = false)
     {
         var uri = await GetDownloadUri(fileMetadata, Optional<(NXMKey, DateTime)>.None, cancellationToken: cancellationToken);
 
         var domain = _mappingCache[fileMetadata.Uid.GameId];
-        var httpJob = HttpDownloadJob.Create(_serviceProvider, uri, NexusModsUrlBuilder.GetModUri(domain, fileMetadata.ModPage.Uid.ModId), destination);
+        var httpJob = HttpDownloadJob.Create(_serviceProvider, uri, NexusModsUrlBuilder.GetModUri(domain, fileMetadata.ModPage.Uid.ModId), destination, resumeFromDisk);
         var nexusJob = NexusModsDownloadJob.Create(_serviceProvider, httpJob, fileMetadata, parentRevision: parentRevision);
 
         return nexusJob;

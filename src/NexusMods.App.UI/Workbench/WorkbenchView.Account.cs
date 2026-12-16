@@ -119,10 +119,14 @@ public partial class WorkbenchView
         AccountEntry.IsVisible = !connected || _changingAccount;
         OAuthExpander.IsVisible = AccountEntry.IsVisible;
         if (!OAuthId.IsFocused) OAuthId.Text = _login.ClientId ?? string.Empty;
-        SignInBrowserButton.IsEnabled = _login.BrowserReady;
+        OAuthCallback.Text = OAuth.OAuthRedirectUrl;
+        SignInBrowserButton.IsVisible = SignInBrowserButton.IsEnabled = _login.BrowserReady;
+        ConnectKeyButton.Classes.Set("primary", !_login.BrowserReady);
+        var ownsNxm = OwnsNxm();
+        OAuthNxmHint.IsVisible = _login.BrowserReady && !ownsNxm && OperatingSystem.IsWindows();
         RememberAccount.IsEnabled = OperatingSystem.IsWindows();
         NxmButton.IsEnabled = OperatingSystem.IsWindows();
-        NxmIndicator.Text = OwnsNxm() ? UiText.AccountNxmReady : UiText.AccountNxmUnknown;
+        NxmIndicator.Text = ownsNxm ? UiText.AccountNxmReady : UiText.AccountNxmUnknown;
         if (_avatarUrl != info?.AvatarUrl)
         {
             _avatarUrl = info?.AvatarUrl;
@@ -206,7 +210,7 @@ public partial class WorkbenchView
         if (OAuthId.Text?.Trim() != _login.ClientId) { Notify(UiText.AccountOAuthWrong, true); return; }
         var remember = RememberAccount.IsChecked == true;
         PersonalKey.Text = string.Empty;
-        await AccountOperation(UiText.AccountOAuthWait, token => _login.ConnectBrowserAsync(remember, token));
+        await AccountOperation(UiText.AccountOAuthWait, token => _login.ConnectBrowserAsync(remember, token), browser: true);
     }
 
     private async void DisconnectAccount(object? sender, RoutedEventArgs e)
@@ -226,7 +230,7 @@ public partial class WorkbenchView
         });
     }
 
-    private Task AccountOperation(string label, Func<CancellationToken, Task<UserInfo>> action) =>
+    private Task AccountOperation(string label, Func<CancellationToken, Task<UserInfo>> action, bool browser = false) =>
         Run(Operation.Account, label, async token =>
         {
             try
@@ -241,24 +245,40 @@ public partial class WorkbenchView
                 // Do not serialize HTTP requests or error details into UI diagnostics.
                 Notify(ex switch
                 {
-                    ArgumentException => UiText.AccountBadFormat,
+                    OperationCanceledException when browser => UiText.ROAuthDenied,
+                    TimeoutException when browser => UiText.ROAuthTimed,
+                    ArgumentException when !browser => UiText.AccountBadFormat,
                     UnauthorizedAccessException => UiText.AccountInvalid,
                     OperationCanceledException => UiText.Cancelled,
                     CryptographicException or IOException or PlatformNotSupportedException => UiText.AccountStorageError,
                     HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests } => UiText.AccountThrottled,
-                    _ => UiText.AccountFailed,
+                    _ => browser ? UiText.ROAuthFailed : UiText.AccountFailed,
                 }, true);
             }
             finally { DisplayAccount(); }
         });
 
+    private void OpenRegistrationHelp(object? sender, RoutedEventArgs e)
+    {
+        try { _os?.OpenUri(new Uri("https://help.nexusmods.com/article/114-api-acceptable-use-policy")); }
+        catch (Exception) { Notify(UiText.ROAuthGuide); }
+    }
+
     private void SaveBrowserClient(object? sender, RoutedEventArgs e)
     {
         try
         {
-            _login?.ConfigureBrowser(OAuthId.Text);
+            if (_login == null) return;
+            _login.ConfigureBrowser(OAuthId.Text);
+            OAuthId.Text = _login.ClientId ?? "";
             DisplayAccount();
-            Notify(_login?.BrowserReady == true ? UiText.AccountOAuthOpen : UiText.AccountOAuthHelp);
+            if (_login.BrowserReady)
+            {
+                OAuthExpander.IsExpanded = false;
+                AccountView.Offset = default;
+                SignInBrowserButton.Focus();
+            }
+            Notify(_login.BrowserReady ? UiText.ROAuthReady : UiText.AccountOAuthHelp);
         }
         catch (Exception) { Notify(UiText.AccountOAuthWrong, true); }
     }

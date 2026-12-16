@@ -14,6 +14,16 @@ public partial class NexusApiClient
 {
     internal bool UsesPersonalKey => _factory is NexusSession { Kind: NexusLoginKind.Personal };
 
+    public async Task<IReadOnlyDictionary<string, string[]>> GetVersionNotesAsync(GameDomain domain, ModId mod,
+        CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var url = new Uri($"{ClientConfig.LegacyApiEndpoint}/games/{Uri.EscapeDataString(domain.Value)}/mods/{mod.Value}/changelogs.json");
+        var request = await _factory.Create(HttpMethod.Get, url);
+        var notes = (await SendAsync(request, ModRestContext.Default.Changelogs, token)).Data;
+        return notes ?? new Dictionary<string, string[]>();
+    }
+
     internal async Task<EntityId> RefreshPersonalPage(IDb db, ITransaction tx, ModUid uid,
         GameDomain domain, CancellationToken token)
     {
@@ -98,5 +108,6 @@ internal sealed record RestFile(
 
 [JsonSerializable(typeof(RestPage))]
 [JsonSerializable(typeof(RestList))]
+[JsonSerializable(typeof(Dictionary<string, string[]>), TypeInfoPropertyName = "Changelogs")]
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata, NumberHandling = JsonNumberHandling.AllowReadingFromString)]
 internal partial class ModRestContext : JsonSerializerContext;

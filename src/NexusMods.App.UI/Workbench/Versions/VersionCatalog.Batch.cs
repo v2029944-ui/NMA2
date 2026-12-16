@@ -8,7 +8,7 @@ using NexusMods.Sdk.Library;
 namespace NexusMods.App.UI.Workbench;
 
 internal sealed record UpdateResult(ModRelease First, int Targets, int Profiles, int Installations,
-    int Removed, bool CleanupFailed);
+    int Removed, bool CleanupFailed, int Reserved = 0);
 
 internal sealed partial class VersionCatalog
 {
@@ -27,7 +27,7 @@ internal sealed partial class VersionCatalog
     internal async Task<UpdateResult> UpdateBatchAsync(IReadOnlyList<ModChoice> confirmed,
         bool removeOld, bool checkpoints, CancellationToken token,
         Func<NexusModsFileMetadata.ReadOnly, int, int, CancellationToken, Task<ModRelease>>? download = null,
-        Action? preparing = null)
+        Action? preparing = null, BatchOptions? options = null)
     {
         if (!await _batch.WaitAsync(0, token)) throw new InvalidOperationException("Update already in progress");
         try
@@ -40,12 +40,20 @@ internal sealed partial class VersionCatalog
                     .GroupBy(x => x).Any(group => group.Count() > 1))
                 throw new InvalidOperationException("Stale or duplicate update selection");
 
+            if (plan.Any(c => Rule(_conn.Db, c.File.Id).Pinned))
+                throw new InvalidOperationException("Pinned version");
+            if (options != null)
+                ValidatePlan(plan, options.Rules, await ReadAsync(options.Profile, token));
+            var pending = await StartQueueAsync(plan, removeOld, checkpoints, options, token);
+
+            _downloading = pending;
             // Do not start any installer until every distinct download is available.
             var needed = plan.Where(c => c.Next == null).Select(c => c.Download!.Value).DistinctBy(x => x.Id).ToArray();
             var downloads = new Dictionary<EntityId, ModRelease>();
             for (var index = 0; index < needed.Length; index++)
             {
                 token.ThrowIfCancellationRequested();
+                if (pending != null) RequirePending(pending);
                 var remote = needed[index];
                 if (download == null) throw new InvalidOperationException("Missing download service");
                 var file = await download(remote, index + 1, needed.Length, token);
@@ -55,14 +63,21 @@ internal sealed partial class VersionCatalog
 
             token.ThrowIfCancellationRequested();
             preparing?.Invoke();
+            if (pending != null) RequirePending(pending);
             // Installer jobs may use the dispatcher for interaction. Do not block the UI thread.
-            return await Task.Run(() => CommitUpdates(plan, downloads, removeOld, checkpoints, token), token);
+            var result = await Task.Run(() => CommitUpdates(plan, downloads, removeOld, checkpoints, options, pending, token), token);
+            if (pending != null) RemoveParts(pending);
+            return result;
         }
-        finally { _batch.Release(); }
+        finally
+        {
+            _downloading = null;
+            _batch.Release();
+        }
     }
 
     private async Task<UpdateResult> CommitUpdates(ModChoice[] plan, Dictionary<EntityId, ModRelease> downloads,
-        bool removeOld, bool checkpoints, CancellationToken token)
+        bool removeOld, bool checkpoints, BatchOptions? options, PendingBatch? pending, CancellationToken token)
     {
         var db = _conn.Db;
         var changes = new List<LoadoutReplacement>();
@@ -74,6 +89,8 @@ internal sealed partial class VersionCatalog
             var confirmed = choice.Next ?? downloads[choice.Download!.Value.Id];
             var old = await Recheck(choice.File);
             var next = await Recheck(confirmed);
+            if (old.Pinned || !HasProvider(db, old.Id) || !HasProvider(db, next.Id))
+                throw new InvalidOperationException("Pinned or unavailable archive");
             if (old.Id == next.Id) throw new InvalidDataException("Cannot install an identical archive");
             if (choice.Download is { } remote)
             {
@@ -94,20 +111,36 @@ internal sealed partial class VersionCatalog
         }
 
         token.ThrowIfCancellationRequested();
+        if (options != null && !Related(options.Rules, plan).SequenceEqual(Related(Relations(db), plan)))
+            throw new InvalidOperationException("Update rules changed");
+        var reserved = removeOld && !checkpoints && options?.Retain == true
+            ? completed.Where(c => c.CanReleaseAfterUpdate && c.Installations.Any()).ToArray() : [];
+        var receipt = Receipt(db, completed, reserved.Length > 0 ? DateTimeOffset.UtcNow.AddDays(7) : null);
+        void Stage(ITransaction tx) => StageReceipt(tx, db, receipt, reserved, pending);
         if (changes.Count != 0)
-            await services.GetRequiredService<ILoadoutManager>().ReplaceBatch(changes, checkpoints, token, db);
+        {
+            var context = new ReplacementOptions(receipt.Id.ToString(), options?.RepeatChoices ?? true, StageRecords: Stage);
+            await services.GetRequiredService<ILoadoutManager>().ReplaceBatch(changes, checkpoints, token, db, context);
+        }
+        else
+        {
+            using var tx = _conn.BeginTransaction();
+            Stage(tx);
+            token.ThrowIfCancellationRequested();
+            await tx.Commit();
+        }
 
-        // This is a post-commit operation. A cleanup problem must never be reported as an installer failure.
-        var removed = 0;
+        // Permanent cleanup happens after the profile transaction.
+        var removed = reserved.Length;
         var cleanupFailed = false;
         if (removeOld)
         {
             try
             {
-                var eligible = completed.Where(c => c.CanReleaseAfterUpdate &&
+                var eligible = completed.Except(reserved).Where(c => c.CanReleaseAfterUpdate &&
                     (!checkpoints || !c.Installations.Any())).ToArray();
                 if (eligible.Length != 0)
-                    removed = await RemoveOldAsync(eligible, CancellationToken.None);
+                    removed += await RemoveOldAsync(eligible, CancellationToken.None);
             }
             catch (Exception e)
             {
@@ -118,7 +151,7 @@ internal sealed partial class VersionCatalog
         }
 
         return new UpdateResult(completed[0].Next!, completed.DistinctBy(c => c.Next!.Id).Count(),
-            changes.Select(c => c.Profile).Distinct().Count(), changes.Count, removed, cleanupFailed);
+            changes.Select(c => c.Profile).Distinct().Count(), changes.Count, removed, cleanupFailed, reserved.Length);
 
         async Task<ModRelease> Recheck(ModRelease confirmed)
         {
@@ -127,7 +160,8 @@ internal sealed partial class VersionCatalog
             if (!file.IsValid()) throw new InvalidOperationException("Missing archive");
             var latest = RecheckLink(db, await Describe(db, file, token), confirmed) with { Scope = confirmed.Scope };
             if (latest.MetadataId != confirmed.MetadataId || latest.PageId != confirmed.PageId ||
-                latest.Info.Version != confirmed.Info.Version || latest.Bytes != confirmed.Bytes)
+                latest.Info.Version != confirmed.Info.Version || latest.Bytes != confirmed.Bytes ||
+                latest.ManualMetadata != confirmed.ManualMetadata || latest.Pinned != confirmed.Pinned)
                 throw new InvalidOperationException("Archive metadata changed during preparation");
             seen.Add(confirmed.Id, latest);
             return latest;

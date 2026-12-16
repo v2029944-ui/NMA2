@@ -5,6 +5,8 @@ param(
     [switch] $SkipWindowsProtection,
     [switch] $Offline,
     [string] $DataDirectory,
+    [string] $DeslopPath,
+    [ValidatePattern('\A[A-Za-z0-9_.-]{1,200}\z')] [string] $OAuthClientId,
     [string] $OutputDirectory = (Join-Path $PSScriptRoot 'artifacts/win-x64'),
     [ValidatePattern('^[0-9a-f]{40}$')] [string] $SourceRevision,
     [ValidateRange(1, 32)] [int] $Jobs = 4
@@ -118,6 +120,16 @@ try {
     $env:CARGO_ENCODED_RUSTFLAGS = $rustOptions -join [char]31
     $nugetSource = 'https://api.nuget.org/v3/index.json'
     $manifest = 'native/nma2-engine/Cargo.toml'
+    if ($DeslopPath) {
+        $linter = (Get-Command $DeslopPath -CommandType Application -ErrorAction Stop).Source
+        Push-Location -LiteralPath (Split-Path -Parent $manifest)
+        try {
+            Invoke-Checked $linter @('--version')
+            foreach ($target in @('x86_64-pc-windows-gnu','x86_64-pc-windows-msvc')) {
+                Invoke-Checked $linter @('--lang','rust','--target',$target)
+            }
+        } finally { Pop-Location }
+    }
     $cargoArgs = @('--locked', '--manifest-path', $manifest, '-j', "$Jobs")
     $common = @('--no-restore','-c','Release','-r','win-x64','-p:SelfContained=true',"-m:$Jobs",'-v:minimal')
     if ($Offline) {
@@ -154,7 +166,7 @@ try {
         $env:VSTEST_ARTIFACTS_DIRECTORY = $testResults
         Test-Project 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' 'FullyQualifiedName~NmaWindowTests|FullyQualifiedName~ArchiveReviewTests|FullyQualifiedName~ManagerUsabilityTests'
         $uiTests = 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj'
-        Test-Project $uiTests 'FullyQualifiedName~VersionCatalogTests|FullyQualifiedName~UpdateBatchTests|FullyQualifiedName~UpdateQueueTests|FullyQualifiedName~NexusUpdateFlowTests' '-Versions'
+        Test-Project $uiTests 'FullyQualifiedName~VersionCatalogTests|FullyQualifiedName~UpdateBatchTests|FullyQualifiedName~UpdateHistoryTests|FullyQualifiedName~FomodChoiceTests|FullyQualifiedName~UpdatePersistenceTests|FullyQualifiedName~UpdateQueueTests|FullyQualifiedName~NexusUpdateFlowTests' '-Versions'
         $accounts = 'FullyQualifiedName~NexusAccountTests'
         if ($SkipWindowsProtection) {
             Write-Warning 'Run SavedCredentialsRoundTripOnlyThroughWindowsProtection separately in a user session with DPAPI.'
@@ -187,11 +199,15 @@ try {
     $publish = @('publish',$application,'-o',$OutputDirectory,'-p:CopyOutputSymbolsToPublishDirectory=false',
         '-p:DebugType=None', '-p:PublishDocumentationFiles=false', "-p:PathMap=$pathMap") + $common
     Invoke-Checked 'dotnet' $publish
-    foreach ($file in @('LICENSE.md','docs/nma2/README-ru.txt','scripts/NMA2-Portable.cmd')) {
+    foreach ($file in @('LICENSE.md','docs/nma2/README-ru.txt','docs/nma2/OAuth-ru.txt','src/NexusMods.App.UI/Assets/NMA2.svg','scripts/NMA2-Portable.cmd')) {
         Copy-Item -LiteralPath $file -Destination $OutputDirectory
     }
+    if ($OAuthClientId) {
+        # Explicit public registration only. Never copy per-user account files into a release.
+        [IO.File]::WriteAllText((Join-Path $OutputDirectory 'NMA2.oauth-client.txt'), $OAuthClientId)
+    }
     & ./scripts/Write-Nma2Notices.ps1 -Destination $OutputDirectory -HostTriple $hostTriple
-    @("NMA2 0.3.0 win-x64", "Source $SourceRevision", ".NET SDK $sdk", "$rust ($hostTriple)",
+    @("NMA2 0.4.0 win-x64", "Source $SourceRevision", ".NET SDK $sdk", "$rust ($hostTriple)",
         '', 'SHA-256 of the embedded data files') + $inputs | Set-Content -LiteralPath (Join-Path $OutputDirectory 'BUILD-DATA.txt') -Encoding utf8
     & ./scripts/Test-Nma2Package.ps1 -Directory $OutputDirectory -CheckEngine:$Test
     Write-Host "Ready in $OutputDirectory"

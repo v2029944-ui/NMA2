@@ -20,13 +20,21 @@ public class Startup
 {
     public void ConfigureServices(IServiceCollection services)
     {
+        AddTestServices(services, $"NexusMods.UI.Tests.Tests-{Guid.NewGuid()}", inMemory: true, GameStore.ManuallyAdded)
+            .AddSingleton<AvaloniaApp>()
+            .AddLogging(builder => builder.AddXunitOutput().SetMinimumLevel(LogLevel.Debug))
+            .Validate();
+    }
+
+    internal static IServiceCollection AddTestServices(IServiceCollection services, string baseDirectory, bool inMemory,
+        GameStore store)
+    {
         const KnownPath baseKnownPath = KnownPath.EntryDirectory;
-        var baseDirectory = $"NexusMods.UI.Tests.Tests-{Guid.NewGuid()}";
-        
+
         var path = FileSystem.Shared.GetKnownPath(KnownPath.EntryDirectory).Combine("temp").Combine(Guid.NewGuid().ToString());
         path.CreateDirectory();
 
-        services.AddUniversalGameLocator<Cyberpunk2077Game>(new Version("1.61"), stores: [GameStore.ManuallyAdded])
+        return services.AddUniversalGameLocator<Cyberpunk2077Game>(new Version("1.61"), stores: [store])
                 .AddApp(addStandardGameLocators: false, startupMode: new StartupMode()
                 {
                     ShowUI = false,
@@ -35,7 +43,7 @@ public class Startup
                 })
                 .OverrideSettingsForTests<DataModelSettings>(settings => settings with
                 {
-                    UseInMemoryDataModel = true,
+                    UseInMemoryDataModel = inMemory,
                     MnemonicDBPath = new ConfigurablePath(baseKnownPath, $"{baseDirectory}/MnemonicDB.rocksdb"),
                     ArchiveLocations = [
                         new ConfigurablePath(baseKnownPath, $"{baseDirectory}/Archives"),
@@ -45,10 +53,14 @@ public class Startup
                 .AddSingleton<NexusAccountTests.FixtureHandler>()
                 .AddSingleton(s => new NexusServiceClient(s.GetRequiredService<NexusAccountTests.FixtureHandler>()))
                 .AddSingleton<IAccountStore>(new NexusAccountTests.TestVault())
-                .AddSingleton(new UpdateSettings(path.Combine("TestPreferences").ToString()))
-                .AddSingleton<AvaloniaApp>()
-                .AddLogging(builder => builder.AddXunitOutput().SetMinimumLevel(LogLevel.Debug))
-                .Validate();
+                .AddSingleton<NexusUpdateFlowTests.Browser>()
+                .AddSingleton(s => new OAuth(s.GetRequiredService<NexusMods.Sdk.Jobs.IJobMonitor>(),
+                    s.GetRequiredService<ILogger<OAuth>>(), s.GetRequiredService<NexusServiceClient>(),
+                    s.GetRequiredService<IIDGenerator>(), s.GetRequiredService<NexusUpdateFlowTests.Browser>(),
+                    path.Combine("TestAccount").ToString()))
+                .AddSingleton<FomodChoiceTests.Wizard>()
+                .AddTransient<NexusMods.Abstractions.GuidedInstallers.IGuidedInstaller>(s => s.GetRequiredService<FomodChoiceTests.Wizard>())
+                .AddSingleton(new UpdateSettings(path.Combine("TestPreferences").ToString()));
     }
 }
 

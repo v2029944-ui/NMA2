@@ -15,7 +15,16 @@ namespace NexusMods.Abstractions.Loadouts.Synchronizers;
 /// <summary>One confirmed change to an existing, editable installation.</summary>
 [PublicAPI]
 public readonly record struct LoadoutReplacement(LoadoutId Profile, LoadoutItemGroupId Group,
-    LibraryItemId Source, LibraryItemId Replacement);
+    LibraryItemId Source, LibraryItemId Replacement)
+{
+    public LoadoutItemGroupId? RestoreGroup { get; init; }
+}
+
+public sealed record ReplacementOptions(
+    string? UpdateStamp = null,
+    bool RepeatChoices = true,
+    IDb? RestoreFrom = null,
+    Action<ITransaction>? StageRecords = null);
 
 [PublicAPI]
 public interface ILoadoutManager
@@ -111,7 +120,7 @@ public interface ILoadoutManager
     /// A cancelled or failed installer discards the entire batch.
     /// </summary>
     ValueTask ReplaceBatch(IReadOnlyList<LoadoutReplacement> changes, bool createCheckpoints = false,
-        CancellationToken cancellationToken = default, IDb? confirmedDb = null);
+        CancellationToken cancellationToken = default, IDb? confirmedDb = null, ReplacementOptions? options = null);
 
     /// <summary>
     /// Resolves file conflicts by making items in <paramref name="winnerIds"/> win over <paramref name="loserId"/>.

@@ -53,6 +53,26 @@ public class NexusAccountTests(IServiceProvider services)
                 request.Headers.Authorization!.Scheme.Should().Be("Bearer");
                 return Respond("""{"sub":"332","name":"Browser example","membership_roles":["lifetimepremium"]}""");
             }
+            const string mod = "/v1/games/cyberpunk2077/mods/95422";
+            if (request.RequestUri.AbsolutePath.StartsWith(mod, StringComparison.Ordinal))
+            {
+                request.Headers.GetValues("apikey").Single().Should().Be("preview-only");
+                return request.RequestUri.AbsolutePath switch
+                {
+                    mod + ".json" => Respond("""{"domain_name":"cyberpunk2077","mod_id":95422,"game_id":3333,"name":"После дождя","updated_timestamp":1751500000}"""),
+                    mod + "/files.json" => Respond("""
+                        {"files":[
+                          {"file_id":954220,"name":"После дождя","version":"2.1.0","uploaded_timestamp":1751245300,"size_in_bytes":1024,"category_name":"OLD_VERSION"},
+                          {"file_id":954221,"name":"После дождя","version":"2.3.0","uploaded_timestamp":1751320000,"size_in_bytes":52000,"category_name":"MAIN"}
+                        ]}
+                        """),
+                    mod + "/changelogs.json" => Respond("""
+                        {"2.3.0":["Добавлены отражения в лужах.","Исправлено мерцание на мокром асфальте."],
+                         "2.1.0":["Улучшено освещение в дождливую погоду."],"2.0.0":["Новые текстуры."]}
+                        """),
+                    _ => throw new InvalidOperationException("Unexpected mod API call"),
+                };
+            }
             request.RequestUri.AbsoluteUri.Should().Be("https://api.nexusmods.com/v1/users/validate.json");
             request.Headers.Authorization.Should().BeNull();
             Received = request.Headers.GetValues("apikey").Single();

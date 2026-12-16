@@ -52,7 +52,7 @@ public sealed class NexusUpdateFlowTests(IServiceProvider services)
     private sealed class Site(bool premium, uint page, uint game, uint first, uint latest, int oldSize, byte[] archive)
         : HttpMessageHandler
     {
-        internal int PageRequests, FileLists, LinkRequests, Downloads;
+        internal int PageRequests, FileLists, LinkRequests, Downloads, Notes;
         internal bool Withdraw;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage message, CancellationToken token)
@@ -82,6 +82,11 @@ public sealed class NexusUpdateFlowTests(IServiceProvider services)
             {
                 PageRequests++;
                 return Json($$"""{"domain_name":"cyberpunk2077","mod_id":{{page}},"game_id":{{game}},"name":"Nova","updated_timestamp":1751500000,"picture_url":"https://staticdelivery.nexusmods.com/mods/example.png"}""");
+            }
+            if (url.AbsolutePath == root + "/changelogs.json")
+            {
+                Notes++;
+                return Json("""{"1.0":["First"],"1.1.4":["Bug fix &amp; translations","  "],"2.0":[]}""");
             }
             if (url.AbsolutePath == root + "/files.json")
             {
@@ -165,6 +170,35 @@ public sealed class NexusUpdateFlowTests(IServiceProvider services)
             var choice = (await catalog.ReadAsync(a.LoadoutId, default)).Single(c => c.File.Id == item.Id);
             choice.Download!.Value.Uid.FileId.Value.Should().Be(latest);
             choice.Installations.Should().HaveCount(2);
+            var lookup = await catalog.LookupAsync(a.LoadoutId, $"https://www.nexusmods.com/cyberpunk2077/mods/{page}?tab=files", default);
+            lookup.Name.Should().Be("Nova");
+            var known = lookup.Files.Single(f => f.Number == first);
+            await catalog.BindPageAsync(choice.File, a.LoadoutId, known);
+            var linked = (await catalog.ReadAsync(a.LoadoutId, default)).Single(c => c.File.Id == item.Id);
+            linked.File.ManualMetadata.Should().Be(known.Id.Value);
+            linked.File.Info.Version.Should().Be("1.1.3");
+            var notes = await catalog.NotesAsync(linked.File, default);
+            notes.First().Should().Be(new VersionNotes("1.1.4", "•  Bug fix & translations"));
+            (await catalog.NotesAsync(linked.File, default)).Should().BeEquivalentTo(notes);
+            site.Notes.Should().Be(1);
+            await catalog.BindPageAsync(linked.File, a.LoadoutId, null);
+            choice = (await catalog.ReadAsync(a.LoadoutId, default)).Single(c => c.File.Id == item.Id);
+            choice.File.ManualMetadata.Should().BeNull();
+
+            var config = new BatchOptions(a.LoadoutId, premium, true, []);
+            await FluentActions.Awaiting(() => catalog.UpdateBatchAsync([choice], true, false, default,
+                    (_, _, _, _) => throw new OperationCanceledException(), options: config))
+                .Should().ThrowAsync<OperationCanceledException>();
+            catalog = new VersionCatalog(local);
+            var queue = catalog.Pending().Single(p => p.Profile == a.LoadoutId.Value.Value);
+            catalog.ReadyCount(queue).Should().Be(0);
+            queue.Account.Should().Be(991);
+            var json = UpdateDocument.FindByKey(db.Db, queue.Key).Single().Payload;
+            json.Should().NotContain("personal-fixture-only").And.NotContain("https://");
+            await catalog.PinAsync(choice.File, true);
+            await FluentActions.Awaiting(() => catalog.ResumePlanAsync(queue, default)).Should().ThrowAsync<InvalidOperationException>();
+            await catalog.PinAsync((await catalog.ReadAsync(a.LoadoutId, default)).Single(c => c.File.Id == item.Id).File, false);
+            var plan = await catalog.ResumePlanAsync(queue, default);
             var opens = 0;
             browser.Open = uri =>
             {
@@ -176,8 +210,22 @@ public sealed class NexusUpdateFlowTests(IServiceProvider services)
                 handler.Handle($"nxm://cyberpunk2077/mods/{page}/files/{latest}?user_id=991&key=browser-only&expires={expires}",
                     default).GetAwaiter().GetResult();
             };
-            var result = await catalog.UpdateBatchAsync([choice], true, false, default, (remote, index, count, ct) =>
-                catalog.FetchAsync(remote, ct, new Progress<(long, long)>(), _ => { })).WaitAsync(TimeSpan.FromSeconds(8));
+            config = config with { Resume = queue.Id };
+            // Simulate closing the window after transfer, before the installer starts.
+            await FluentActions.Awaiting(() => catalog.UpdateBatchAsync(plan, true, false, default,
+                    (remote, _, _, ct) => catalog.FetchAsync(remote, ct, new Progress<(long, long)>(), _ => { }),
+                    () => throw new OperationCanceledException(), config).WaitAsync(TimeSpan.FromSeconds(12)))
+                .Should().ThrowAsync<OperationCanceledException>();
+            catalog = new VersionCatalog(local);
+            catalog.ReadyCount(queue).Should().Be(1);
+            LibraryLinkedLoadoutItem.FindByLibraryItem(db.Db, item.Id).Should().HaveCount(2);
+            // Retry via the ordinary Update button for Premium, via the queue for Free.
+            var resumed = premium
+                ? new[] { (await catalog.ReadAsync(a.LoadoutId, default)).Single(c => c.File.Id == item.Id) }
+                : await catalog.ResumePlanAsync(queue, default);
+            if (premium) config = config with { Resume = null };
+            var result = await catalog.UpdateBatchAsync(resumed, true, false, default, options: config);
+            catalog.Pending().Should().NotContain(p => p.Id == queue.Id);
             result.Profiles.Should().Be(2);
             result.Installations.Should().Be(2);
             result.Removed.Should().Be(1);
@@ -187,7 +235,7 @@ public sealed class NexusUpdateFlowTests(IServiceProvider services)
             site.LinkRequests.Should().Be(1);
             site.Downloads.Should().Be(1);
             File.Exists(old).Should().BeTrue();
-            LibraryItem.Load(db.Db, item.Id).IsValid().Should().BeFalse();
+            LibraryItem.Load(db.Db, item.Id).IsValid().Should().Be(premium);
             LibraryLinkedLoadoutItem.FindByLibraryItem(db.Db, result.First.Id).Should().HaveCount(2);
 
             // A withdrawn file must no longer be offered, even if it remains cached for rollback.
@@ -196,10 +244,17 @@ public sealed class NexusUpdateFlowTests(IServiceProvider services)
             var samePage = await api.RefreshPersonalPage(db.Db, tx, mod.Uid, mod.GameDomain, default);
             samePage.Should().Be(mod.Id);
             await tx.Commit();
-            var withdrawn = NexusModsFileMetadata.Load(db.Db, choice.Download.Value.Id);
+            var withdrawn = NexusModsFileMetadata.Load(db.Db, choice.Download!.Value.Id);
             withdrawn.Unavailable.Value.Should().BeTrue();
             var previous = NexusModsFileMetadata.Load(db.Db, choice.File.MetadataId!.Value);
             RunUpdateCheck.GetNewerFilesForExistingFile(previous).Should().BeEmpty();
+            var receipt = catalog.History().Single(h => h.Changes.Any(c => c.From == item.Key));
+            catalog.CanUndo(receipt).Should().Be(premium);
+            if (premium)
+            {
+                await catalog.UndoAsync(receipt.Id, default);
+                LibraryLinkedLoadoutItem.FindByLibraryItem(db.Db, item.Id).Should().HaveCount(2);
+            }
             await login.Logout();
         }
         finally { dir.Delete(recursive: true); }

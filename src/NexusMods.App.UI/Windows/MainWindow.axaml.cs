@@ -130,9 +130,8 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        if (Workshop.HasActiveDatabaseWork)
+        if (Workshop.DeferCloseIfBusy(Close))
         {
-            Workshop.WarnBeforeClosing();
             e.Cancel = true;
             return;
         }

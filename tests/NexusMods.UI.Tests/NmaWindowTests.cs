@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Abstractions.NexusModsLibrary;
@@ -95,6 +96,23 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 View<TextBlock>("LastVersionCheck").IsVisible.Should().BeFalse();
                 View<StackPanel>("AccountEntry").IsVisible.Should().BeFalse();
                 await Frame(window, "account-connected");
+
+                // Simulate closing while the update server is still waiting to send its first byte.
+                await AddUpdatePageAsync(services.GetRequiredService<IConnection>(), 98532);
+                var initialChecks = http.UpdateChecks;
+                var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                http.AllowUpdateResponse = pending.Task;
+                choices.SelectedIndex = 2;
+                using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(6)))
+                    while (Volatile.Read(ref http.UpdateChecks) == initialChecks) await Task.Delay(20, timeout.Token);
+                var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                workshop.DeferCloseIfBusy(() => closed.SetResult()).Should().BeTrue();
+                await closed.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                pending.Task.IsCompleted.Should().BeFalse();
+                workshop.DeferCloseIfBusy(() => throw new InvalidOperationException()).Should().BeFalse();
+                View<TextBlock>("LastVersionCheck").Text.Should().NotBe(UiText.AccountCheckError);
+                choices.SelectedIndex = 0;
+                http.AllowUpdateResponse = Task.CompletedTask;
                 Click("LogoutButton");
                 await Wait();
                 View<TextBlock>("AccountPlan").Text.Should().Be(UiText.AccountOffline);
@@ -162,6 +180,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             finally
             {
                 http.Mode = previous;
+                http.AllowUpdateResponse = Task.CompletedTask;
                 UpdateSettings.For(services).Write(new UpdatePreferences());
             }
         });
@@ -603,6 +622,9 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 .And.Contain("NeonXL").And.Contain("Вечернее небо");
             await Frame(window, "versions-batch-confirm");
             Click("ConfirmButton");
+            workshop.IsMutating.Should().BeTrue();
+            workshop.DeferCloseIfBusy(() => throw new InvalidOperationException()).Should().BeTrue();
+            View<TextBlock>("Notice").Text.Should().Be(UiText.WaitBeforeClose);
             await WaitForCompletion(string.Format(UiText.VQueueFinish, 2, 2, 2));
             await Frame(window, "versions-batch-complete");
             var after = (await catalog.ReadAsync(copy.Id, default)).Single(x => x.File.Id == more[0].Id);
@@ -697,18 +719,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             Click("NavAccount");
             var mock = services.GetRequiredService<NexusAccountTests.FixtureHandler>();
             mock.Mode = "free";
-            using (var tx = conn.BeginTransaction())
-            {
-                _ = new NexusModsModPageMetadata.New(tx)
-                {
-                    Name = "Night City",
-                    Uid = new ModUid(ModId.From(98531), installation.Game.NexusModsGameId.Value),
-                    GameDomain = GameDomain.From("cyberpunk2077"),
-                    UpdatedAt = DateTimeOffset.UtcNow,
-                    DataUpdatedAt = DateTimeOffset.UtcNow,
-                };
-                await tx.Commit();
-            }
+            await AddUpdatePageAsync(conn, 98531);
             var initialChecks = mock.UpdateChecks;
             var response = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             mock.AllowUpdateResponse = response.Task;
@@ -810,6 +821,22 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             await Ready();
             installation.LocatorResult.Path.Combine(mod).FileExists.Should().BeFalse();
         });
+    }
+
+    private async Task AddUpdatePageAsync(IConnection conn, uint page)
+    {
+        // Each window gets its own check outside the shared client’s cooldown.
+        services.GetRequiredService<FakeTimeProvider>().Advance(TimeSpan.FromMinutes(1));
+        using var tx = conn.BeginTransaction();
+        _ = new NexusModsModPageMetadata.New(tx)
+        {
+            Name = "Night City",
+            Uid = new ModUid(ModId.From(page), NexusModsGameId.From(3333)),
+            GameDomain = GameDomain.From("cyberpunk2077"),
+            UpdatedAt = DateTimeOffset.UtcNow,
+            DataUpdatedAt = DateTimeOffset.UtcNow,
+        };
+        await tx.Commit();
     }
 
     private static string MakeArchive(DirectoryInfo root, string name, string contents, string mod)

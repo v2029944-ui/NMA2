@@ -15,6 +15,7 @@ public partial class WorkbenchView
     private bool _purging;
     private DateTimeOffset _nextPurge;
     private CancellationTokenSource? _scheduledCall;
+    private Action? _retryClose;
 
     private void SyncUpdateSettings()
     {
@@ -159,13 +160,18 @@ public partial class WorkbenchView
         catch (Exception)
         {
             // A timeout can be retried. A sign-out, disabled schedule or closed window must stay idle.
-            if (_accountLifetime is { IsCancellationRequested: false } && _settings.Current.CheckHours > 0 &&
+            if (_retryClose == null && _accountLifetime is { IsCancellationRequested: false } && _settings.Current.CheckHours > 0 &&
                 _checkAccount == account && _login.UserInfo?.UserId.Value == account)
                 DeferCheck(15);
         }
         finally
         {
             _scheduledCall = null;
+            if (_retryClose is { } close)
+            {
+                _retryClose = null;
+                Dispatcher.UIThread.Post(close);
+            }
         }
     }
 

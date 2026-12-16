@@ -23,7 +23,6 @@ public partial class WorkbenchView : UserControl
     private ILogger<WorkbenchView>? _log;
     private bool _loaded;
     private bool _refreshingProfiles;
-    internal bool HasActiveDatabaseWork => IsMutating || _busy is Operation.ReadVersions or Operation.Account || _reading > 0 || _scheduledCall != null || _purging;
 
     private ProfileOption? Selected => ProfilePicker.SelectedItem as ProfileOption;
     private ProfileOption? Point => PointList.SelectedItem as ProfileOption;
@@ -296,7 +295,20 @@ public partial class WorkbenchView : UserControl
         _cancellation?.Cancel();
     }
 
-    internal void WarnBeforeClosing() => Notify(UiText.WaitBeforeClose, error: true);
+    internal bool DeferCloseIfBusy(Action retryClose)
+    {
+        if (IsMutating || _busy is Operation.ReadVersions or Operation.Account || _reading > 0 || _purging)
+        {
+            Notify(UiText.WaitBeforeClose, error: true);
+            return true;
+        }
+
+        // A network check may still be using the database. Let it unwind before closing.
+        if (_scheduledCall == null) return false;
+        _retryClose ??= retryClose;
+        _scheduledCall.Cancel();
+        return true;
+    }
 
     internal bool HandleShortcut(KeyEventArgs e)
     {

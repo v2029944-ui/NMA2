@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using NexusMods.App;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Networking.NexusWebApi;
 using NexusMods.Networking.NexusWebApi.Auth;
 using NexusMods.Backend;
 using NexusMods.DataModel;
@@ -52,6 +54,9 @@ public class Startup
                 // A UI test never uses the real account, browser or update preferences.
                 .AddSingleton(s => new ModArtwork(s, path.Combine("TestCovers").ToString(),
                     new HttpClient(s.GetRequiredService<NexusAccountTests.FixtureHandler>(), disposeHandler: false)))
+                // Only the update service uses the test clock. UI timers keep running in real time.
+                .AddSingleton(new FakeTimeProvider(DateTimeOffset.UtcNow))
+                .AddSingleton(s => ActivatorUtilities.CreateInstance<ModUpdateService>(s, s.GetRequiredService<FakeTimeProvider>()))
                 .AddSingleton<NexusAccountTests.FixtureHandler>()
                 .AddSingleton(s => new NexusServiceClient(s.GetRequiredService<NexusAccountTests.FixtureHandler>()))
                 .AddSingleton<IAccountStore>(new NexusAccountTests.TestVault())

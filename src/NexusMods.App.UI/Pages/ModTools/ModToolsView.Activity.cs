@@ -2,9 +2,10 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using NexusMods.App.UI.Workbench;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.App.UI.Pages.ModTools;
 
 public sealed class UpdateActivity
 {
@@ -51,7 +52,7 @@ public sealed class UpdateActivity
     }
 }
 
-public partial class WorkbenchView
+public partial class ModToolsView
 {
     private enum VersionTool { None, Details, History, Transfers }
     private VersionTool _tool;

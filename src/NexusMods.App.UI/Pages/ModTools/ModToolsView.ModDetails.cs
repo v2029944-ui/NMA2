@@ -2,11 +2,12 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using NexusMods.App.UI.Workbench;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.App.UI.Pages.ModTools;
 
-public partial class WorkbenchView
+public partial class ModToolsView
 {
     private VersionRow? DetailRow => DetailHeader.DataContext as VersionRow;
     private VersionNotes[] _notes = [];

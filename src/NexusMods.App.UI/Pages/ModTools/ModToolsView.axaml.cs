@@ -1,26 +1,31 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NexusMods.App.UI.Windows;
+using NexusMods.App.UI.Workbench;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
+using NexusMods.UI.Sdk.Icons;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.App.UI.Pages.ModTools;
 
-public partial class WorkbenchView : UserControl
+public partial class ModToolsView : UserControl
 {
-    private enum Tab { Scan, Points, About, Versions, Account }
     private enum Operation { None, Scan, Import, Save, Restore, Delete, Export, Versions, ReadVersions, Account }
-    private Tab _tab;
+    private ModTool _tab;
+    private ModToolsSession _session = null!;
+    private LoadoutId? _pinnedProfile;
+    internal bool CanLeave => _busy == Operation.None && !DialogOpen;
+    internal bool ChangingAccount => _busy == Operation.Account;
+    internal bool CanRelease => _busy == Operation.None && _reading == 0;
     private Operation _busy;
     private CancellationTokenSource? _cancellation;
-    private MainWindowViewModel? _owner;
     private ProfileActions? _profiles;
-    private ILogger<WorkbenchView>? _log;
+    private ILogger<ModToolsView>? _log;
     private bool _loaded;
     private bool _refreshingProfiles;
 
@@ -29,38 +34,63 @@ public partial class WorkbenchView : UserControl
     private Window? Host => TopLevel.GetTopLevel(this) as Window;
     internal bool IsMutating => _busy is Operation.Import or Operation.Save or Operation.Restore or Operation.Delete or Operation.Versions;
 
-    public WorkbenchView()
+    public ModToolsView()
     {
         InitializeComponent();
         AddHandler(DragDrop.DragOverEvent, DragOver);
         AddHandler(DragDrop.DropEvent, Dropped);
         _loaded = true;
         SizeChanged += (_, _) => AdjustHeight();
-        DetachedFromVisualTree += (_, _) =>
-        {
-            _comparisonCancellation?.Cancel();
-            StopPreviews();
-            DetachAccount();
-        };
     }
 
-    internal void Connect(MainWindowViewModel owner)
+    internal void Leave()
     {
-        if (ReferenceEquals(_owner, owner)) return;
-        _owner = owner;
-        _log = owner.Services.GetRequiredService<ILogger<WorkbenchView>>();
+        _comparisonCancellation?.Cancel();
+        StopPreviews();
+        if (ConfirmPanel.IsVisible) CloseConfirmation();
+        if (_tab == ModTool.Account) DetachAccount();
+    }
+
+    internal void Connect(MainWindowViewModel owner, ModToolsSession session)
+    {
+        if (ReferenceEquals(_session, session)) return;
+        _session = session;
+        _log = owner.Services.GetRequiredService<ILogger<ModToolsView>>();
         _profiles = new ProfileActions(owner.Services);
         _catalog = VersionCatalog.For(owner.Services);
         _artwork = ModArtwork.For(owner.Services);
         AttachAccount(owner.Services);
-        Enter();
     }
 
-    internal void Enter(LoadoutId? preferred = null)
+    internal void Enter(ModToolContext page, Action<ModToolsView>? request)
     {
-        IsVisible = true;
-        RefreshProfiles(preferred ?? Selected?.Id);
-        ChangeTab(_tab);
+        if (!CanLeave) return;
+        _pinnedProfile = page.Profile;
+        _tab = page.Tool;
+        _tool = VersionTool.None;
+        NoticePanel.IsVisible = false;
+        PageHeading.Title = page.Presentation().Title;
+        PageHeading.Icon = _tab switch
+        {
+            ModTool.Scan => IconValues.PictogramHealth,
+            ModTool.Points => IconValues.PictogramCollection3D,
+            ModTool.Versions => IconValues.PictogramBox2,
+            ModTool.Account => IconValues.PictogramSettings,
+            _ => IconValues.Info,
+        };
+        if (_tab == ModTool.Account) DisplayAccount();
+        else if (_tab != ModTool.About) RefreshProfiles(_pinnedProfile ?? _session.HomeProfile);
+        if (_tab == ModTool.Scan)
+        {
+            var (files, report, selection) = _session.ArchiveQueue;
+            _files.Clear();
+            _files.AddRange(files);
+            SetReport(report, selection);
+        }
+        UpdateControls();
+        if (_tab == ModTool.Account && _settings?.ReadFailed == true) Notify(UiText.AccountReadFail, true);
+        if (request != null) request(this);
+        else if (_tab == ModTool.Versions) _ = ReadVersionsAsync();
     }
 
     private void RefreshProfiles(LoadoutId? preferred = null, LoadoutId? preferredPoint = null)
@@ -71,13 +101,13 @@ public partial class WorkbenchView : UserControl
         {
             var profiles = _profiles.ReadProfiles();
             var visible = profiles.Where(p => !p.IsCheckpoint).ToArray();
-            var points = profiles.Where(p => p.IsCheckpoint).ToArray();
+            var profile = visible.FirstOrDefault(p => p.Id == (_pinnedProfile ?? preferred));
+            if (_pinnedProfile == null) profile ??= visible.FirstOrDefault();
+            var points = profiles.Where(p => p.IsCheckpoint && (_pinnedProfile == null || p.Game == profile?.Game)).ToArray();
             var currentPoint = preferredPoint ?? Point?.Id;
             ProfilePicker.ItemsSource = visible;
-            ProfilePicker.SelectedItem = visible.FirstOrDefault(p => p.Id == preferred) ?? visible.FirstOrDefault();
-            ProfilePicker.IsVisible = visible.Length != 0;
-            AddGameButton.IsVisible = visible.Length == 0;
-            ProfileNav.IsVisible = visible.Length != 0;
+            ProfilePicker.SelectedItem = profile;
+            if (_pinnedProfile == null) _session.HomeProfile = profile?.Id;
             PointList.ItemsSource = points;
             PointList.SelectedItem = points.FirstOrDefault(p => p.Id == currentPoint) ?? points.FirstOrDefault();
             PointsEmpty.IsVisible = points.Length == 0;
@@ -91,47 +121,9 @@ public partial class WorkbenchView : UserControl
         finally { _refreshingProfiles = false; }
     }
 
-    private void Navigate(object? sender, RoutedEventArgs e)
+    private void AddGame(object? sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: string target } || _busy != Operation.None || DialogOpen) return;
-        if (Enum.TryParse<Tab>(target, out var tab))
-        {
-            ChangeTab(tab);
-            return;
-        }
-        if (Enum.TryParse<ManagerPages.Target>(target, out var page)) GoToManager(page);
-    }
-
-    private void GoToManager(ManagerPages.Target page)
-    {
-        if (_owner == null) return;
-        try
-        {
-            ManagerPages.Open(_owner.WorkspaceController, page, Selected?.Id);
-            IsVisible = false;
-            StopPreviews();
-            _comparisonCancellation?.Cancel();
-            NoticePanel.IsVisible = false;
-        }
-        catch (Exception e)
-        {
-            Failure(e, UiText.SessionFailed);
-        }
-    }
-
-    private void ChangeTab(Tab tab, bool reload = true)
-    {
-        _tool = VersionTool.None;
-        if (_tab == Tab.Versions && tab != _tab) StopPreviews();
-        if (_tab == Tab.Account && tab != _tab) ClearEntry();
-        if (tab == Tab.Account) DisplayAccount();
-        _tab = tab;
-        NoticePanel.IsVisible = false;
-        if (tab == Tab.Points) RefreshProfiles(Selected?.Id);
-        else _comparisonCancellation?.Cancel();
-        UpdateControls();
-        if (tab == Tab.Account && _settings?.ReadFailed == true) Notify(UiText.AccountReadFail, true);
-        if (tab == Tab.Versions && reload) _ = ReadVersionsAsync();
+        if (CanLeave && Host is MainWindow window) window.OpenMyGames();
     }
 
     private void UpdateControls()
@@ -139,35 +131,28 @@ public partial class WorkbenchView : UserControl
         if (!_loaded) return;
         var idle = _busy == Operation.None;
         var hasQueue = _files.Count > 0;
-        var account = _tab == Tab.Account;
-        NavAccount.Classes.Set("active", account);
-        ProfileAccountLink.IsEnabled = NavAccount.IsEnabled = AccountView.IsEnabled = idle;
-        AccountView.IsVisible = account;
-        ProfilePicker.IsVisible = !account && Selected != null;
-        AddGameButton.IsVisible = !account && Selected == null && (!hasQueue || _tab != Tab.Scan);
-        var scan = _tab == Tab.Scan;
+        var account = _tab == ModTool.Account;
+        var profiles = _tab is ModTool.Scan or ModTool.Points or ModTool.Versions;
+        var scan = _tab == ModTool.Scan;
         var idx = QueueList.SelectedIndex;
-        NavArchiveCheck.Classes.Set("active", scan);
-        NavCheckpoints.Classes.Set("active", _tab == Tab.Points);
-        NavVersions.Classes.Set("active", _tab == Tab.Versions);
-        NavAbout.Classes.Set("active", _tab == Tab.About);
-        SideNav.IsEnabled = NavAbout.IsEnabled = NavSettings.IsEnabled = idle;
+        AccountView.IsEnabled = idle;
+        AccountView.IsVisible = account;
+        ProfilePicker.IsVisible = profiles && !_pinnedProfile.HasValue && Selected != null;
+        AddGameButton.IsVisible = profiles && Selected == null && (!hasQueue || !scan);
         ProfilePicker.IsEnabled = AddGameButton.IsEnabled = idle;
-        PageHeading.Text = _tab switch { Tab.Scan => UiText.ArchiveCheck, Tab.Points => UiText.Checkpoints, Tab.Versions => UiText.VTitle, Tab.Account => UiText.AccountTitle, _ => UiText.About };
-        PageDescription.Text = _tab switch { Tab.Scan => UiText.ReviewSubtitle, Tab.Points => UiText.PointInfo, Tab.Versions => UiText.VDescription, Tab.Account => UiText.AccountSubtitle, _ => UiText.AboutInfo };
-        PageDescription.IsVisible = _tab != Tab.About;
-        PointsView.IsVisible = _tab == Tab.Points;
-        VersionsView.IsVisible = _tab == Tab.Versions && _tool == VersionTool.None;
-        VersionTools.IsVisible = _tab == Tab.Versions && _tool != VersionTool.None;
+        PointsView.IsVisible = _tab == ModTool.Points;
+        VersionsView.IsVisible = _tab == ModTool.Versions && _tool == VersionTool.None;
+        VersionTools.IsVisible = _tab == ModTool.Versions && _tool != VersionTool.None;
         VersionTools.IsEnabled = idle;
         VersionsView.IsEnabled = idle;
-        AboutView.IsVisible = _tab == Tab.About;
+        AboutView.IsVisible = _tab == ModTool.About;
         EmptyView.IsVisible = scan && !hasQueue;
         ScanView.IsVisible = scan && hasQueue;
         ImportBar.IsVisible = ScanView.IsVisible && idle;
         BusyPanel.IsVisible = !idle;
         AddButton.IsEnabled = idle && _files.Count < ArchiveReview.MaxCount;
         ClearButton.IsEnabled = idle && hasQueue;
+        UpButton.IsVisible = DownButton.IsVisible = RemoveButton.IsVisible = _files.Count > 1;
         UpButton.IsEnabled = idle && idx > 0;
         DownButton.IsEnabled = idle && idx >= 0 && idx < _files.Count - 1;
         RemoveButton.IsEnabled = idle && idx >= 0;
@@ -178,6 +163,9 @@ public partial class WorkbenchView : UserControl
         ImportButton.Content = Selected == null ? UiText.AddGame : UiText.ImportCopy;
         ImportButton.IsEnabled = idle && (Selected == null || _report?.CanImport == true);
         ImportDescription.Text = _report?.Totals.Errors > 0 ? UiText.Blocking : Selected == null ? UiText.NoProfile : UiText.NotApplied;
+        CreatePointBar.IsVisible = Selected != null;
+        PointActions.IsVisible = Point != null;
+        PointsEmpty.Text = Selected == null ? UiText.PointAddGame : UiText.PointEmpty;
         CreatePointButton.IsEnabled = PointName.IsEnabled = idle && Selected != null;
         PointList.IsEnabled = idle;
         DeletePointButton.IsEnabled = RestorePointButton.IsEnabled = idle && Point != null;
@@ -186,11 +174,11 @@ public partial class WorkbenchView : UserControl
 
     private void AdjustHeight()
     {
-        Classes.Set("dense", ProfileNav.IsVisible && Bounds.Height < 810);
-        Classes.Set("narrow", Bounds.Width < 1130);
+        Classes.Set("compact", Bounds.Width < 766);
+        Classes.Set("narrow", Bounds.Width < 835);
         ConfirmationScroll.MaxHeight = Math.Clamp(Bounds.Height - 320, 160, 510);
-        VersionSearch.Watermark = Bounds.Width < 1050 ? UiText.RSearchShort : UiText.VSearch;
-        var stacked = Bounds.Width < 1070;
+        VersionSearch.Watermark = Bounds.Width < 800 ? UiText.RSearchShort : UiText.VSearch;
+        var stacked = Bounds.Width < 830;
         Grid.SetColumnSpan(ModLeft, stacked ? 2 : 1);
         Grid.SetColumnSpan(ModRight, stacked ? 2 : 1);
         Grid.SetColumn(ModRight, stacked ? 0 : 1);
@@ -199,18 +187,26 @@ public partial class WorkbenchView : UserControl
         Grid.SetColumnSpan(UpdateColumn, stacked ? 2 : 1);
         Grid.SetColumn(UpdateColumn, stacked ? 0 : 1);
         Grid.SetRow(UpdateColumn, stacked ? 1 : 0);
-        Classes.Set("medium", Bounds.Width < 1240);
-        var compact = Bounds.Height < 700 || NoticePanel.IsVisible;
-        PageDescription.IsVisible = _tab != Tab.About && (!compact || !ScanView.IsVisible);
+        Classes.Set("medium", Bounds.Width < 942);
+        var compact = Bounds.Height < 630 || NoticePanel.IsVisible;
+        PageHeading.Description = _tab switch
+        {
+            ModTool.Scan when !compact || !ScanView.IsVisible => UiText.ReviewSubtitle,
+            ModTool.Points => UiText.PointInfo,
+            ModTool.Versions => UiText.VDescription,
+            ModTool.Account => UiText.AccountSubtitle,
+            _ => null,
+        };
         ReviewHint.IsVisible = !compact || _report is { } r && r.Totals.Count > r.Findings.Length;
     }
 
     private void ProfileChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (_refreshingProfiles) return;
+        if (_loaded && _pinnedProfile == null) _session.HomeProfile = Selected?.Id;
         _tool = VersionTool.None;
         UpdateControls();
-        if (_loaded && _tab == Tab.Versions && IsVisible) _ = ReadVersionsAsync();
+        if (_loaded && _tab == ModTool.Versions && IsVisible) _ = ReadVersionsAsync();
         RefreshComparison();
     }
 
@@ -231,7 +227,7 @@ public partial class WorkbenchView : UserControl
 
     private void Failure(Exception ex, string message)
     {
-        _log?.LogWarning(ex, "Workbench action failed during {Operation}", _busy);
+        _log?.LogWarning(ex, "Mod tool action failed during {Operation}", _busy);
         Notify(message, error: true);
     }
 
@@ -280,7 +276,8 @@ public partial class WorkbenchView : UserControl
             _busy = Operation.None;
             _cancellation = null;
             UpdateControls();
-            if (operation == Operation.Account) _ = CheckIfDueAsync();
+            _ = _session.CheckIfDueAsync();
+            if (Parent == null) _session.Release(this);
         }
     }
 
@@ -295,18 +292,10 @@ public partial class WorkbenchView : UserControl
         _cancellation?.Cancel();
     }
 
-    internal bool DeferCloseIfBusy(Action retryClose)
+    internal bool DeferCloseIfBusy()
     {
-        if (IsMutating || _busy is Operation.ReadVersions or Operation.Account || _reading > 0 || _purging)
-        {
-            Notify(UiText.WaitBeforeClose, error: true);
-            return true;
-        }
-
-        // A network check may still be using the database. Let it unwind before closing.
-        if (_scheduledCall == null) return false;
-        _retryClose ??= retryClose;
-        _scheduledCall.Cancel();
+        if (!IsMutating && _busy is not (Operation.ReadVersions or Operation.Account) && _reading == 0) return false;
+        Notify(UiText.WaitBeforeClose, error: true);
         return true;
     }
 
@@ -324,37 +313,17 @@ public partial class WorkbenchView : UserControl
             return true;
         }
         if (_busy != Operation.None || DialogOpen || !e.KeyModifiers.HasFlag(KeyModifiers.Control)) return false;
-        if (_tab == Tab.Account) return false;
+        if (_tab is not (ModTool.Scan or ModTool.Versions)) return false;
         if (e.Key == Key.O)
         {
             Pick(this, new RoutedEventArgs());
             return true;
         }
-        if (e.Key == Key.Enter && _files.Count > 0 && _tab == Tab.Scan)
+        if (e.Key == Key.Enter && _files.Count > 0 && _tab == ModTool.Scan)
         {
             _ = CheckAsync();
             return true;
         }
         return false;
     }
-
-    private void TitlePressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (e.ClickCount == 2) ToggleMaximize(sender, e);
-        else Host?.BeginMoveDrag(e);
-    }
-
-    private void MinimizeWindow(object? sender, RoutedEventArgs e)
-    {
-        if (Host is { } window) window.WindowState = WindowState.Minimized;
-    }
-
-    private void ToggleMaximize(object? sender, RoutedEventArgs e)
-    {
-        if (Host is { } window)
-            window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-    }
-
-    private void CloseWindow(object? sender, RoutedEventArgs e) => Host?.Close();
 }

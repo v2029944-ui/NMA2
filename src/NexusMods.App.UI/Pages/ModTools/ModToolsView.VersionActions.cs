@@ -2,13 +2,14 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Microsoft.Extensions.Logging;
-using NexusMods.Networking.NexusWebApi;
 using NexusMods.Abstractions.NexusModsLibrary;
+using NexusMods.App.UI.Workbench;
+using NexusMods.Networking.NexusWebApi;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.App.UI.Pages.ModTools;
 
-public partial class WorkbenchView
+public partial class ModToolsView
 {
     private void AskVersions(string title, string description, string button, bool offerCleanup, Func<bool, Task> confirm)
     {
@@ -35,7 +36,7 @@ public partial class WorkbenchView
         AskBatch(_filteredVersions.Where(row => row.HasUpdate && row.Choice.Installations.Any())
             .Select(row => row.Choice));
 
-    private void AskBatch(IEnumerable<ModChoice> requested, bool? cleanByDefault = null, PendingBatch? resume = null)
+    private void AskBatch(IEnumerable<ModChoice> requested, PendingBatch? resume = null)
     {
         if (_catalog == null || _busy != Operation.None || DialogOpen) return;
         var review = VersionCatalog.Review(requested, _versions.Select(x => x.Choice), _catalog.Relations());
@@ -76,7 +77,7 @@ public partial class WorkbenchView
             UpdateVersionsAsync(choices, remove, snapshot, new BatchOptions(selected,
                 canKeep && remove && RetainPreviousVersion.IsChecked == true,
                 resume?.RepeatChoices ?? !preferences.AskForComponents, review.Rules, resume?.Id)));
-        RemovePreviousVersion.IsChecked = eligible && (resume?.Remove ?? cleanByDefault ?? preferences.RemoveOld);
+        RemovePreviousVersion.IsChecked = eligible && (resume?.Remove ?? preferences.RemoveOld);
         RetainPreviousVersion.IsVisible = canKeep;
         RetainPreviousVersion.IsChecked = resume?.Retain ?? preferences.KeepRollback;
     }

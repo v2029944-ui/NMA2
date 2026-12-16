@@ -1,13 +1,14 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using NexusMods.App.UI.Workbench;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.App.UI.Pages.ModTools;
 
-public partial class WorkbenchView
+public partial class ModToolsView
 {
     private VersionCatalog? _catalog;
     private ModArtwork? _artwork;
@@ -19,32 +20,61 @@ public partial class WorkbenchView
 
     private VersionRow? SelectedVersion => VersionList.SelectedItem as VersionRow;
 
-    internal void OpenVersions(LoadoutId? profile, EntityId? item = null, VersionHint? offer = null)
+    internal void OpenVersions(EntityId? item = null, VersionHint? offer = null)
     {
-        if (_busy != Operation.None || DialogOpen) return;
-        IsVisible = true;
-        RefreshProfiles(profile ?? Selected?.Id);
+        if (!CanLeave) return;
+        _tool = VersionTool.None;
         _versionFilter = "all";
         VersionSearch.Text = "";
-        ChangeTab(Tab.Versions, reload: false);
+        UpdateControls();
         _ = ReadOfferAsync(item, offer);
     }
 
-    internal async void ReviewLibraryUpdates(LoadoutId profile, IReadOnlySet<(EntityId File, EntityId Target)>? offers,
-        bool keepOld)
+    internal async void ReviewLibraryUpdates(LoadoutId profile, IReadOnlySet<(EntityId File, EntityId Target)>? offers)
     {
         if (_busy != Operation.None || DialogOpen) return;
-        IsVisible = true;
-        RefreshProfiles(profile);
+        _tool = VersionTool.None;
         _versionFilter = "updates";
         VersionSearch.Text = "";
-        ChangeTab(Tab.Versions, reload: false);
+        UpdateControls();
         await ReadVersionsAsync();
-        if (_tab != Tab.Versions || NoticePanel.IsVisible || Selected?.Id != profile) return;
+        if (_tab != ModTool.Versions || NoticePanel.IsVisible || Selected?.Id != profile) return;
         var choices = _versions.Where(x => x.HasUpdate).Select(x => x.Choice).Where(c =>
             offers == null ? c.Installations.Any() : c.File.MetadataId is { } file &&
             (c.Next?.MetadataId ?? c.Download?.Id) is { } target && offers.Contains((file, target))).ToArray();
-        AskBatch(choices, keepOld ? false : null);
+        AskBatch(choices);
+    }
+
+    internal async void ShowAddedVersions(EntityId item, int count)
+    {
+        if (!CanLeave) return;
+        _versionFilter = "all";
+        VersionSearch.Text = "";
+        await ReadVersionsAsync(item);
+        if (!NoticePanel.IsVisible) Notify(string.Format(UiText.VAddedCount, count));
+    }
+
+    internal async void ShowReleaseNotes(EntityId item)
+    {
+        if (!CanLeave) return;
+        _tool = VersionTool.None;
+        _versionFilter = "all";
+        VersionSearch.Text = "";
+        await ReadVersionsAsync(item);
+        if (NoticePanel.IsVisible) return;
+        var row = _versions.FirstOrDefault(r => r.Choice.File.Id.Value == item)
+                  ?? _versions.FirstOrDefault(r => r.Choice.File.PageId == item && r.HasUpdate)
+                  ?? _versions.FirstOrDefault(r => r.Choice.File.PageId == item);
+        if (row?.Choice.File.PageId == null || row.Profile != Selected?.Id)
+        {
+            Notify(UiText.VChanged, true);
+            return;
+        }
+        VersionList.SelectedItem = row;
+        OpenModDetails(this, new RoutedEventArgs());
+        if (DetailRow != row) return;
+        ReleaseNotesCard.BringIntoView();
+        LoadReleaseNotes(this, new RoutedEventArgs());
     }
 
     private async Task ReadOfferAsync(EntityId? item, VersionHint? offer)
@@ -74,7 +104,7 @@ public partial class WorkbenchView
         Run(Operation.ReadVersions, UiText.VLoading, token => ReloadVersionsAsync(token, item));
 
     private bool CanRefreshVersionList =>
-        IsVisible && _tab == Tab.Versions && _tool == VersionTool.None && _busy == Operation.None && !DialogOpen;
+        Host != null && _tab == ModTool.Versions && _tool == VersionTool.None && _busy == Operation.None && !DialogOpen;
 
     private async Task ReloadVersionsAsync(CancellationToken token, EntityId? item = null, bool background = false)
     {
@@ -128,11 +158,11 @@ public partial class WorkbenchView
             _ => matches,
         };
         var count = _filteredVersions.Count(x => x.CanRemove);
-        var updates = _filteredVersions.Where(r => r.HasUpdate && r.Choice.Installations.Any())
-            .DistinctBy(r => r.Choice.Target).Count();
-        UpdateAllButton.IsVisible = updates > 0;
+        // A single row already includes every profile using an older release of its target.
+        var updates = VersionCatalog.InstalledTargets(_filteredVersions.Select(row => row.Choice)).Count;
+        UpdateAllButton.IsVisible = updates > 1;
         UpdateAllLabel.Text = $"{UiText.VUpdateAll} · {updates}";
-        CleanVersionsButton.IsVisible = count > 0;
+        CleanVersionsButton.IsVisible = count > 1;
         CleanVersionsLabel.Text = $"{UiText.VClean} · {count}";
         VersionList.ItemsSource = _filteredVersions;
         var selected = selection.HasValue ? _filteredVersions.FirstOrDefault(r =>
@@ -186,16 +216,22 @@ public partial class WorkbenchView
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Failure(ex, ex is VersionMismatchException ? UiText.VWrongDownload : report == null ? UiText.VBadArchive : UiText.Changed);
-                if (_tab == Tab.Versions) await ReloadVersionsAsync(token);
+                if (_tab == ModTool.Versions) await ReloadVersionsAsync(token);
                 return;
             }
-            ChangeTab(Tab.Versions, reload: false);
+            if (_tab == ModTool.Scan) return;
+            _tool = VersionTool.None;
             _versionFilter = "all";
             VersionSearch.Text = "";
             await ReloadVersionsAsync(token, from?.Choice.File.Id.Value ?? additions.FirstOrDefault()?.Id.Value);
             Notify(string.Format(UiText.VAddedCount, additions.Length));
         });
 
+        if (_tab == ModTool.Scan && additions.Length != 0 && Host is NexusMods.App.UI.Windows.MainWindow window)
+        {
+            window.OpenAddedVersions(_pinnedProfile, additions[0].Id.Value, additions.Length);
+            return;
+        }
         if (from == null || additions.Length != 1) return;
         var current = _versions.FirstOrDefault(x => x.Choice.File.Id == from.Choice.File.Id);
         var saved = additions[0];

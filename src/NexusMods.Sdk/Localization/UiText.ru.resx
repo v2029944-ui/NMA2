@@ -15,7 +15,6 @@
     <data name="AccountCheckSaved" xml:space="preserve"><value>Проверить сохранённый вход</value></data>
     <data name="AccountChecks" xml:space="preserve"><value>Автопроверка обновлений</value></data>
     <data name="AccountChecksOff" xml:space="preserve"><value>Выключена</value></data>
-    <data name="AccountConnect" xml:space="preserve"><value>Подключить Nexus Mods</value></data>
     <data name="AccountConnectKey" xml:space="preserve"><value>Проверить и подключить</value></data>
     <data name="AccountConnecting" xml:space="preserve"><value>Проверяем аккаунт Nexus Mods…</value></data>
     <data name="AccountDaily" xml:space="preserve"><value>Раз в сутки</value></data>
@@ -45,7 +44,6 @@
     <data name="AccountOAuthWrong" xml:space="preserve"><value>Проверьте публичный Client ID. Перед сменой ID завершите вход через браузер.</value></data>
     <data name="AccountOffline" xml:space="preserve"><value>Без входа</value></data>
     <data name="AccountOfflineHint" xml:space="preserve"><value>Локальные обновления доступны без входа.</value></data>
-    <data name="AccountOnline" xml:space="preserve"><value>Аккаунт подключён</value></data>
     <data name="AccountOnlineSettings" xml:space="preserve"><value>Обновление модов</value></data>
     <data name="AccountPaidInfo" xml:space="preserve"><value>Для подходящих файлов доступна прямая загрузка в NMA2.</value></data>
     <data name="AccountProfiles" xml:space="preserve"><value>Все редактируемые профили</value></data>
@@ -60,7 +58,6 @@
     <data name="AccountSecure" xml:space="preserve"><value>Сохранённые данные защищены вашей учётной записью Windows. Без галочки вход действует до закрытия NMA2.</value></data>
     <data name="AccountSessionOnly" xml:space="preserve"><value>До закрытия NMA2</value></data>
     <data name="AccountSetNxm" xml:space="preserve"><value>Выбрать в Windows ↗</value></data>
-    <data name="AccountShowVersions" xml:space="preserve"><value>К версиям модов</value></data>
     <data name="AccountSigned" xml:space="preserve"><value>Аккаунт подключён · {0} · {1}</value></data>
     <data name="AccountSnapshot" xml:space="preserve"><value>Создавать снимок перед обновлением</value></data>
     <data name="AccountSnapshotHelp" xml:space="preserve"><value>По одному снимку на профиль. Прежние версии останутся в библиотеке, пока нужны снимкам.</value></data>
@@ -70,6 +67,7 @@
     <data name="AccountTitle" xml:space="preserve"><value>Аккаунт Nexus Mods</value></data>
     <data name="AccountViaApi" xml:space="preserve"><value>Личный API-ключ</value></data>
     <data name="AccountViaOAuth" xml:space="preserve"><value>Вход через браузер</value></data>
+    <data name="AccountWebsite" xml:space="preserve"><value>Настройки аккаунта на сайте</value></data>
     <data name="AccountWindows" xml:space="preserve"><value>Ссылки на моды</value></data>
     <data name="Actions" xml:space="preserve"><value>Действия</value></data>
     <data name="Add" xml:space="preserve"><value>Добавить</value></data>
@@ -123,12 +121,12 @@
     <data name="Bytes" xml:space="preserve"><value>Б</value></data>
     <data name="Cancel" xml:space="preserve"><value>Отмена</value></data>
     <data name="CancelDownload" xml:space="preserve"><value>Отменить загрузку</value></data>
+    <data name="CancelSelected" xml:space="preserve"><value>Отменить выбранные загрузки</value></data>
     <data name="Cancelled" xml:space="preserve"><value>Проверка отменена.</value></data>
     <data name="ChangeLocation" xml:space="preserve"><value>Изменить путь</value></data>
     <data name="ChangeVisibility" xml:space="preserve"><value>Доступ можно изменить в настройках коллекции.</value></data>
     <data name="Changed" xml:space="preserve"><value>Файлы изменились или недоступны. Проверьте архивы заново.</value></data>
     <data name="Changelog" xml:space="preserve"><value>Что нового</value></data>
-    <data name="Changes" xml:space="preserve"><value>Изменения</value></data>
     <data name="CheckManifestHelp" xml:space="preserve"><value>Сверьте зависимости вручную. Манифест больше 512 КиБ или его не удалось прочитать как JSON для SMAPI.</value></data>
     <data name="CheckState" xml:space="preserve"><value>Готово к проверке</value></data>
     <data name="CheckVersionHelp" xml:space="preserve"><value>Сверьте версию зависимости с описанием мода. Одна из версий записана в неизвестном формате.</value></data>
@@ -292,7 +290,6 @@
     <data name="CriticalHint" xml:space="preserve"><value>Критические ошибки мешают запуску или прохождению игры.</value></data>
     <data name="CurrentOnly" xml:space="preserve"><value>Порядок в очереди задаёт очерёдность установки. Приоритет файлов задаётся в правилах профиля.</value></data>
     <data name="CurrentProfile" xml:space="preserve"><value>ПРОФИЛЬ</value></data>
-    <data name="DataLocal" xml:space="preserve"><value>Локальный анализ</value></data>
     <data name="DefaultHandlers" xml:space="preserve"><value>Просмотр и выбор приложений для открытия ссылок.</value></data>
     <data name="Delete" xml:space="preserve"><value>Удалить</value></data>
     <data name="DeleteCollection" xml:space="preserve"><value>Удалить коллекцию</value></data>
@@ -309,7 +306,6 @@
     <data name="DownloadLimitHelp" xml:space="preserve"><value>Сколько файлов можно загружать одновременно при скачивании коллекции.</value></data>
     <data name="DownloadUpdate" xml:space="preserve"><value>Скачать обновление</value></data>
     <data name="Downloaded" xml:space="preserve"><value>Загружено</value></data>
-    <data name="Downloads" xml:space="preserve"><value>Загрузки</value></data>
     <data name="Draft" xml:space="preserve"><value>Черновик</value></data>
     <data name="DraftHelp" xml:space="preserve"><value>Отправьте «{0}» на Nexus Mods, чтобы поделиться коллекцией с друзьями или со всем сообществом.&#x0a;&#x0a;До публикации черновик будет доступен только вам.</value></data>
     <data name="DropHeading" xml:space="preserve"><value>Перетащите сюда ZIP или 7z</value></data>
@@ -492,7 +488,6 @@
     <data name="GameFolderHint" xml:space="preserve"><value>Если NMA2 не нашёл игру, укажите папку установки. Менеджер проверит наличие основного файла игры.</value></data>
     <data name="GameMissing" xml:space="preserve"><value>Игра не найдена</value></data>
     <data name="GameSpecific" xml:space="preserve"><value>Настройки игр</value></data>
-    <data name="Games" xml:space="preserve"><value>Мои игры</value></data>
     <data name="GamesMissing" xml:space="preserve"><value>Игры не найдены</value></data>
     <data name="General" xml:space="preserve"><value>Общие</value></data>
     <data name="Gib" xml:space="preserve"><value>ГиБ</value></data>
@@ -503,7 +498,6 @@
     <data name="HashUpdates" xml:space="preserve"><value>Обновлять базу файлов игр</value></data>
     <data name="HashUpdatesHint" xml:space="preserve"><value>Проверять обновления контрольных сумм игр на GitHub при запуске. По умолчанию используется локальная база.</value></data>
     <data name="Health" xml:space="preserve"><value>Проверка профиля</value></data>
-    <data name="HealthChecks" xml:space="preserve"><value>Диагностика</value></data>
     <data name="HealthHelp" xml:space="preserve"><value>Проверьте профиль и узнайте, как устранить найденные проблемы.</value></data>
     <data name="Healthy" xml:space="preserve"><value>Проверка профиля не выявила проблем</value></data>
     <data name="Help" xml:space="preserve"><value>Показать справку</value></data>
@@ -537,7 +531,6 @@
     <data name="LaunchFailed" xml:space="preserve"><value>Не удалось запустить игру</value></data>
     <data name="LaunchUnknownError" xml:space="preserve"><value>Проверьте папку игры и права доступа. Подробности есть в локальном журнале NMA2.</value></data>
     <data name="LearnMore" xml:space="preserve"><value>Подробнее</value></data>
-    <data name="Library" xml:space="preserve"><value>Библиотека</value></data>
     <data name="LimitedResults" xml:space="preserve"><value>Показано до 1000 записей в категории. Счётчики учитывают все результаты.</value></data>
     <data name="LimitsHelp" xml:space="preserve"><value>До 128 архивов, 100 000 записей, 4 ГиБ на файл и 16 ГиБ всего. Лимит памяти декодера 7z составляет 256 МиБ. Попробуйте разделить очередь.</value></data>
     <data name="LocalAccess" xml:space="preserve"><value>Устанавливайте моды из локальных архивов. Для входа через браузер нужен отдельный клиент NMA2 в Nexus Mods.</value></data>
@@ -551,7 +544,6 @@
     <data name="LogTraceLevel" xml:space="preserve"><value>Трассировка</value></data>
     <data name="LogWarningLevel" xml:space="preserve"><value>Предупреждения</value></data>
     <data name="Login" xml:space="preserve"><value>Войти</value></data>
-    <data name="LoginSetup" xml:space="preserve"><value>Для входа откройте «Аккаунт Nexus Mods» в мастерской.</value></data>
     <data name="Logout" xml:space="preserve"><value>Выйти</value></data>
     <data name="ManageProton" xml:space="preserve"><value>Управление играми Proton и их зависимостями</value></data>
     <data name="ManageProtonFlatpak" xml:space="preserve"><value>Управление играми Proton и их зависимостями (версия Flatpak)</value></data>
@@ -565,7 +557,6 @@
     <data name="MatchAbout" xml:space="preserve"><value>Сравнивает SHA-256, чтобы отличить дубликаты от конфликтов.</value></data>
     <data name="Maximize" xml:space="preserve"><value>Развернуть</value></data>
     <data name="Mib" xml:space="preserve"><value>МиБ</value></data>
-    <data name="Minimize" xml:space="preserve"><value>Свернуть</value></data>
     <data name="MissingGameFile" xml:space="preserve"><value>Не найден файл {0}. Выберите папку игры, в которой он находится по указанному пути.</value></data>
     <data name="MissingGroupReference" xml:space="preserve"><value>Не найдена группа модов с идентификатором {0}</value></data>
     <data name="MissingId" xml:space="preserve"><value>В очереди нет зависимости</value></data>
@@ -576,7 +567,6 @@
     <data name="ModInstructions" xml:space="preserve"><value>Инструкции к моду</value></data>
     <data name="ModName" xml:space="preserve"><value>Название мода</value></data>
     <data name="ModReadOnly" xml:space="preserve"><value>Этот мод входит в коллекцию только для чтения. Чтобы отключить его, выключите всю коллекцию.</value></data>
-    <data name="ModRules" xml:space="preserve"><value>Правила конфликтов</value></data>
     <data name="Mods" xml:space="preserve"><value>Моды</value></data>
     <data name="MoreGamesSoon" xml:space="preserve"><value>Список игр будет пополняться</value></data>
     <data name="MoreInstructions" xml:space="preserve"><value>Дополнительные инструкции</value></data>
@@ -595,7 +585,7 @@
     <data name="NexusCollection" xml:space="preserve"><value>Коллекция Nexus Mods</value></data>
     <data name="No" xml:space="preserve"><value>Нет</value></data>
     <data name="NoConflicts" xml:space="preserve"><value>Конфликтов файлов нет</value></data>
-    <data name="NoDownloads" xml:space="preserve"><value>Активных загрузок нет.</value></data>
+    <data name="NoDownloads" xml:space="preserve"><value>Нет активных загрузок</value></data>
     <data name="NoIssues" xml:space="preserve"><value>В выбранных архивах проблем не найдено</value></data>
     <data name="NoProfile" xml:space="preserve"><value>Для установки добавьте игру в менеджер.</value></data>
     <data name="NoResults" xml:space="preserve"><value>По этому фильтру ничего не найдено</value></data>
@@ -616,7 +606,6 @@
     <data name="OpenDiscord" xml:space="preserve"><value>Открыть Discord</value></data>
     <data name="OpenForums" xml:space="preserve"><value>Открыть форумы Nexus Mods</value></data>
     <data name="OpenGitHub" xml:space="preserve"><value>Открыть GitHub</value></data>
-    <data name="OpenMods" xml:space="preserve"><value>Установленные моды</value></data>
     <data name="OpenNexus" xml:space="preserve"><value>Открыть Nexus Mods</value></data>
     <data name="OptionalInstructions" xml:space="preserve"><value>Инструкции к необязательным модам</value></data>
     <data name="OrderEmpty" xml:space="preserve"><value>Нет модов для сортировки</value></data>
@@ -644,6 +633,7 @@
     <data name="PatternVirtualAtelier" xml:space="preserve"><value>Virtual Atelier добавляет в игру виртуальный магазин. Другие моды могут добавлять туда предметы с помощью функции Redscript. NMA2 ищет вызов этой функции в файлах `.reds`.</value></data>
     <data name="PauseAll" xml:space="preserve"><value>Приостановить всё</value></data>
     <data name="PauseDownload" xml:space="preserve"><value>Приостановить загрузку</value></data>
+    <data name="PauseSelected" xml:space="preserve"><value>Приостановить выбранные загрузки</value></data>
     <data name="PickArchives" xml:space="preserve"><value>Выбрать архивы</value></data>
     <data name="PickFolder" xml:space="preserve"><value>Выберите папку</value></data>
     <data name="PickGameFolder" xml:space="preserve"><value>Выберите папку игры {0}</value></data>
@@ -653,6 +643,7 @@
     <data name="PointDeleteInfo" xml:space="preserve"><value>Восстановить этот снимок будет нельзя. Существующие профили сохранятся.</value></data>
     <data name="PointDeleted" xml:space="preserve"><value>Снимок профиля удалён.</value></data>
     <data name="PointDisabledLabel" xml:space="preserve"><value>отключена</value></data>
+    <data name="PointAddGame" xml:space="preserve"><value>Добавьте игру, чтобы сохранять снимки профиля.</value></data>
     <data name="PointEmpty" xml:space="preserve"><value>Снимков пока нет</value></data>
     <data name="PointEnabledLabel" xml:space="preserve"><value>включена</value></data>
     <data name="PointGroupOff" xml:space="preserve"><value>Отключена</value></data>
@@ -820,6 +811,7 @@
     <data name="Restore" xml:space="preserve"><value>Восстановить</value></data>
     <data name="ResumeAll" xml:space="preserve"><value>Возобновить всё</value></data>
     <data name="ResumeDownload" xml:space="preserve"><value>Возобновить загрузку</value></data>
+    <data name="ResumeSelected" xml:space="preserve"><value>Продолжить выбранные загрузки</value></data>
     <data name="Retry" xml:space="preserve"><value>Повторить</value></data>
     <data name="ReviewFailed" xml:space="preserve"><value>Не удалось проверить архивы. Убедитесь, что nma2-engine находится рядом с приложением.</value></data>
     <data name="ReviewHeading" xml:space="preserve"><value>Проверьте моды до установки</value></data>
@@ -841,7 +833,6 @@
     <data name="SendCollection" xml:space="preserve"><value>Отправить на Nexus Mods</value></data>
     <data name="SendFeedback" xml:space="preserve"><value>Оставить отзыв</value></data>
     <data name="SessionFailed" xml:space="preserve"><value>Операцию не удалось завершить. Подробности в локальном журнале.</value></data>
-    <data name="Settings" xml:space="preserve"><value>Настройки</value></data>
     <data name="SettingsFailed" xml:space="preserve"><value>Не удалось сохранить настройки. Проверьте свободное место и права на запись в папку настроек.</value></data>
     <data name="Severity" xml:space="preserve"><value>Чувствительность проверки профиля</value></data>
     <data name="SeverityHelp" xml:space="preserve"><value>Выберите минимальную важность проблем, о которых нужно сообщать. Уведомления менее важных категорий появляться не будут.</value></data>
@@ -856,7 +847,7 @@
     <data name="ShowExceptions" xml:space="preserve"><value>Показывать окно ошибки</value></data>
     <data name="ShowExceptionsHelp" xml:space="preserve"><value>Открывать диалог с подробностями ошибки.</value></data>
     <data name="SideBySide" xml:space="preserve"><value>Открыть страницы рядом</value></data>
-    <data name="SignInHelp" xml:space="preserve"><value>Подключите личный ключ в разделе «Аккаунт Nexus Mods». Для входа через браузер нужен зарегистрированный клиент.</value></data>
+    <data name="SignInHelp" xml:space="preserve"><value>Нажмите «Войти» на верхней панели, чтобы подключить личный ключ. Для входа через браузер нужен зарегистрированный клиент. После входа откройте «Аккаунт Nexus Mods» в меню аватара.</value></data>
     <data name="SignedIn" xml:space="preserve"><value>Вы вошли в Nexus Mods как {0}</value></data>
     <data name="Size" xml:space="preserve"><value>Размер</value></data>
     <data name="SmapiAbout" xml:space="preserve"><value>Сверяет зависимости и версии в манифестах модов Stardew Valley.</value></data>
@@ -899,7 +890,6 @@
     <data name="TextEditor" xml:space="preserve"><value>Текстовый редактор</value></data>
     <data name="TimeAgo" xml:space="preserve"><value>{0} назад</value></data>
     <data name="ToggleMod" xml:space="preserve"><value>Включите мод, чтобы добавить его в игру. Выключите, чтобы играть без него.</value></data>
-    <data name="ToggleSize" xml:space="preserve"><value>Развернуть или восстановить</value></data>
     <data name="TooLarge" xml:space="preserve"><value>Превышен лимит проверки</value></data>
     <data name="TooMany" xml:space="preserve"><value>За один раз можно проверить до 128 архивов.</value></data>
     <data name="UncheckedManifest" xml:space="preserve"><value>Не удалось проверить манифест</value></data>
@@ -918,7 +908,7 @@
     <data name="UploadDraft" xml:space="preserve"><value>Отправить черновик</value></data>
     <data name="Utilities" xml:space="preserve"><value>Инструменты</value></data>
     <data name="VAdd" xml:space="preserve"><value>Добавить архивы</value></data>
-    <data name="VAddLibrary" xml:space="preserve"><value>В библиотеку</value></data>
+    <data name="VAddLibrary" xml:space="preserve"><value>Добавить в библиотеку</value></data>
     <data name="VAdded" xml:space="preserve"><value>Добавлен</value></data>
     <data name="VAddedCount" xml:space="preserve"><value>Архивов из этой подборки в библиотеке · {0}</value></data>
     <data name="VApplyInfo" xml:space="preserve"><value>Затронуто профилей — {0} · {1}&#x0a;Для записи в игру проверьте изменения и примените профиль.</value></data>
@@ -927,7 +917,6 @@
     <data name="VBeforeUpdate" xml:space="preserve"><value>До обновления</value></data>
     <data name="VBusy" xml:space="preserve"><value>Подготовка обновления…</value></data>
     <data name="VChanged" xml:space="preserve"><value>Состав библиотеки или профиля изменился. Обновите список и попробуйте ещё раз.</value></data>
-    <data name="VChecked" xml:space="preserve"><value>Проверка завершена. Доступно обновлений · {0}</value></data>
     <data name="VChecking" xml:space="preserve"><value>Ищем обновления…</value></data>
     <data name="VCheckpointBlock" xml:space="preserve"><value>Этот архив используется в снимке. Сначала проверьте раздел «Снимки профиля».</value></data>
     <data name="VChooseFile" xml:space="preserve"><value>Обновить из файла</value></data>
@@ -1022,9 +1011,7 @@
     <data name="WineManual" xml:space="preserve"><value>Задайте переменной окружения `WINEDLLOVERRIDES` следующее значение.&#x0a;&#x0a;```&#x0a;{0}&#x0a;```</value></data>
     <data name="Winner" xml:space="preserve"><value>Используется {0}</value></data>
     <data name="WinnerSelf" xml:space="preserve"><value>Используется {0} (этот мод)</value></data>
-    <data name="WorkbenchSection" xml:space="preserve"><value>МАСТЕРСКАЯ</value></data>
     <data name="WorksLocally" xml:space="preserve"><value>Что проверяет NMA2</value></data>
-    <data name="Workshop" xml:space="preserve"><value>Мастерская</value></data>
     <data name="XboxSupported" xml:space="preserve"><value>Xbox</value></data>
     <data name="Yes" xml:space="preserve"><value>Да</value></data>
 </root>

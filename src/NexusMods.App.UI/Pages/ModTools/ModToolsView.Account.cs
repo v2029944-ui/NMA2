@@ -3,38 +3,36 @@ using System.Security.Cryptography;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using NexusMods.Abstractions.NexusWebApi.Types;
-using NexusMods.Networking.NexusWebApi;
+using NexusMods.App.UI.Workbench;
 using NexusMods.Networking.NexusWebApi.Auth;
-using NexusMods.Sdk;
+using NexusMods.Networking.NexusWebApi;
 using NexusMods.Sdk.Localization;
-using R3;
+using NexusMods.Sdk;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.App.UI.Pages.ModTools;
 
-public partial class WorkbenchView
+public partial class ModToolsView
 {
     private LoginManager? _login;
     private UpdateSettings? _settings;
     private IOSInterop? _os;
     private bool _changingAccount;
     private bool _syncingOptions;
-    private IDisposable? _accountSubscription;
     private CancellationTokenSource? _accountLifetime;
     private Uri? _avatarUrl;
     private Bitmap? _avatar;
     private int _avatarRevision;
 
-    internal void OpenAccount()
+    internal void AccountChanged()
     {
-        if (_busy != Operation.None || DialogOpen) return;
-        IsVisible = true;
-        ChangeTab(Tab.Account);
+        if (_tab == ModTool.Account) DisplayAccount();
+        if (CanRefreshVersionList) _ = ReadVersionsAsync();
     }
 
     private void AttachAccount(IServiceProvider services)
@@ -42,51 +40,29 @@ public partial class WorkbenchView
         _login = services.GetRequiredService<LoginManager>();
         _settings = UpdateSettings.For(services);
         _os = services.GetRequiredService<IOSInterop>();
-        _accountLifetime = new CancellationTokenSource();
-        var token = _accountLifetime.Token;
         CheckInterval.ItemsSource = new[]
         {
             UiText.AccountChecksOff, UiText.AccountEveryHour, UiText.AccountEverySix,
             UiText.AccountEveryTwelve, UiText.AccountDaily,
         };
-        SyncUpdateSettings();
-        _accountSubscription = _login.UserInfoObservable.Subscribe(user =>
-        {
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (token.IsCancellationRequested) return;
-                DisplayAccount();
-                _ = CheckIfDueAsync();
-                if (_tab == Tab.Versions && _busy == Operation.None && !DialogOpen && IsVisible)
-                    _ = ReadVersionsAsync();
-            });
-        });
-        DisplayAccount();
-        _ = RestoreAccountAsync(token);
-        StartScheduledChecks();
-    }
-
-    private async Task RestoreAccountAsync(CancellationToken token)
-    {
-        if (_login == null) return;
-        try { await _login.GetUserInfoAsync(token); }
-        catch (OperationCanceledException) { return; }
-        if (!token.IsCancellationRequested) DisplayAccount();
     }
 
     private void DetachAccount()
     {
-        StopScheduledChecks();
         _accountLifetime?.Cancel();
         _accountLifetime?.Dispose();
         _accountLifetime = null;
-        _accountSubscription?.Dispose();
-        _accountSubscription = null;
+        _avatarUrl = null;
         ClearEntry();
         _avatarRevision++;
         AccountAvatar.Source = null;
         _avatar?.Dispose();
         _avatar = null;
+    }
+
+    internal void ForgetKey()
+    {
+        if (_tab == ModTool.Account) PersonalKey.Text = string.Empty;
     }
 
     private void ClearEntry()
@@ -101,15 +77,14 @@ public partial class WorkbenchView
     {
         if (_login == null) return;
         var info = _login.UserInfo;
-        SetCheckAccount(info?.UserId.Value);
+        _accountLifetime ??= new CancellationTokenSource();
+        SetCheckStatus(_session.Status);
         var connected = info != null;
         var paid = info?.UserRole == UserRole.Premium;
         var plan = info?.UserRole.ToString() ?? UiText.AccountOffline;
         AccountPlan.Text = plan;
         PlanBadge.Background = Brush.Parse(paid ? "#493820" : connected ? "#1E403A" : "#352F4B");
         AccountPlan.Foreground = Brush.Parse(paid ? "#FFD18A" : connected ? "#8FE9D2" : "#DACBFF");
-        ProfileAccountLink.Content = info == null ? UiText.AccountConnect : $"{info.Name}  ·  {plan}";
-        NetworkState.Text = info == null ? UiText.DataLocal : UiText.AccountOnline;
         AccountName.Text = info?.Name ?? "Nexus Mods";
         var via = _login.ConnectionKind == NexusLoginKind.Browser ? UiText.AccountViaOAuth : UiText.AccountViaApi;
         AccountMethod.Text = connected ? $"{via}  ·  {(_login.Saved ? UiText.AccountRemembered : UiText.AccountSessionOnly)}" : UiText.AccountLimits;
@@ -223,7 +198,7 @@ public partial class WorkbenchView
             try
             {
                 ClearEntry();
-                _scheduledCall?.Cancel();
+                _session.StopCheck();
                 await _login.Logout();
                 Notify(UiText.AccountDisconnected);
             }

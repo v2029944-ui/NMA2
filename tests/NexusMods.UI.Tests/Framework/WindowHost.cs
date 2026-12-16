@@ -30,7 +30,7 @@ public class WindowHost : IAsyncDisposable
             // or we hide the window instead :|
             _window.Hide();
             // Drop the visual tree on the dispatcher while the database is still alive.
-            // Hide alone keeps live workspace queries and workbench timers subscribed.
+            // Hide alone keeps live workspace queries and scheduled checks subscribed.
             _window.Content = null;
             _window.DataContext = null;
         });

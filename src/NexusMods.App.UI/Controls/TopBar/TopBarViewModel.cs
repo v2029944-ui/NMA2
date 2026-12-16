@@ -1,4 +1,4 @@
-using NexusMods.Sdk.Localization;
+using NexusMods.App.UI.Pages.ModTools;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Avalonia.Media;
@@ -34,7 +34,6 @@ public class TopBarViewModel : AViewModel<ITopBarViewModel>, ITopBarViewModel
 {
     private readonly ILoginManager _loginManager;
     private readonly ILogger<TopBarViewModel> _logger;
-    private readonly IWindowNotificationService _notificationService;
 
     [Reactive] public string ActiveWorkspaceTitle { get; [UsedImplicitly] set; } = string.Empty;
     [Reactive] public string ActiveWorkspaceSubtitle { get; [UsedImplicitly] set; } = string.Empty;
@@ -48,7 +47,8 @@ public class TopBarViewModel : AViewModel<ITopBarViewModel>, ITopBarViewModel
     public ReactiveUI.ReactiveCommand<Unit, Unit> OpenForumsCommand { get; }
     public ReactiveUI.ReactiveCommand<Unit, Unit> OpenGitHubCommand { get; }
     public ReactiveUI.ReactiveCommand<Unit, Unit> OpenStatusPageCommand { get; }
-    public R3.ReactiveCommand<R3.Unit, R3.Unit> LoginCommand { get; }
+    public ReactiveUI.ReactiveCommand<Unit, Unit> OpenAccountCommand { get; }
+    public ReactiveUI.ReactiveCommand<Unit, Unit> OpenAboutCommand { get; }
     public ReactiveUI.ReactiveCommand<Unit, Unit> LogoutCommand { get; }
     public ReactiveUI.ReactiveCommand<Unit, Unit> OpenNexusModsProfileCommand { get; }
     public ReactiveUI.ReactiveCommand<Unit, Unit> OpenNexusModsPremiumCommand { get; }
@@ -74,12 +74,10 @@ public class TopBarViewModel : AViewModel<ITopBarViewModel>, ITopBarViewModel
         IOverlayController overlayController,
         IOSInterop osInterop,
         ISettingsManager settingsManager,
-        IFileSystem fileSystem,
-        IWindowNotificationService notificationService)
+        IFileSystem fileSystem)
     {
         _logger = logger;
         _loginManager = loginManager;
-        _notificationService = notificationService;
 
         var workspaceController = windowManager.ActiveWorkspaceController;
 
@@ -126,13 +124,15 @@ public class TopBarViewModel : AViewModel<ITopBarViewModel>, ITopBarViewModel
             overlayController.Enqueue(welcomeOverlayViewModel);
         });
 
-        var canLogin = this.WhenAnyValue(x => x.IsLoggedIn).Select(isLoggedIn => !isLoggedIn).ToObservable();
-        LoginCommand = canLogin.ToReactiveCommand<R3.Unit, R3.Unit>(async (_, _) =>
-            {
-                await Login();
-                return R3.Unit.Default;
-            }, awaitOperation: AwaitOperation.Parallel, configureAwait: false
-        );
+        void OpenPage(ModTool tool)
+        {
+            var page = new ModToolContext { Tool = tool }.Page();
+            var behavior = workspaceController.GetDefaultOpenPageBehavior(page, NavigationInput.Default);
+            workspaceController.OpenPage(workspaceController.ActiveWorkspace.Id, page, behavior);
+        }
+
+        OpenAccountCommand = ReactiveCommand.Create(() => OpenPage(ModTool.Account));
+        OpenAboutCommand = ReactiveCommand.Create(() => OpenPage(ModTool.About));
 
         var canLogout = this.WhenAnyValue(x => x.IsLoggedIn);
         LogoutCommand = ReactiveCommand.CreateFromTask(Logout, canLogout);
@@ -186,7 +186,7 @@ public class TopBarViewModel : AViewModel<ITopBarViewModel>, ITopBarViewModel
                 _loginManager.UserInfoObservable
                     .Select(u => u?.Name)
                     .ObserveOnUIThreadDispatcher()
-                    .Subscribe(name => Username = name ?? "");
+                    .Subscribe(name => Username = name ?? "").DisposeWith(d);
 
                 workspaceController.WhenAnyValue(controller => controller.ActiveWorkspace.Title)
                     .BindToVM(this, vm => vm.ActiveWorkspaceTitle)
@@ -218,19 +218,6 @@ public class TopBarViewModel : AViewModel<ITopBarViewModel>, ITopBarViewModel
             _logger.LogError(e, "Failed to load image: {Uri}", uri);
             return null;
         }
-    }
-
-    private async Task Login()
-    {
-        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            if (Avalonia.Application.Current?.ApplicationLifetime is
-                Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop &&
-                desktop.MainWindow is MainWindow window)
-                window.OpenNexusAccount();
-            else
-                _notificationService.ShowToast(UiText.LoginSetup, ToastNotificationVariant.Neutral);
-        });
     }
 
     private async Task Logout()

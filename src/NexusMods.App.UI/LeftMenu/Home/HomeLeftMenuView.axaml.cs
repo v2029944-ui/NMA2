@@ -1,9 +1,6 @@
 using System.Reactive.Disposables;
-using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Avalonia.ReactiveUI;
 using JetBrains.Annotations;
-using NexusMods.App.UI.Windows;
 using ReactiveUI;
 
 namespace NexusMods.App.UI.LeftMenu.Home;
@@ -17,6 +14,15 @@ public partial class HomeLeftMenuView : ReactiveUserControl<IHomeLeftMenuViewMod
 
         this.WhenActivated(d =>
         {
+            this.OneWayBind(ViewModel, vm => vm.VersionsItem, view => view.VersionsItem.ViewModel)
+                .DisposeWith(d);
+
+            this.OneWayBind(ViewModel, vm => vm.ScanItem, view => view.ScanItem.ViewModel)
+                .DisposeWith(d);
+
+            this.OneWayBind(ViewModel, vm => vm.PointsItem, view => view.PointsItem.ViewModel)
+                .DisposeWith(d);
+
             this.OneWayBind(ViewModel, vm => vm.LeftMenuItemMyGames, view => view.MyGamesItem.ViewModel)
                 .DisposeWith(d);
             
@@ -24,8 +30,4 @@ public partial class HomeLeftMenuView : ReactiveUserControl<IHomeLeftMenuViewMod
                 .DisposeWith(d);
         });
     }
-
-    private void OpenWorkshop(object? sender, RoutedEventArgs e) =>
-        (TopLevel.GetTopLevel(this) as MainWindow)?.OpenWorkshop();
 }
-

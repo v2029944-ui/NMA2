@@ -36,6 +36,11 @@ public partial class DownloadsPageView : ReactiveUserControl<IDownloadsPageViewM
             this.OneWayBind(ViewModel, vm => vm.Adapter, view => view.SearchControl.Adapter)
                 .DisposeWith(disposables);
             
+            this.WhenAnyValue(view => view.ViewModel!.SelectionCount, view => view.ViewModel!.IsEmptyStateActive,
+                    (count, empty) => count > 0 && !empty)
+                .BindTo(this, view => view.SelectedActions.IsVisible)
+                .DisposeWith(disposables);
+
             // Bind command buttons
             this.BindCommand(ViewModel, vm => vm.PauseAllCommand, view => view.PauseAllButton)
                 .DisposeWith(disposables);

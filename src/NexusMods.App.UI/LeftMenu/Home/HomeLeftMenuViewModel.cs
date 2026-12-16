@@ -3,6 +3,7 @@ using JetBrains.Annotations;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Controls.Navigation;
 using NexusMods.App.UI.LeftMenu.Items;
+using NexusMods.App.UI.Pages.ModTools;
 using NexusMods.App.UI.Pages.MyGames;
 using NexusMods.App.UI.Pages.MyLoadouts;
 using NexusMods.App.UI.Resources;
@@ -17,6 +18,10 @@ namespace NexusMods.App.UI.LeftMenu.Home;
 public class HomeLeftMenuViewModel : AViewModel<IHomeLeftMenuViewModel>, IHomeLeftMenuViewModel
 {
     public WorkspaceId WorkspaceId { get; }
+    public ILeftMenuItemViewModel VersionsItem { get; }
+    public ILeftMenuItemViewModel ScanItem { get; }
+    public ILeftMenuItemViewModel PointsItem { get; }
+
     public ILeftMenuItemViewModel LeftMenuItemMyGames { get; }
     public ILeftMenuItemViewModel LeftMenuItemMyLoadouts { get; }
 
@@ -26,6 +31,9 @@ public class HomeLeftMenuViewModel : AViewModel<IHomeLeftMenuViewModel>, IHomeLe
         IWorkspaceController workspaceController)
     {
         WorkspaceId = workspaceId;
+        VersionsItem = new ModToolContext { Tool = ModTool.Versions }.Menu(workspaceController, workspaceId);
+        ScanItem = new ModToolContext { Tool = ModTool.Scan }.Menu(workspaceController, workspaceId);
+        PointsItem = new ModToolContext { Tool = ModTool.Points }.Menu(workspaceController, workspaceId);
 
         LeftMenuItemMyGames = new LeftMenuItemViewModel(
             workspaceController,

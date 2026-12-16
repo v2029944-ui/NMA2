@@ -20,6 +20,15 @@ public partial class LoadoutLeftMenuView : ReactiveUserControl<ILoadoutLeftMenuV
             this.OneWayBind(ViewModel, vm => vm.ApplyControlViewModel, view => view.ApplyControlViewHost.ViewModel)
                 .DisposeWith(disposables);
             
+            this.OneWayBind(ViewModel, vm => vm.VersionsItem, view => view.VersionsItem.ViewModel)
+                .DisposeWith(disposables);
+
+            this.OneWayBind(ViewModel, vm => vm.ScanItem, view => view.ScanItem.ViewModel)
+                .DisposeWith(disposables);
+
+            this.OneWayBind(ViewModel, vm => vm.PointsItem, view => view.PointsItem.ViewModel)
+                .DisposeWith(disposables);
+
             this.OneWayBind(ViewModel, vm => vm.LeftMenuItemLibrary, view => view.LibraryItem.ViewModel)
                 .DisposeWith(disposables);
             

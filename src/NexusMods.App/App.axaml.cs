@@ -3,7 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
-using NexusMods.App.UI.Workbench;
+using NexusMods.App.UI.WorkspaceSystem;
 using Avalonia.Markup.Xaml;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,13 +71,13 @@ public class App : Application
                 reactiveWindow.Opacity = 0;
                 reactiveWindow.Opened += (_, _) => Dispatcher.UIThread.Post(() =>
                 {
-                    var workshop = reactiveWindow.FindControl<WorkbenchView>("Workshop");
-                    mode.WindowReady = reactiveWindow.IsVisible && workshop is { IsVisible: true } &&
-                                       workshop.Bounds.Width > 0 && workshop.Bounds.Height > 0;
+                    var workspace = reactiveWindow.FindControl<WorkspaceView>("WorkspaceView");
+                    mode.WindowReady = reactiveWindow.IsVisible && workspace is { IsEffectivelyVisible: true } &&
+                                       workspace.Bounds.Width > 0 && workspace.Bounds.Height > 0;
                     if (mode.WindowReady)
                         logger.LogInformation("NMA2 main window ready ({Culture})", uiCulture.Name);
                     else
-                        logger.LogError("NMA2 failed to lay out the workbench");
+                        logger.LogError("NMA2 failed to lay out the main workspace");
                     reactiveWindow.Close();
                 }, DispatcherPriority.Background);
             }

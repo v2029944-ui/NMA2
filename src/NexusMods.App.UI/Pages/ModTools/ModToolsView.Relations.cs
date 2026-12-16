@@ -1,14 +1,15 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia;
+using NexusMods.App.UI.Workbench;
 using NexusMods.Networking.ModUpdates;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.App.UI.Pages.ModTools;
 
-public partial class WorkbenchView
+public partial class ModToolsView
 {
     private sealed record Partner(VersionRow Row)
     {

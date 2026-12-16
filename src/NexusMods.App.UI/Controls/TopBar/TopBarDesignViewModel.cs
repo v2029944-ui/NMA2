@@ -6,10 +6,8 @@ using NexusMods.Abstractions.NexusWebApi.Types;
 using NexusMods.App.UI.Controls.Navigation;
 using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.UI.Sdk;
-using R3;
 using ReactiveUI;
 using ReactiveUI.Fody.Helpers;
-using Observable = R3.Observable;
 using ReactiveCommand = ReactiveUI.ReactiveCommand;
 using Unit = System.Reactive.Unit;
 
@@ -36,7 +34,8 @@ public class TopBarDesignViewModel : AViewModel<ITopBarViewModel>, ITopBarViewMo
     public ReactiveUI.ReactiveCommand<Unit, Unit> OpenGitHubCommand => ReactiveCommand.Create(() => {});
     public ReactiveUI.ReactiveCommand<Unit, Unit> OpenStatusPageCommand => ReactiveCommand.Create(() => {});
 
-    public R3.ReactiveCommand<R3.Unit, R3.Unit> LoginCommand { get; set; }
+    public ReactiveUI.ReactiveCommand<Unit, Unit> OpenAccountCommand => Initializers.EnabledReactiveCommand;
+    public ReactiveUI.ReactiveCommand<Unit, Unit> OpenAboutCommand => Initializers.EnabledReactiveCommand;
     public ReactiveUI.ReactiveCommand<Unit, Unit> LogoutCommand { get; set; }
     public ReactiveUI.ReactiveCommand<Unit, Unit> OpenNexusModsProfileCommand => Initializers.DisabledReactiveCommand;
     public ReactiveUI.ReactiveCommand<Unit, Unit> OpenNexusModsPremiumCommand => Initializers.EnabledReactiveCommand;
@@ -47,12 +46,6 @@ public class TopBarDesignViewModel : AViewModel<ITopBarViewModel>, ITopBarViewMo
     public TopBarDesignViewModel()
     {
         LogoutCommand = ReactiveCommand.Create(ToggleLogin, this.WhenAnyValue(vm => vm.IsLoggedIn));
-        LoginCommand = ReactiveCommandExtensions.ToReactiveCommand<R3.Unit, R3.Unit>(Observable.ToObservable(this.WhenAnyValue(vm => vm.IsLoggedIn).Select(x => !x)), convert:
-            _ =>
-            {
-                ToggleLogin();
-                return R3.Unit.Default;
-            });
     }
 
     private void ToggleLogin()

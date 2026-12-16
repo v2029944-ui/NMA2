@@ -2,11 +2,12 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using NexusMods.App.UI.Workbench;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.App.UI.Pages.ModTools;
 
-public partial class WorkbenchView
+public partial class ModToolsView
 {
     private readonly List<string> _files = [];
     private ReviewReport? _report;
@@ -15,7 +16,7 @@ public partial class WorkbenchView
 
     private void DragOver(object? sender, DragEventArgs e)
     {
-        e.DragEffects = _busy == Operation.None && !DialogOpen && e.DataTransfer.Contains(DataFormat.File)
+        e.DragEffects = _tab is ModTool.Scan or ModTool.Versions && CanLeave && e.DataTransfer.Contains(DataFormat.File)
             ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
@@ -23,7 +24,7 @@ public partial class WorkbenchView
     private async void Dropped(object? sender, DragEventArgs e)
     {
         e.Handled = true;
-        if (DialogOpen) return;
+        if (_tab is not (ModTool.Scan or ModTool.Versions) || !CanLeave) return;
         try
         {
             if (e.DataTransfer.TryGetFiles() is { } files)
@@ -56,7 +57,7 @@ public partial class WorkbenchView
             Notify(UiText.SupportedArchives, true);
             return;
         }
-        if (_tab == Tab.Versions)
+        if (_tab == ModTool.Versions)
         {
             await AddToVersionsAsync(items.OfType<string>().ToArray());
             return;
@@ -64,7 +65,7 @@ public partial class WorkbenchView
         var unique = items.OfType<string>().Except(_files, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal).ToArray();
         if (_files.Count + unique.Length > ArchiveReview.MaxCount) { Notify(UiText.TooMany, true); return; }
         if (unique.Length == 0) { Notify(UiText.AlreadyAdded); return; }
-        ChangeTab(Tab.Scan);
+        if (_tab != ModTool.Scan) return;
         var first = _files.Count;
         _files.AddRange(unique);
         await CheckAsync(first);
@@ -97,6 +98,7 @@ public partial class WorkbenchView
     private void SetReport(ReviewReport? report, int idx)
     {
         _report = report;
+        _session.ArchiveQueue = (_files.ToArray(), report, idx);
         var totals = report?.Totals ?? new ReviewTotals(0, 0, 0, 0);
         QueueTitle.Text = $"{UiText.Queue}  {_files.Count}";
         ResultsTitle.Text = report == null ? UiText.Report :

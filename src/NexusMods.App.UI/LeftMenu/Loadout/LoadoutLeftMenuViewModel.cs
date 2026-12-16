@@ -13,6 +13,7 @@ using NexusMods.Abstractions.NexusModsLibrary.Models;
 using NexusMods.Sdk.Settings;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.LeftMenu.Items;
+using NexusMods.App.UI.Pages.ModTools;
 using NexusMods.App.UI.Overlays;
 using NexusMods.App.UI.Pages;
 using NexusMods.App.UI.Pages.CollectionDownload;
@@ -40,6 +41,10 @@ public class LoadoutLeftMenuViewModel : AViewModel<ILoadoutLeftMenuViewModel>, I
 {
     public WorkspaceId WorkspaceId { get; }
     
+    public ILeftMenuItemViewModel VersionsItem { get; }
+    public ILeftMenuItemViewModel ScanItem { get; }
+    public ILeftMenuItemViewModel PointsItem { get; }
+
     public ILeftMenuItemViewModel LeftMenuItemLibrary { get; }
     public ILeftMenuItemViewModel LeftMenuItemLoadout { get; }
     public ILeftMenuItemViewModel LeftMenuItemNewCollection { get; }
@@ -61,6 +66,9 @@ public class LoadoutLeftMenuViewModel : AViewModel<ILoadoutLeftMenuViewModel>, I
         IServiceProvider serviceProvider)
     {
         WorkspaceId = workspaceId;
+        VersionsItem = new ModToolContext { Tool = ModTool.Versions, Profile = loadoutContext.LoadoutId }.Menu(workspaceController, workspaceId);
+        ScanItem = new ModToolContext { Tool = ModTool.Scan, Profile = loadoutContext.LoadoutId }.Menu(workspaceController, workspaceId);
+        PointsItem = new ModToolContext { Tool = ModTool.Points, Profile = loadoutContext.LoadoutId }.Menu(workspaceController, workspaceId);
 
         var diagnosticManager = serviceProvider.GetRequiredService<IDiagnosticManager>();
         var settingsManager = serviceProvider.GetRequiredService<ISettingsManager>();

@@ -24,7 +24,8 @@ public interface ITopBarViewModel : IViewModelInterface
     public ReactiveCommand<Unit, Unit> OpenGitHubCommand { get; }
     public ReactiveCommand<Unit, Unit> OpenStatusPageCommand { get; }
 
-    public R3.ReactiveCommand<R3.Unit, R3.Unit> LoginCommand { get; }
+    public ReactiveUI.ReactiveCommand<Unit, Unit> OpenAccountCommand { get; }
+    public ReactiveUI.ReactiveCommand<Unit, Unit> OpenAboutCommand { get; }
     public ReactiveCommand<Unit, Unit> LogoutCommand { get; }
     public ReactiveCommand<Unit, Unit> OpenNexusModsProfileCommand { get; }
     public ReactiveCommand<Unit, Unit> OpenNexusModsPremiumCommand { get; }

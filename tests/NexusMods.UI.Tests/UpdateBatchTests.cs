@@ -74,7 +74,12 @@ public sealed class UpdateBatchTests(IServiceProvider services)
             var secondMod = choices.Single(c => c.File.Id == items[3].Id);
             VersionCatalog.Plan([first], choices).Select(c => c.File.Id).Should()
                 .BeEquivalentTo([items[0].Id, items[1].Id]);
-            var plan = VersionCatalog.Plan([first, first, secondMod], choices);
+            var sameTarget = choices.Where(c => c.Target == first.Target && c.HasUpdate).ToArray();
+        sameTarget.Should().HaveCount(2);
+        VersionCatalog.InstalledTargets(sameTarget).Should().ContainSingle();
+        VersionCatalog.Plan(sameTarget, choices).Should().BeEquivalentTo(VersionCatalog.Plan([first], choices));
+        VersionCatalog.InstalledTargets(choices).Should().HaveCount(2);
+        var plan = VersionCatalog.Plan([first, first, secondMod], choices);
             plan.Should().HaveCount(3);
             var result = await _catalog.UpdateBatchAsync(plan, clean, checkpoints, default);
             result.Profiles.Should().Be(2);

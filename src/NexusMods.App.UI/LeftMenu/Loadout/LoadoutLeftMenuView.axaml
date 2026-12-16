@@ -18,6 +18,7 @@
         <ScrollViewer Grid.Row="0">
             <StackPanel x:Name="LeftMenuStack">
                 <items:LeftMenuItemView x:Name="LibraryItem" />
+                <items:LeftMenuItemView x:Name="VersionsItem" />
 
                 <!-- installed mods section -->
                 <StackPanel>
@@ -50,6 +51,8 @@
                                        Theme="{StaticResource BodySMSemiTheme}" />
                         </Expander.Header>
                         <StackPanel Spacing="{StaticResource Spacing-0.5}">
+                            <items:LeftMenuItemView x:Name="ScanItem" />
+                            <items:LeftMenuItemView x:Name="PointsItem" />
                             <items:LeftMenuItemView x:Name="HealthCheckItem" />
                             <items:LeftMenuItemView x:Name="ExternalChangesItem" />
                         </StackPanel>

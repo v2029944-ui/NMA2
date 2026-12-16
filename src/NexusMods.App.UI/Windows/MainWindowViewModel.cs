@@ -345,6 +345,8 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
     /// <inheritdoc/>
     public IWorkspaceController WorkspaceController { get; }
 
+    internal Pages.ModTools.ModToolsSession? ToolSession { get; set; }
+
     [Reactive] public ISpineViewModel Spine { get; set; }
 
     [Reactive] public ILeftMenuViewModel? LeftMenu { get; set; }

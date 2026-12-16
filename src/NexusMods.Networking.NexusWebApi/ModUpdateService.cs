@@ -314,7 +314,10 @@ public class ModUpdateService : IModUpdateService, IDisposable
     }
 
     /// <inheritdoc />
-    public IObservable<bool> HasAnyUpdatesObservable(Func<ModUpdatesOnModPage, ModUpdatesOnModPage?>? select = null)
+    public IObservable<bool> HasAnyUpdatesObservable(
+        Func<ModUpdatesOnModPage, ModUpdatesOnModPage?>? select = null,
+        int minimumFiles = 1,
+        Func<ModUpdateOnPage, bool>? includeFile = null)
     {
         var observable = _newestModOnAnyPageCache.Connect()
             .Transform(kv => kv.Value);
@@ -327,11 +330,14 @@ public class ModUpdateService : IModUpdateService, IDisposable
         var triggerObservable = _filterService.FilterTrigger
             .Select(_ => _newestModOnAnyPageCache.Items.Select(kv => kv.Value));
 
-        // Merge the observables and check if any updates exist after filtering
+        ArgumentOutOfRangeException.ThrowIfLessThan(minimumFiles, 1);
         return observable
             .Select(changeSet => _newestModOnAnyPageCache.Items.Select(kv => kv.Value))
             .Merge(triggerObservable)
-            .Select(updates => updates.Any(update => select(update) != null))
+            .Select(updates => updates.SelectMany(update => select(update)?.FileMappings ?? [])
+                .Where(mapping => mapping.NewerFiles.Length != 0 && (includeFile == null || includeFile(mapping)))
+                .DistinctBy(mapping => mapping.NewestFile.Id)
+                .Take(minimumFiles).Count() == minimumFiles)
             .DistinctUntilChanged();
     }
 

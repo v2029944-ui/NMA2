@@ -5,11 +5,12 @@ using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using NexusMods.App.UI.Workbench;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.App.UI.Pages.ModTools;
 
-public partial class WorkbenchView
+public partial class ModToolsView
 {
     private bool DialogOpen => ConfirmPanel.IsVisible || PreviewPanel.IsVisible;
     private CancellationTokenSource? _viewer;
@@ -141,6 +142,13 @@ public partial class WorkbenchView
     private void PreviousPicture(object? sender, RoutedEventArgs e) => StepPicture(-1);
     private void NextPicture(object? sender, RoutedEventArgs e) => StepPicture(1);
     private void ClosePreview(object? sender, RoutedEventArgs e) => HidePreview();
+
+    internal void HandleOutsidePress(PointerPressedEventArgs e)
+    {
+        if (!DialogOpen || new Avalonia.Rect(Bounds.Size).Contains(e.GetPosition(this))) return;
+        if (PreviewPanel.IsVisible) DismissPreview(this, e);
+        else e.Handled = true;
+    }
 
     private void DismissPreview(object? sender, PointerPressedEventArgs e)
     {

@@ -1,22 +1,21 @@
 <UserControl
-    x:Class="NexusMods.App.UI.Workbench.WorkbenchView"
+    x:Class="NexusMods.App.UI.Pages.ModTools.ModToolsView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk"
+    xmlns:tools="clr-namespace:NexusMods.App.UI.Pages.ModTools"
     xmlns:w="clr-namespace:NexusMods.App.UI.Workbench"
+    xmlns:pageHeader="clr-namespace:NexusMods.App.UI.Controls.PageHeader"
     FontFamily="Segoe UI, Inter, sans-serif" FontSize="14" Foreground="#F3F2FA"
-    Background="#12131A" DragDrop.AllowDrop="True">
+    Background="{StaticResource SurfaceTransparentBrush}" DragDrop.AllowDrop="True">
     <UserControl.Styles>
         <Style Selector="TextBlock">
             <Setter Property="LineHeight" Value="19"/>
             <Setter Property="FontFamily" Value="Segoe UI, Inter, sans-serif"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-        <Style Selector="TextBlock.title">
-            <Setter Property="LineHeight" Value="37"/>
-            <Setter Property="FontSize" Value="28"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="LetterSpacing" Value="-0.5"/>
+        <Style Selector="pageHeader|PageHeader /template/ TextBlock#TitleTextBlock">
+            <Setter Property="LineHeight" Value="32"/>
         </Style>
         <Style Selector="TextBlock.head">
             <Setter Property="LineHeight" Value="24"/>
@@ -86,31 +85,6 @@
         <Style Selector="Button:pressed /template/ Border#ButtonSurface">
             <Setter Property="Opacity" Value="0.78"/>
         </Style>
-        <Style Selector="Button.nav">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="HorizontalAlignment" Value="Stretch"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="Padding" Value="12,9"/>
-            <Setter Property="Foreground" Value="#CFCDDC"/>
-        </Style>
-        <Style Selector="w|WorkbenchView.dense Button.nav">
-            <Setter Property="Padding" Value="12,6"/>
-            <Setter Property="MinHeight" Value="32"/>
-        </Style>
-        <Style Selector="w|WorkbenchView.dense TextBlock.caption">
-            <Setter Property="Margin" Value="14,8,0,4"/>
-        </Style>
-        <Style Selector="Button.nav TextBlock">
-            <Setter Property="Foreground" Value="#CFCDDC"/>
-        </Style>
-        <Style Selector="Button.nav.active">
-            <Setter Property="Background" Value="#322A49"/>
-            <Setter Property="Foreground" Value="#C7B3FF"/>
-        </Style>
-        <Style Selector="Button.nav.active TextBlock">
-            <Setter Property="Foreground" Value="#D6C6FF"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-        </Style>
         <Style Selector="Button.small">
             <Setter Property="Padding" Value="9,5"/>
             <Setter Property="MinHeight" Value="32"/>
@@ -119,15 +93,6 @@
         <Style Selector="Button.ghost">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#BFBED1"/>
-        </Style>
-        <Style Selector="Button.sys">
-            <Setter Property="Width" Value="46"/>
-            <Setter Property="Height" Value="42"/>
-            <Setter Property="CornerRadius" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
-        </Style>
-        <Style Selector="Button.sys.close:pointerover /template/ Border#ButtonSurface">
-            <Setter Property="Background" Value="#CB4357"/>
         </Style>
         <Style Selector="Button.filter">
             <Setter Property="Background" Value="Transparent"/>
@@ -211,220 +176,56 @@
             <Setter Property="Foreground" Value="#B2B4C7"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
-        <Style Selector="w|WorkbenchView.narrow TextBlock.versionSize">
+        <Style Selector="TextBlock.numberColumn, StackPanel.numberColumn">
+            <Setter Property="Width" Value="154"/>
+        </Style>
+        <Style Selector="TextBlock.stateColumn, StackPanel.stateColumn">
+            <Setter Property="Width" Value="127"/>
+        </Style>
+        <Style Selector="Grid.actionColumn">
+            <Setter Property="Width" Value="112"/>
+        </Style>
+        <Style Selector="Grid.actionColumn Button">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+        <Style Selector="tools|ModToolsView.compact TextBlock.numberColumn, tools|ModToolsView.compact StackPanel.numberColumn">
+            <Setter Property="Width" Value="142"/>
+        </Style>
+        <Style Selector="tools|ModToolsView.compact TextBlock.stateColumn, tools|ModToolsView.compact StackPanel.stateColumn">
+            <Setter Property="Width" Value="111"/>
+        </Style>
+        <Style Selector="tools|ModToolsView.compact Grid.actionColumn">
+            <Setter Property="Width" Value="44"/>
+        </Style>
+        <Style Selector="tools|ModToolsView.compact TextBlock.rowAction">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
-        <Style Selector="w|WorkbenchView.medium TextBlock.utilityText">
+        <Style Selector="tools|ModToolsView.compact Grid.actionColumn Button">
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="Width" Value="34"/>
+        </Style>
+        <Style Selector="tools|ModToolsView.narrow TextBlock.versionSize">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
-        <Style Selector="w|WorkbenchView.narrow Button.utility">
+        <Style Selector="tools|ModToolsView.medium TextBlock.utilityText">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="tools|ModToolsView.narrow Button.utility">
             <Setter Property="Padding" Value="10,7"/>
         </Style>
-        <Style Selector="w|WorkbenchView.narrow Button.filter">
+        <Style Selector="tools|ModToolsView.narrow Button.filter">
             <Setter Property="Padding" Value="6,6"/>
         </Style>
-        <Style Selector="w|WorkbenchView.medium TextBlock.versionDate">
+        <Style Selector="tools|ModToolsView.medium TextBlock.versionDate">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
     </UserControl.Styles>
 
-    <Grid ColumnDefinitions="220,*" RowDefinitions="44,*,Auto">
-        <Border Grid.RowSpan="3" Background="#191A23" BorderBrush="#2B2C38" BorderThickness="0,0,1,0">
-            <Grid RowDefinitions="80,*,Auto">
-                <StackPanel Orientation="Horizontal" Margin="23,0,0,0" Spacing="12" PointerPressed="TitlePressed">
-                    <Viewbox Width="39" Height="39">
-                        <Canvas Width="50" Height="40">
-                            <Path Fill="#9471F7" Data="M0 37V3H10V37Z"/>
-                            <Path Fill="#F0EAFF" Data="M0 3H11L33 37H22Z"/>
-                            <Path Fill="#BBA1FF" Data="M22 37L34 3H45L33 37Z"/>
-                            <Path Fill="#FFBD6B" Data="M38 37L41 29H49L46 37Z"/>
-                        </Canvas>
-                    </Viewbox>
-                    <TextBlock Text="NMA2" FontSize="24" LineHeight="32" FontWeight="Bold" LetterSpacing="0.6"/>
-                </StackPanel>
-                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="12,0" Spacing="3" x:Name="SideNav">
-                        <TextBlock Classes="caption" Text="{x:Static loc:UiText.WorkbenchSection}" Margin="14,3,0,6"/>
-                        <Button Classes="nav active" x:Name="NavArchiveCheck" Tag="Scan" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M12 2 L22 7 12 12 2 7 Z M2 12 L12 17 22 12 M2 17 L12 22 22 17"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.ArchiveCheck}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="nav" x:Name="NavVersions" Tag="Versions" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M21 9A9.4 9.4 0 0 0 3 9M3 3V9H9M3 15A9.4 9.4 0 0 0 21 15M21 21V15H15"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.VTitle}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="nav" x:Name="NavCheckpoints" Tag="Points" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M3 10 A9 9 0 1 1 4 17 M3 5 V11 H9 M12 7 V12 L16 15"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.Checkpoints}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        <TextBlock Classes="caption" Text="{x:Static loc:UiText.Management}"/>
-                        <Button Classes="nav" x:Name="NavGames" Tag="Games" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M6 5 H18 C21 5 22 14 22 17 C22 20 20 21 18 19 L15 16 H9 L6 19 C4 21 2 20 2 17 C2 14 3 5 6 5 Z M6 10.5 H10 M8 8.5 V12.5 M15 12 H15.4 M18 9 H18.4"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.Games}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="nav" x:Name="NavProfiles" Tag="Profiles" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.Profiles}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="nav" x:Name="NavDownloads" Tag="Downloads" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M12 2 V15 M6 9 L12 15 18 9 M3 15 V19 Q3 21 5 21 H19 Q21 21 21 19 V15"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.Downloads}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        <StackPanel x:Name="ProfileNav" IsVisible="False" Spacing="3">
-                            <TextBlock Classes="caption" Text="{x:Static loc:UiText.CurrentProfile}"/>
-                            <Button Classes="nav" x:Name="NavOpenMods" Tag="Mods" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M4 5 H20 V20 H4 Z M9 5 V3 H15 V5 M8 10 H16 M8 15 H14"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.OpenMods}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="nav" x:Name="NavLibrary" Tag="Library" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M3 4 H7 V20 H3 Z M10 4 V20 M13 5 L17 4 21 19 17 20 Z"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.Library}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="nav" x:Name="NavModRules" Tag="Rules" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M2 6 H7 M11 6 H22 M2 12 H14 M18 12 H22 M2 18 H5 M9 18 H22 M7 4 H11 V8 H7 Z M14 10 H18 V14 H14 Z M5 16 H9 V20 H5 Z"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.ModRules}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="nav" x:Name="NavChanges" Tag="Changes" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M4 7 H20 L15 2 M20 17 H4 L9 22"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.Changes}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="nav" x:Name="NavHealthChecks" Tag="Diagnostics" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M6 12 H9 L11 7 14 17 16 12 H18"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.HealthChecks}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        </StackPanel>
-                    </StackPanel>
-                </ScrollViewer>
-                <StackPanel Grid.Row="2" Margin="12,8,12,16" Spacing="3">
-                    <Button Classes="nav" x:Name="NavAccount" Tag="Account" Click="Navigate">
-                        <StackPanel Spacing="12" Orientation="Horizontal">
-                            <Viewbox Width="19" Height="19">
-                                <Canvas Width="24" Height="24">
-                                    <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"
-                                          Data="M16 6A4 4 0 1 1 8 6A4 4 0 1 1 16 6M3 21V19C3 12 21 12 21 19V21Z"/>
-                                </Canvas>
-                            </Viewbox>
-                            <TextBlock Text="Nexus Mods" FontSize="14"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="nav" x:Name="NavSettings" Tag="Settings" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M9 4 L10 2 H14 L15 4 18 5 20 5 22 9 20 11 V13 L22 15 20 19 17 19 15 20 14 22 H10 L9 20 6 19 4 19 2 15 4 13 V11 L2 9 4 5 7 5 Z M16 12 A4 4 0 1 1 8 12 A4 4 0 1 1 16 12"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.Settings}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="nav" x:Name="NavAbout" Tag="About" Click="Navigate">
-                            <StackPanel Spacing="12" Orientation="Horizontal">
-                                <Viewbox Width="19" Height="19">
-                                    <Canvas Width="24" Height="24">
-                                        <Path Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.75" StrokeJoin="Round" StrokeLineCap="Round" Data="M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M12 11 V17 M12 7 V7.3"/>
-                                    </Canvas>
-                                </Viewbox>
-                                <TextBlock Text="{x:Static loc:UiText.About}" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <Grid Grid.Column="1" ColumnDefinitions="*,Auto">
-            <Border Background="Transparent" PointerPressed="TitlePressed">
-                <StackPanel Orientation="Horizontal" Spacing="9" Margin="28,0,0,0">
-                    <Ellipse Fill="#75DDBE" Width="7" Height="7" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="NetworkState" Text="{x:Static loc:UiText.DataLocal}" Foreground="#AFB6C7" FontSize="12"/>
-                </StackPanel>
-            </Border>
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Button Classes="small ghost" x:Name="ProfileAccountLink" Tag="Account" Click="Navigate" MaxWidth="258"
-                        Margin="4,0,12,0" Content="{x:Static loc:UiText.AccountConnect}" ToolTip.Tip="{x:Static loc:UiText.AccountTitle}"/>
-                <Button Classes="ghost sys" ToolTip.Tip="{x:Static loc:UiText.Minimize}" AutomationProperties.Name="{x:Static loc:UiText.Minimize}" Click="MinimizeWindow">
-                    <Path Stroke="#DFDEEF" StrokeThickness="1.2" Data="M0 1H12"/>
-                </Button>
-                <Button Classes="ghost sys" ToolTip.Tip="{x:Static loc:UiText.ToggleSize}" AutomationProperties.Name="{x:Static loc:UiText.ToggleSize}" Click="ToggleMaximize">
-                    <Rectangle Width="11" Height="11" Stroke="#DFDEEF" StrokeThickness="1.15"/>
-                </Button>
-                <Button Classes="ghost sys close" ToolTip.Tip="{x:Static loc:UiText.Close}" AutomationProperties.Name="{x:Static loc:UiText.Close}" Click="CloseWindow">
-                    <Path Stroke="#DFDEEF" StrokeThickness="1.3" Data="M0 0L11 11M11 0L0 11"/>
-                </Button>
-            </StackPanel>
-        </Grid>
-
-        <Grid Grid.Row="1" Grid.Column="1" Margin="30,12,30,24" RowDefinitions="Auto,*,Auto,Auto">
-            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,22">
-                <StackPanel Spacing="6" VerticalAlignment="Center" Margin="0,0,16,0">
-                    <TextBlock x:Name="PageHeading" Classes="title" Text="{x:Static loc:UiText.ArchiveCheck}"/>
-                    <TextBlock x:Name="PageDescription" Classes="hint" Text="{x:Static loc:UiText.ReviewSubtitle}"/>
-                </StackPanel>
+    <Grid RowDefinitions="*,Auto">
+        <Grid Margin="24,24,24,20" RowDefinitions="Auto,*,Auto,Auto">
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+                <pageHeader:PageHeader x:Name="PageHeading" Margin="0,0,16,0"
+                                       VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                     <ComboBox x:Name="ProfilePicker" MaxWidth="295" MinWidth="204" Height="40" IsVisible="False"
                               AutomationProperties.Name="{x:Static loc:UiText.Profiles}" SelectionChanged="ProfileChanged">
@@ -434,7 +235,7 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <Button x:Name="AddGameButton" Tag="Games" Click="Navigate" Content="{x:Static loc:UiText.AddGame}"/>
+                    <Button x:Name="AddGameButton" Click="AddGame" Content="{x:Static loc:UiText.AddGame}"/>
                 </StackPanel>
             </Grid>
 
@@ -450,7 +251,7 @@
                             </LinearGradientBrush>
                         </Border.Background>
                         <Grid MinHeight="233" ColumnDefinitions="1.22*,*">
-                            <w:ReviewArtwork Grid.Column="1" IsHitTestVisible="False" MaxHeight="284"/>
+                            <tools:ReviewArtwork Grid.Column="1" IsHitTestVisible="False" MaxHeight="284"/>
                             <StackPanel VerticalAlignment="Center" Margin="32,28,0,28" Spacing="12">
                                 <TextBlock Text="{x:Static loc:UiText.DropHeading}" FontSize="23" LineHeight="32" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                 <TextBlock Text="{x:Static loc:UiText.DropInfo}" Classes="hint" MaxWidth="406" HorizontalAlignment="Left" FontSize="14" LineHeight="21"/>
@@ -541,7 +342,7 @@
                                 <Path Stroke="#E4D7E3" StrokeThickness="1.4" Data="M1 3H15M3 3L4 15H12L13 3M5 3V1H11V3M6 6V12M10 6V12"/>
                             </Button>
                         </Grid>
-                        <TextBlock Grid.Row="3" Classes="hint" Margin="4,12,4,2" Text="{x:Static loc:UiText.CurrentOnly}" FontSize="12" LineHeight="17"/>
+                        <TextBlock Grid.Row="3" Classes="hint" Margin="4,12,4,2" IsVisible="{Binding #UpButton.IsVisible}" Text="{x:Static loc:UiText.CurrentOnly}" FontSize="12" LineHeight="17"/>
                     </Grid>
                 </Border>
                 <Border Classes="card" Grid.Column="2" Padding="16,12">
@@ -650,19 +451,20 @@
                 <Border Grid.Row="2" Classes="card" ClipToBounds="True">
                     <Grid RowDefinitions="Auto,*">
                         <Border Background="#21222D" Padding="15,11,17,10" x:Name="VersionHeaders" CornerRadius="13,13,0,0">
-                            <Grid ColumnDefinitions="*,154,Auto,Auto,127,112,35">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,35">
                                 <TextBlock Text="{x:Static loc:UiText.VMod}" Classes="colTitle"/>
-                                <TextBlock Grid.Column="1" Text="{x:Static loc:UiText.Version}" Classes="colTitle"/>
+                                <TextBlock Grid.Column="1" Text="{x:Static loc:UiText.Version}" Classes="colTitle numberColumn"/>
                                 <TextBlock Grid.Column="2" Text="{x:Static loc:UiText.VSize}" Width="94" Classes="colTitle versionSize"/>
                                 <TextBlock Grid.Column="3" Text="{x:Static loc:UiText.VAdded}" Width="103" Classes="colTitle versionDate"/>
-                                <TextBlock Grid.Column="4" Text="{x:Static loc:UiText.VState}" Classes="colTitle"/>
+                                <TextBlock Grid.Column="4" Text="{x:Static loc:UiText.VState}" Classes="colTitle stateColumn"/>
+                                <Grid Grid.Column="5" Classes="actionColumn"/>
                             </Grid>
                         </Border>
                         <ListBox Grid.Row="1" x:Name="VersionList" DoubleTapped="VersionDoubleTapped" Margin="3,2,3,3"
                                  AutomationProperties.Name="{x:Static loc:UiText.VTitle}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="w:VersionRow">
-                                    <Grid ColumnDefinitions="*,154,Auto,Auto,127,112,35" Margin="2,0" MinHeight="41">
+                                    <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,35" Margin="2,0" MinHeight="41">
                                         <Grid ColumnDefinitions="68,*" Margin="0,0,12,0" ColumnSpacing="12">
                                             <Button Name="RowPreviewButton" Classes="previewTile" Height="39" Click="OpenPreview" AutomationProperties.Name="{Binding PreviewLabel}">
                                                 <Image Stretch="UniformToFill" Source="{Binding Preview}"/>
@@ -674,32 +476,32 @@
                                                 </ToolTip.Tip>
                                             </Button>
                                             <StackPanel VerticalAlignment="Center" Grid.Column="1" ToolTip.Tip="{Binding Description}" Spacing="1">
-                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="14" FontWeight="SemiBold"/>
+                                                <TextBlock Name="VersionName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="14" FontWeight="SemiBold"/>
                                                 <TextBlock Text="{Binding File}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="#A1A5BD"/>
                                             </StackPanel>
                                         </Grid>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6" ToolTip.Tip="{Binding TargetDetails}">
+                                        <StackPanel Grid.Column="1" Classes="numberColumn" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6" ToolTip.Tip="{Binding TargetDetails}">
                                             <TextBlock Text="{Binding Version}" MaxWidth="{Binding VersionWidth}" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="#D9D9EB" ToolTip.Tip="{Binding Version}"/>
                                             <Path Theme="{StaticResource ModVersionArrow}" IsVisible="{Binding ShowArrow}"/>
                                             <TextBlock Text="{Binding Target}" MaxWidth="60" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="#8DCDFF" FontWeight="SemiBold" IsVisible="{Binding ShowArrow}"/>
                                         </StackPanel>
                                         <TextBlock Grid.Column="2" Classes="versionSize" Text="{Binding Size}" Width="94" FontSize="13" Foreground="#B7BACF"/>
                                         <TextBlock Grid.Column="3" Classes="versionDate" Text="{Binding Date}" Width="103" FontSize="13" Foreground="#B7BACF"/>
-                                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding Description}">
+                                        <StackPanel Grid.Column="4" Classes="stateColumn" Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding Description}">
                                             <Path IsVisible="{Binding Installed}" Stroke="#7EE1BA" StrokeThickness="1.65" Data="M0 5L4 9L12 0" VerticalAlignment="Center"/>
                                             <TextBlock Foreground="{Binding Color}" Text="{Binding Status}" FontSize="13" MaxWidth="117" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
-                                        <Grid Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <Button Name="UpdateVersionButton" IsVisible="{Binding HasUpdate}" Click="RequestUpdate" Classes="small" Background="#293E57" ToolTip.Tip="{Binding TargetDetails}">
+                                        <Grid Grid.Column="5" Classes="actionColumn" VerticalAlignment="Center">
+                                            <Button Name="UpdateVersionButton" AutomationProperties.Name="{Binding Action}" IsVisible="{Binding HasUpdate}" Click="RequestUpdate" Classes="small" Background="#293E57" ToolTip.Tip="{Binding TargetDetails}">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                     <Path Data="M6 0V9M1 5L6 10L11 5M0 14H12" StrokeThickness="1.65" Stroke="#8FCEFF" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding Action}" Foreground="#A1D6FF" FontSize="13" FontWeight="SemiBold"/>
+                                                    <TextBlock Classes="rowAction" Text="{Binding Action}" Foreground="#A1D6FF" FontSize="13" FontWeight="SemiBold"/>
                                                 </StackPanel>
                                             </Button>
-                                            <Button Name="DeleteVersionButton" IsVisible="{Binding CanRemove}" Click="AskCleanup" Classes="small" Background="#382A36" ToolTip.Tip="{x:Static loc:UiText.VRemove}">
+                                            <Button Name="DeleteVersionButton" AutomationProperties.Name="{x:Static loc:UiText.VRemove}" IsVisible="{Binding CanRemove}" Click="AskCleanup" Classes="small" Background="#382A36" ToolTip.Tip="{x:Static loc:UiText.VRemove}">
                                                 <StackPanel Orientation="Horizontal" Spacing="7">
                                                     <Path Stroke="#FBADB7" StrokeThickness="1.4" Data="M0 3H15M5 3V1H10V3M2 3L3 15H12L13 3M6 6V12M9 6V12" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{x:Static loc:UiText.Delete}" FontSize="13" Foreground="#FFB5C4"/>
+                                                    <TextBlock Classes="rowAction" Text="{x:Static loc:UiText.Delete}" FontSize="13" Foreground="#FFB5C4"/>
                                                 </StackPanel>
                                             </Button>
                                             <Button IsVisible="{Binding ShowFileButton}" Click="ChooseUpdateFile" Classes="small ghost" ToolTip.Tip="{x:Static loc:UiText.VUpdateFromFile}" AutomationProperties.Name="{x:Static loc:UiText.VUpdateFromFile}">
@@ -756,7 +558,7 @@
                         <TextBlock Grid.Row="1" x:Name="ActivityEmpty" Classes="hint" HorizontalAlignment="Center" FontSize="15" Margin="20"/>
                         <ListBox Grid.Row="1" x:Name="ActivityList" Margin="6,4" IsVisible="False">
                             <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="w:UpdateActivity">
+                                <DataTemplate x:DataType="tools:UpdateActivity">
                                     <Border BorderBrush="#333442" BorderThickness="0,0,0,1" Padding="2,3,2,12">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
                                             <StackPanel Spacing="5">
@@ -860,7 +662,7 @@
             </Grid>
 
             <Grid Grid.Row="1" x:Name="PointsView" IsVisible="False" RowDefinitions="Auto,*,Auto">
-                <Border Classes="card" Padding="18">
+                <Border x:Name="CreatePointBar" Classes="card" Padding="18">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <TextBox x:Name="PointName" Watermark="{x:Static loc:UiText.PointName}" MaxLength="80" VerticalAlignment="Center" AutomationProperties.Name="{x:Static loc:UiText.PointName}"/>
                         <Button x:Name="CreatePointButton" HorizontalAlignment="Right" Classes="primary" Content="{x:Static loc:UiText.CreatePoint}" Grid.Column="1" Click="CreatePoint"/>
@@ -905,8 +707,8 @@
                                 </Grid>
                             </Border>
                         </Grid>
-                        <TextBlock Classes="hint" x:Name="PointsEmpty" Text="{x:Static loc:UiText.PointEmpty}" HorizontalAlignment="Center"/>
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <TextBlock Classes="hint" x:Name="PointsEmpty" Text="{x:Static loc:UiText.PointEmpty}" TextAlignment="Center" HorizontalAlignment="Center"/>
+                        <StackPanel Grid.Row="1" x:Name="PointActions" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,12,0,0">
                             <Button x:Name="DeletePointButton" Classes="ghost" Content="{x:Static loc:UiText.Delete}" Click="AskDelete"/>
                             <Button x:Name="RestorePointButton" Classes="primary" Content="{x:Static loc:UiText.PointRestore}" Click="AskRestore"/>
                         </StackPanel>
@@ -1023,7 +825,6 @@
                                 </Grid>
                                 <TextBlock Classes="hint" Text="{x:Static loc:UiText.AccountCheckHint}"/>
                                 <TextBlock x:Name="LastVersionCheck" FontSize="12" TextWrapping="Wrap" Foreground="#B1A4D4"/>
-                                <Button x:Name="AccountVersions" Classes="small" Tag="Versions" Content="{x:Static loc:UiText.AccountShowVersions}" Click="Navigate" Margin="0,4,0,0"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -1066,7 +867,7 @@
             </Grid>
         </Grid>
 
-        <Border Grid.Row="2" Grid.Column="1" x:Name="NoticePanel" Background="#342E48" Margin="30,0,30,18"
+        <Border Grid.Row="1" x:Name="NoticePanel" Background="#342E48" Margin="24,0,24,16"
                 CornerRadius="10" Padding="14,7,5,7" IsVisible="False">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock TextWrapping="Wrap" FontSize="14" x:Name="Notice"/>
@@ -1076,7 +877,7 @@
             </Grid>
         </Border>
 
-        <Grid x:Name="PreviewPanel" Grid.ColumnSpan="2" Grid.RowSpan="3" IsVisible="False" ZIndex="3"
+        <Grid x:Name="PreviewPanel" Grid.RowSpan="2" IsVisible="False" ZIndex="3"
               KeyboardNavigation.TabNavigation="Cycle">
             <Border Background="#D5090A10" PointerPressed="DismissPreview"/>
             <Border x:Name="PreviewCard" Classes="card" Margin="42,32" MaxHeight="840" MaxWidth="1190" ClipToBounds="True"
@@ -1131,7 +932,7 @@
             </Border>
         </Grid>
 
-        <Border x:Name="ConfirmPanel" Grid.ColumnSpan="2" Grid.RowSpan="3" Background="#AD080911" IsVisible="False"
+        <Border x:Name="ConfirmPanel" Grid.RowSpan="2" Background="#AD080911" IsVisible="False"
                 KeyboardNavigation.TabNavigation="Cycle" ZIndex="2">
             <Border Classes="card" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26" Width="546">
                 <StackPanel Spacing="15">

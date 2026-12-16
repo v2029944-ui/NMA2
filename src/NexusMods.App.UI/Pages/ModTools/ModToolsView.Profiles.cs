@@ -1,11 +1,12 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using NexusMods.App.UI.Workbench;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.App.UI.Pages.ModTools;
 
-public partial class WorkbenchView
+public partial class ModToolsView
 {
     private Operation _confirmation;
     private ProfileOption? _subject;
@@ -15,7 +16,7 @@ public partial class WorkbenchView
     {
         if (Selected is not { } profile)
         {
-            GoToManager(ManagerPages.Target.Games);
+            AddGame(sender, e);
             return;
         }
         if (_report is not { CanImport: true } report) return;

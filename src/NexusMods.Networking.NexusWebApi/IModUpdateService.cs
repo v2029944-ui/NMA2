@@ -83,8 +83,13 @@ public interface IModUpdateService
     ///     If null is passed, default filters will be applied automatically.
     ///     To get unfiltered data, pass an empty filter function that returns the input unchanged.
     /// </param>
+    /// <param name="minimumFiles">Minimum number of distinct target files required.</param>
+    /// <param name="includeFile">Optional restriction applied after the mod page filters.</param>
     /// <returns>An observable that emits the overall update state for the library.</returns>
-    IObservable<bool> HasAnyUpdatesObservable(Func<ModUpdatesOnModPage, ModUpdatesOnModPage?>? select = null);
+    IObservable<bool> HasAnyUpdatesObservable(
+        Func<ModUpdatesOnModPage, ModUpdatesOnModPage?>? select = null,
+        int minimumFiles = 1,
+        Func<ModUpdateOnPage, bool>? includeFile = null);
 
     /// <summary>
     /// Gets all mod pages that have updates available in the library.

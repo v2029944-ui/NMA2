@@ -6,7 +6,6 @@
     Width="1280" Height="800"
     MinHeight="620" MinWidth="940"
     WindowStartupLocation="CenterScreen"
-    xmlns:studio="clr-namespace:NexusMods.App.UI.Workbench"
     mc:Ignorable="d"
     x:Class="NexusMods.App.UI.Windows.MainWindow"
     x:TypeArguments="windows:MainWindowViewModel"
@@ -29,8 +28,7 @@
     </Design.DataContext>
 
     <Grid>
-        <Grid x:Name="ManagerFrame" ColumnDefinitions="72,232,*" RowDefinitions="Auto,*"
-              IsVisible="{Binding !#Workshop.IsVisible}">
+        <Grid x:Name="ManagerFrame" ColumnDefinitions="72,232,*" RowDefinitions="Auto,*">
             <Border x:Name="TopBarBorder"
                     Grid.Column="1"
                     Grid.ColumnSpan="2"
@@ -59,7 +57,6 @@
                 <workspace:WorkspaceView x:Name="WorkspaceView" />
             </Border>
         </Grid>
-        <studio:WorkbenchView x:Name="Workshop" ZIndex="1"/>
         <Border x:Name="OverlayBorder"
                 IsVisible="False" Background="{StaticResource BrandTranslucentDark800Brush}"
                 Grid.Column="0"

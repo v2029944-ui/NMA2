@@ -16,6 +16,10 @@ public class LoadoutLeftMenuDesignViewModel : AViewModel<ILoadoutLeftMenuViewMod
     public WorkspaceId WorkspaceId { get; } = new();
     public IApplyControlViewModel ApplyControlViewModel { get; } = new ApplyControlDesignViewModel();
     
+    public ILeftMenuItemViewModel VersionsItem { get; } = new LeftMenuItemDesignViewModel();
+    public ILeftMenuItemViewModel ScanItem { get; } = new LeftMenuItemDesignViewModel();
+    public ILeftMenuItemViewModel PointsItem { get; } = new LeftMenuItemDesignViewModel();
+
     public ILeftMenuItemViewModel LeftMenuItemLibrary { get; } = new LeftMenuItemDesignViewModel
     {
         Text = new StringComponent(Language.LibraryPageTitle),

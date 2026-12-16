@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.App.UI.Pages.ModTools;
 
 public partial class ReviewArtwork : UserControl
 {

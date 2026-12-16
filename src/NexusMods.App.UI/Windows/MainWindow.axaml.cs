@@ -6,7 +6,13 @@ using Avalonia.ReactiveUI;
 using Avalonia.Platform;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using NexusMods.App.UI.Controls.Navigation;
+using NexusMods.App.UI.Pages.ModTools;
+using NexusMods.App.UI.Pages.MyGames;
+using NexusMods.App.UI.Workbench;
 using NexusMods.App.UI.WorkspaceSystem;
+using NexusMods.MnemonicDB.Abstractions;
+using NexusMods.Sdk.Loadouts;
 using NexusMods.App.UI.Extensions;
 using ReactiveUI;
 
@@ -21,7 +27,9 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         ExtendClientAreaTitleBarHeightHint = 44; // 44 pixels drag height to match the top bar
         
         InitializeComponent();
+        ManagerFrame.DetachedFromVisualTree += (_, _) => DisposeModTools();
         AddHandler(KeyDownEvent, HandleKeys, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, HandleOutsidePress, RoutingStrategies.Tunnel);
 
         #if DEBUG
         this.AttachDevTools();
@@ -62,7 +70,12 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
             this.WhenAnyValue(view => view.ViewModel)
                 .WhereNotNull()
-                .SubscribeWithErrorLogging(Workshop.Connect)
+                .SubscribeWithErrorLogging(_ => EnsureSession())
+                .DisposeWith(disposables);
+            Disposable.Create(DisposeModTools).DisposeWith(disposables);
+
+            this.WhenAnyValue(view => view.ViewModel!.WorkspaceController.ActiveWorkspace.SelectedTab.Contents)
+                .SubscribeWithErrorLogging(page => _modTools?.PageChanged(page?.ViewModel as ModToolPageViewModel))
                 .DisposeWith(disposables);
 
             this.OneWayBind(ViewModel, vm => vm.WorkspaceController.ActiveWorkspace, view => view.WorkspaceView.ViewModel)
@@ -97,45 +110,69 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         });
     }
 
-    internal void OpenWorkshop()
+    private ModToolsSession? _modTools;
+    internal ModToolsSession ModTools => _modTools ??= new ModToolsSession(ViewModel!);
+    private void EnsureSession() => _ = ModTools;
+
+    private void DisposeModTools()
     {
-        var current = ViewModel?.WorkspaceController.ActiveWorkspace.Context as LoadoutContext;
-        Workshop.Enter(current?.LoadoutId);
+        _modTools?.Dispose();
+        _modTools = null;
     }
 
-    internal void OpenNexusAccount() => Workshop.OpenAccount();
+    internal ModToolsView? ActiveTool =>
+        (ViewModel?.WorkspaceController.ActiveWorkspace.SelectedTab?.Contents.ViewModel as ModToolPageViewModel)?.Content is { Parent: not null } page ? page : null;
 
-    internal void OpenVersionsFor(NexusMods.MnemonicDB.Abstractions.EntityId? item, Workbench.VersionHint? hint = null)
+    private LoadoutId? ActiveProfile =>
+        (ViewModel?.WorkspaceController.ActiveWorkspace.Context as LoadoutContext)?.LoadoutId;
+
+    internal void OpenMyGames()
     {
-        var current = ViewModel?.WorkspaceController.ActiveWorkspace.Context as LoadoutContext;
-        Workshop.OpenVersions(current?.LoadoutId, item, hint);
+        if (ViewModel?.WorkspaceController is not { } controller) return;
+        var page = new PageData { FactoryId = MyGamesPageFactory.StaticId, Context = new MyGamesPageContext() };
+        var home = controller.ChangeOrCreateWorkspaceByContext<HomeContext>(() => page);
+        controller.OpenPage(home.Id, page, controller.GetDefaultOpenPageBehavior(page, NavigationInput.Default));
     }
 
-    internal void ReviewLibraryUpdates(NexusMods.Sdk.Loadouts.LoadoutId profile,
-        IReadOnlySet<(NexusMods.MnemonicDB.Abstractions.EntityId File, NexusMods.MnemonicDB.Abstractions.EntityId Target)>? offers,
-        bool keepOld) => Workshop.ReviewLibraryUpdates(profile, offers, keepOld);
+    internal void OpenTool(ModTool tool, LoadoutId? profile = null, Action<ModToolsView>? request = null) =>
+        ModTools.Open(tool, profile, request);
+
+    internal void OpenVersionsFor(EntityId? item, VersionHint? hint = null) =>
+        OpenTool(ModTool.Versions, ActiveProfile, page => page.OpenVersions(item, hint));
+
+    internal void OpenAddedVersions(LoadoutId? profile, EntityId item, int count) =>
+        OpenTool(ModTool.Versions, profile, page => page.ShowAddedVersions(item, count));
+
+    private void HandleOutsidePress(object? sender, PointerPressedEventArgs e)
+    {
+        // A click outside a gallery must not also switch the game under it.
+        if (!OverlayBorder.IsVisible && e.GetPosition(this).Y >= TopBarBorder.Bounds.Bottom)
+            ActiveTool?.HandleOutsidePress(e);
+    }
 
     private void HandleKeys(object? sender, KeyEventArgs e)
     {
         if (OverlayBorder.IsVisible) return;
-        if (e.Key == Key.M && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && !Workshop.IsVisible)
+        if (ActiveTool?.HandleShortcut(e) == true)
         {
-            OpenWorkshop();
             e.Handled = true;
             return;
         }
-
-        if (Workshop.HandleShortcut(e)) e.Handled = true;
+        if (e.Key == Key.M && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift))
+        {
+            OpenTool(ModTool.Scan, ActiveProfile);
+            e.Handled = true;
+        }
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        if (Workshop.DeferCloseIfBusy(Close))
+        if (_modTools?.DeferCloseIfBusy(Close) == true)
         {
             e.Cancel = true;
             return;
         }
-        Workshop.RequestCancellation();
+        _modTools?.CancelOperations();
         ViewModel?.OnClose();
         base.OnClosing(e);
     }

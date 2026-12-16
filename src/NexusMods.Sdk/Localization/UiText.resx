@@ -15,7 +15,6 @@
     <data name="AccountCheckSaved" xml:space="preserve"><value>Check saved sign-in</value></data>
     <data name="AccountChecks" xml:space="preserve"><value>Automatic update checks</value></data>
     <data name="AccountChecksOff" xml:space="preserve"><value>Off</value></data>
-    <data name="AccountConnect" xml:space="preserve"><value>Connect Nexus Mods</value></data>
     <data name="AccountConnectKey" xml:space="preserve"><value>Verify and connect</value></data>
     <data name="AccountConnecting" xml:space="preserve"><value>Checking your Nexus Mods account…</value></data>
     <data name="AccountDaily" xml:space="preserve"><value>Once a day</value></data>
@@ -45,7 +44,6 @@
     <data name="AccountOAuthWrong" xml:space="preserve"><value>Invalid public client ID. Sign out of the browser session before changing it.</value></data>
     <data name="AccountOffline" xml:space="preserve"><value>Offline</value></data>
     <data name="AccountOfflineHint" xml:space="preserve"><value>Local updates are available without signing in.</value></data>
-    <data name="AccountOnline" xml:space="preserve"><value>Connected</value></data>
     <data name="AccountOnlineSettings" xml:space="preserve"><value>Mod updates</value></data>
     <data name="AccountPaidInfo" xml:space="preserve"><value>Direct downloads are available for eligible files.</value></data>
     <data name="AccountProfiles" xml:space="preserve"><value>All editable profiles</value></data>
@@ -60,7 +58,6 @@
     <data name="AccountSecure" xml:space="preserve"><value>Only your Windows account can open the saved credentials. Leave unchecked for this session only.</value></data>
     <data name="AccountSessionOnly" xml:space="preserve"><value>Until you close NMA2</value></data>
     <data name="AccountSetNxm" xml:space="preserve"><value>Choose app in Windows ↗</value></data>
-    <data name="AccountShowVersions" xml:space="preserve"><value>View mod versions</value></data>
     <data name="AccountSigned" xml:space="preserve"><value>Connected as {0} · {1}</value></data>
     <data name="AccountSnapshot" xml:space="preserve"><value>Save a snapshot before updating</value></data>
     <data name="AccountSnapshotHelp" xml:space="preserve"><value>One snapshot per profile. Older versions used by snapshots will stay in the library until you delete the snapshots.</value></data>
@@ -70,6 +67,7 @@
     <data name="AccountTitle" xml:space="preserve"><value>Nexus Mods account</value></data>
     <data name="AccountViaApi" xml:space="preserve"><value>Personal API key</value></data>
     <data name="AccountViaOAuth" xml:space="preserve"><value>Browser sign-in</value></data>
+    <data name="AccountWebsite" xml:space="preserve"><value>Account settings on the website</value></data>
     <data name="AccountWindows" xml:space="preserve"><value>Download with Manager</value></data>
     <data name="Actions" xml:space="preserve"><value>Actions</value></data>
     <data name="Add" xml:space="preserve"><value>Add</value></data>
@@ -123,12 +121,12 @@
     <data name="Bytes" xml:space="preserve"><value>B</value></data>
     <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
     <data name="CancelDownload" xml:space="preserve"><value>Cancel Download</value></data>
+    <data name="CancelSelected" xml:space="preserve"><value>Cancel selected downloads</value></data>
     <data name="Cancelled" xml:space="preserve"><value>Check cancelled.</value></data>
     <data name="ChangeLocation" xml:space="preserve"><value>Change location</value></data>
     <data name="ChangeVisibility" xml:space="preserve"><value>You can change the visibility at any time in your collection settings.</value></data>
     <data name="Changed" xml:space="preserve"><value>The files changed or are no longer available. Check the archives again.</value></data>
     <data name="Changelog" xml:space="preserve"><value>Changelog</value></data>
-    <data name="Changes" xml:space="preserve"><value>Preview changes</value></data>
     <data name="CheckManifestHelp" xml:space="preserve"><value>Check the dependencies manually. The manifest is larger than 512 KiB or could not be read as SMAPI JSON.</value></data>
     <data name="CheckState" xml:space="preserve"><value>Ready for review</value></data>
     <data name="CheckVersionHelp" xml:space="preserve"><value>Check the dependency version in the mod description. One of the versions uses an unfamiliar format.</value></data>
@@ -292,7 +290,6 @@
     <data name="CriticalHint" xml:space="preserve"><value>Critical errors make the game unplayable.</value></data>
     <data name="CurrentOnly" xml:space="preserve"><value>Queue order determines installation order. Adjust file priorities in the profile rules.</value></data>
     <data name="CurrentProfile" xml:space="preserve"><value>PROFILE</value></data>
-    <data name="DataLocal" xml:space="preserve"><value>On-device analysis</value></data>
     <data name="DefaultHandlers" xml:space="preserve"><value>Get or set the default URL handlers.</value></data>
     <data name="Delete" xml:space="preserve"><value>Delete</value></data>
     <data name="DeleteCollection" xml:space="preserve"><value>Delete Collection</value></data>
@@ -309,7 +306,6 @@
     <data name="DownloadLimitHelp" xml:space="preserve"><value>Set the maximum number of downloads that can happen in parallel when downloading collections</value></data>
     <data name="DownloadUpdate" xml:space="preserve"><value>Download Update</value></data>
     <data name="Downloaded" xml:space="preserve"><value>Downloaded</value></data>
-    <data name="Downloads" xml:space="preserve"><value>Downloads</value></data>
     <data name="Draft" xml:space="preserve"><value>Draft</value></data>
     <data name="DraftHelp" xml:space="preserve"><value>Upload "{0}" to Nexus Mods to share it with friends or, if you choose, with the entire Nexus Mods community.&#x0a;&#x0a;Your collection will be added as a private draft until you publish it.</value></data>
     <data name="DropHeading" xml:space="preserve"><value>Drop ZIP or 7z archives here</value></data>
@@ -492,7 +488,6 @@
     <data name="GameFolderHint" xml:space="preserve"><value>If a game was not detected, choose its installation folder. NMA2 will check the main game file.</value></data>
     <data name="GameMissing" xml:space="preserve"><value>Game not found</value></data>
     <data name="GameSpecific" xml:space="preserve"><value>Game specific</value></data>
-    <data name="Games" xml:space="preserve"><value>My games</value></data>
     <data name="GamesMissing" xml:space="preserve"><value>No games found</value></data>
     <data name="General" xml:space="preserve"><value>General</value></data>
     <data name="Gib" xml:space="preserve"><value>GiB</value></data>
@@ -503,7 +498,6 @@
     <data name="HashUpdates" xml:space="preserve"><value>Refresh the game file database</value></data>
     <data name="HashUpdatesHint" xml:space="preserve"><value>Check GitHub for new game hashes on startup. When disabled, the manager uses the local database.</value></data>
     <data name="Health" xml:space="preserve"><value>Health Check:</value></data>
-    <data name="HealthChecks" xml:space="preserve"><value>Diagnostics</value></data>
     <data name="HealthHelp" xml:space="preserve"><value>Review your Loadout for any issues and learn how to resolve them if needed.</value></data>
     <data name="Healthy" xml:space="preserve"><value>Your loadout passed the health check with no issues</value></data>
     <data name="Help" xml:space="preserve"><value>Click to show help</value></data>
@@ -537,7 +531,6 @@
     <data name="LaunchFailed" xml:space="preserve"><value>Game launch failed</value></data>
     <data name="LaunchUnknownError" xml:space="preserve"><value>Check the game folder and access permissions. See the local NMA2 log for details.</value></data>
     <data name="LearnMore" xml:space="preserve"><value>Learn more</value></data>
-    <data name="Library" xml:space="preserve"><value>Library</value></data>
     <data name="LimitedResults" xml:space="preserve"><value>Showing the first 1,000 issues per category. Counts include all results.</value></data>
     <data name="LimitsHelp" xml:space="preserve"><value>Up to 128 archives, 100,000 entries, 4 GiB per file and 16 GiB total. The 7z decoder allows 256 MiB. Try smaller batches.</value></data>
     <data name="LocalAccess" xml:space="preserve"><value>Install mods from local archives. Browser sign-in requires a separate NMA2 client on Nexus Mods.</value></data>
@@ -551,7 +544,6 @@
     <data name="LogTraceLevel" xml:space="preserve"><value>Trace</value></data>
     <data name="LogWarningLevel" xml:space="preserve"><value>Warnings</value></data>
     <data name="Login" xml:space="preserve"><value>Log in</value></data>
-    <data name="LoginSetup" xml:space="preserve"><value>Open Nexus Mods account in the workshop to sign in.</value></data>
     <data name="Logout" xml:space="preserve"><value>Log Out</value></data>
     <data name="ManageProton" xml:space="preserve"><value>Manage Proton games and their dependencies</value></data>
     <data name="ManageProtonFlatpak" xml:space="preserve"><value>Manage Proton games and their dependencies (Flatpak version)</value></data>
@@ -565,7 +557,6 @@
     <data name="MatchAbout" xml:space="preserve"><value>Checks SHA-256 hashes to distinguish duplicates from conflicts.</value></data>
     <data name="Maximize" xml:space="preserve"><value>Maximize</value></data>
     <data name="Mib" xml:space="preserve"><value>MiB</value></data>
-    <data name="Minimize" xml:space="preserve"><value>Minimize</value></data>
     <data name="MissingGameFile" xml:space="preserve"><value>Could not find {0}. Select the folder that contains this file at the indicated path.</value></data>
     <data name="MissingGroupReference" xml:space="preserve"><value>Invalid LoadoutItemGroup entity: {0}</value></data>
     <data name="MissingId" xml:space="preserve"><value>Missing dependency in queue</value></data>
@@ -576,7 +567,6 @@
     <data name="ModInstructions" xml:space="preserve"><value>Mod Instructions</value></data>
     <data name="ModName" xml:space="preserve"><value>Mod Name</value></data>
     <data name="ModReadOnly" xml:space="preserve"><value>Mod cannot be turned off as it is as part of a read only collection. Switch off the collection to turn off this mod</value></data>
-    <data name="ModRules" xml:space="preserve"><value>Conflict rules</value></data>
     <data name="Mods" xml:space="preserve"><value>Mods</value></data>
     <data name="MoreGamesSoon" xml:space="preserve"><value>More games coming soon...</value></data>
     <data name="MoreInstructions" xml:space="preserve"><value>Additional Instructions</value></data>
@@ -595,7 +585,7 @@
     <data name="NexusCollection" xml:space="preserve"><value>Nexus Mods Collection</value></data>
     <data name="No" xml:space="preserve"><value>No</value></data>
     <data name="NoConflicts" xml:space="preserve"><value>No file conflicts detected</value></data>
-    <data name="NoDownloads" xml:space="preserve"><value>No downloads are currently active.</value></data>
+    <data name="NoDownloads" xml:space="preserve"><value>No active downloads</value></data>
     <data name="NoIssues" xml:space="preserve"><value>No issues found in the selected archives</value></data>
     <data name="NoProfile" xml:space="preserve"><value>Add a game to install mods into a new profile.</value></data>
     <data name="NoResults" xml:space="preserve"><value>Nothing matches this filter</value></data>
@@ -616,7 +606,6 @@
     <data name="OpenDiscord" xml:space="preserve"><value>Open Discord</value></data>
     <data name="OpenForums" xml:space="preserve"><value>Open Forums at Nexus Mods</value></data>
     <data name="OpenGitHub" xml:space="preserve"><value>Open GitHub</value></data>
-    <data name="OpenMods" xml:space="preserve"><value>Installed mods</value></data>
     <data name="OpenNexus" xml:space="preserve"><value>Open Nexus Mods</value></data>
     <data name="OptionalInstructions" xml:space="preserve"><value>Optional Mod Instructions</value></data>
     <data name="OrderEmpty" xml:space="preserve"><value>No Sortable Mods detected</value></data>
@@ -644,6 +633,7 @@
     <data name="PatternVirtualAtelier" xml:space="preserve"><value>Virtual Atelier is a mod that adds a virtual shop to the game. It provides a RedScript hook that other mods can use to register their own items with the shop. We scan `.reds` files for this hook to detect the use of this mod.</value></data>
     <data name="PauseAll" xml:space="preserve"><value>Pause all</value></data>
     <data name="PauseDownload" xml:space="preserve"><value>Pause Download</value></data>
+    <data name="PauseSelected" xml:space="preserve"><value>Pause selected downloads</value></data>
     <data name="PickArchives" xml:space="preserve"><value>Choose archives</value></data>
     <data name="PickFolder" xml:space="preserve"><value>Select a folder</value></data>
     <data name="PickGameFolder" xml:space="preserve"><value>Select the installation folder for {0}</value></data>
@@ -653,6 +643,7 @@
     <data name="PointDeleteInfo" xml:space="preserve"><value>You won't be able to restore this snapshot. Existing profiles stay unchanged.</value></data>
     <data name="PointDeleted" xml:space="preserve"><value>Snapshot removed.</value></data>
     <data name="PointDisabledLabel" xml:space="preserve"><value>disabled</value></data>
+    <data name="PointAddGame" xml:space="preserve"><value>Add a game to save profile snapshots.</value></data>
     <data name="PointEmpty" xml:space="preserve"><value>No snapshots yet</value></data>
     <data name="PointEnabledLabel" xml:space="preserve"><value>enabled</value></data>
     <data name="PointGroupOff" xml:space="preserve"><value>Disabled</value></data>
@@ -820,6 +811,7 @@
     <data name="Restore" xml:space="preserve"><value>Restore</value></data>
     <data name="ResumeAll" xml:space="preserve"><value>Resume all</value></data>
     <data name="ResumeDownload" xml:space="preserve"><value>Resume Download</value></data>
+    <data name="ResumeSelected" xml:space="preserve"><value>Resume selected downloads</value></data>
     <data name="Retry" xml:space="preserve"><value>Try again</value></data>
     <data name="ReviewFailed" xml:space="preserve"><value>Archive check failed. Verify that nma2-engine is next to the application.</value></data>
     <data name="ReviewHeading" xml:space="preserve"><value>Check your mods before installing</value></data>
@@ -841,7 +833,6 @@
     <data name="SendCollection" xml:space="preserve"><value>Share to Nexus Mods</value></data>
     <data name="SendFeedback" xml:space="preserve"><value>Give Feedback</value></data>
     <data name="SessionFailed" xml:space="preserve"><value>Could not complete this action. See the local log for details.</value></data>
-    <data name="Settings" xml:space="preserve"><value>Settings</value></data>
     <data name="SettingsFailed" xml:space="preserve"><value>Could not save settings. Check the available space and permissions for the settings directory.</value></data>
     <data name="Severity" xml:space="preserve"><value>Health Check sensitivity</value></data>
     <data name="SeverityHelp" xml:space="preserve"><value>Set the minimum severity for Health Check diagnostics. You will not be notified about diagnostics with a severity lower than the selected level.</value></data>
@@ -856,7 +847,7 @@
     <data name="ShowExceptions" xml:space="preserve"><value>Show exception modal</value></data>
     <data name="ShowExceptionsHelp" xml:space="preserve"><value>Enables the exception modal.</value></data>
     <data name="SideBySide" xml:space="preserve"><value>View Pages Side by Side</value></data>
-    <data name="SignInHelp" xml:space="preserve"><value>Connect a personal key in the Nexus Mods account section. Browser sign-in requires a registered client.</value></data>
+    <data name="SignInHelp" xml:space="preserve"><value>Use Log in on the top bar for a personal API key or browser sign-in. A registered client is required for the browser. Once connected, open Nexus Mods account from your avatar menu.</value></data>
     <data name="SignedIn" xml:space="preserve"><value>Logged in to Nexus Mods as {0}</value></data>
     <data name="Size" xml:space="preserve"><value>Size</value></data>
     <data name="SmapiAbout" xml:space="preserve"><value>Checks dependencies and versions in Stardew Valley manifests.</value></data>
@@ -899,7 +890,6 @@
     <data name="TextEditor" xml:space="preserve"><value>Text Editor</value></data>
     <data name="TimeAgo" xml:space="preserve"><value>{0} ago</value></data>
     <data name="ToggleMod" xml:space="preserve"><value>Toggle on adds this mod to the game and loads it. Toggle off leaves it out.</value></data>
-    <data name="ToggleSize" xml:space="preserve"><value>Maximize or restore</value></data>
     <data name="TooLarge" xml:space="preserve"><value>Archive check limit exceeded</value></data>
     <data name="TooMany" xml:space="preserve"><value>Check up to 128 archives at a time.</value></data>
     <data name="UncheckedManifest" xml:space="preserve"><value>Manifest was not checked</value></data>
@@ -927,7 +917,6 @@
     <data name="VBeforeUpdate" xml:space="preserve"><value>Before update</value></data>
     <data name="VBusy" xml:space="preserve"><value>Preparing the update…</value></data>
     <data name="VChanged" xml:space="preserve"><value>The library or profile changed. Refresh and try again.</value></data>
-    <data name="VChecked" xml:space="preserve"><value>Check complete. Updates available · {0}</value></data>
     <data name="VChecking" xml:space="preserve"><value>Checking for updates…</value></data>
     <data name="VCheckpointBlock" xml:space="preserve"><value>This archive is in a saved profile. Review it in Profile snapshots first.</value></data>
     <data name="VChooseFile" xml:space="preserve"><value>Update from file</value></data>
@@ -1022,9 +1011,7 @@
     <data name="WineManual" xml:space="preserve"><value>Update the `WINEDLLOVERRIDES` environment variable to be the following:&#x0a;&#x0a;```&#x0a;{0}&#x0a;```</value></data>
     <data name="Winner" xml:space="preserve"><value>Winner: {0}</value></data>
     <data name="WinnerSelf" xml:space="preserve"><value>Winner: {0} (this)</value></data>
-    <data name="WorkbenchSection" xml:space="preserve"><value>WORKSPACE</value></data>
     <data name="WorksLocally" xml:space="preserve"><value>What the check covers</value></data>
-    <data name="Workshop" xml:space="preserve"><value>Workshop</value></data>
     <data name="XboxSupported" xml:space="preserve"><value>Xbox supported</value></data>
     <data name="Yes" xml:space="preserve"><value>Yes</value></data>
 </root>

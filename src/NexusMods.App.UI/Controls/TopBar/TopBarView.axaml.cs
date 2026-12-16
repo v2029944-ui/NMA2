@@ -1,3 +1,5 @@
+using System.Reactive.Linq;
+using NexusMods.App.UI.Pages.ModTools;
 using NexusMods.Sdk.Localization;
 using System.Reactive.Disposables;
 using Avalonia;
@@ -63,7 +65,13 @@ public partial class TopBarView : ReactiveUserControl<ITopBarViewModel>
                 this.BindCommand(ViewModel, vm => vm.OpenStatusPageCommand, view => view.OpenStatusPageMenuItem)
                     .DisposeWith(d);
 
-                this.BindCommand(ViewModel, vm => vm.LoginCommand, view => view.LoginButton)
+                this.BindCommand(ViewModel, vm => vm.OpenAccountCommand, view => view.LoginButton)
+                    .DisposeWith(d);
+
+                this.BindCommand(ViewModel, vm => vm.OpenAccountCommand, view => view.LocalAccountMenuItem)
+                    .DisposeWith(d);
+
+                this.BindCommand(ViewModel, vm => vm.OpenAboutCommand, view => view.AboutMenuItem)
                     .DisposeWith(d);
 
                 this.OneWayBind(ViewModel, vm => vm.Avatar, view => view.AvatarUnifiedIcon.Value,
@@ -110,16 +118,16 @@ public partial class TopBarView : ReactiveUserControl<ITopBarViewModel>
                     .Subscribe(username => { ToolTip.SetTip(AvatarMenuItemButton, string.Format(UiText.SignedIn, username)); })
                     .DisposeWith(d);
 
-                this.WhenValueChanged(x => x.ViewModel!.IsLoggedIn
-                    )
-                    .Subscribe(b =>
-                        {
-                            AvatarMenuItemButton.IsVisible = b;
-                            LoginButton.IsVisible = !b;
-                        }
-                    )
-                    .DisposeWith(d);
-                
+                this.WhenAnyValue(view => view.ViewModel!.IsLoggedIn)
+                    .CombineLatest(this.WhenAnyValue(view => view.ViewModel!.SelectedTab!.Contents),
+                        (online, page) => (online, account: page?.PageData.Context is ModToolContext { Tool: ModTool.Account }))
+                    .Subscribe(state =>
+                    {
+                        AvatarMenuItemButton.IsVisible = state.online;
+                        LoginButton.IsVisible = !state.online && !state.account;
+                        LocalAccountMenuItem.IsVisible = !state.account;
+                    }).DisposeWith(d);
+
                 SubscribeToWindowState(d);
             }
         );

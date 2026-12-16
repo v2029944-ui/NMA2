@@ -133,6 +133,11 @@
                                          ToolTip.Tip="{x:Static resources:Language.TopBar_Help_ToolTip}">
                     <controls:StandardButton.Flyout>
                         <MenuFlyout>
+                            <MenuItem x:Name="AboutMenuItem" Header="{x:Static loc:UiText.About}">
+                                <MenuItem.Icon>
+                                    <icons:UnifiedIcon Value="{x:Static icons:IconValues.Info}" />
+                                </MenuItem.Icon>
+                            </MenuItem>
                             <navigation:NavigationMenuItem
                                 Header="{x:Static resources:Language.ViewChangelogMenuItem_Header}"
                                 x:Name="ViewChangelogMenuItem">
@@ -210,6 +215,11 @@
                                              Size="Medium">
                         <controls:StandardButton.Flyout>
                             <MenuFlyout>
+                                <MenuItem x:Name="LocalAccountMenuItem" Header="{x:Static loc:UiText.AccountTitle}">
+                                    <MenuItem.Icon>
+                                        <icons:UnifiedIcon Value="{x:Static icons:IconValues.AccountCog}" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
                                 <MenuItem x:Name="OpenNexusModsProfileMenuItem"
                                           Header="{x:Static resources:Language.TopBar_MyProfile}">
                                     <MenuItem.Icon>
@@ -217,9 +227,9 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem x:Name="OpenNexusModsAccountSettingsMenuItem"
-                                          Header="{x:Static resources:Language.TopBar_AccountSettings}">
+                                          Header="{x:Static loc:UiText.AccountWebsite}">
                                     <MenuItem.Icon>
-                                        <icons:UnifiedIcon Value="{x:Static icons:IconValues.AccountCog}" />
+                                        <icons:UnifiedIcon Value="{x:Static icons:IconValues.OpenInNew}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem x:Name="OpenGetPremiumMenuItem"

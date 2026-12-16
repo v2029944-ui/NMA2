@@ -1,4 +1,4 @@
-<UserControl x:Class="NexusMods.App.UI.Workbench.ReviewArtwork"
+<UserControl x:Class="NexusMods.App.UI.Pages.ModTools.ReviewArtwork"
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Viewbox Stretch="Uniform">

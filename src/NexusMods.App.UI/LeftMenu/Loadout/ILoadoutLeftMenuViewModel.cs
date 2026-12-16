@@ -11,6 +11,10 @@ public interface ILoadoutLeftMenuViewModel : ILeftMenuViewModel
     
     public IApplyControlViewModel ApplyControlViewModel { get; }
     
+    public ILeftMenuItemViewModel VersionsItem { get; }
+    public ILeftMenuItemViewModel ScanItem { get; }
+    public ILeftMenuItemViewModel PointsItem { get; }
+
     public ILeftMenuItemViewModel LeftMenuItemLibrary { get; }
     
     public ILeftMenuItemViewModel LeftMenuItemLoadout { get; }

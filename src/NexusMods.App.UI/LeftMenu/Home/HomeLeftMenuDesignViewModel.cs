@@ -11,6 +11,10 @@ public class HomeLeftMenuDesignViewModel : AViewModel<IHomeLeftMenuViewModel>, I
 {
     public WorkspaceId WorkspaceId { get; } = WorkspaceId.NewId();
     
+    public ILeftMenuItemViewModel VersionsItem { get; } = new LeftMenuItemDesignViewModel();
+    public ILeftMenuItemViewModel ScanItem { get; } = new LeftMenuItemDesignViewModel();
+    public ILeftMenuItemViewModel PointsItem { get; } = new LeftMenuItemDesignViewModel();
+
     public ILeftMenuItemViewModel LeftMenuItemMyGames { get; } = new LeftMenuItemDesignViewModel
     {
         Text = new StringComponent(Language.MyGames),

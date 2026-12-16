@@ -22,6 +22,7 @@ using NexusMods.App.UI.Dialog.Enums;
 using NexusMods.App.UI.Extensions;
 using NexusMods.App.UI.Overlays;
 using NexusMods.App.UI.Pages.Library;
+using NexusMods.App.UI.Pages.ModTools;
 using NexusMods.App.UI.Pages.LibraryPage.Collections;
 using NexusMods.App.UI.Resources;
 using NexusMods.App.UI.Windows;
@@ -60,8 +61,6 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
 
     public ReactiveCommand<Unit> UpdateSelectedItemsCommand { get; }
     
-    public ReactiveCommand<Unit> UpdateAndKeepOldSelectedItemsCommand { get; }
-
     public ReactiveCommand<Unit> RemoveSelectedItemsCommand { get; }
     
     public ReactiveCommand<Unit> DeselectItemsCommand { get; }
@@ -75,7 +74,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
     
     [Reactive] public int UpdatableSelectionCount { get; private set; }
     
-    [Reactive] public bool HasAnyUpdatesAvailable { get; private set; }
+    [Reactive] public bool HasMultipleUpdates { get; private set; }
 
     [Reactive] public bool IsUpdatingAll { get; private set; }
 
@@ -183,19 +182,6 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
             configureAwait: false
         );
 
-        var canUpdateAndKeepOldSelected = R3.Observable.CombineLatest(
-            hasUpdatableSelection,
-            this.WhenAnyValue(vm => vm.IsUpdatingAll).ToObservable(),
-            (hasUpdates, isUpdatingAll) => hasUpdates && !isUpdatingAll
-        );
-
-        UpdateAndKeepOldSelectedItemsCommand = canUpdateAndKeepOldSelected.ToReactiveCommand<Unit>(
-            executeAsync: (_, cancellationToken) => UpdateAndKeepOldSelectedItems(cancellationToken),
-            awaitOperation: AwaitOperation.Parallel,
-            initialCanExecute: false,
-            configureAwait: false
-        );
-
         RemoveSelectedItemsCommand = hasSelection.ToReactiveCommand<Unit>(
             executeAsync: (_, cancellationToken) => RemoveSelectedItems(cancellationToken),
             awaitOperation: AwaitOperation.Parallel,
@@ -248,8 +234,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
                                 await InstallLibraryItem(libraryItem, _loadout, GetInstallationTarget(), cancellationToken);
                             }
                         },
-                        async updateAndReplaceMessage => await HandleUpdateAndReplaceMessage(updateAndReplaceMessage, cancellationToken),
-                        async updateAndKeepOldMessage => await HandleUpdateAndKeepOldMessage(updateAndKeepOldMessage, cancellationToken),
+                        async updateMessage => await HandleUpdateMessage(updateMessage, cancellationToken),
                         async viewChangelogMessage => await HandleViewChangelogMessage(viewChangelogMessage, cancellationToken),
                         async viewModPageMessage => await HandleViewModPageMessage(viewModPageMessage, cancellationToken),
                         async hideUpdatesMessage => await HandleHideUpdatesMessage(hideUpdatesMessage, cancellationToken),
@@ -296,63 +281,43 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
                 })
                 .AddTo(disposables);
 
-            // Subscribe to mod update service to automatically track "has any updates" state
-            _modUpdateService.HasAnyUpdatesObservable()
+            _modUpdateService.HasAnyUpdatesObservable(minimumFiles: 2,
+                    includeFile: mapping => mapping.File.Uid.GameId == game.NexusModsGameId)
                 .OnUI()
-                .Subscribe(hasUpdates => HasAnyUpdatesAvailable = hasUpdates)
+                .Subscribe(hasUpdates => HasMultipleUpdates = hasUpdates)
                 .AddTo(disposables);
-
-            // Scheduled checks are owned by the workbench and honor the account settings.
         });
     }
 
-    private ValueTask HandleUpdateAndReplaceMessage(UpdateAndReplaceMessage message, CancellationToken token) =>
-        ReviewUpdates([message.Updates], keepOld: false, token);
+    private ValueTask HandleUpdateMessage(UpdateMessage message, CancellationToken token) =>
+        ReviewUpdates([message.Updates], token);
 
-    private ValueTask HandleUpdateAndKeepOldMessage(UpdateAndKeepOldMessage message, CancellationToken token) =>
-        ReviewUpdates([message.Updates], keepOld: true, token);
-
-    private async ValueTask ReviewUpdates(IEnumerable<ModUpdatesOnModPage>? pages, bool keepOld, CancellationToken token)
+    private async ValueTask ReviewUpdates(IEnumerable<ModUpdatesOnModPage>? pages, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var offers = pages?.SelectMany(page => page.FileMappings)
             .Where(x => x.NewerFiles.Length > 0 && x.File.IsValid() && x.NewestFile.IsValid())
             .Select(x => (File: x.File.Id, Target: x.NewestFile.Id)).ToHashSet();
         if (offers is { Count: 0 }) return;
+        await ShowVersionsAsync(page => page.ReviewLibraryUpdates(_loadout.LoadoutId, offers), token);
+    }
+
+    private ValueTask HandleViewChangelogMessage(ViewChangelogMessage message, CancellationToken token)
+    {
+        var id = message.Id.Match(page => page.Value, item => item.Value);
+        return ShowVersionsAsync(page => page.ShowReleaseNotes(id), token);
+    }
+
+    private async ValueTask ShowVersionsAsync(Action<ModToolsView> request, CancellationToken token)
+    {
         await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
         {
             if (token.IsCancellationRequested) return;
-            if (Avalonia.Application.Current?.ApplicationLifetime is
-                Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop &&
-                desktop.MainWindow is MainWindow window)
-                window.ReviewLibraryUpdates(_loadout.LoadoutId, offers, keepOld);
+            if (WindowManager.TryGetWindow(WindowId, out var window) &&
+                window is MainWindowViewModel { ToolSession: { } tools })
+                tools.Open(ModTool.Versions, _loadout.LoadoutId, request);
             else _notificationService.ShowToast(UiText.VLoadFail);
         });
-    }
-
-    private ValueTask HandleViewChangelogMessage(ViewChangelogMessage viewChangelogMessage, CancellationToken cancellationToken)
-    {
-/*
-Note(sewer): This method currently sends you to the mod page due to technical limitations.
-A summarised quote/explanation from myself below:
-
-- On the site, there is no true 'per file' level changelog, but only a changelog at the mod page level currently.
-    - The widget which shows the changes e.g. https://www.nexusmods.com/Core/Libs/Common/Widgets/ModChangeLogPopUp?mod_id=2347&game_id=1704&version=10.0.1 
-      cannot be explicitly opened via hyperlink (due to a recent change on the site to block this).
-    - From observation, I think those are automatically added when the user sets the version of the file to be the 
-      same as the version of a changelog item made on the mod page.
-- For rendering it myself: GraphQL API has a `changelogText` field for mod files.
-    - When present, the values are listed in the form `#<ModChangelog:0x00007f060e21e880>` .
-    - But there's no ModChangelog type or field anywhere in the autogenerated API docs.
-    - I imagine you can manually hack this together by using V1 API, but code would be quickly obsolete.
-- Some mod authors put the changelog in the file description; rather than on page level changelog.
-
-After asking design, we're choosing to simply open the mod page for now.
-*/
-        return viewChangelogMessage.Id.Match(
-            modPageMetadataId => OpenModPage(modPageMetadataId),
-            libraryItemId => OpenModPage(new NexusModsLibraryItem.ReadOnly(_connection.Db, libraryItemId).ModPageMetadataId)
-        );
     }
 
     private ValueTask HandleViewModPageMessage(ViewModPageMessage viewModPageMessage, CancellationToken cancellationToken)
@@ -571,29 +536,24 @@ After asking design, we're choosing to simply open the mod page for now.
         );
     }
 
-    private ValueTask UpdateSelectedItems(CancellationToken token) => ReviewSelection(keepOld: false, token);
-
-    private ValueTask UpdateAndKeepOldSelectedItems(CancellationToken token) => ReviewSelection(keepOld: true, token);
-
-    private ValueTask ReviewSelection(bool keepOld, CancellationToken token)
+    private ValueTask UpdateSelectedItems(CancellationToken token)
     {
         var offers = GetSelectedModelsWithUpdates()
             .Select(model => model.GetOptional<LibraryComponents.UpdateAction>(LibraryColumns.Actions.UpdateComponentKey))
             .Where(update => update.HasValue).Select(update => update.Value.NewFiles.Value);
-        return ReviewUpdates(offers, keepOld, token);
+        return ReviewUpdates(offers, token);
     }
 
     private async ValueTask UpdateAllItems(CancellationToken token)
     {
         IsUpdatingAll = true;
-        try { await ReviewUpdates(pages: null, keepOld: false, token); }
+        try { await ReviewUpdates(pages: null, token); }
         finally { IsUpdatingAll = false; }
     }
 }
 
 public readonly record struct InstallMessage(LibraryItemId[] Ids);
-public readonly record struct UpdateAndReplaceMessage(ModUpdatesOnModPage Updates, CompositeItemModel<EntityId> TreeNode);
-public readonly record struct UpdateAndKeepOldMessage(ModUpdatesOnModPage Updates, CompositeItemModel<EntityId> TreeNode);
+public readonly record struct UpdateMessage(ModUpdatesOnModPage Updates, CompositeItemModel<EntityId> TreeNode);
 public readonly record struct ViewChangelogMessage(OneOf<NexusModsModPageMetadataId, NexusModsLibraryItemId> Id);
 public readonly record struct ViewModPageMessage(OneOf<NexusModsModPageMetadataId, NexusModsLibraryItemId> Id);
 public readonly record struct HideUpdatesMessage(OneOf<NexusModsModPageMetadataId, NexusModsLibraryItemId> Id);
@@ -601,13 +561,13 @@ public readonly record struct DeleteItemMessage(LibraryItemId[] Ids);
 
 public class LibraryTreeDataGridAdapter :
     TreeDataGridAdapter<CompositeItemModel<EntityId>, EntityId>,
-    ITreeDataGirdMessageAdapter<OneOf<InstallMessage, UpdateAndReplaceMessage, UpdateAndKeepOldMessage, ViewChangelogMessage, ViewModPageMessage, HideUpdatesMessage, DeleteItemMessage>>
+    ITreeDataGirdMessageAdapter<OneOf<InstallMessage, UpdateMessage, ViewChangelogMessage, ViewModPageMessage, HideUpdatesMessage, DeleteItemMessage>>
 {
     private readonly ILibraryDataProvider[] _libraryDataProviders;
     private readonly LibraryFilter _libraryFilter;
     private readonly IConnection _connection;
 
-    public Subject<OneOf<InstallMessage, UpdateAndReplaceMessage, UpdateAndKeepOldMessage, ViewChangelogMessage, ViewModPageMessage, HideUpdatesMessage, DeleteItemMessage>> MessageSubject { get; } = new();
+    public Subject<OneOf<InstallMessage, UpdateMessage, ViewChangelogMessage, ViewModPageMessage, HideUpdatesMessage, DeleteItemMessage>> MessageSubject { get; } = new();
 
     public LibraryTreeDataGridAdapter(IServiceProvider serviceProvider, LibraryFilter libraryFilter) : base(serviceProvider)
     {
@@ -640,26 +600,13 @@ public class LibraryTreeDataGridAdapter :
         model.SubscribeToComponentAndTrack<LibraryComponents.UpdateAction, LibraryTreeDataGridAdapter>(
             key: LibraryColumns.Actions.UpdateComponentKey,
             state: this,
-            factory: static (self, itemModel, component) => component.CommandUpdateAndKeepOld
+            factory: static (self, itemModel, component) => component.CommandUpdate
                 .SubscribeOnUIThreadDispatcher() // Update payload may expand row for free users, requiring UI thread.
                 .Subscribe((self, itemModel, component), static (_, state) =>
             {
                 var (self, model, component) = state;
                 var newFile = component.NewFiles.Value;
-                self.MessageSubject.OnNext(new UpdateAndKeepOldMessage(newFile, model));
-            })
-        );
-
-        model.SubscribeToComponentAndTrack<LibraryComponents.UpdateAction, LibraryTreeDataGridAdapter>(
-            key: LibraryColumns.Actions.UpdateComponentKey,
-            state: this,
-            factory: static (self, itemModel, component) => component.CommandUpdateAndReplace
-                .SubscribeOnUIThreadDispatcher() // Update payload may expand row for free users, requiring UI thread.
-                .Subscribe((self, itemModel, component), static (_, state) =>
-            {
-                var (self, model, component) = state;
-                var newFile = component.NewFiles.Value;
-                self.MessageSubject.OnNext(new UpdateAndReplaceMessage(newFile, model));
+                self.MessageSubject.OnNext(new UpdateMessage(newFile, model));
             })
         );
 

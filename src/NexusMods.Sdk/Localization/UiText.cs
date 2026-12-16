@@ -22,7 +22,6 @@ public static class UiText
     public static string AccountCheckSaved => Get(nameof(AccountCheckSaved));
     public static string AccountChecks => Get(nameof(AccountChecks));
     public static string AccountChecksOff => Get(nameof(AccountChecksOff));
-    public static string AccountConnect => Get(nameof(AccountConnect));
     public static string AccountConnectKey => Get(nameof(AccountConnectKey));
     public static string AccountConnecting => Get(nameof(AccountConnecting));
     public static string AccountDaily => Get(nameof(AccountDaily));
@@ -52,7 +51,6 @@ public static class UiText
     public static string AccountOAuthWrong => Get(nameof(AccountOAuthWrong));
     public static string AccountOffline => Get(nameof(AccountOffline));
     public static string AccountOfflineHint => Get(nameof(AccountOfflineHint));
-    public static string AccountOnline => Get(nameof(AccountOnline));
     public static string AccountOnlineSettings => Get(nameof(AccountOnlineSettings));
     public static string AccountPaidInfo => Get(nameof(AccountPaidInfo));
     public static string AccountProfiles => Get(nameof(AccountProfiles));
@@ -67,7 +65,6 @@ public static class UiText
     public static string AccountSecure => Get(nameof(AccountSecure));
     public static string AccountSessionOnly => Get(nameof(AccountSessionOnly));
     public static string AccountSetNxm => Get(nameof(AccountSetNxm));
-    public static string AccountShowVersions => Get(nameof(AccountShowVersions));
     public static string AccountSigned => Get(nameof(AccountSigned));
     public static string AccountSnapshot => Get(nameof(AccountSnapshot));
     public static string AccountSnapshotHelp => Get(nameof(AccountSnapshotHelp));
@@ -77,6 +74,7 @@ public static class UiText
     public static string AccountTitle => Get(nameof(AccountTitle));
     public static string AccountViaApi => Get(nameof(AccountViaApi));
     public static string AccountViaOAuth => Get(nameof(AccountViaOAuth));
+    public static string AccountWebsite => Get(nameof(AccountWebsite));
     public static string AccountWindows => Get(nameof(AccountWindows));
     public static string Actions => Get(nameof(Actions));
     public static string Add => Get(nameof(Add));
@@ -130,12 +128,12 @@ public static class UiText
     public static string Bytes => Get(nameof(Bytes));
     public static string Cancel => Get(nameof(Cancel));
     public static string CancelDownload => Get(nameof(CancelDownload));
+    public static string CancelSelected => Get(nameof(CancelSelected));
     public static string Cancelled => Get(nameof(Cancelled));
     public static string ChangeLocation => Get(nameof(ChangeLocation));
     public static string ChangeVisibility => Get(nameof(ChangeVisibility));
     public static string Changed => Get(nameof(Changed));
     public static string Changelog => Get(nameof(Changelog));
-    public static string Changes => Get(nameof(Changes));
     public static string CheckManifestHelp => Get(nameof(CheckManifestHelp));
     public static string CheckState => Get(nameof(CheckState));
     public static string CheckVersionHelp => Get(nameof(CheckVersionHelp));
@@ -299,7 +297,6 @@ public static class UiText
     public static string CriticalHint => Get(nameof(CriticalHint));
     public static string CurrentOnly => Get(nameof(CurrentOnly));
     public static string CurrentProfile => Get(nameof(CurrentProfile));
-    public static string DataLocal => Get(nameof(DataLocal));
     public static string DefaultHandlers => Get(nameof(DefaultHandlers));
     public static string Delete => Get(nameof(Delete));
     public static string DeleteCollection => Get(nameof(DeleteCollection));
@@ -316,7 +313,6 @@ public static class UiText
     public static string DownloadLimitHelp => Get(nameof(DownloadLimitHelp));
     public static string DownloadUpdate => Get(nameof(DownloadUpdate));
     public static string Downloaded => Get(nameof(Downloaded));
-    public static string Downloads => Get(nameof(Downloads));
     public static string Draft => Get(nameof(Draft));
     public static string DraftHelp => Get(nameof(DraftHelp));
     public static string DropHeading => Get(nameof(DropHeading));
@@ -499,7 +495,6 @@ public static class UiText
     public static string GameFolderHint => Get(nameof(GameFolderHint));
     public static string GameMissing => Get(nameof(GameMissing));
     public static string GameSpecific => Get(nameof(GameSpecific));
-    public static string Games => Get(nameof(Games));
     public static string GamesMissing => Get(nameof(GamesMissing));
     public static string General => Get(nameof(General));
     public static string Gib => Get(nameof(Gib));
@@ -510,7 +505,6 @@ public static class UiText
     public static string HashUpdates => Get(nameof(HashUpdates));
     public static string HashUpdatesHint => Get(nameof(HashUpdatesHint));
     public static string Health => Get(nameof(Health));
-    public static string HealthChecks => Get(nameof(HealthChecks));
     public static string HealthHelp => Get(nameof(HealthHelp));
     public static string Healthy => Get(nameof(Healthy));
     public static string Help => Get(nameof(Help));
@@ -544,7 +538,6 @@ public static class UiText
     public static string LaunchFailed => Get(nameof(LaunchFailed));
     public static string LaunchUnknownError => Get(nameof(LaunchUnknownError));
     public static string LearnMore => Get(nameof(LearnMore));
-    public static string Library => Get(nameof(Library));
     public static string LimitedResults => Get(nameof(LimitedResults));
     public static string LimitsHelp => Get(nameof(LimitsHelp));
     public static string LocalAccess => Get(nameof(LocalAccess));
@@ -558,7 +551,6 @@ public static class UiText
     public static string LogTraceLevel => Get(nameof(LogTraceLevel));
     public static string LogWarningLevel => Get(nameof(LogWarningLevel));
     public static string Login => Get(nameof(Login));
-    public static string LoginSetup => Get(nameof(LoginSetup));
     public static string Logout => Get(nameof(Logout));
     public static string ManageProton => Get(nameof(ManageProton));
     public static string ManageProtonFlatpak => Get(nameof(ManageProtonFlatpak));
@@ -572,7 +564,6 @@ public static class UiText
     public static string MatchAbout => Get(nameof(MatchAbout));
     public static string Maximize => Get(nameof(Maximize));
     public static string Mib => Get(nameof(Mib));
-    public static string Minimize => Get(nameof(Minimize));
     public static string MissingGameFile => Get(nameof(MissingGameFile));
     public static string MissingGroupReference => Get(nameof(MissingGroupReference));
     public static string MissingId => Get(nameof(MissingId));
@@ -583,7 +574,6 @@ public static class UiText
     public static string ModInstructions => Get(nameof(ModInstructions));
     public static string ModName => Get(nameof(ModName));
     public static string ModReadOnly => Get(nameof(ModReadOnly));
-    public static string ModRules => Get(nameof(ModRules));
     public static string Mods => Get(nameof(Mods));
     public static string MoreGamesSoon => Get(nameof(MoreGamesSoon));
     public static string MoreInstructions => Get(nameof(MoreInstructions));
@@ -623,7 +613,6 @@ public static class UiText
     public static string OpenDiscord => Get(nameof(OpenDiscord));
     public static string OpenForums => Get(nameof(OpenForums));
     public static string OpenGitHub => Get(nameof(OpenGitHub));
-    public static string OpenMods => Get(nameof(OpenMods));
     public static string OpenNexus => Get(nameof(OpenNexus));
     public static string OptionalInstructions => Get(nameof(OptionalInstructions));
     public static string OrderEmpty => Get(nameof(OrderEmpty));
@@ -651,9 +640,11 @@ public static class UiText
     public static string PatternVirtualAtelier => Get(nameof(PatternVirtualAtelier));
     public static string PauseAll => Get(nameof(PauseAll));
     public static string PauseDownload => Get(nameof(PauseDownload));
+    public static string PauseSelected => Get(nameof(PauseSelected));
     public static string PickArchives => Get(nameof(PickArchives));
     public static string PickFolder => Get(nameof(PickFolder));
     public static string PickGameFolder => Get(nameof(PickGameFolder));
+    public static string PointAddGame => Get(nameof(PointAddGame));
     public static string PointArchiveChanged => Get(nameof(PointArchiveChanged));
     public static string PointChanges => Get(nameof(PointChanges));
     public static string PointDelete => Get(nameof(PointDelete));
@@ -827,6 +818,7 @@ public static class UiText
     public static string Restore => Get(nameof(Restore));
     public static string ResumeAll => Get(nameof(ResumeAll));
     public static string ResumeDownload => Get(nameof(ResumeDownload));
+    public static string ResumeSelected => Get(nameof(ResumeSelected));
     public static string Retry => Get(nameof(Retry));
     public static string ReviewFailed => Get(nameof(ReviewFailed));
     public static string ReviewHeading => Get(nameof(ReviewHeading));
@@ -848,7 +840,6 @@ public static class UiText
     public static string SendCollection => Get(nameof(SendCollection));
     public static string SendFeedback => Get(nameof(SendFeedback));
     public static string SessionFailed => Get(nameof(SessionFailed));
-    public static string Settings => Get(nameof(Settings));
     public static string SettingsFailed => Get(nameof(SettingsFailed));
     public static string Severity => Get(nameof(Severity));
     public static string SeverityHelp => Get(nameof(SeverityHelp));
@@ -906,7 +897,6 @@ public static class UiText
     public static string TextEditor => Get(nameof(TextEditor));
     public static string TimeAgo => Get(nameof(TimeAgo));
     public static string ToggleMod => Get(nameof(ToggleMod));
-    public static string ToggleSize => Get(nameof(ToggleSize));
     public static string TooLarge => Get(nameof(TooLarge));
     public static string TooMany => Get(nameof(TooMany));
     public static string UncheckedManifest => Get(nameof(UncheckedManifest));
@@ -934,7 +924,6 @@ public static class UiText
     public static string VBeforeUpdate => Get(nameof(VBeforeUpdate));
     public static string VBusy => Get(nameof(VBusy));
     public static string VChanged => Get(nameof(VChanged));
-    public static string VChecked => Get(nameof(VChecked));
     public static string VChecking => Get(nameof(VChecking));
     public static string VCheckpointBlock => Get(nameof(VCheckpointBlock));
     public static string VChooseFile => Get(nameof(VChooseFile));
@@ -1029,9 +1018,7 @@ public static class UiText
     public static string WineManual => Get(nameof(WineManual));
     public static string Winner => Get(nameof(Winner));
     public static string WinnerSelf => Get(nameof(WinnerSelf));
-    public static string WorkbenchSection => Get(nameof(WorkbenchSection));
     public static string WorksLocally => Get(nameof(WorksLocally));
-    public static string Workshop => Get(nameof(Workshop));
     public static string XboxSupported => Get(nameof(XboxSupported));
     public static string Yes => Get(nameof(Yes));
 }

@@ -14,12 +14,15 @@ internal sealed partial class VersionCatalog
 {
     private readonly SemaphoreSlim _batch = new(1, 1);
 
+    internal static HashSet<EntityId?> InstalledTargets(IEnumerable<ModChoice> choices) =>
+        choices.Where(c => c.HasUpdate && c.Installations.Any()).Select(c => c.Target).ToHashSet();
+
     // A row represents an archive. Several rows may point to the same destination archive.
     // Expanding by exact destination also covers profiles still on older releases of that variant.
     internal static ModChoice[] Plan(IEnumerable<ModChoice> requested, IEnumerable<ModChoice> catalog)
     {
         var selected = requested.Where(x => x.HasUpdate).DistinctBy(x => x.File.Id).ToArray();
-        var targets = selected.Where(x => x.Installations.Any()).Select(x => x.Target).ToHashSet();
+        var targets = InstalledTargets(selected);
         return selected.Concat(catalog.Where(x => x.HasUpdate && targets.Contains(x.Target) && x.Installations.Any()))
             .DistinctBy(x => x.File.Id).ToArray();
     }

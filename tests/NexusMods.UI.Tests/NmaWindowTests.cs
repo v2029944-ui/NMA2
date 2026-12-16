@@ -1,3 +1,4 @@
+using NexusMods.App.UI.Controls.PageHeader;
 using System.IO.Compression;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -14,7 +15,19 @@ using Avalonia;
 using Avalonia.Input;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using NexusMods.App.UI.Controls.Navigation;
+using NexusMods.App.UI.Controls.TopBar;
+using NexusMods.App.UI.LeftMenu.Items;
+using NexusMods.App.UI.Pages.Diagnostics;
+using NexusMods.App.UI.Pages.Diff.ApplyDiff;
+using NexusMods.App.UI.Pages.Downloads;
+using NexusMods.App.UI.Pages.LibraryPage;
+using NexusMods.App.UI.Pages.LoadoutPage;
+using NexusMods.App.UI.Pages.ModTools;
+using NexusMods.App.UI.Pages.MyGames;
+using NexusMods.App.UI.Pages.Settings;
 using NexusMods.App.UI.Workbench;
+using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.App.UI.Windows;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
@@ -30,6 +43,60 @@ namespace NexusMods.UI.Tests;
 
 public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
 {
+    private static async Task SettleNavigation() =>
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+
+    private static ModToolsView Tool(MainWindow window)
+    {
+        window.UpdateLayout();
+        window.ActiveTool.Should().NotBeNull();
+        return window.ActiveTool!;
+    }
+
+    private static void SelectMenu(MainWindow window, string name) =>
+        ClickControl(window, window.GetVisualDescendants().OfType<LeftMenuItemView>()
+            .Single(b => b.Name == name && b.IsEffectivelyVisible));
+
+    private static void ClickControl(MainWindow window, Control item)
+    {
+        window.UpdateLayout();
+        item.IsEffectivelyVisible.Should().BeTrue(item.Name);
+        item.IsEffectivelyEnabled.Should().BeTrue(item.Name);
+        var center = item.TranslatePoint(new Point(item.Bounds.Width / 2, item.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(center);
+        window.MouseDown(center, MouseButton.Left);
+        window.MouseUp(center, MouseButton.Left);
+        window.MouseMove(new Point(610, 24));
+        window.UpdateLayout();
+    }
+
+    private static void TopAction(MainWindow window, string name)
+    {
+        var top = window.GetVisualDescendants().OfType<TopBarView>().Single();
+        if (name.EndsWith("MenuItem", StringComparison.Ordinal))
+        {
+            var item = top.FindControl<MenuItem>(name)!;
+            item.IsVisible.Should().BeTrue(name);
+            item.Command.Should().NotBeNull(name);
+            item.Command!.CanExecute(null).Should().BeTrue(name);
+            item.Command.Execute(null);
+        }
+        else ClickControl(window, top.FindControl<Button>(name)!);
+    }
+
+    private static void Navigate(MainWindow window, PageData page, NexusMods.Sdk.Loadouts.LoadoutId? profile = null)
+    {
+        var controller = window.ViewModel!.WorkspaceController;
+        var workspace = profile is { } id
+            ? controller.ChangeOrCreateWorkspaceByContext((LoadoutContext c) => c.LoadoutId == id,
+                () => page, () => new LoadoutContext { LoadoutId = id })
+            : page.Context is DownloadsPageContext
+                ? controller.ChangeOrCreateWorkspaceByContext<DownloadsContext>(() => page)
+                : controller.ChangeOrCreateWorkspaceByContext<HomeContext>(() => page);
+        controller.OpenPage(workspace.Id, page, controller.GetDefaultOpenPageBehavior(page, NavigationInput.Default));
+        window.UpdateLayout();
+    }
+
     [Fact]
     public async Task AccountTabVerifiesUserWithoutSavingOrOpeningExternalApps()
     {
@@ -37,8 +104,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
         await WindowHost.OnUi(async () =>
         {
             var window = host.Window;
-            var workshop = window.FindControl<WorkbenchView>("Workshop")!;
-            T View<T>(string name) where T : Control => workshop.FindControl<T>(name)!;
+            T View<T>(string name) where T : Control => Tool(window).FindControl<T>(name)!;
             void Click(string name) => View<Button>(name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             async Task Wait()
             {
@@ -53,8 +119,12 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             {
                 window.Width = 1280;
                 window.Height = 840;
-                Click("NavAccount");
+                TopAction(window, "LoginButton");
                 await Frame(window, "account");
+                window.GetVisualDescendants().OfType<Button>()
+                    .Should().NotContain(button => button.IsEffectivelyVisible && button.Name == "LoginButton");
+                Tool(window).FindControl<Button>("AccountVersions").Should().BeNull();
+                Tool(window).FindControl<Button>("ProfileAccountLink").Should().BeNull();
                 View<ScrollViewer>("AccountView").IsVisible.Should().BeTrue();
                 View<CheckBox>("AutoRemoveSwitch").IsChecked.Should().BeTrue();
                 var keep = View<CheckBox>("RollbackSwitch");
@@ -106,10 +176,10 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(6)))
                     while (Volatile.Read(ref http.UpdateChecks) == initialChecks) await Task.Delay(20, timeout.Token);
                 var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                workshop.DeferCloseIfBusy(() => closed.SetResult()).Should().BeTrue();
+                window.ModTools.DeferCloseIfBusy(() => closed.SetResult()).Should().BeTrue();
                 await closed.Task.WaitAsync(TimeSpan.FromSeconds(3));
                 pending.Task.IsCompleted.Should().BeFalse();
-                workshop.DeferCloseIfBusy(() => throw new InvalidOperationException()).Should().BeFalse();
+                window.ModTools.DeferCloseIfBusy(() => throw new InvalidOperationException()).Should().BeFalse();
                 View<TextBlock>("LastVersionCheck").Text.Should().NotBe(UiText.AccountCheckError);
                 choices.SelectedIndex = 0;
                 http.AllowUpdateResponse = Task.CompletedTask;
@@ -169,11 +239,14 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 View<TextBox>("OAuthId").Text = "";
                 Click("SaveClientButton");
                 key.Text = "leave-this-view";
-                Click("NavArchiveCheck");
+                window.OpenTool(ModTool.Scan);
+                await SettleNavigation();
+                window.UpdateLayout();
+                Tool(window).FindControl<PageHeader>("PageHeading")!.Title.Should().Be(UiText.ArchiveCheck);
                 key.Text.Should().BeNullOrEmpty();
                 window.Width = 940;
                 window.Height = 620;
-                Click("ProfileAccountLink");
+                TopAction(window, "LoginButton");
                 await Frame(window, "account-compact");
                 Grid.GetRow(View<StackPanel>("UpdateColumn")).Should().Be(1);
             }
@@ -187,7 +260,41 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
     }
 
     [Fact]
-    public async Task MainWindowStartsWithLocalWorkbench()
+    public async Task NativePanelsKeepTheirOwnPageAndShareOneSession()
+    {
+        await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
+        await WindowHost.OnUi(async () =>
+        {
+            var window = host.Window;
+            var controller = window.ViewModel!.WorkspaceController;
+            var session = window.ModTools;
+            window.Width = 1580;
+            window.Height = 820;
+            window.OpenTool(ModTool.Scan);
+            await SettleNavigation();
+            var first = Tool(window);
+            controller.OpenPage(controller.ActiveWorkspaceId, new ModToolContext { Tool = ModTool.Versions }.Page(),
+                new OpenPageBehavior.NewPanel(default));
+            await Frame(window, "panels");
+            var pages = window.GetVisualDescendants().OfType<ModToolsView>().Where(v => v.IsEffectivelyVisible).ToArray();
+            pages.Should().HaveCount(2).And.Contain(first);
+            pages.Select(p => p.FindControl<PageHeader>("PageHeading")!.Title)
+                .Should().BeEquivalentTo([UiText.ArchiveCheck, UiText.VTitle]);
+            window.ModTools.Should().BeSameAs(session);
+            window.Width = 1024;
+            window.Height = 690;
+            await Frame(window, "panels-compact");
+            foreach (var page in pages)
+            {
+                page.Bounds.Width.Should().BeGreaterThanOrEqualTo(620);
+                var scroll = page.FindAncestorOfType<ScrollViewer>()!;
+                if (scroll.Viewport.Width < 620) scroll.Extent.Width.Should().BeGreaterThan(scroll.Viewport.Width);
+            }
+        });
+    }
+
+    [Fact]
+    public async Task MainWindowStartsWithNativeHome()
     {
         await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
         await Dispatcher.UIThread.InvokeAsync(() =>
@@ -195,9 +302,12 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             UiText.MyProfiles.Should().Be("Мои профили");
             host.Window.IsVisible.Should().BeTrue();
             host.Window.Title.Should().Be("NMA2");
-            var workshop = host.Window.FindControl<WorkbenchView>("Workshop")!;
-            workshop.IsVisible.Should().BeTrue();
-            workshop.FindControl<TextBlock>("PageHeading")!.Bounds.Height.Should().BeGreaterThan(31);
+            host.Window.ActiveTool.Should().BeNull();
+            host.Window.FindControl<Control>("Workshop").Should().BeNull();
+            host.Window.ViewModel!.WorkspaceController.ActiveWorkspace.SelectedTab.Contents.PageData.Context
+                .Should().BeOfType<MyGamesPageContext>();
+            host.Window.GetVisualDescendants().OfType<LeftMenuItemView>().Where(item => item.IsEffectivelyVisible)
+                .Select(item => item.Name).Should().Contain(["MyGamesItem", "MyLoadoutsItem", "VersionsItem", "ScanItem", "PointsItem"]);
             Capture(host.Window, "startup");
         }, DispatcherPriority.Background);
 
@@ -210,11 +320,14 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             await WindowHost.OnUi(async () =>
             {
                 var window = host.Window;
-                var workshop = window.FindControl<WorkbenchView>("Workshop")!;
-                void Click(string id) => workshop.FindControl<Button>(id)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                await workshop.AddArchivesAsync([a, b, c]);
+                SelectMenu(window, "ScanItem");
+                await Frame(window, "scan");
+                var content = Tool(window);
+                content.FindControl<PageHeader>("PageHeading")!.Bounds.Height.Should().BeGreaterThan(31);
+                void Click(string id) => Tool(window).FindControl<Button>(id)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Tool(window).AddArchivesAsync([a, b, c]);
                 await Frame(window, "report");
-                var results = workshop.FindControl<ListBox>("ReportList")!;
+                var results = Tool(window).FindControl<ListBox>("ReportList")!;
                 results.ItemCount.Should().Be(3);
                 var copy = results.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CopyFindingButton" && b.IsEffectivelyVisible);
                 copy.DataContext.Should().BeSameAs(results.SelectedItem);
@@ -232,39 +345,52 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 Click("DuplicateFilter");
                 results.ItemCount.Should().Be(1);
                 Click("AllFilter");
-                var query = workshop.FindControl<TextBox>("SearchBox")!;
+                var query = Tool(window).FindControl<TextBox>("SearchBox")!;
                 query.Text = "textures";
                 await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
                 results.ItemCount.Should().Be(1);
                 query.Text = "";
                 Click("DownButton");
-                workshop.FindControl<ListBox>("QueueList")!.SelectedIndex.Should().Be(1);
+                Tool(window).FindControl<ListBox>("QueueList")!.SelectedIndex.Should().Be(1);
                 window.Width = 940;
                 window.Height = 620;
                 await Frame(window, "compact");
-                Click("NavCheckpoints");
+                SelectMenu(window, "PointsItem");
                 await Frame(window, "points");
-                Click("NavAbout");
+                Tool(window).FindControl<PageHeader>("PageHeading")!.Title.Should().Be(UiText.Checkpoints);
+                TopAction(window, "AboutMenuItem");
                 await Frame(window, "about");
+                Tool(window).FindControl<ScrollViewer>("AboutView")!.IsEffectivelyVisible.Should().BeTrue();
+                TopAction(window, "GoBackInHistory");
+                await SettleNavigation();
+                Tool(window).FindControl<PageHeader>("PageHeading")!.Title.Should().Be(UiText.Checkpoints);
+                TopAction(window, "GoForwardInHistory");
+                await SettleNavigation();
+                Tool(window).FindControl<ScrollViewer>("AboutView")!.IsEffectivelyVisible.Should().BeTrue();
                 window.Width = 1280;
                 window.Height = 780;
-                Click("NavGames");
+                Tool(window).FindControl<Button>("AddGameButton")!.IsVisible.Should().BeFalse();
+                Tool(window).FindControl<ComboBox>("ProfilePicker")!.IsVisible.Should().BeFalse();
+                SelectMenu(window, "MyGamesItem");
                 await Frame(window, "games");
-                workshop.IsVisible.Should().BeFalse();
+                window.ActiveTool.Should().BeNull();
                 window.FindControl<Button>("ReturnToWorkshop").Should().BeNull();
                 window.FindControl<Button>("OpenModVersions").Should().BeNull();
-                var item = window.GetVisualDescendants().OfType<Button>()
-                    .Single(b => b.Name == "WorkshopItem" && b.IsEffectivelyVisible);
-                var center = item.TranslatePoint(new Point(item.Bounds.Width / 2, item.Bounds.Height / 2), window)!.Value;
-                window.MouseDown(center, MouseButton.Left);
-                window.MouseUp(center, MouseButton.Left);
-                workshop.IsVisible.Should().BeTrue();
-                Click("NavArchiveCheck");
+                SelectMenu(window, "ScanItem");
+                await SettleNavigation();
+                Tool(window).FindControl<ListBox>("QueueList")!.ItemCount.Should().Be(3);
+                Tool(window).FindControl<Button>("RemoveButton")!.IsEffectivelyVisible.Should().BeTrue();
+                Tool(window).FindControl<Button>("ClearButton")!.IsEffectivelyVisible.Should().BeTrue();
                 Click("ClearButton");
-                workshop.FindControl<ScrollViewer>("EmptyView")!.IsVisible.Should().BeTrue();
-                Click("NavSettings");
+                Tool(window).FindControl<ScrollViewer>("EmptyView")!.IsVisible.Should().BeTrue();
+                Navigate(window, new PageData { FactoryId = SettingsPageFactory.StaticId, Context = new SettingsPageContext() });
                 await Frame(window, "settings");
-                workshop.IsVisible.Should().BeFalse();
+                window.ActiveTool.Should().BeNull();
+                Navigate(window, new PageData { FactoryId = DownloadsPageFactory.StaticId, Context = new DownloadsPageContext() });
+                await Frame(window, "downloads");
+                var downloads = window.GetVisualDescendants().OfType<DownloadsPageView>().Single();
+                downloads.FindControl<ItemsControl>("AllActions")!.IsEffectivelyVisible.Should().BeFalse();
+                downloads.FindControl<ItemsControl>("SelectedActions")!.IsEffectivelyVisible.Should().BeFalse();
             }).WaitAsync(TimeSpan.FromSeconds(45));
             await VerifyProfileActions(host.Window, root).WaitAsync(TimeSpan.FromSeconds(60));
         }
@@ -344,71 +470,75 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
 
         await WindowHost.OnUi(async () =>
         {
-            var workshop = window.FindControl<WorkbenchView>("Workshop")!;
-            T View<T>(string name) where T : Control => workshop.FindControl<T>(name)!;
+            T View<T>(string name) where T : Control => Tool(window).FindControl<T>(name)!;
             void Click(string id)
             {
                 var button = View<Button>(id);
                 button.IsEffectivelyEnabled.Should().BeTrue(id);
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             }
-            void ReturnToWorkbench()
-            {
-                window.KeyPressQwerty(PhysicalKey.M, RawInputModifiers.Control | RawInputModifiers.Shift);
-                window.KeyReleaseQwerty(PhysicalKey.M, RawInputModifiers.Control | RawInputModifiers.Shift);
-                workshop.IsVisible.Should().BeTrue();
-            }
             async Task WaitForCompletion(string expected)
             {
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-                while (View<Grid>("BusyPanel").IsVisible) await Task.Delay(15, timeout.Token);
+                do
+                {
+                    await Task.Delay(15, timeout.Token);
+                } while (window.ActiveTool == null || View<Grid>("BusyPanel").IsVisible);
                 View<TextBlock>("Notice").Text.Should().Be(expected);
             }
 
-            ReturnToWorkbench();
+            window.OpenMyGames();
+            window.KeyPressQwerty(PhysicalKey.M, RawInputModifiers.Control | RawInputModifiers.Shift);
+            window.KeyReleaseQwerty(PhysicalKey.M, RawInputModifiers.Control | RawInputModifiers.Shift);
+            await Frame(window, "scan-profile");
+            View<PageHeader>("PageHeading").Title.Should().Be(UiText.ArchiveCheck);
             window.Width = 1100;
             window.Height = 700;
-            var profiles = View<ComboBox>("ProfilePicker");
-            var points = View<ListBox>("PointList");
-            profiles.IsVisible.Should().BeTrue();
-            profiles.SelectedItem = profiles.Items.OfType<ProfileOption>().Single(p => p.Id == source.LoadoutId);
-            var initialCount = profiles.ItemCount;
-            Click("NavCheckpoints");
+            ComboBox Profiles() => View<ComboBox>("ProfilePicker");
+            ListBox Points() => View<ListBox>("PointList");
+            Profiles().IsVisible.Should().BeTrue();
+            Profiles().SelectedItem = Profiles().Items.OfType<ProfileOption>().Single(p => p.Id == source.LoadoutId);
+            var initialCount = Profiles().ItemCount;
+            window.OpenTool(ModTool.Points);
+            await SettleNavigation();
+            ((ProfileOption)Profiles().SelectedItem!).Id.Should().Be(source.LoadoutId);
             View<TextBox>("PointName").Text = "Перед установкой";
             Click("CreatePointButton");
             await WaitForCompletion(UiText.PointSaved);
-            points.ItemCount.Should().Be(1);
-            profiles.ItemCount.Should().Be(initialCount);
+            Points().ItemCount.Should().Be(1);
+            Profiles().ItemCount.Should().Be(initialCount);
             await Frame(window, "saved-point");
             Click("RestorePointButton");
             View<Border>("ConfirmPanel").IsVisible.Should().BeTrue();
             Click("ConfirmCancel");
-            profiles.ItemCount.Should().Be(initialCount);
+            Profiles().ItemCount.Should().Be(initialCount);
             Click("RestorePointButton");
             View<TextBox>("ConfirmName").Text = "Тест восстановления";
             Click("ConfirmButton");
             await WaitForCompletion(UiText.PointRestored);
-            profiles.ItemCount.Should().Be(initialCount + 1);
-            ((ProfileOption)profiles.SelectedItem!).Name.Should().Be("Тест восстановления");
+            Profiles().ItemCount.Should().Be(initialCount + 1);
+            ((ProfileOption)Profiles().SelectedItem!).Name.Should().Be("Тест восстановления");
             Click("DeletePointButton");
             Click("ConfirmButton");
             await WaitForCompletion(UiText.PointDeleted);
-            points.ItemCount.Should().Be(0);
-            Click("NavArchiveCheck");
-            await workshop.AddArchivesAsync([archive]);
+            Points().ItemCount.Should().Be(0);
+            window.OpenTool(ModTool.Scan);
+            await SettleNavigation();
+            await Tool(window).AddArchivesAsync([archive]);
             Click("ImportButton");
             View<TextBox>("ConfirmName").Text = "Огни города";
             await Frame(window, "confirm-import");
             Click("ConfirmButton");
             await WaitForCompletion(UiText.ImportReady);
-            profiles.ItemCount.Should().Be(initialCount + 2);
-            var copy = (ProfileOption)profiles.SelectedItem!;
+            Profiles().ItemCount.Should().Be(initialCount + 2);
+            var copy = (ProfileOption)Profiles().SelectedItem!;
             copy.Name.Should().Be("Огни города");
             copy.Id.Should().NotBe(source.LoadoutId);
             installation.LocatorResult.Path.Combine(mod).FileExists.Should().BeFalse();
             await Frame(window, "imported");
 
-            Click("NavCheckpoints");
+            window.OpenTool(ModTool.Points);
+            await SettleNavigation();
             View<TextBox>("PointName").Text = "После установки мода";
             Click("CreatePointButton");
             await WaitForCompletion(UiText.PointSaved);
@@ -423,25 +553,42 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             groups.ItemCount.Should().BeGreaterThan(0);
             View<CheckBox>("PointOnlyChanges").IsChecked = true;
             groups.ItemCount.Should().Be(0);
-            profiles.SelectedItem = profiles.Items.OfType<ProfileOption>().Single(p => p.Id == source.LoadoutId);
+            Profiles().SelectedItem = Profiles().Items.OfType<ProfileOption>().Single(p => p.Id == source.LoadoutId);
             await WaitForComparison();
             groups.Items.OfType<GroupDifference>().Should().Contain(x => x.Description.Contains(UiText.PointSnapshotOnly));
             await Frame(window, "compared");
-            profiles.SelectedItem = profiles.Items.OfType<ProfileOption>().Single(p => p.Id == copy.Id);
+            Profiles().SelectedItem = Profiles().Items.OfType<ProfileOption>().Single(p => p.Id == copy.Id);
             await WaitForComparison();
             groups.ItemCount.Should().Be(0);
             Click("DeletePointButton");
             Click("ConfirmButton");
             await WaitForCompletion(UiText.PointDeleted);
-            foreach (var page in new[] { "NavOpenMods", "NavLibrary", "NavModRules", "NavChanges", "NavHealthChecks" })
+            var mods = new PageData
             {
-                Click(page);
-                await Frame(window, page);
-                workshop.IsVisible.Should().BeFalse(page);
-                if (page == "NavLibrary")
+                FactoryId = LoadoutPageFactory.StaticId, Context = new LoadoutPageContext
+                {
+                    LoadoutId = copy.Id, GroupScope = default, SelectedSubTab = LoadoutPageSubTabs.Mods,
+                },
+            };
+            var library = new PageData { FactoryId = LibraryPageFactory.StaticId, Context = new LibraryPageContext { LoadoutId = copy.Id } };
+            foreach (var (name, page) in new[]
+                     {
+                         ("mods", mods),
+                         ("library", library),
+                         ("rules", mods with { Context = ((LoadoutPageContext)mods.Context) with { SelectedSubTab = LoadoutPageSubTabs.Rules } }),
+                         ("changes", new PageData { FactoryId = ApplyDiffPageFactory.StaticId, Context = new ApplyDiffPageContext { LoadoutId = copy.Id } }),
+                         ("diagnostics", new PageData { FactoryId = DiagnosticListPageFactory.StaticId, Context = new DiagnosticListPageContext { LoadoutId = copy.Id } }),
+                     })
+            {
+                Navigate(window, page, copy.Id);
+                await Frame(window, name);
+                window.ActiveTool.Should().BeNull(name);
+                if (page == library)
                     window.GetVisualDescendants().OfType<Button>().Should().NotContain(b => b.Name == "Refresh" && b.IsEffectivelyVisible);
-                ReturnToWorkbench();
-                ((ProfileOption)profiles.SelectedItem!).Id.Should().Be(copy.Id);
+                SelectMenu(window, "PointsItem");
+                await Frame(window, "points-game");
+                View<ComboBox>("ProfilePicker").IsVisible.Should().BeFalse();
+                ((ProfileOption)View<ComboBox>("ProfilePicker").SelectedItem!).Id.Should().Be(copy.Id);
             }
 
             var catalog = new VersionCatalog(services);
@@ -470,22 +617,23 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
 
             async Task Ready()
             {
+                await SettleNavigation();
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
                 while (View<Grid>("BusyPanel").IsVisible) await Task.Delay(15, timeout.Token);
                 await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
             }
-            var versions = View<ListBox>("VersionList");
-            IEnumerable<VersionRow> Rows() => versions.Items.OfType<VersionRow>();
+            ListBox Versions() => View<ListBox>("VersionList");
+            IEnumerable<VersionRow> Rows() => Versions().Items.OfType<VersionRow>();
             void Action(string name)
             {
-                var button = versions.GetVisualDescendants().OfType<Button>()
+                var button = Versions().GetVisualDescendants().OfType<Button>()
                     .First(b => b.Name == name && b.IsEffectivelyVisible && b.IsEffectivelyEnabled);
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             }
 
             window.Width = 1280;
             window.Height = 800;
-            Click("NavOpenMods");
+            Navigate(window, mods, copy.Id);
             await Frame(window, "mod-update-grid");
             VersionLink? FindUpdate() => window.GetVisualDescendants().OfType<VersionLink>().SingleOrDefault(x =>
                 x.IsEffectivelyVisible && x.GetVisualDescendants().OfType<TextBlock>().Any(b => b.Text == "1.11.4"));
@@ -505,7 +653,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             var versionPage = View<Grid>("VersionsView");
             versionPage.IsVisible.Should().BeTrue();
             versionPage.RowDefinitions.Should().HaveCount(3);
-            var tableBottom = versions.TranslatePoint(new Point(0, versions.Bounds.Height), versionPage)!.Value.Y;
+            var tableBottom = Versions().TranslatePoint(new Point(0, Versions().Bounds.Height), versionPage)!.Value.Y;
             (versionPage.Bounds.Height - tableBottom).Should().BeLessThan(8);
             var ready = Rows().Single(v => v.Name == "NeonXL" && v.Installed);
             ready.HasUpdate.Should().BeTrue();
@@ -513,21 +661,21 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             ready.Target.Should().Be("1.11.4");
             ready.Preview.Should().NotBeNull();
             ready.Preview!.PixelSize.Width.Should().BeGreaterThan(100);
-            await VerifyViewer(window, workshop, ready);
+            await VerifyViewer(window, Tool(window), ready);
             // The chevron is also available on unselected rows. Its action must follow the clicked mod.
             var city = Rows().Single(v => v.Name == "Городские огни");
-            versions.SelectedItem.Should().NotBeSameAs(city);
+            Versions().SelectedItem.Should().NotBeSameAs(city);
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
             window.UpdateLayout();
-            var arrow = versions.GetVisualDescendants().OfType<Button>().Single(b =>
+            var arrow = Versions().GetVisualDescendants().OfType<Button>().Single(b =>
                 b.Name == "RowDetailsButton" && b.IsEffectivelyVisible && b.DataContext == city);
             var center = arrow.TranslatePoint(new Point(arrow.Bounds.Width / 2, arrow.Bounds.Height / 2), window)!.Value;
             window.MouseDown(center, MouseButton.Left);
             window.MouseUp(center, MouseButton.Left);
             View<Border>("DetailHeader").DataContext.Should().BeSameAs(city);
             Click("BackToVersionsButton");
-            versions.SelectedItem.Should().BeSameAs(city);
-            RowAction(versions, "RowPreviewButton");
+            Versions().SelectedItem.Should().BeSameAs(city);
+            RowAction(Versions(), "RowPreviewButton");
             await Frame(window, "preview-empty");
             View<StackPanel>("PreviewEmpty").IsEffectivelyVisible.Should().BeTrue();
             View<TextBlock>("PreviewEmptyTitle").Text.Should().Be(UiText.ArtEmpty);
@@ -537,28 +685,32 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             View<Border>("PageCard").IsEffectivelyVisible.Should().BeTrue();
             View<TextBox>("PageInput").IsFocused.Should().BeTrue();
             Click("BackToVersionsButton");
-            versions.SelectedItem = Rows().Single(v => v.Name == "NeonXL" && v.Installed);
+            Versions().SelectedItem = Rows().Single(v => v.Name == "NeonXL" && v.Installed);
             Rows().Where(v => v.CanRemove).Should().HaveCountGreaterThanOrEqualTo(2);
             View<Button>("CleanVersionsButton").IsVisible.Should().BeTrue();
 
             Click("VUpdates");
             await Frame(window, "versions-updates");
             Rows().Should().ContainSingle(v => v.Name == "NeonXL");
+            View<Button>("UpdateAllButton").IsVisible.Should().BeFalse();
             Action("UpdateVersionButton");
             View<Border>("ConfirmPanel").IsVisible.Should().BeTrue();
-            var remove = View<CheckBox>("RemovePreviousVersion");
-            remove.IsVisible.Should().BeTrue();
-            remove.IsChecked.Should().BeTrue();
+            CheckBox RemovePrevious() => View<CheckBox>("RemovePreviousVersion");
+            RemovePrevious().IsVisible.Should().BeTrue();
+            RemovePrevious().IsChecked.Should().BeTrue();
             await Frame(window, "versions-confirm");
-            remove.IsChecked = false;
+            RemovePrevious().IsChecked = false;
             Click("ConfirmCancel");
             LibraryItem.Load(conn.Db, added[0].Id).IsValid().Should().BeTrue();
             Click("VAll");
             window.Width = 940;
             window.Height = 620;
             await Frame(window, "versions-compact");
+            Versions().GetVisualDescendants().OfType<TextBlock>()
+                .Where(label => label.Name == "VersionName" && label.IsEffectivelyVisible)
+                .Should().NotBeEmpty().And.OnlyContain(label => label.Bounds.Width >= 110);
             Action("UpdateVersionButton");
-            remove.IsChecked.Should().BeTrue();
+            RemovePrevious().IsChecked.Should().BeTrue();
             Click("ConfirmButton");
             await WaitForCompletion(string.Format(UiText.VUpdateCleaned, "1.11.4"));
             Rows().Single(v => v.Name == "NeonXL").Installed.Should().BeTrue();
@@ -574,9 +726,10 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             await Frame(window, "versions-older");
             Rows().Should().ContainSingle().Which.Version.Should().Be("2.0.0");
             Action("DeleteVersionButton");
-            remove.IsVisible.Should().BeFalse();
+            RemovePrevious().IsVisible.Should().BeFalse();
             Click("ConfirmCancel");
-            Click("CleanVersionsButton");
+            View<Button>("CleanVersionsButton").IsVisible.Should().BeFalse();
+            Action("DeleteVersionButton");
             View<TextBlock>("ConfirmInfo").Text.Should().Contain("После дождя v2.0.0.zip").And.NotContain("Северное сияние");
             await Frame(window, "versions-clean");
             Click("ConfirmButton");
@@ -587,18 +740,22 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
 
             search.Text = "";
             Click("VAll");
-            workshop.FindControl<Button>("CheckVersionsButton").Should().BeNull();
-            Click("NavOpenMods");
+            Tool(window).FindControl<Button>("CheckVersionsButton").Should().BeNull();
+            Navigate(window, mods, copy.Id);
             await Frame(window, "installed-versions");
             window.GetVisualDescendants().OfType<VersionLink>().Should().NotBeEmpty();
-            ReturnToWorkbench();
+            SelectMenu(window, "VersionsItem");
             await Ready();
-            workshop.IsVisible.Should().BeTrue();
+            window.ActiveTool.Should().NotBeNull();
             View<Grid>("VersionsView").IsVisible.Should().BeTrue();
-            Click("NavArchiveCheck");
+            window.OpenTool(ModTool.Scan, copy.Id);
+            await SettleNavigation();
             Click("ClearButton");
             var extra = VersionCatalogTests.Archive(root, "Покрытие", "1.3.4", "surface");
-            await workshop.AddArchivesAsync([extra]);
+            await Tool(window).AddArchivesAsync([extra]);
+            View<Button>("ClearButton").IsEffectivelyVisible.Should().BeTrue();
+            foreach (var name in new[] { "RemoveButton", "UpButton", "DownButton" })
+                View<Button>(name).IsEffectivelyVisible.Should().BeFalse();
             Click("QueueToLibrary");
             await WaitForCompletion(string.Format(UiText.VAddedCount, 1));
             Rows().Single(v => v.Name == "Покрытие").Installed.Should().BeFalse();
@@ -609,21 +766,30 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 VersionCatalogTests.Archive(root, "Вечернее небо", "1.0.0", "sky", pictures[3]),
             ], default);
             await manager.InstallItem(LibraryItem.Load(conn.Db, added[1].Id), source.LoadoutId);
-            window.ReviewLibraryUpdates(copy.Id, null, keepOld: true);
+            window.OpenTool(ModTool.Versions, copy.Id, page => page.ReviewLibraryUpdates(copy.Id, null));
+            await SettleNavigation();
             await Ready();
             View<Border>("ConfirmPanel").IsVisible.Should().BeTrue();
-            remove.IsChecked.Should().BeFalse();
+            RemovePrevious().IsChecked.Should().BeTrue();
+            RemovePrevious().IsChecked = false;
+            RemovePrevious().IsEnabled.Should().BeTrue();
             Click("ConfirmCancel");
             Click("VAll");
             await Frame(window, "versions-batch");
+            window.Width = 940;
+            window.Height = 620;
+            await Frame(window, "versions-batch-compact");
+            window.Width = 1280;
+            window.Height = 780;
+            View<Button>("UpdateAllButton").IsEffectivelyVisible.Should().BeTrue();
             Click("UpdateAllButton");
-            remove.IsChecked.Should().BeTrue();
+            RemovePrevious().IsChecked.Should().BeTrue();
             View<TextBlock>("ConfirmInfo").Text.Should().Contain(copy.Name).And.Contain(source.Name)
                 .And.Contain("NeonXL").And.Contain("Вечернее небо");
             await Frame(window, "versions-batch-confirm");
             Click("ConfirmButton");
-            workshop.IsMutating.Should().BeTrue();
-            workshop.DeferCloseIfBusy(() => throw new InvalidOperationException()).Should().BeTrue();
+            Tool(window).IsMutating.Should().BeTrue();
+            window.ModTools.DeferCloseIfBusy(() => throw new InvalidOperationException()).Should().BeTrue();
             View<TextBlock>("Notice").Text.Should().Be(UiText.WaitBeforeClose);
             await WaitForCompletion(string.Format(UiText.VQueueFinish, 2, 2, 2));
             await Frame(window, "versions-batch-complete");
@@ -638,11 +804,12 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 VersionCatalogTests.Archive(root, "NeonXL", "1.12.2", "neon", pictures[0]),
                 VersionCatalogTests.Archive(root, "Вечернее небо", "1.1.0", "sky", pictures[3]),
             ], default);
-            Click("NavVersions");
+            window.OpenVersionsFor(null);
+            await SettleNavigation();
             await Ready();
             Click("VAll");
-            versions.SelectedItem = Rows().Single(r => r.Name == "NeonXL" && r.Installed);
-            RowAction(versions, "RowDetailsButton");
+            Versions().SelectedItem = Rows().Single(r => r.Name == "NeonXL" && r.Installed);
+            RowAction(Versions(), "RowDetailsButton");
             View<ScrollViewer>("ModPanel").IsEffectivelyVisible.Should().BeTrue();
             Click("PinButton");
             await WaitForCompletion(string.Format(UiText.RPinnedInfo, "1.12.0"));
@@ -650,13 +817,13 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             Click("VPinned");
             Rows().Should().ContainSingle(r => r.Pinned && !r.HasUpdate && !r.CanRemove);
             await Frame(window, "versions-pinned");
-            RowAction(versions, "RowDetailsButton");
+            RowAction(Versions(), "RowDetailsButton");
             Click("PinButton");
             await WaitForCompletion(UiText.RUnpinnedInfo);
             Click("BackToVersionsButton");
             Click("VAll");
-            versions.SelectedItem = Rows().Single(r => r.Name == "Вечернее небо" && r.Installed);
-            RowAction(versions, "RowDetailsButton");
+            Versions().SelectedItem = Rows().Single(r => r.Name == "Вечернее небо" && r.Installed);
+            RowAction(Versions(), "RowDetailsButton");
             Click("DetailPreviewButton");
             await Frame(window, "preview-details");
             View<TextBlock>("PreviewName").Text.Should().Be("Вечернее небо");
@@ -716,7 +883,8 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             View<Grid>("VersionsView").IsEffectivelyVisible.Should().BeTrue();
 
             // Exercise the account, REST, archive binding, notes and persistent queue through the controls.
-            Click("NavAccount");
+            TopAction(window, "LoginButton");
+            await SettleNavigation();
             var mock = services.GetRequiredService<NexusAccountTests.FixtureHandler>();
             mock.Mode = "free";
             await AddUpdatePageAsync(conn, 98531);
@@ -730,32 +898,38 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             View<TextBlock>("AccountPlan").Text.Should().Be("Free");
             var status = View<TextBlock>("LastVersionCheck");
             // A background response must not close the gallery or change the selected archive.
+            using (var started = new CancellationTokenSource(TimeSpan.FromSeconds(3)))
+                while (status.Text == UiText.AccountCheckNo && !started.IsCancellationRequested) await Task.Delay(25);
             status.Text.Should().Be(UiText.VChecking);
-            Click("NavVersions");
+            window.OpenVersionsFor(null);
+            await SettleNavigation();
             await Ready();
             var visible = Rows().Single(r => r.Choice.File.Id == added[3].Id);
-            versions.SelectedItem = visible;
-            RowAction(versions, "RowPreviewButton");
+            Versions().SelectedItem = visible;
+            RowAction(Versions(), "RowPreviewButton");
             View<Grid>("PreviewPanel").IsVisible.Should().BeTrue();
             response.SetResult();
             using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
-                while (status.Text == UiText.AccountCheckNo || status.Text == UiText.VChecking)
+                while (window.ModTools.Status == UiText.AccountCheckNo || window.ModTools.Status == UiText.VChecking)
                     await Task.Delay(25, timeout.Token);
-            status.Text.Should().NotBeNullOrEmpty().And.NotBe(UiText.AccountCheckError);
+            window.ModTools.Status.Should().NotBeNullOrEmpty().And.NotBe(UiText.AccountCheckError);
             View<Grid>("PreviewPanel").IsVisible.Should().BeTrue();
-            versions.SelectedItem.Should().BeSameAs(visible);
+            Versions().SelectedItem.Should().BeSameAs(visible);
             Click("ClosePreviewButton");
-            Click("NavAccount");
-            status.IsEffectivelyVisible.Should().BeTrue();
+            TopAction(window, "LocalAccountMenuItem");
+            await SettleNavigation();
+            View<TextBlock>("LastVersionCheck").IsEffectivelyVisible.Should().BeTrue();
+            View<TextBlock>("LastVersionCheck").Text.Should().Be(window.ModTools.Status);
             mock.UpdateChecks.Should().Be(initialChecks + 1);
             View<ComboBox>("CheckInterval").SelectedIndex = 1;
             await Frame(window, "automatic-check");
             mock.UpdateChecks.Should().Be(initialChecks + 1);
             View<ComboBox>("CheckInterval").SelectedIndex = 2;
-            Click("NavVersions");
+            window.OpenVersionsFor(null);
+            await SettleNavigation();
             await Ready();
-            versions.SelectedItem = Rows().Single(r => r.Choice.File.Id == added[3].Id);
-            RowAction(versions, "RowDetailsButton");
+            Versions().SelectedItem = Rows().Single(r => r.Choice.File.Id == added[3].Id);
+            RowAction(Versions(), "RowDetailsButton");
             var input = View<TextBox>("PageInput");
             input.Text = "https://www.nexusmods.com/skyrimspecialedition/mods/95422";
             await Ready();
@@ -783,7 +957,13 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             await Frame(window, "preview-nexus");
             mock.Images.Should().Be(1);
             Click("ClosePreviewButton");
-            Click("GetNotes");
+            var pageId = Rows().Single(row => row.Choice.File.Id == added[3].Id).Choice.File.PageId!.Value;
+            Navigate(window, library, copy.Id);
+            await SettleNavigation();
+            var libraryPage = (ILibraryViewModel)window.ViewModel!.WorkspaceController.ActiveWorkspace.SelectedTab.Contents.ViewModel;
+            NexusModsModPageMetadataId metadataId = pageId;
+            libraryPage.Adapter.MessageSubject.OnNext(new ViewChangelogMessage(metadataId));
+            await SettleNavigation();
             await Ready();
             View<SelectableTextBlock>("NotesText").Text.Should().StartWith("2.3.0").And.Contain("отражения");
             Click("MoreNotes");
@@ -797,7 +977,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 .Should().ThrowAsync<OperationCanceledException>();
             Click("ToolsQueueButton");
             await Frame(window, "versions-queue");
-            void ActivityButton(string name) => activity.GetVisualDescendants().OfType<Button>()
+            void ActivityButton(string name) => View<ListBox>("ActivityList").GetVisualDescendants().OfType<Button>()
                 .Single(b => b.Name == name && b.IsEffectivelyVisible)
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             ActivityButton("ActivityAction");
@@ -812,11 +992,12 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             await WaitForCompletion(UiText.RDiscarded);
             catalog.Pending().Should().BeEmpty();
             Click("BackToVersionsButton");
-            versions.SelectedItem = Rows().Single(r => r.Choice.File.Id == added[3].Id);
-            RowAction(versions, "RowDetailsButton");
+            Versions().SelectedItem = Rows().Single(r => r.Choice.File.Id == added[3].Id);
+            RowAction(Versions(), "RowDetailsButton");
             Click("UnlinkPageButton");
             await WaitForCompletion(UiText.RUnbound);
-            Click("NavAccount");
+            TopAction(window, "LocalAccountMenuItem");
+            await SettleNavigation();
             Click("LogoutButton");
             await Ready();
             installation.LocatorResult.Path.Combine(mod).FileExists.Should().BeFalse();
@@ -866,9 +1047,9 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
-    private static async Task VerifyViewer(MainWindow window, WorkbenchView workshop, VersionRow row)
+    private static async Task VerifyViewer(MainWindow window, ModToolsView content, VersionRow row)
     {
-        T Get<T>(string name) where T : Control => workshop.FindControl<T>(name)!;
+        T Get<T>(string name) where T : Control => content.FindControl<T>(name)!;
         void Click(string name)
         {
             var action = Get<Button>(name);

@@ -24,13 +24,12 @@ public interface ILibraryViewModel : IPageViewModelInterface
     ReactiveCommand<Unit> InstallSelectedItemsCommand { get; }
     ReactiveCommand<Unit> InstallSelectedItemsWithAdvancedInstallerCommand { get; }
     ReactiveCommand<Unit> UpdateSelectedItemsCommand { get; }
-    ReactiveCommand<Unit> UpdateAndKeepOldSelectedItemsCommand { get; }
     ReactiveCommand<Unit> RemoveSelectedItemsCommand { get; }
     ReactiveCommand<Unit> DeselectItemsCommand { get; }
 
     public int SelectionCount { get; } 
     public int UpdatableSelectionCount { get; }
-    public bool HasAnyUpdatesAvailable { get; }
+    public bool HasMultipleUpdates { get; }
     public bool IsUpdatingAll { get; }
     ReactiveCommand<Unit> OpenFilePickerCommand { get; }
     ReactiveCommand<Unit> OpenNexusModsCommand { get; }

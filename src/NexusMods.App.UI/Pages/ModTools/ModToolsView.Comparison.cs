@@ -1,10 +1,11 @@
 using Avalonia.Interactivity;
 using Microsoft.Extensions.Logging;
+using NexusMods.App.UI.Workbench;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.App.UI.Pages.ModTools;
 
-public partial class WorkbenchView
+public partial class ModToolsView
 {
     private CancellationTokenSource? _comparisonCancellation;
     private ProfileComparison? _comparison;
@@ -14,7 +15,7 @@ public partial class WorkbenchView
     {
         _comparisonCancellation?.Cancel();
         _comparison = null;
-        if (!_loaded || _tab != Tab.Points || !IsVisible || _profiles is not { } profiles) return;
+        if (!_loaded || _tab != ModTool.Points || !IsVisible || _profiles is not { } profiles) return;
         PointOnlyChanges.IsEnabled = false;
         PointGroups.ItemsSource = null;
         PointGroupEmpty.IsVisible = false;
@@ -51,6 +52,7 @@ public partial class WorkbenchView
         {
             if (ReferenceEquals(source, _comparisonCancellation)) _comparisonCancellation = null;
             _reading--;
+            if (Parent == null) _session.Release(this);
         }
     }
 

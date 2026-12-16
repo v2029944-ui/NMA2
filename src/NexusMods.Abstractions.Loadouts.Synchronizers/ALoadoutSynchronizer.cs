@@ -1089,6 +1089,9 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                 };
             }
             
+            if (entry.ChangeType == FileChangeType.Modified && node.HaveDisk)
+                entry = entry with { OriginalSize = node.Disk.Size };
+
             diffs.Add(KeyValuePair.Create(path, entry));
         }
 

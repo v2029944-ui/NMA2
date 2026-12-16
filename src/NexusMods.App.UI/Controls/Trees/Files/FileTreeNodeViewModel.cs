@@ -23,6 +23,7 @@ public class FileTreeNodeViewModel : AViewModel<IFileTreeNodeViewModel>, IFileTr
     
     public bool IsDeletion { get; protected init; } = false;
     public string Name { get; protected init; } = string.Empty;
+    public string? FullPath { get; init; }
     public ulong FileSize { get; set; }
     public uint FileCount { get; set; }
     public GamePath ParentKey { get; init; }

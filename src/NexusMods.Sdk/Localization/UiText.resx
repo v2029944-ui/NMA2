@@ -1028,4 +1028,5 @@
     <data name="BannerlordInvalidManifest" xml:space="preserve"><value>SubModule.xml must specify a valid module name and identifier.</value></data>
     <data name="GameModFiles" xml:space="preserve"><value>Individual mod files</value></data>
     <data name="CannotPreviewChanges" xml:space="preserve"><value>Could not preview the changes. {0}</value></data>
+    <data name="PreviewGameFolder" xml:space="preserve"><value>Game folder · {0}</value></data>
 </root>

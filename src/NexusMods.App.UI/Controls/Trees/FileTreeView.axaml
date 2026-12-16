@@ -34,7 +34,7 @@
 
             <TreeDataGrid.Resources>
                 <DataTemplate x:Key="FileNameColumnTemplate" DataType="{x:Type files:IFileTreeNodeViewModel}">
-                    <files:FileTreeNodeView DataContext="{CompiledBinding}" />
+                    <files:FileTreeNodeView DataContext="{CompiledBinding}" ToolTip.Tip="{CompiledBinding FullPath}" />
                 </DataTemplate>
                 <DataTemplate x:Key="FileStateColumnTemplate" DataType="{x:Type files:IFileTreeNodeViewModel}">
                     

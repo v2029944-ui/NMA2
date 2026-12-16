@@ -8,9 +8,11 @@ using NexusMods.App.UI.Controls.Trees.Files;
 using NexusMods.App.UI.Helpers.TreeDataGrid;
 using NexusMods.App.UI.Resources;
 using NexusMods.MnemonicDB.Abstractions;
+using NexusMods.Paths;
 using NexusMods.Paths.Trees.Traits;
 using NexusMods.Sdk.Games;
 using NexusMods.Sdk.Loadouts;
+using NexusMods.Sdk.Localization;
 using NexusMods.Sdk.Trees;
 using NexusMods.UI.Sdk;
 
@@ -65,6 +67,22 @@ public class DiffTreeViewModel : AViewModel<IFileTreeViewModel>, IFileTreeViewMo
 
         var diffTree = await _syncService.GetApplyDiffTreeAsync(loadout);
 
+        var (nodes, status) = BuildPreview(diffTree, loadout.InstallationInstance);
+        _treeSourceCache.Edit(list =>
+        {
+            list.Clear();
+            list.AddOrUpdate(nodes);
+        });
+        _statusBarSourceList.Edit(list =>
+        {
+            list.Clear();
+            list.AddRange(status);
+        });
+    }
+
+    internal static (Dictionary<GamePath, IFileTreeNodeViewModel> Nodes, string[] Status) BuildPreview(
+        FileDiffTree diffTree, GameInstallation installation)
+    {
         Dictionary<GamePath, IFileTreeNodeViewModel> fileViewModelNodes = [];
 
         uint loadoutFileCount = 0;
@@ -76,42 +94,25 @@ public class DiffTreeViewModel : AViewModel<IFileTreeViewModel>, IFileTreeViewMo
         uint deletedFileCount = 0;
         ulong operationSize = 0;
 
-        var locations = loadout.InstallationInstance.Locations;
-
-        // Add the root directories
         foreach (var rootNode in diffTree.GetRoots())
         {
-            var model = new FileTreeNodeViewModel(
-                locations.ToAbsolutePath(rootNode.GamePath()).ToString(),
-                rootNode.GamePath(),
-                IFileTreeViewModel.RootParentGamePath,
-                false,
-                0ul,
-                0u
-            )
+            var key = rootNode.GamePath();
+            var path = installation.Locations.ToAbsolutePath(key);
+            fileViewModelNodes.Add(key, new FileTreeNodeViewModel(
+                RootLabel(installation, key.LocationId, path), key,
+                IFileTreeViewModel.RootParentGamePath, false, 0, 0)
             {
-                ChangeType = FileChangeType.None,
-                // Always expand the root nodes
+                FullPath = path.ToString(),
                 IsExpanded = true,
-            };
-            fileViewModelNodes.Add(rootNode.GamePath(), model);
+            });
         }
 
-        // Add all the sub directories recursively
-        foreach (var diffEntry in diffTree.GetAllDescendentDirectories())
+        // A directory's value can refer to a file below it. Aggregate only the leaves.
+        foreach (var directory in diffTree.GetAllDescendentDirectories())
         {
-            var model = new FileTreeNodeViewModel(
-                diffEntry.GamePath(),
-                diffEntry.Parent()?.GamePath() ?? IFileTreeViewModel.RootParentGamePath,
-                diffEntry.IsFile(),
-                diffEntry.Item.Value.Size.Value,
-                0u,
-                diffEntry.Item.Value.ChangeType
-            )
-            {
-                IsExpanded = diffEntry.Item.Value.ChangeType != FileChangeType.None,
-            };
-            fileViewModelNodes.Add(diffEntry.GamePath(), model);
+            var key = directory.GamePath();
+            var parent = directory.Parent()?.GamePath() ?? IFileTreeViewModel.RootParentGamePath;
+            fileViewModelNodes.Add(key, new FileTreeNodeViewModel(key, parent, false, 0, 0));
         }
 
         // Add all files 
@@ -134,13 +135,13 @@ public class DiffTreeViewModel : AViewModel<IFileTreeViewModel>, IFileTreeViewMo
             {
                 var parentNode = fileViewModelNodes[parent];
                 parentNode.FileSize += fileSize;
+                if (parentNode.FileCount == 0)
+                    parentNode.ChangeType = changeType;
+                else if (parentNode.ChangeType != changeType)
+                    parentNode.ChangeType = FileChangeType.Modified;
                 parentNode.FileCount++;
-
-                // If file is changed and parent is not changed, mark parent as modified
-                if (changeType == FileChangeType.None || parentNode.ChangeType != FileChangeType.None)
-                    continue;
-                parentNode.ChangeType = FileChangeType.Modified;
-                parentNode.IsExpanded = true;
+                if (changeType != FileChangeType.None)
+                    parentNode.IsExpanded = true;
             }
 
             // Update the counters
@@ -155,7 +156,7 @@ public class DiffTreeViewModel : AViewModel<IFileTreeViewModel>, IFileTreeViewMo
             {
                 // File is part of disk
                 diskFileCount++;
-                diskFileSize += fileSize;
+                diskFileSize += diffEntry.Item.Value.OriginalSize?.Value ?? fileSize;
             }
 
             if (changeType != FileChangeType.None)
@@ -168,35 +169,29 @@ public class DiffTreeViewModel : AViewModel<IFileTreeViewModel>, IFileTreeViewMo
             fileViewModelNodes.Add(gamePath, model);
         }
 
-        _treeSourceCache.Edit(innerList =>
-            {
-                innerList.Clear();
-                innerList.AddOrUpdate(fileViewModelNodes);
-            }
-        );
+        string[] status =
+        [
+            string.Format(Language.DiffTreeViewModel_StatusBar__File_Loadout_Disk,
+                loadoutFileCount, ByteSize.FromBytes(loadoutFileSize),
+                diskFileCount, ByteSize.FromBytes(diskFileSize)),
+            string.Format(Language.DiffTreeViewModel_StatusBar__Apply_changes,
+                addedFileCount, modifiedFileCount, deletedFileCount),
+            string.Format(Language.DiffTreeViewModel_StatusBar__Data_to_process___0_,
+                ByteSize.FromBytes(operationSize)),
+        ];
+        return (fileViewModelNodes, status);
+    }
 
-        _statusBarSourceList.Edit(innerList =>
-            {
-                innerList.Clear();
-                innerList.Add(string.Format(Language.DiffTreeViewModel_StatusBar__File_Loadout_Disk,
-                        loadoutFileCount,
-                        ByteSize.FromBytes(loadoutFileSize).ToString(),
-                        diskFileCount,
-                        ByteSize.FromBytes(diskFileSize).ToString()
-                    )
-                );
-                innerList.Add(string.Format(Language.DiffTreeViewModel_StatusBar__Apply_changes,
-                        addedFileCount,
-                        modifiedFileCount,
-                        deletedFileCount
-                    )
-                );
-                innerList.Add(string.Format(Language.DiffTreeViewModel_StatusBar__Data_to_process___0_,
-                        ByteSize.FromBytes(operationSize).ToString()
-                    )
-                );
-            }
-        );
+    private static string RootLabel(GameInstallation installation, LocationId location, AbsolutePath path)
+    {
+        if (location == LocationId.Game)
+            return string.Format(UiText.PreviewGameFolder, installation.Game.DisplayName);
+
+        var local = path.FileSystem.GetKnownPath(KnownPath.LocalApplicationDataDirectory);
+        if (path.InFolder(local))
+            return $"%LOCALAPPDATA%/{path.RelativeTo(local)}";
+
+        return $"{path.Parent.FileName}/{path.FileName}";
     }
 
     internal static HierarchicalTreeDataGridSource<IFileTreeNodeViewModel> CreateTreeSource(

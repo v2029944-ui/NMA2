@@ -6,6 +6,7 @@ using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Abstractions.Loadouts.Files.Diff;
+using NexusMods.App.UI.Controls.Trees;
 using NexusMods.App.UI.Workbench;
 using NexusMods.Games.CreationEngine.Emitters;
 using NexusMods.MnemonicDB.Abstractions;
@@ -179,9 +180,21 @@ public sealed partial class GameSupportTests
             ("Release/Mod/Data/" + archive, "example"u8.ToArray()));
         var root = game.Locations[LocationId.Game].Path;
         var sync = game.GetGame().Synchronizer;
+        var diff = await service.GetRequiredService<ISynchronizerService>().GetApplyDiffTreeAsync(profile.LoadoutId);
+        var (nodes, _) = DiffTreeViewModel.BuildPreview(diff, game);
+        var textures = nodes[new GamePath(LocationId.Game, "Data/Textures")];
+        textures.FileSize.Should().Be(5);
+        textures.FileCount.Should().Be(1);
+        textures.ChangeType.Should().Be(FileChangeType.Added);
+        nodes[new GamePath(LocationId.Game, "Data")].FileSize.Should().Be(18);
+        var destination = nodes[new GamePath(LocationId.Game, "")];
+        destination.Name.Should().Contain(game.Game.DisplayName).And.NotContain(root.ToString());
+        destination.FullPath.Should().Be(root.ToString());
         if (fallout)
         {
             var preview = await Preview(profile.Rebase(), new GamePath(LocationId.Preferences, "Fallout4Custom.ini"));
+            preview.OriginalSize.Should().Be(ini.FileInfo.Size);
+            preview.Size.Should().NotBe(ini.FileInfo.Size);
             preview.ChangeType.Should().Be(FileChangeType.Modified);
             (await ini.ReadAllTextAsync()).Should().Be(user);
         }

@@ -477,7 +477,7 @@
     <comment>{0} Represents a number, {1} represents a formatted size (e.g. 12GB)</comment>
   </data>
   <data name="Helpers_GenerateHeader_File_Count" xml:space="preserve">
-    <value>КОЛИЧЕСТВО ФАЙЛОВ</value>
+    <value>ФАЙЛОВ</value>
   </data>
   <data name="MyGamesView__NoGamesDetectedText" xml:space="preserve">
     <value>Все поддерживаемые игры были добавлены. Новых игр не обнаружено.</value>
@@ -510,21 +510,21 @@
     <value>Изменено</value>
   </data>
   <data name="IFileTreeNodeViewModel_ToFormattedChangeState_Contents_modified" xml:space="preserve">
-    <value>Содержимое изменено</value>
+    <value>Есть изменения</value>
   </data>
   <data name="IFileTreeNodeViewModel_ToFormattedChangeState_Removed" xml:space="preserve">
     <value>Удалено</value>
   </data>
   <data name="DiffTreeViewModel_StatusBar__File_Loadout_Disk" xml:space="preserve">
-    <value>Файлы: Профиль {0} ({1})  Диск {2} ({3})</value>
+    <value>В профиле {0} ({1})  ·  На диске {2} ({3})</value>
     <comment>{0} and {2} are file counts, {1} and {3} are formatted file sizes </comment>
   </data>
   <data name="DiffTreeViewModel_StatusBar__Apply_changes" xml:space="preserve">
-    <value>Применить изменения: Добавление {0} Изменение {1} Удаление {2}</value>
+    <value>Добавить {0}  ·  Изменить {1}  ·  Удалить {2}</value>
     <comment>{0}, {1} and {2} are integer representing the file counts</comment>
   </data>
   <data name="DiffTreeViewModel_StatusBar__Data_to_process___0_" xml:space="preserve">
-    <value>Данные для обработки: {0}</value>
+    <value>Обработать {0}</value>
     <comment>{0} is a formatted file size, representing the data to be processed </comment>
   </data>
   <data name="ApplyControlView_ViewApplyChanges" xml:space="preserve">

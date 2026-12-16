@@ -44,6 +44,9 @@ public interface IFileTreeNodeViewModel : IViewModelInterface, IExpandableItem, 
     /// </summary>
     string Name { get; }
 
+    /// <summary>Exact destination for a shortened root label.</summary>
+    string? FullPath { get; }
+
     /// <summary>
     ///     The size of the file, in bytes.
     /// </summary>

@@ -1028,4 +1028,5 @@
     <data name="BannerlordInvalidManifest" xml:space="preserve"><value>Проверьте название и идентификатор модуля в SubModule.xml.</value></data>
     <data name="GameModFiles" xml:space="preserve"><value>Отдельные файлы модов</value></data>
     <data name="CannotPreviewChanges" xml:space="preserve"><value>Не удалось показать изменения. {0}</value></data>
+    <data name="PreviewGameFolder" xml:space="preserve"><value>Папка игры · {0}</value></data>
 </root>

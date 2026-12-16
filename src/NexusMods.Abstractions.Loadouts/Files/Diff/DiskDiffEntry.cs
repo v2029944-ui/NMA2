@@ -18,6 +18,9 @@ public record DiskDiffEntry
     /// The size of the file (newest if modified)
     /// </summary>
     public required Size Size { get; init; }
+
+    /// <summary>Size on disk before replacing a modified file.</summary>
+    public Size? OriginalSize { get; init; }
     
     /// <summary>
     /// The hash of the file (newest if modified)

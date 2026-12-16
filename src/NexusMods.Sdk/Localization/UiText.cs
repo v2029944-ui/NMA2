@@ -688,6 +688,7 @@ public static class UiText
     public static string PointSnapshotOnly => Get(nameof(PointSnapshotOnly));
     public static string PointStateChanged => Get(nameof(PointStateChanged));
     public static string PreviewChanges => Get(nameof(PreviewChanges));
+    public static string PreviewGameFolder => Get(nameof(PreviewGameFolder));
     public static string Priority => Get(nameof(Priority));
     public static string Privacy => Get(nameof(Privacy));
     public static string PrivacyInfo => Get(nameof(PrivacyInfo));

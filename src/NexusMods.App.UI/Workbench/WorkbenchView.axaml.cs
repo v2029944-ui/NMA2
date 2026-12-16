@@ -94,7 +94,7 @@ public partial class WorkbenchView : UserControl
 
     private void Navigate(object? sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: string target } || _busy != Operation.None || ConfirmPanel.IsVisible) return;
+        if (sender is not Button { Tag: string target } || _busy != Operation.None || DialogOpen) return;
         if (Enum.TryParse<Tab>(target, out var tab))
         {
             ChangeTab(tab);
@@ -301,6 +301,7 @@ public partial class WorkbenchView : UserControl
     internal bool HandleShortcut(KeyEventArgs e)
     {
         if (!IsVisible) return false;
+        if (PreviewShortcut(e)) return true;
         if (e.Key == Key.Escape)
         {
             if (ConfirmPanel.IsVisible) CloseConfirmation();
@@ -310,7 +311,7 @@ public partial class WorkbenchView : UserControl
             else return false;
             return true;
         }
-        if (_busy != Operation.None || ConfirmPanel.IsVisible || !e.KeyModifiers.HasFlag(KeyModifiers.Control)) return false;
+        if (_busy != Operation.None || DialogOpen || !e.KeyModifiers.HasFlag(KeyModifiers.Control)) return false;
         if (_tab == Tab.Account) return false;
         if (e.Key == Key.O)
         {

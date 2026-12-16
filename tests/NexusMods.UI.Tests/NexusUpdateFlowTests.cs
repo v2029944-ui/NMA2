@@ -59,6 +59,12 @@ public sealed class NexusUpdateFlowTests(IServiceProvider services)
         {
             token.ThrowIfCancellationRequested();
             var url = message.RequestUri!;
+            if (url.Host == "staticdelivery.nexusmods.com")
+            {
+                message.Headers.Contains("apikey").Should().BeFalse();
+                message.Headers.Authorization.Should().BeNull();
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            }
             if (url.Host == "download.invalid")
             {
                 message.Headers.Contains("apikey").Should().BeFalse();
@@ -132,7 +138,7 @@ public sealed class NexusUpdateFlowTests(IServiceProvider services)
             var b = await manager.CreateLoadout(game, "Тестовый");
             var old = Path.Combine(dir.FullName, $"Nova-{page}-1-1-3-1751245300.zip");
             File.Move(VersionCatalogTests.Archive(dir, "Nova", "1.1.3", "nova"), old);
-            var archive = await File.ReadAllBytesAsync(VersionCatalogTests.Archive(dir, "Nova", "1.1.4", "nova"));
+            var archive = await File.ReadAllBytesAsync(VersionCatalogTests.Archive(dir, "Nova", "1.1.4", "nova", VersionArt.Cover(0)));
             var first = page * 10;
             var latest = first + 1;
             var site = new Site(premium, page, gameId.Value, first, latest, (int)new FileInfo(old).Length, archive);
@@ -237,6 +243,14 @@ public sealed class NexusUpdateFlowTests(IServiceProvider services)
             File.Exists(old).Should().BeTrue();
             LibraryItem.Load(db.Db, item.Id).IsValid().Should().Be(premium);
             LibraryLinkedLoadoutItem.FindByLibraryItem(db.Db, result.First.Id).Should().HaveCount(2);
+
+            // A broken page image must not hide the downloaded mod's own screenshot.
+            var artwork = new ModArtwork(services, Path.Combine(dir.FullName, "Covers"), contentClient);
+            var pictures = await artwork.GalleryAsync(result.First, default);
+            pictures.Select(image => image.Kind).Should().Equal(PictureKind.Nexus, PictureKind.Archive);
+            (await artwork.OpenAsync(result.First.Info, pictures[0], default)).Should().BeNull();
+            (await artwork.OpenAsync(result.First.Info, pictures[1], default)).Should().NotBeNull();
+            site.Downloads.Should().Be(1);
 
             // A withdrawn file must no longer be offered, even if it remains cached for rollback.
             site.Withdraw = true;

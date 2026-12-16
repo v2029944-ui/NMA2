@@ -402,7 +402,7 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
 
             var catalog = new VersionCatalog(services);
             var conn = services.GetRequiredService<IConnection>();
-            var pictures = Enumerable.Range(0, 4).Select(VersionArt.Cover).ToArray();
+            var pictures = Enumerable.Range(0, 4).Select(VersionArt.FullCover).ToArray();
             if (Environment.GetEnvironmentVariable("NMA2_SCREENSHOTS") is { Length: > 0 } output)
                 for (var i = 0; i < pictures.Length; i++) await File.WriteAllBytesAsync(Path.Combine(output, $"cover-{i}.png"), pictures[i]);
             var files = new[]
@@ -415,6 +415,11 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 VersionCatalogTests.Archive(root, "Северное сияние", "3.8.2", "northern", pictures[2]),
                 VersionCatalogTests.Archive(root, "Вечернее небо", "0.9.1", "sky", pictures[3]),
             };
+            using (var zip = ZipFile.Open(files[0], ZipArchiveMode.Update))
+            {
+                using (var cityShot = zip.CreateEntry("Screenshots/City.png").Open()) cityShot.Write(pictures[1]);
+                using (var duplicate = zip.CreateEntry("Preview_02.jpg").Open()) duplicate.Write(pictures[0]);
+            }
             var added = await catalog.AddArchivesAsync(files, default);
             foreach (var entry in new[] { added[0], added[6], added[3] })
                 await manager.InstallItem(LibraryItem.Load(conn.Db, entry.Id), copy.Id);
@@ -460,6 +465,19 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             ready.Target.Should().Be("1.11.4");
             ready.Preview.Should().NotBeNull();
             ready.Preview!.PixelSize.Width.Should().BeGreaterThan(100);
+            await VerifyViewer(window, workshop, ready);
+            versions.SelectedItem = Rows().Single(v => v.Name == "Городские огни");
+            Click("PreviewButton");
+            await Frame(window, "preview-empty");
+            View<StackPanel>("PreviewEmpty").IsEffectivelyVisible.Should().BeTrue();
+            View<TextBlock>("PreviewEmptyTitle").Text.Should().Be(UiText.ArtEmpty);
+            View<Grid>("PreviewActions").IsVisible.Should().BeFalse();
+            Click("BindPreviewButton");
+            await Frame(window, "preview-link");
+            View<Border>("PageCard").IsEffectivelyVisible.Should().BeTrue();
+            View<TextBox>("PageInput").IsFocused.Should().BeTrue();
+            Click("BackToVersionsButton");
+            versions.SelectedItem = Rows().Single(v => v.Name == "NeonXL" && v.Installed);
             Rows().Where(v => v.CanRemove).Should().HaveCountGreaterThanOrEqualTo(2);
             View<Button>("CleanVersionsButton").IsVisible.Should().BeTrue();
 
@@ -577,6 +595,12 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             Click("VAll");
             versions.SelectedItem = Rows().Single(r => r.Name == "Вечернее небо" && r.Installed);
             Click("ModDetailsButton");
+            Click("DetailPreviewButton");
+            await Frame(window, "preview-details");
+            View<TextBlock>("PreviewName").Text.Should().Be("Вечернее небо");
+            View<Button>("PreviewNext").IsEffectivelyVisible.Should().BeFalse();
+            Click("ClosePreviewButton");
+            View<ScrollViewer>("ModPanel").IsEffectivelyVisible.Should().BeTrue();
             var partner = View<ComboBox>("LinkPeer");
             partner.SelectedItem = partner.Items.Cast<object>().Single(o => o.ToString()!.Contains("NeonXL"));
             View<ComboBox>("LinkKind").SelectedIndex = (int)RelationKind.Dependency;
@@ -660,6 +684,14 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             View<TextBlock>("ConfirmInfo").Text.Should().Contain(UiText.RSizeWarning);
             Click("ConfirmButton");
             await WaitForCompletion(UiText.RLinkDone);
+            Click("DetailPreviewButton");
+            using (var loaded = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
+                while (View<Border>("PreviewLoading").IsVisible) await Task.Delay(25, loaded.Token);
+            View<TextBlock>("PreviewSource").Text.Should().Contain("Nexus Mods");
+            View<TextBlock>("PreviewCount").Text.Should().Be("1  /  2");
+            await Frame(window, "preview-nexus");
+            mock.Images.Should().Be(1);
+            Click("ClosePreviewButton");
             Click("GetNotes");
             await Ready();
             View<SelectableTextBlock>("NotesText").Text.Should().StartWith("2.3.0").And.Contain("отражения");
@@ -715,6 +747,87 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             {"Name":"{{name}}","UniqueID":"{{mod}}","Version":"1.0.0","Dependencies":[{"UniqueID":"Pathoschild.ContentPatcher","MinimumVersion":"2.0.0"}]}
             """);
         return path;
+    }
+
+    private static async Task VerifyViewer(MainWindow window, WorkbenchView workshop, VersionRow row)
+    {
+        T Get<T>(string name) where T : Control => workshop.FindControl<T>(name)!;
+        void Click(string name)
+        {
+            var action = Get<Button>(name);
+            action.IsEffectivelyVisible.Should().BeTrue(name);
+            action.IsEffectivelyEnabled.Should().BeTrue(name);
+            action.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        void Press(PhysicalKey key)
+        {
+            window.KeyPressQwerty(key, RawInputModifiers.None);
+            window.KeyReleaseQwerty(key, RawInputModifiers.None);
+        }
+        async Task Loaded()
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            while (Get<Border>("PreviewLoading").IsVisible || Get<Grid>("BusyPanel").IsVisible)
+                await Task.Delay(15, timeout.Token);
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        }
+        var list = Get<ListBox>("VersionList");
+        var viewer = Get<Grid>("PreviewPanel");
+        var image = Get<Image>("PreviewFull");
+        var tile = list.GetVisualDescendants().OfType<Button>().Single(button =>
+            button.Name == "RowPreviewButton" && button.IsEffectivelyVisible && button.DataContext == row);
+        window.UpdateLayout();
+        var point = tile.TranslatePoint(new Point(tile.Bounds.Width / 2, tile.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        await Loaded();
+        viewer.IsVisible.Should().BeTrue();
+        list.SelectedItem.Should().BeSameAs(row);
+        Get<TextBlock>("PreviewName").Text.Should().Be("NeonXL");
+        Get<TextBlock>("PreviewSource").Text.Should().Contain(UiText.ArtArchive);
+        Get<TextBlock>("PreviewCount").Text.Should().Be("1  /  2");
+        image.Source!.Size.Width.Should().Be(1152);
+        await Frame(window, "preview");
+        Press(PhysicalKey.ArrowRight);
+        await Loaded();
+        Get<TextBlock>("PreviewCount").Text.Should().Be("2  /  2");
+        window.Width = 940;
+        window.Height = 620;
+        await Frame(window, "preview-compact");
+        Click("PreviewPrev");
+        await Loaded();
+        Get<TextBlock>("PreviewCount").Text.Should().Be("1  /  2");
+        Press(PhysicalKey.Escape);
+        viewer.IsVisible.Should().BeFalse();
+        image.Source.Should().BeNull();
+
+        list.Focus();
+        Press(PhysicalKey.Space);
+        await Loaded();
+        viewer.IsVisible.Should().BeTrue();
+        Click("PreviewNext");
+        await Loaded();
+        Click("SetCoverButton");
+        await Loaded();
+        Get<TextBlock>("Notice").Text.Should().Be(UiText.VCoverOk);
+        viewer.IsVisible.Should().BeFalse();
+        Click("PreviewButton");
+        await Loaded();
+        Get<TextBlock>("PreviewSource").Text.Should().Contain(UiText.ArtCustom);
+        Get<TextBlock>("PreviewCount").Text.Should().Be("1  /  2");
+        await Frame(window, "preview-custom");
+        Click("ResetCoverButton");
+        Get<Border>("ConfirmPanel").IsVisible.Should().BeTrue();
+        Click("ConfirmButton");
+        await Loaded();
+        Get<TextBlock>("Notice").Text.Should().Be(UiText.ArtResetOk);
+        Click("PreviewButton");
+        Click("ClosePreviewButton");
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        viewer.IsVisible.Should().BeFalse();
+        image.Source.Should().BeNull();
+        window.Width = 1280;
+        window.Height = 800;
     }
 
     private static async Task Frame(MainWindow host, string name)

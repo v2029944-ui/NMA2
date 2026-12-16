@@ -32,7 +32,7 @@ public partial class WorkbenchView
 
     internal void OpenAccount()
     {
-        if (_busy != Operation.None || ConfirmPanel.IsVisible) return;
+        if (_busy != Operation.None || DialogOpen) return;
         IsVisible = true;
         ChangeTab(Tab.Account);
     }
@@ -56,7 +56,7 @@ public partial class WorkbenchView
             {
                 if (token.IsCancellationRequested) return;
                 DisplayAccount();
-                if (_tab == Tab.Versions && _busy == Operation.None && !ConfirmPanel.IsVisible && IsVisible)
+                if (_tab == Tab.Versions && _busy == Operation.None && !DialogOpen && IsVisible)
                     _ = ReadVersionsAsync();
             });
         });

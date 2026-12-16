@@ -213,6 +213,7 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
             new VersionComponent(Label(fallback), details.Select(Label)));
         var artwork = ModArtwork.For(_services);
         model.Add(SharedColumns.Name.ImageComponentKey, new ImageComponent(ImagePipelines.ModPageThumbnailFallback,
-            details.CombineLatest(hints.ObservePage(local.Id), (info, page) => artwork.Observe(info, page)).Switch()));
+            details.CombineLatest(hints.ObserveArtwork(local.Id),
+                (info, hint) => artwork.Observe(hint?.Info ?? info, hint?.Page)).Switch()));
     }
 }

@@ -1,4 +1,4 @@
-NMA2 0.4.0 для Windows x64
+NMA2 0.4.1 для Windows x64
 Регистрация приложения в Nexus Mods и первый вход через браузер
 
 У этой тестовой сборки пока нет выданного Nexus Mods публичного Client ID.
@@ -21,8 +21,8 @@ https://help.nexusmods.com/article/114-api-acceptable-use-policy
 
 Напишите с адреса разработчика на support@nexusmods.com. Поддержка просит
 предоставить тестовую сборку, работающую с персональным ключом. Передайте
-ссылку на чистый NMA2-0.4.0-win-x64.zip с ограниченным доступом для проверки.
-Добавьте SHA-256 файла и соответствующие исходники NMA2-0.4.0-source.zip
+ссылку на чистый NMA2-0.4.1-win-x64.zip с ограниченным доступом для проверки.
+Добавьте SHA-256 файла и соответствующие исходники NMA2-0.4.1-source.zip
 с лицензией. Убедитесь, что получатель сможет скачать оба архива.
 Папки на вашем компьютере и закрытые ссылки GitHub для этого не подходят.
 
@@ -34,7 +34,7 @@ https://help.nexusmods.com/article/114-api-acceptable-use-policy
 В заявке укажите
 
   Название                  NMA2
-  Версия                    0.4.0
+  Версия                    0.4.1
   Тип                       Public native desktop client, Windows x64
   Сценарий                  Authorization Code + PKCE, S256
   Redirect URI              nxm://oauth/callback
@@ -55,7 +55,7 @@ https://github.com/Nexus-Mods/oauth2-demo-app
 Замените подсказки в квадратных скобках перед отправкой.
 
 To: support@nexusmods.com
-Subject: NMA2 0.4.0 desktop app review and public OAuth client registration
+Subject: NMA2 0.4.1 desktop app review and public OAuth client registration
 
 Hello Nexus Mods team,
 

@@ -140,6 +140,35 @@
             <Setter Property="Background" Value="#403657"/>
             <Setter Property="Foreground" Value="#DFD2FF"/>
         </Style>
+        <Style Selector="Button.previewTile">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="#322C45" CornerRadius="6" ClipToBounds="True">
+                        <Grid>
+                            <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                            <Border Name="TileHover" Background="#870F1020" IsVisible="False" CornerRadius="6" BorderBrush="#DBCAFF" BorderThickness="1">
+                                <Path Stroke="White" StrokeThickness="1.6" StrokeLineCap="Round" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                      Data="M14 8A6 6 0 1 1 2 8A6 6 0 1 1 14 8M12.5 12.5L17 17M5 8H11M8 5V11"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.previewTile:pointerover /template/ Border#TileHover, Button.previewTile:focus-visible /template/ Border#TileHover">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+        <Style Selector="Button.pictureNav">
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Background" Value="#C5222332"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="20"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
         <Style Selector="Border.card">
             <Setter Property="Background" Value="#1B1C25"/>
             <Setter Property="BorderBrush" Value="#333342"/>
@@ -632,12 +661,15 @@
                                 <DataTemplate x:DataType="w:VersionRow">
                                     <Grid ColumnDefinitions="*,154,Auto,Auto,127,112" Margin="2,0" MinHeight="41">
                                         <Grid ColumnDefinitions="68,*" Margin="0,0,12,0" ColumnSpacing="12">
-                                            <Border Background="#322C45" Height="39" CornerRadius="6" ClipToBounds="True" VerticalAlignment="Center">
-                                                <Image Stretch="UniformToFill" Source="{Binding Preview}" AutomationProperties.Name="{Binding Name}"/>
+                                            <Button Name="RowPreviewButton" Classes="previewTile" Height="39" Click="OpenPreview" AutomationProperties.Name="{Binding PreviewLabel}">
+                                                <Image Stretch="UniformToFill" Source="{Binding Preview}"/>
                                                 <ToolTip.Tip>
-                                                    <Image Width="224" Height="126" Stretch="UniformToFill" Source="{Binding Preview}"/>
+                                                    <StackPanel Spacing="5">
+                                                        <Image Width="224" Height="126" Stretch="UniformToFill" Source="{Binding Preview}"/>
+                                                        <TextBlock HorizontalAlignment="Center" FontSize="12" Text="{x:Static loc:UiText.ArtShortcut}"/>
+                                                    </StackPanel>
                                                 </ToolTip.Tip>
-                                            </Border>
+                                            </Button>
                                             <StackPanel VerticalAlignment="Center" Grid.Column="1" ToolTip.Tip="{Binding Description}" Spacing="1">
                                                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="14" FontWeight="SemiBold"/>
                                                 <TextBlock Text="{Binding File}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="#A1A5BD"/>
@@ -689,7 +721,13 @@
                     </StackPanel>
                     <Button x:Name="OpenModPageButton" Grid.Column="1" Click="VisitModPage" Classes="small ghost"
                             Content="Nexus Mods ↗" ToolTip.Tip="{x:Static loc:UiText.VDownloadWeb}"/>
-                    <Button x:Name="ChooseCoverButton" Grid.Column="2" Click="ChooseCover" Classes="small" Content="{x:Static loc:UiText.VCover}"/>
+                    <Button x:Name="PreviewButton" Grid.Column="2" Click="OpenPreview" Classes="small" ToolTip.Tip="{x:Static loc:UiText.ArtShortcut}">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Path Data="M2 1H14Q16 1 16 3V12Q16 14 14 14H2Q0 14 0 12V3Q0 1 2 1ZM0 11L5 6L10 11L13 8L16 11M12 4.5A1 1 0 1 1 10 4.5A1 1 0 1 1 12 4.5"
+                                  Stroke="#D1BEFF" StrokeJoin="Round" StrokeThickness="1.4" VerticalAlignment="Center"/>
+                            <TextBlock Text="{x:Static loc:UiText.ArtPreview}" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
                     <Button x:Name="ModDetailsButton" Grid.Column="4" Click="OpenModDetails" Classes="small" Background="#39324D"
                             Content="{x:Static loc:UiText.RDetails}" ToolTip.Tip="{x:Static loc:UiText.RDetailsTip}"/>
                     <Button x:Name="ChooseFileButton" Grid.Column="3" Click="ChooseUpdateFile" Classes="small" Content="{x:Static loc:UiText.VChooseFile}"/>
@@ -745,9 +783,10 @@
                     <StackPanel Spacing="14" Margin="0,0,9,0">
                         <Border Classes="card" Padding="16" x:Name="DetailHeader" x:DataType="w:VersionRow">
                             <Grid ColumnDefinitions="96,*,Auto,Auto" ColumnSpacing="13">
-                                <Border Background="#322C45" Height="55" ClipToBounds="True" CornerRadius="8" VerticalAlignment="Center">
-                                    <Image Stretch="UniformToFill" Source="{Binding Preview}" AutomationProperties.Name="{Binding Name}"/>
-                                </Border>
+                                <Button x:Name="DetailPreviewButton" Classes="previewTile" Height="55" Click="OpenPreview"
+                                        ToolTip.Tip="{x:Static loc:UiText.ArtOpen}" AutomationProperties.Name="{Binding PreviewLabel}">
+                                    <Image Stretch="UniformToFill" Source="{Binding Preview}"/>
+                                </Button>
                                 <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
                                     <TextBlock Classes="head" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock x:Name="DetailVersion" FontWeight="SemiBold" Foreground="#8BD2FF" TextTrimming="CharacterEllipsis"/>
@@ -992,7 +1031,7 @@
             <ScrollViewer Grid.Row="1" x:Name="AboutView" IsVisible="False">
                 <Border Classes="card" Padding="26,24">
                     <StackPanel Spacing="14">
-                        <TextBlock FontSize="23" LineHeight="32" FontWeight="SemiBold" Text="NMA2  ·  0.4.0"/>
+                        <TextBlock FontSize="23" LineHeight="32" FontWeight="SemiBold" Text="NMA2  ·  0.4.1"/>
                         <TextBlock Text="{x:Static loc:UiText.AboutInfo}" Classes="hint" FontSize="15" LineHeight="23"/>
                         <TextBlock Text="{x:Static loc:UiText.Privacy}" Classes="head" Margin="0,12,0,0"/>
                         <TextBlock Classes="hint" Text="{x:Static loc:UiText.PrivacyInfo}"/>
@@ -1034,6 +1073,60 @@
                 </Button>
             </Grid>
         </Border>
+
+        <Grid x:Name="PreviewPanel" Grid.ColumnSpan="2" Grid.RowSpan="3" IsVisible="False" ZIndex="3"
+              KeyboardNavigation.TabNavigation="Cycle">
+            <Border Background="#D5090A10" PointerPressed="DismissPreview"/>
+            <Border Classes="card" Margin="42,32" MaxHeight="840" MaxWidth="1190" ClipToBounds="True">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto" Margin="22,12,14,12" ColumnSpacing="18">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock x:Name="PreviewName" FontSize="19" FontWeight="SemiBold" LineHeight="26" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="PreviewFile" FontSize="13" Foreground="#AEB1C8" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <TextBlock x:Name="PreviewCount" Grid.Column="1" Foreground="#D1C9E6" FontSize="14"/>
+                        <Button x:Name="ClosePreviewButton" Grid.Column="2" Classes="ghost" Width="36" Height="36" Padding="0" Click="ClosePreview"
+                                ToolTip.Tip="{x:Static loc:UiText.ArtClose}" AutomationProperties.Name="{x:Static loc:UiText.ArtClose}">
+                            <Path Stroke="#E7E5F5" StrokeThickness="1.8" StrokeLineCap="Round" Data="M1 1L14 14M1 14L14 1"/>
+                        </Button>
+                    </Grid>
+                    <Grid Grid.Row="1" Background="#101117" ClipToBounds="True">
+                        <Image x:Name="PreviewFull" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                        <StackPanel x:Name="PreviewEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="390" Spacing="12">
+                            <Border Width="70" Height="58" Background="#29243A" CornerRadius="13" Margin="0,0,0,7">
+                                <Viewbox Width="31" Height="27">
+                                    <Path Stroke="#C9ACFF" StrokeJoin="Round" StrokeThickness="1.2"
+                                          Data="M2 1H14Q16 1 16 3V12Q16 14 14 14H2Q0 14 0 12V3Q0 1 2 1ZM0 11L5 6L10 11L13 8L16 11M12 4.5A1 1 0 1 1 10 4.5A1 1 0 1 1 12 4.5"/>
+                                </Viewbox>
+                            </Border>
+                            <TextBlock x:Name="PreviewEmptyTitle" FontWeight="SemiBold" FontSize="19" LineHeight="26" TextAlignment="Center"/>
+                            <TextBlock Text="{x:Static loc:UiText.ArtEmptyHint}" TextWrapping="Wrap" Classes="hint" TextAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0" Spacing="10">
+                                <Button x:Name="BindPreviewButton" Content="{x:Static loc:UiText.RBind}" Click="JumpToPreviewBinding"/>
+                                <Button Name="ChooseEmptyCover" Content="{x:Static loc:UiText.VCover}" Click="ChooseCover" Classes="primary"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Border x:Name="PreviewLoading" Padding="16,10" Background="#E91B1C25" CornerRadius="8" VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="{x:Static loc:UiText.ArtLoading}" FontSize="14"/>
+                        </Border>
+                        <Button x:Name="PreviewPrev" Classes="pictureNav" Click="PreviousPicture" Margin="14,0" HorizontalAlignment="Left"
+                                ToolTip.Tip="{x:Static loc:UiText.ArtPrevious}" AutomationProperties.Name="{x:Static loc:UiText.ArtPrevious}">
+                            <Path Data="M10 1L2 9L10 17" Stroke="White" StrokeLineCap="Round" StrokeJoin="Round" StrokeThickness="2" Margin="0,0,2,0"/>
+                        </Button>
+                        <Button x:Name="PreviewNext" Classes="pictureNav" Click="NextPicture" Margin="14,0" HorizontalAlignment="Right"
+                                ToolTip.Tip="{x:Static loc:UiText.ArtNext}" AutomationProperties.Name="{x:Static loc:UiText.ArtNext}">
+                            <Path Data="M2 1L10 9L2 17" Stroke="White" StrokeLineCap="Round" StrokeJoin="Round" StrokeThickness="2" Margin="2,0,0,0"/>
+                        </Button>
+                    </Grid>
+                    <Grid x:Name="PreviewActions" Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto" Margin="22,13,16,13" ColumnSpacing="9" MinHeight="32">
+                        <TextBlock Name="PreviewSource" Foreground="#C6C8DD" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                        <Button x:Name="ResetCoverButton" Grid.Column="1" Click="ResetCover" Classes="small ghost" Content="{x:Static loc:UiText.ArtReset}"/>
+                        <Button x:Name="ChooseCoverButton" Grid.Column="2" Click="ChooseCover" Classes="small" Content="{x:Static loc:UiText.ArtChoose}"/>
+                        <Button x:Name="SetCoverButton" Grid.Column="3" Click="UsePicture" Classes="small primary" Content="{x:Static loc:UiText.ArtMakeCover}"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
 
         <Border x:Name="ConfirmPanel" Grid.ColumnSpan="2" Grid.RowSpan="3" Background="#AD080911" IsVisible="False"
                 KeyboardNavigation.TabNavigation="Cycle" ZIndex="2">

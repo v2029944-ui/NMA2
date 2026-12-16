@@ -50,6 +50,8 @@ public class Startup
                     ],
                 })
                 // A UI test never uses the real account, browser or update preferences.
+                .AddSingleton(s => new ModArtwork(s, path.Combine("TestCovers").ToString(),
+                    new HttpClient(s.GetRequiredService<NexusAccountTests.FixtureHandler>(), disposeHandler: false)))
                 .AddSingleton<NexusAccountTests.FixtureHandler>()
                 .AddSingleton(s => new NexusServiceClient(s.GetRequiredService<NexusAccountTests.FixtureHandler>()))
                 .AddSingleton<IAccountStore>(new NexusAccountTests.TestVault())

@@ -13,8 +13,10 @@ namespace NexusMods.App.UI.Workbench;
 /// Stable identity, optional display version, and a small local cover. Only explicit version
 /// patterns are comparable. In particular a Nexus page number is never a version.
 /// </summary>
-internal sealed partial record ModDetails(string Name, string Family, string Version, Hash? Cover = null, string? Anchor = null)
+internal sealed partial record ModDetails(string Name, string Family, string Version, string? Anchor = null)
 {
+    public Hash[] Pictures { get; init; } = [];
+    public Hash? Cover => Pictures.Length == 0 ? null : Pictures[0];
     public NuGetVersion? Number { get; } = ParseVersion(Version);
 
     private static NuGetVersion? ParseVersion(string version)
@@ -120,23 +122,12 @@ internal sealed partial record ModDetails(string Name, string Family, string Ver
         return null;
     }
 
-    private static int CoverPriority(string path)
-    {
-        if (Path.GetExtension(path).ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg" or ".webp")) return 100;
-        return Path.GetFileNameWithoutExtension(path).ToLowerInvariant() switch
-        {
-            "preview" => 0, "cover" => 1, "thumbnail" => 2, "screenshot" => 3, "banner" => 4,
-            "logo" => 5, "icon" => 6, "превью" => 0, "обложка" => 1, _ => 100,
-        };
-    }
-
     public static async Task<ModDetails> ReadAsync(LibraryFile.ReadOnly file, IFileStore store, CancellationToken token)
     {
         var fileName = file.FileName.ToString();
         var fallback = FromName(fileName);
         if (!file.TryGetAsLibraryArchive(out var archive)) return fallback with { Family = "" };
-        var bestRank = 100;
-        Hash? cover = null;
+        var pictures = new ArchivePictures();
         var manifestHashes = new List<(Hash Hash, string Path)>();
         string? anchor = null;
         (Hash Hash, string Path)? config = null;
@@ -146,12 +137,9 @@ internal sealed partial record ModDetails(string Name, string Family, string Ver
             token.ThrowIfCancellationRequested();
             var part = child.AsLibraryFile();
             var path = child.Path.ToString().Replace('\\', '/');
-            var rank = CoverPriority(path);
-            if (rank < bestRank && part.Size.Value is > 0 and <= 8388608)
-            {
-                cover = part.Hash;
-                bestRank = rank;
-            }
+            var rank = ArchivePictures.Rank(path);
+            if (rank < 100 && part.Size.Value is > 0 and <= 8388608)
+                pictures.Add(rank, path, part.Hash);
             var name = Path.GetFileName(path);
             if (("/" + path).EndsWith("/fomod/ModuleConfig.xml", StringComparison.OrdinalIgnoreCase))
             {
@@ -165,15 +153,18 @@ internal sealed partial record ModDetails(string Name, string Family, string Ver
                 if (part.Size.Value <= 524288 && manifestHashes.Count < 9) manifestHashes.Add((part.Hash, path));
                 else ambiguous = true;
             }
-            else if (rank == 100 && Path.GetExtension(path).ToLowerInvariant() is not (".txt" or ".md" or ".html" or ".pdf") &&
+            // An additional screenshot must not change how older libraries match archives.
+            else if (rank >= 7 && Path.GetExtension(path).ToLowerInvariant() is not (".txt" or ".md" or ".html" or ".pdf") &&
                      (anchor is null || StringComparer.OrdinalIgnoreCase.Compare(path, anchor) < 0))
                 anchor = path;
         }
 
         ModDetails? parsed = null;
-        if (config.HasValue && !ambiguous)
-            cover = await ModuleImageAsync(archive, store, config.Value, token).ConfigureAwait(false) ?? cover;
-        if (ambiguous || manifestHashes.Count > 8) return fallback with { Family = "", Cover = cover };
+        if (config.HasValue && !ambiguous &&
+            await ModuleImageAsync(archive, store, config.Value, token).ConfigureAwait(false) is { } moduleImage)
+            pictures.Add(-1, config.Value.Path, moduleImage);
+        var images = pictures.ToArray();
+        if (ambiguous || manifestHashes.Count > 8) return fallback with { Family = "", Pictures = images };
         foreach (var (hash, path) in manifestHashes)
         {
             try
@@ -183,16 +174,16 @@ internal sealed partial record ModDetails(string Name, string Family, string Ver
                     Fomod(raw, fileName) : Manifest(raw, path, fileName);
                 if (info == null) continue;
                 // Multi-mod packages are not safely interchangeable with a single mod.
-                if (parsed != null) return fallback with { Family = "", Cover = cover };
+                if (parsed != null) return fallback with { Family = "", Pictures = images };
                 parsed = info;
             }
             catch (Exception e) when (e is JsonException or XmlException or IOException or InvalidDataException or KeyNotFoundException)
             {
-                return fallback with { Family = "", Cover = cover };
+                return fallback with { Family = "", Pictures = images };
             }
         }
-        if (parsed != null) return parsed with { Cover = cover };
+        if (parsed != null) return parsed with { Pictures = images };
         // No manifest. Require the same file layout as well as a matching name before replacing or cleaning.
-        return fallback with { Cover = cover, Anchor = anchor?.ToUpperInvariant(), Family = anchor == null ? "" : fallback.Family };
+        return fallback with { Pictures = images, Anchor = anchor?.ToUpperInvariant(), Family = anchor == null ? "" : fallback.Family };
     }
 }

@@ -12,7 +12,7 @@ public partial class WorkbenchView
 {
     private void AskVersions(string title, string description, string button, bool offerCleanup, Func<bool, Task> confirm)
     {
-        if (ConfirmPanel.IsVisible || _busy != Operation.None) return;
+        if (DialogOpen || _busy != Operation.None) return;
         Ask(Operation.Versions, null, title, description, button, null);
         RemovePreviousVersion.IsVisible = offerCleanup;
         _versionConfirmation = confirm;
@@ -37,7 +37,7 @@ public partial class WorkbenchView
 
     private void AskBatch(IEnumerable<ModChoice> requested, bool? cleanByDefault = null, PendingBatch? resume = null)
     {
-        if (_catalog == null || _busy != Operation.None || ConfirmPanel.IsVisible) return;
+        if (_catalog == null || _busy != Operation.None || DialogOpen) return;
         var review = VersionCatalog.Review(requested, _versions.Select(x => x.Choice), _catalog.Relations());
         var choices = review.Choices;
         if (choices.Length == 0)

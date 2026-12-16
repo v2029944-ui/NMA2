@@ -14,9 +14,9 @@ using SkiaSharp;
 namespace NexusMods.App.UI.Workbench;
 
 /// <summary>Small covers shared by the three mod lists. A personal cover never changes a package.</summary>
-internal sealed class ModArtwork
+internal sealed partial class ModArtwork
 {
-    private const int Limit = 8 * 1024 * 1024;
+    private const int Limit = PreviewImage.MaxBytes;
     private readonly IServiceProvider _services;
     private readonly IFileStore _store;
     private readonly string _covers;
@@ -26,14 +26,15 @@ internal sealed class ModArtwork
     private static readonly ConditionalWeakTable<IConnection, ModArtwork> Instances = new();
 
     public static ModArtwork For(IServiceProvider services) =>
-        Instances.GetValue(services.GetRequiredService<IConnection>(), _ => new ModArtwork(services));
+        services.GetService<ModArtwork>() ?? Instances.GetValue(services.GetRequiredService<IConnection>(), _ => new ModArtwork(services));
 
-    private ModArtwork(IServiceProvider services)
+    internal ModArtwork(IServiceProvider services, string? covers = null, HttpClient? client = null)
     {
         _services = services;
         _store = services.GetRequiredService<IFileStore>();
-        _covers = services.GetRequiredService<IFileSystem>()
+        _covers = covers ?? services.GetRequiredService<IFileSystem>()
             .GetKnownPath(NmaPaths.SelectBase(KnownPath.LocalApplicationDataDirectory)).Combine("NMA2/Covers").ToString();
+        _nexus = new NexusPictures(Path.Combine(_covers, "Nexus"), client);
     }
 
     private static string Key(ModDetails info)
@@ -54,66 +55,69 @@ internal sealed class ModArtwork
 
     public async Task SaveAsync(ModDetails info, Stream source, CancellationToken token)
     {
-        using var data = new MemoryStream();
-        var buffer = new byte[65536];
-        while (await source.ReadAsync(buffer, token).ConfigureAwait(false) is var n && n != 0)
-        {
-            if (data.Length + n > Limit) throw new InvalidDataException();
-            data.Write(buffer, 0, n);
-        }
-        var thumb = Thumbnail(data.ToArray());
+        var bytes = await PreviewImage.ReadAsync(source, token).ConfigureAwait(false);
+        var normalized = PreviewImage.Render(bytes);
         Directory.CreateDirectory(_covers);
-        var key = Key(info);
-        var destination = Path.Combine(_covers, key + ".png");
+        var destination = CoverPath(info);
         var temp = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            await File.WriteAllBytesAsync(temp, thumb, token).ConfigureAwait(false);
+            await File.WriteAllBytesAsync(temp, normalized, token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
             File.Move(temp, destination, overwrite: true);
-            lock (_cache)
-                foreach (var entry in _cache.Keys.Where(k => k.StartsWith(key, StringComparison.Ordinal)).ToArray())
-                    _cache.Remove(entry);
-            _changed.OnNext(key);
+            Invalidate(info);
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
 
-    public async Task<Bitmap> LoadAsync(ModDetails info, EntityId? page, CancellationToken token)
+    private string CoverPath(ModDetails info) => Path.Combine(_covers, Key(info) + ".png");
+
+    public bool HasPersonalCover(ModDetails info) => File.Exists(CoverPath(info));
+
+    public void Reset(ModDetails info)
+    {
+        if (HasPersonalCover(info)) File.Delete(CoverPath(info));
+        Invalidate(info);
+    }
+
+    private void Invalidate(ModDetails info)
     {
         var key = Key(info);
-        var cacheKey = $"{key}/{info.Cover}/{page}";
+        lock (_cache)
+            foreach (var entry in _cache.Keys.Where(k => k.StartsWith(key, StringComparison.Ordinal)).ToArray())
+                _cache.Remove(entry);
+        _changed.OnNext(key);
+    }
+
+    public async Task<Bitmap> LoadAsync(ModDetails info, EntityId? page, CancellationToken token, ModRelease? file = null)
+    {
+        token.ThrowIfCancellationRequested();
+        var picture = PagePicture(page);
+        var cacheKey = $"{Key(info)}/{file?.Key}/{info.Cover}/{page}/{picture?.Small}/{picture?.Full}";
         lock (_cache)
             if (_cache.TryGetValue(cacheKey, out var prev) && prev.TryGetTarget(out var cached)) return cached;
         await _readers.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            var local = Path.Combine(_covers, key + ".png");
-            Bitmap? image = null;
-            if (File.Exists(local) && new FileInfo(local).Length <= Limit)
+            await foreach (var source in SourcesAsync(info, picture, file, token))
             {
-                try { image = FromBytes(Thumbnail(await File.ReadAllBytesAsync(local, token).ConfigureAwait(false))); }
-                catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { }
+                token.ThrowIfCancellationRequested();
+                Bitmap? image;
+                try { image = await TileAsync(info, source, token).ConfigureAwait(false); }
+                catch (Exception ex) when (Unreadable(ex) || ex is OperationCanceledException && !token.IsCancellationRequested)
+                {
+                    continue;
+                }
+                if (image == null) continue;
+                token.ThrowIfCancellationRequested();
+                lock (_cache)
+                {
+                    if (_cache.Count > 512)
+                        foreach (var dead in _cache.Where(p => !p.Value.TryGetTarget(out _)).Select(p => p.Key).ToArray()) _cache.Remove(dead);
+                    _cache[cacheKey] = new WeakReference<Bitmap>(image);
+                }
+                return image;
             }
-            if (image == null && page is { } pageId)
-            {
-                var article = await ImagePipelines.GetModPageThumbnailPipeline(_services).LoadResourceAsync(pageId, token);
-                if (article.Data != ImagePipelines.ModPageThumbnailFallback) image = article.Data;
-            }
-            if (image == null && info.Cover is { } hash)
-                image = FromBytes(Thumbnail(await _store.Load(hash, token).ConfigureAwait(false)));
-            image ??= FromBytes(Initials(info.Name));
-            lock (_cache)
-            {
-                if (_cache.Count > 512)
-                    foreach (var dead in _cache.Where(p => !p.Value.TryGetTarget(out _)).Select(p => p.Key).ToArray()) _cache.Remove(dead);
-                _cache[cacheKey] = new WeakReference<Bitmap>(image);
-            }
-            return image;
-        }
-        catch (OperationCanceledException) { throw; }
-        catch (Exception)
-        {
-            // A missing image must not prevent an update, or hide the rest of the list.
             return FromBytes(Initials(info.Name));
         }
         finally { _readers.Release(); }
@@ -125,28 +129,8 @@ internal sealed class ModArtwork
         return new Bitmap(stream);
     }
 
-    internal static byte[] Thumbnail(byte[] bytes, bool square = false)
-    {
-        if (bytes.Length is 0 or > Limit) throw new InvalidDataException();
-        using var data = SKData.CreateCopy(bytes);
-        using var codec = SKCodec.Create(data) ?? throw new InvalidDataException();
-        var size = codec.Info;
-        if (codec.EncodedFormat is not (SKEncodedImageFormat.Webp or SKEncodedImageFormat.Png or SKEncodedImageFormat.Jpeg) ||
-            size.Width <= 0 || size.Height <= 0 || (long)size.Width * size.Height > 20_000_000)
-            throw new InvalidDataException();
-        using var bitmap = SKBitmap.Decode(codec) ?? throw new InvalidDataException();
-        using var image = SKImage.FromBitmap(bitmap);
-        var width = square ? 144 : 256;
-        using var tile = new SKBitmap(width, 144);
-        using var canvas = new SKCanvas(tile);
-        canvas.Clear(SKColors.Transparent);
-        var scale = Math.Max((float)width / size.Width, 144f / size.Height);
-        var x = (width - size.Width * scale) / 2;
-        var y = (144 - size.Height * scale) / 2;
-        canvas.DrawImage(image, new SKRect(x, y, width - x, 144 - y), new SKSamplingOptions(SKFilterMode.Linear));
-        using var result = tile.Encode(SKEncodedImageFormat.Png, 100);
-        return result.ToArray();
-    }
+    internal static byte[] Thumbnail(byte[] bytes, bool square = false) =>
+        PreviewImage.Render(bytes, thumbnail: true, square: square);
 
     private static byte[] Initials(string name)
     {

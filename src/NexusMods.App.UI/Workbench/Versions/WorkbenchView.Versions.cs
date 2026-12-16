@@ -22,7 +22,7 @@ public partial class WorkbenchView
 
     internal void OpenVersions(LoadoutId? profile, EntityId? item = null, VersionHint? offer = null)
     {
-        if (_busy != Operation.None || ConfirmPanel.IsVisible) return;
+        if (_busy != Operation.None || DialogOpen) return;
         IsVisible = true;
         RefreshProfiles(profile ?? Selected?.Id);
         _versionFilter = "all";
@@ -34,7 +34,7 @@ public partial class WorkbenchView
     internal async void ReviewLibraryUpdates(LoadoutId profile, IReadOnlySet<(EntityId File, EntityId Target)>? offers,
         bool keepOld)
     {
-        if (_busy != Operation.None || ConfirmPanel.IsVisible) return;
+        if (_busy != Operation.None || DialogOpen) return;
         IsVisible = true;
         RefreshProfiles(profile);
         _versionFilter = "updates";
@@ -65,6 +65,7 @@ public partial class WorkbenchView
 
     private void StopPreviews()
     {
+        HidePreview(restoreFocus: false);
         _previews?.Cancel();
         _previews?.Dispose();
         _previews = null;
@@ -212,7 +213,7 @@ public partial class WorkbenchView
 
     private async Task AddToVersionsAsync(string[] paths, ReviewReport? report = null, VersionRow? from = null)
     {
-        if (_catalog == null || paths.Length == 0 || _busy != Operation.None || ConfirmPanel.IsVisible) return;
+        if (_catalog == null || paths.Length == 0 || _busy != Operation.None || DialogOpen) return;
         if (paths.Length > ArchiveReview.MaxCount) { Notify(UiText.TooMany, true); return; }
         ModRelease[] additions = [];
         await Run(Operation.Versions, UiText.Verifying, async token =>
@@ -270,32 +271,5 @@ public partial class WorkbenchView
                 await AddToVersionsAsync([path], from: row);
         }
         catch (Exception ex) { Failure(ex, UiText.VBadArchive); }
-    }
-
-    private async void ChooseCover(object? sender, RoutedEventArgs e)
-    {
-        if (_artwork == null || SelectedVersion is not { } row || Host == null || _busy != Operation.None) return;
-        try
-        {
-            var selection = await Host.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = UiText.VCover,
-                AllowMultiple = false,
-                FileTypeFilter = [new FilePickerFileType(UiText.VImages) { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp"] }],
-            });
-            if (selection.Count != 1) return;
-            await Run(Operation.Versions, UiText.VLoading, async token =>
-            {
-                try
-                {
-                    await using var source = await selection[0].OpenReadAsync();
-                    await Task.Run(() => _artwork.SaveAsync(row.Choice.File.Info, source, token), token);
-                }
-                catch (Exception ex) { Failure(ex, UiText.VCoverFail); return; }
-                await ReloadVersionsAsync(token, row.Choice.File.Id.Value);
-                Notify(UiText.VCoverOk);
-            });
-        }
-        catch (Exception ex) { Failure(ex, UiText.VCoverFail); }
     }
 }

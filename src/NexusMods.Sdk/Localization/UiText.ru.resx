@@ -88,6 +88,27 @@
     <data name="ApplicationDescription" xml:space="preserve"><value>Менеджер модов для ваших игр</value></data>
     <data name="ArchiveCheck" xml:space="preserve"><value>Проверка модов</value></data>
     <data name="ArchiveFilter" xml:space="preserve"><value>Архивы ZIP и 7z</value></data>
+    <data name="ArtArchive" xml:space="preserve"><value>Из архива</value></data>
+    <data name="ArtChoose" xml:space="preserve"><value>Выбрать файл…</value></data>
+    <data name="ArtClose" xml:space="preserve"><value>Закрыть превью · Esc</value></data>
+    <data name="ArtCustom" xml:space="preserve"><value>Своя обложка</value></data>
+    <data name="ArtEmpty" xml:space="preserve"><value>Превью пока нет</value></data>
+    <data name="ArtEmptyHint" xml:space="preserve"><value>Подойдут PNG, JPEG или WebP до 8 МиБ.&#x0a;Исходный архив останется без изменений.</value></data>
+    <data name="ArtFailed" xml:space="preserve"><value>Не удалось показать изображения</value></data>
+    <data name="ArtFromFile" xml:space="preserve"><value>Выбрать обложку для «{0}»</value></data>
+    <data name="ArtLoading" xml:space="preserve"><value>Загружаем превью…</value></data>
+    <data name="ArtMakeCover" xml:space="preserve"><value>Сделать обложкой</value></data>
+    <data name="ArtNamed" xml:space="preserve"><value>Превью мода «{0}»</value></data>
+    <data name="ArtNext" xml:space="preserve"><value>Следующее изображение · →</value></data>
+    <data name="ArtOpen" xml:space="preserve"><value>Открыть превью</value></data>
+    <data name="ArtPreview" xml:space="preserve"><value>Превью</value></data>
+    <data name="ArtPrevious" xml:space="preserve"><value>Предыдущее изображение · ←</value></data>
+    <data name="ArtReset" xml:space="preserve"><value>Вернуть исходную</value></data>
+    <data name="ArtResetInfo" xml:space="preserve"><value>NMA2 снова будет показывать картинку с Nexus Mods или из архива. Удалится только копия обложки, сохранённая менеджером.</value></data>
+    <data name="ArtResetOk" xml:space="preserve"><value>Своя обложка удалена.</value></data>
+    <data name="ArtResetTitle" xml:space="preserve"><value>Убрать свою обложку?</value></data>
+    <data name="ArtSaveFailed" xml:space="preserve"><value>Не удалось изменить обложку. Проверьте доступ к папке данных NMA2.</value></data>
+    <data name="ArtShortcut" xml:space="preserve"><value>Открыть крупнее · Пробел</value></data>
     <data name="BackToManager" xml:space="preserve"><value>Открыть менеджер</value></data>
     <data name="BackupBG3" xml:space="preserve"><value>Полная копия Baldur's Gate 3</value></data>
     <data name="BackupCyberpunk" xml:space="preserve"><value>Полная копия Cyberpunk 2077</value></data>

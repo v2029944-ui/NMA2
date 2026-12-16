@@ -16,6 +16,7 @@ public sealed class VersionRow : INotifyPropertyChanged
 
     internal ModChoice Choice { get; }
     public string Name => Choice.File.Info.Name;
+    public string PreviewLabel => string.Format(UiText.ArtNamed, Name);
     public string File => Choice.File.FileName;
     public string Version => Choice.File.Info.Version.Length == 0 ? UiText.VUnknown : Choice.File.Info.Version;
     public string Size => ArchiveRow.FormatSize(Choice.File.Bytes);
@@ -78,7 +79,7 @@ public sealed class VersionRow : INotifyPropertyChanged
     {
         try
         {
-            var preview = await Task.Run(() => _art.LoadAsync(Choice.File.Info, Choice.File.PageId, _token), _token);
+            var preview = await Task.Run(() => _art.LoadAsync(Choice.File.Info, Choice.File.PageId, _token, Choice.File), _token);
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 if (_token.IsCancellationRequested) return;

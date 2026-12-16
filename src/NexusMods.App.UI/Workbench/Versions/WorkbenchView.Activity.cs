@@ -68,7 +68,7 @@ public partial class WorkbenchView
 
     private void OpenTool(VersionTool tool)
     {
-        if (_busy != Operation.None || ConfirmPanel.IsVisible || _catalog == null) return;
+        if (_busy != Operation.None || DialogOpen || _catalog == null) return;
         NoticePanel.IsVisible = false;
         _tool = tool;
         RefreshTools();

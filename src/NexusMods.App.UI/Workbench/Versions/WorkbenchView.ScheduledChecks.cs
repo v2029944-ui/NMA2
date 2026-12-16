@@ -82,7 +82,7 @@ public partial class WorkbenchView
     {
         var now = DateTimeOffset.UtcNow;
         if (_purging || _busy != Operation.None || _checkingSchedule || _catalog == null ||
-            _accountLifetime == null || ConfirmPanel.IsVisible || now < _nextPurge) return;
+            _accountLifetime == null || DialogOpen || now < _nextPurge) return;
         var token = _accountLifetime.Token;
         _purging = true;
         try
@@ -90,7 +90,7 @@ public partial class WorkbenchView
             var removed = await Task.Run(() => _catalog.PurgeExpiredAsync(now, token), token);
             _nextPurge = now.AddHours(1);
             if (removed > 0 && !token.IsCancellationRequested && _busy == Operation.None &&
-                !ConfirmPanel.IsVisible && _tool == VersionTool.History) ShowActivity();
+                !DialogOpen && _tool == VersionTool.History) ShowActivity();
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -105,7 +105,7 @@ public partial class WorkbenchView
     {
         await PurgeArchivesAsync();
         if (_busy != Operation.None || _catalog == null || _checkingSchedule || !_catalog.SignedIn ||
-            _settings == null || ConfirmPanel.IsVisible || _accountLifetime == null ||
+            _settings == null || DialogOpen || _accountLifetime == null ||
             !_settings.Current.IsDue(DateTimeOffset.UtcNow, _lastCheck)) return;
         _checkingSchedule = true;
         _lastCheck = DateTimeOffset.UtcNow;
@@ -128,7 +128,7 @@ public partial class WorkbenchView
             LastVersionCheck.Text = string.Format(UiText.AccountCheckDone, DateTime.Now.ToString("HH:mm"), count);
             if (result.Missing > 0) LastVersionCheck.Text += " " + string.Format(UiText.VPagesSkipped, result.Missing);
             if (count > 0) NetworkState.Text = string.Format(UiText.VChecked, count);
-            if (IsVisible && _tab == Tab.Versions && _busy == Operation.None && !ConfirmPanel.IsVisible)
+            if (IsVisible && _tab == Tab.Versions && _busy == Operation.None && !DialogOpen)
                 await ReadVersionsAsync();
         }
         catch (OperationCanceledException) { }

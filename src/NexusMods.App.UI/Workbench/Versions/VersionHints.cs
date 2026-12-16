@@ -42,7 +42,8 @@ public sealed class VersionHintComponent(VersionHint value, R3.Observable<Versio
 /// <summary>Build one shared index per open list, never scan the library once per cell.</summary>
 internal sealed class VersionHints
 {
-    private sealed record Index(Dictionary<EntityId, VersionHint> Hints, Dictionary<EntityId, EntityId> Images);
+    internal sealed record ArtworkHint(ModDetails Info, EntityId Page);
+    private sealed record Index(Dictionary<EntityId, VersionHint> Hints, Dictionary<EntityId, ArtworkHint> Images);
     private readonly IObservable<Index> _changes;
 
     public VersionHints(IServiceProvider services, LoadoutId profile)
@@ -61,13 +62,14 @@ internal sealed class VersionHints
             .Select(_ => Observable.FromAsync(token => Task.Run(async () =>
             {
                 var index = new Dictionary<EntityId, VersionHint>();
-                var images = new Dictionary<EntityId, EntityId>();
+                var images = new Dictionary<EntityId, ArtworkHint>();
                 try
                 {
                     var choices = await catalog.ReadAsync(profile, token);
                     foreach (var choice in choices)
                     {
-                        if (choice.File.PageId is { } art) images[choice.File.Id.Value] = art;
+                        if (choice.File.PageId is { } art)
+                            images[choice.File.Id.Value] = new ArtworkHint(choice.File.Info, art);
                         var change = choice.HasUpdate;
                         if ((!change && !choice.CanClean) || string.IsNullOrEmpty(choice.NextVersion)) continue;
                         var file = choice.File;
@@ -87,9 +89,9 @@ internal sealed class VersionHints
             .Switch().Replay(1).RefCount();
     }
 
-    public IObservable<EntityId?> ObservePage(EntityId item) => _changes
-        .Select(index => index.Images.TryGetValue(item, out var id) ? (EntityId?)id : null)
-        .StartWith((EntityId?)null)
+    public IObservable<ArtworkHint?> ObserveArtwork(EntityId item) => _changes
+        .Select(index => index.Images.GetValueOrDefault(item))
+        .StartWith((ArtworkHint?)null)
         .DistinctUntilChanged();
 
     public void Add(CompositeItemModel<EntityId> item)

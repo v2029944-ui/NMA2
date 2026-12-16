@@ -166,7 +166,7 @@ try {
         $env:VSTEST_ARTIFACTS_DIRECTORY = $testResults
         Test-Project 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' 'FullyQualifiedName~NmaWindowTests|FullyQualifiedName~ArchiveReviewTests|FullyQualifiedName~ManagerUsabilityTests'
         $uiTests = 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj'
-        Test-Project $uiTests 'FullyQualifiedName~VersionCatalogTests|FullyQualifiedName~UpdateBatchTests|FullyQualifiedName~UpdateHistoryTests|FullyQualifiedName~FomodChoiceTests|FullyQualifiedName~UpdatePersistenceTests|FullyQualifiedName~UpdateQueueTests|FullyQualifiedName~NexusUpdateFlowTests' '-Versions'
+        Test-Project $uiTests 'FullyQualifiedName~VersionCatalogTests|FullyQualifiedName~ModArtworkTests|FullyQualifiedName~UpdateBatchTests|FullyQualifiedName~UpdateHistoryTests|FullyQualifiedName~FomodChoiceTests|FullyQualifiedName~UpdatePersistenceTests|FullyQualifiedName~UpdateQueueTests|FullyQualifiedName~NexusUpdateFlowTests' '-Versions'
         $accounts = 'FullyQualifiedName~NexusAccountTests'
         if ($SkipWindowsProtection) {
             Write-Warning 'Run SavedCredentialsRoundTripOnlyThroughWindowsProtection separately in a user session with DPAPI.'
@@ -207,7 +207,7 @@ try {
         [IO.File]::WriteAllText((Join-Path $OutputDirectory 'NMA2.oauth-client.txt'), $OAuthClientId)
     }
     & ./scripts/Write-Nma2Notices.ps1 -Destination $OutputDirectory -HostTriple $hostTriple
-    @("NMA2 0.4.0 win-x64", "Source $SourceRevision", ".NET SDK $sdk", "$rust ($hostTriple)",
+    @("NMA2 0.4.1 win-x64", "Source $SourceRevision", ".NET SDK $sdk", "$rust ($hostTriple)",
         '', 'SHA-256 of the embedded data files') + $inputs | Set-Content -LiteralPath (Join-Path $OutputDirectory 'BUILD-DATA.txt') -Encoding utf8
     & ./scripts/Test-Nma2Package.ps1 -Directory $OutputDirectory -CheckEngine:$Test
     Write-Host "Ready in $OutputDirectory"

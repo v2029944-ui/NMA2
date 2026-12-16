@@ -5,7 +5,10 @@ namespace NexusMods.UI.Tests;
 /// <summary>Original, small test covers. No network, game assets or account required.</summary>
 internal static class VersionArt
 {
-    public static byte[] Cover(int palette)
+    public static byte[] Cover(int palette) => Render(palette, 1);
+    public static byte[] FullCover(int palette) => Render(palette, 3);
+
+    private static byte[] Render(int palette, int scale)
     {
         SKColor[] colors = palette switch
         {
@@ -14,8 +17,9 @@ internal static class VersionArt
             2 => [0xff081633, 0xff117581, 0xff6fffdc, 0xff0c243b, 0xffe1fff3],
             _ => [0xff3b1a6f, 0xff9264ff, 0xffefadff, 0xff201747, 0xfff8e4ff],
         };
-        using var image = new SKBitmap(384, 216);
+        using var image = new SKBitmap(384 * scale, 216 * scale);
         using var canvas = new SKCanvas(image);
+        canvas.Scale(scale);
         using var sky = SKShader.CreateLinearGradient(new SKPoint(0, 0), new SKPoint(28, 191),
             colors[..3], SKShaderTileMode.Clamp);
         using var paint = new SKPaint { IsAntialias = true, Shader = sky };

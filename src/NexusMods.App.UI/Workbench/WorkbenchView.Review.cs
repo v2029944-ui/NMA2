@@ -15,7 +15,7 @@ public partial class WorkbenchView
 
     private void DragOver(object? sender, DragEventArgs e)
     {
-        e.DragEffects = _busy == Operation.None && !ConfirmPanel.IsVisible && e.DataTransfer.Contains(DataFormat.File)
+        e.DragEffects = _busy == Operation.None && !DialogOpen && e.DataTransfer.Contains(DataFormat.File)
             ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
@@ -23,6 +23,7 @@ public partial class WorkbenchView
     private async void Dropped(object? sender, DragEventArgs e)
     {
         e.Handled = true;
+        if (DialogOpen) return;
         try
         {
             if (e.DataTransfer.TryGetFiles() is { } files)
@@ -33,7 +34,7 @@ public partial class WorkbenchView
 
     private async void Pick(object? sender, RoutedEventArgs e)
     {
-        if (_busy != Operation.None || ConfirmPanel.IsVisible || Host == null) return;
+        if (_busy != Operation.None || DialogOpen || Host == null) return;
         try
         {
             var selection = await Host.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -48,7 +49,7 @@ public partial class WorkbenchView
 
     public async Task AddArchivesAsync(IEnumerable<string?> paths)
     {
-        if (_busy != Operation.None || ConfirmPanel.IsVisible) return;
+        if (_busy != Operation.None || DialogOpen) return;
         var items = paths.Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal).ToArray();
         if (items.Any(p => p == null || !Path.IsPathFullyQualified(p) || !ArchiveReview.Supports(p)))
         {

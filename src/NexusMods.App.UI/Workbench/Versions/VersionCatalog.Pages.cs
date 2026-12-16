@@ -35,7 +35,7 @@ internal sealed partial class VersionCatalog
         var info = ModDetails.FromPage(page.Id.ToString(), page.Name, remote.Name, remote.Version);
         return file with
         {
-            Info = info with { Cover = file.Info.Cover }, Linked = info, PageId = page.Id, MetadataId = remote.Id,
+            Info = info with { Pictures = file.Info.Pictures }, Linked = info, PageId = page.Id, MetadataId = remote.Id,
             ManualFileNumber = remote.Uid.FileId.Value,
             Collection = file.Collection || CollectionDownloadNexusMods.FindByFileUid(db, remote.Uid).Any(),
         };

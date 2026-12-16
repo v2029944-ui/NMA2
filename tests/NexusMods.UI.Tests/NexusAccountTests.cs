@@ -35,10 +35,21 @@ public class NexusAccountTests(IServiceProvider services)
         internal string Mode = "free";
         internal string? Received;
         internal int RefreshCount;
+        internal int Images;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
+            if (request.RequestUri?.AbsoluteUri == "https://staticdelivery.nexusmods.com/mods/nma2-fixture.png")
+            {
+                request.Headers.Contains("apikey").Should().BeFalse();
+                request.Headers.Authorization.Should().BeNull();
+                Interlocked.Increment(ref Images);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new ByteArrayContent(VersionArt.FullCover(2)),
+                });
+            }
             Calls++;
             request.RequestUri!.Scheme.Should().Be("https");
             if (request.RequestUri.AbsolutePath == "/oauth/token")
@@ -59,7 +70,7 @@ public class NexusAccountTests(IServiceProvider services)
                 request.Headers.GetValues("apikey").Single().Should().Be("preview-only");
                 return request.RequestUri.AbsolutePath switch
                 {
-                    mod + ".json" => Respond("""{"domain_name":"cyberpunk2077","mod_id":95422,"game_id":3333,"name":"После дождя","updated_timestamp":1751500000}"""),
+                    mod + ".json" => Respond("""{"domain_name":"cyberpunk2077","mod_id":95422,"game_id":3333,"name":"После дождя","updated_timestamp":1751500000,"picture_url":"https://staticdelivery.nexusmods.com/mods/nma2-fixture.png"}"""),
                     mod + "/files.json" => Respond("""
                         {"files":[
                           {"file_id":954220,"name":"После дождя","version":"2.1.0","uploaded_timestamp":1751245300,"size_in_bytes":1024,"category_name":"OLD_VERSION"},

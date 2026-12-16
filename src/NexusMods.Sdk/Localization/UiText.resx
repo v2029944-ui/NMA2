@@ -88,6 +88,27 @@
     <data name="ApplicationDescription" xml:space="preserve"><value>Mod Manager for your games</value></data>
     <data name="ArchiveCheck" xml:space="preserve"><value>Mod check</value></data>
     <data name="ArchiveFilter" xml:space="preserve"><value>ZIP and 7z archives</value></data>
+    <data name="ArtArchive" xml:space="preserve"><value>From the archive</value></data>
+    <data name="ArtChoose" xml:space="preserve"><value>Choose image…</value></data>
+    <data name="ArtClose" xml:space="preserve"><value>Close preview · Esc</value></data>
+    <data name="ArtCustom" xml:space="preserve"><value>Custom cover</value></data>
+    <data name="ArtEmpty" xml:space="preserve"><value>No preview yet</value></data>
+    <data name="ArtEmptyHint" xml:space="preserve"><value>Choose PNG, JPEG or WebP up to 8 MiB.&#x0a;The original archive stays unchanged.</value></data>
+    <data name="ArtFailed" xml:space="preserve"><value>Could not display the images</value></data>
+    <data name="ArtFromFile" xml:space="preserve"><value>Choose a cover for {0}</value></data>
+    <data name="ArtLoading" xml:space="preserve"><value>Loading preview…</value></data>
+    <data name="ArtMakeCover" xml:space="preserve"><value>Set as cover</value></data>
+    <data name="ArtNamed" xml:space="preserve"><value>Preview for {0}</value></data>
+    <data name="ArtNext" xml:space="preserve"><value>Next image · →</value></data>
+    <data name="ArtOpen" xml:space="preserve"><value>Open preview</value></data>
+    <data name="ArtPreview" xml:space="preserve"><value>Preview</value></data>
+    <data name="ArtPrevious" xml:space="preserve"><value>Previous image · ←</value></data>
+    <data name="ArtReset" xml:space="preserve"><value>Restore default</value></data>
+    <data name="ArtResetInfo" xml:space="preserve"><value>NMA2 will use artwork from Nexus Mods or the archive again. This removes only the local copy saved by NMA2.</value></data>
+    <data name="ArtResetOk" xml:space="preserve"><value>Custom cover removed.</value></data>
+    <data name="ArtResetTitle" xml:space="preserve"><value>Remove the custom cover?</value></data>
+    <data name="ArtSaveFailed" xml:space="preserve"><value>Could not save cover changes. Check that NMA2 can write to its data folder.</value></data>
+    <data name="ArtShortcut" xml:space="preserve"><value>Click to view at full size · Space</value></data>
     <data name="BackToManager" xml:space="preserve"><value>Open manager</value></data>
     <data name="BackupBG3" xml:space="preserve"><value>Full game backup: Baldur's Gate 3</value></data>
     <data name="BackupCyberpunk" xml:space="preserve"><value>Full game backup: Cyberpunk 2077</value></data>

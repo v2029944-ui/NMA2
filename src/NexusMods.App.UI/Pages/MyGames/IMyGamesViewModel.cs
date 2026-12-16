@@ -11,7 +11,8 @@ namespace NexusMods.App.UI.Pages.MyGames;
 
 public interface IMyGamesViewModel : IPageViewModelInterface
 {
-    
+    public string DetectionStatus { get; }
+
     public ReadOnlyObservableCollection<IGameWidgetViewModel> InstalledGames { get; }
     
     public ReadOnlyObservableCollection<IViewModelInterface> SupportedGames { get; }

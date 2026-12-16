@@ -51,7 +51,8 @@
                         </controls:EmptyState.Styles>
 
                         <controls:EmptyState.Subtitle>
-                            <TextBlock Text="{x:Static loc:UiText.GamesMissing}"
+                            <TextBlock x:DataType="myGames:IMyGamesViewModel"
+                                       Text="{CompiledBinding DetectionStatus}"
                                        Theme="{StaticResource BodyXLNormalTheme}"
                                        Foreground="{StaticResource NeutralSubduedBrush}"
                                        TextAlignment="Left"

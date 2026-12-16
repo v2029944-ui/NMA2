@@ -21,6 +21,7 @@ using NexusMods.MnemonicDB.Abstractions;
 using OneOf;
 using OneOf.Types;
 using ReactiveUI;
+using ReactiveUI.Fody.Helpers;
 using System.Reactive;
 using System.Reactive.Linq;
 using DynamicData.Aggregation;
@@ -66,6 +67,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
     private ReadOnlyObservableCollection<IViewModelInterface> _supportedGames = new([]);
     private ReadOnlyObservableCollection<IGameWidgetViewModel> _installedGames = new([]);
 
+    [Reactive] public string DetectionStatus { get; private set; } = UiText.GamesSearching;
     public ReadOnlyObservableCollection<IGameWidgetViewModel> InstalledGames => _installedGames;
     public ReadOnlyObservableCollection<IViewModelInterface> SupportedGames => _supportedGames;
 
@@ -175,8 +177,9 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                     .SubscribeWithErrorLogging()
                     .DisposeWith(d);
 
-                void Populate(IReadOnlyList<GameInstallation> games)
+                void Populate(IReadOnlyList<GameInstallation> games, string? emptyStatus = null)
                 {
+                    DetectionStatus = games.Count == 0 ? emptyStatus ?? UiText.GamesMissing : string.Empty;
                     detected.Edit(items =>
                     {
                         items.Clear();
@@ -233,7 +236,17 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                     }
                 }
 
-                Populate(gameRegistry.LocateGameInstallations());
+                DetectionStatus = UiText.GamesSearching;
+                Observable.FromAsync(token => Task.Run(gameRegistry.LocateGameInstallations, token))
+                    .OnUI()
+                    .Subscribe(
+                        games => Populate(games),
+                        error =>
+                        {
+                            logger.LogWarning(error, "Could not detect installed games");
+                            Populate([], UiText.GameSearchFailed);
+                        })
+                    .DisposeWith(d);
             }
         );
     }

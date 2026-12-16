@@ -39,6 +39,7 @@ using FluentAssertions;
 using NexusMods.Sdk.Localization;
 using NexusMods.Sdk.NexusModsApi;
 using NexusMods.UI.Tests.Framework;
+using NSubstitute;
 
 namespace NexusMods.UI.Tests;
 
@@ -410,6 +411,55 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GameDetectionKeepsTheWindowResponsive(bool fails)
+    {
+        var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var registry = Substitute.For<IGameRegistry>();
+        registry.LocateGameInstallations().Returns(_ =>
+        {
+            var onUi = Dispatcher.UIThread.CheckAccess();
+            started.SetResult(onUi);
+            if (!onUi) resume.Task.WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult();
+            if (fails) throw new IOException("Test locator unavailable");
+            return System.Collections.Immutable.ImmutableArray<GameInstallation>.Empty;
+        });
+
+        await WindowHost.OnUi(async () =>
+        {
+            var model = ActivatorUtilities.CreateInstance<MyGamesViewModel>(services, registry);
+            var view = new MyGamesView { DataContext = model };
+            var window = new Window { Content = view, Width = 940, Height = 620 };
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            IEnumerable<string?> VisibleMessages() => view.GetVisualDescendants().OfType<TextBlock>()
+                .Where(t => t.IsEffectivelyVisible).Select(t => t.Text);
+            try
+            {
+                window.Show();
+                (await started.Task.WaitAsync(timeout.Token)).Should().BeFalse();
+                await SettleNavigation();
+                window.UpdateLayout();
+                VisibleMessages().Should().Contain(UiText.GamesSearching).And.NotContain(UiText.GamesMissing);
+                model.SupportedGames.Should().BeEmpty();
+                resume.SetResult();
+                while (model.SupportedGames.Count == 0) await Task.Delay(10, timeout.Token);
+                window.UpdateLayout();
+                VisibleMessages().Should().Contain(fails ? UiText.GameSearchFailed : UiText.GamesMissing)
+                    .And.NotContain(UiText.GamesSearching);
+                model.InstalledGames.Should().BeEmpty();
+            }
+            finally
+            {
+                resume.TrySetResult();
+                window.Hide();
+                window.Content = null;
+            }
+        });
+    }
+
     [Fact]
     public async Task RememberingAFolderOnlyRegistersTheChosenGame()
     {
@@ -595,6 +645,8 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
                 window.ActiveTool.Should().BeNull(name);
                 if (page == library)
                     window.GetVisualDescendants().OfType<Button>().Should().NotContain(b => b.Name == "Refresh" && b.IsEffectivelyVisible);
+                if (page.Context is DiagnosticListPageContext)
+                    AssertHealthyStatus(window);
                 SelectMenu(window, "PointsItem");
                 await Frame(window, "points-game");
                 View<ComboBox>("ProfilePicker").IsVisible.Should().BeFalse();
@@ -1169,6 +1221,24 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
         image.Source.Should().BeNull();
         window.Width = 1280;
         window.Height = 800;
+    }
+
+    private static void AssertHealthyStatus(MainWindow window)
+    {
+        var status = window.GetVisualDescendants().OfType<Border>()
+            .Single(b => b.Name == "HealthyStatus" && b.IsEffectivelyVisible);
+        var message = status.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible);
+        message.Text.Should().Be("Проблем не найдено. Можно играть");
+        message.TextLayout.TextLines.Should().HaveCount(1);
+        status.Bounds.Height.Should().BeInRange(36, 48);
+
+        // A narrow split panel must wrap the full message instead of clipping it.
+        status.MaxWidth = 200;
+        window.UpdateLayout();
+        message.TextLayout.TextLines.Count.Should().BeGreaterThan(1);
+        message.Bounds.Height.Should().BeGreaterThanOrEqualTo(message.TextLayout.Height);
+        status.ClearValue(Border.MaxWidthProperty);
+        window.UpdateLayout();
     }
 
     private static void AssertSkyrimIcon(MiniGameWidget card)

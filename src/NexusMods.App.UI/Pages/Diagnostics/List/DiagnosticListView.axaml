@@ -84,34 +84,26 @@
                 </controls:EmptyState.Styles>
 
                 <controls:EmptyState.Subtitle>
-                    <Border
+                    <Border x:Name="HealthyStatus"
                         VerticalAlignment="Top"
                         Margin="0,16,0,0"
                         CornerRadius="4"
-                        BorderThickness="2"
-                        Padding="24"
+                        BorderThickness="1"
+                        Padding="12,10"
                         Background="#0D86EFAC"
                         BorderBrush="#6686EFAC">
-
-                        <StackPanel Orientation="Vertical" Spacing="8">
-                            <DockPanel>
-                                <icons:UnifiedIcon Value="{x:Static icons:IconValues.CheckCircle}"
-                                                   Size="20"
-                                                   Foreground="{StaticResource SuccessStrongBrush}"
-                                                   DockPanel.Dock="Left"
-                                                   Margin="0,0,6,0" />
-                                <TextBlock
-                                    Theme="{StaticResource HeadingXSSemiTheme}"
-                                    Foreground="{StaticResource NeutralTranslucentStrongBrush}"
-                                    Text="{x:Static loc:UiText.Healthy}"
-                                    TextWrapping="Wrap" />
-                            </DockPanel>
-                            <TextBlock
-                                Theme="{StaticResource BodyLGNormalTheme}"
-                                Foreground="{StaticResource NeutralSubduedBrush}"
-                                Text="{x:Static loc:UiText.ReadyToPlay}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <icons:UnifiedIcon Value="{x:Static icons:IconValues.CheckCircle}"
+                                               Size="18"
+                                               VerticalAlignment="Center"
+                                               Foreground="{StaticResource SuccessStrongBrush}" />
+                            <TextBlock Grid.Column="1"
+                                       Theme="{StaticResource BodyMDSemiTheme}"
+                                       Foreground="{StaticResource NeutralTranslucentStrongBrush}"
+                                       VerticalAlignment="Center"
+                                       Text="{x:Static loc:UiText.Healthy}"
+                                       TextWrapping="Wrap" />
+                        </Grid>
                     </Border>
                 </controls:EmptyState.Subtitle>
 

@@ -488,7 +488,9 @@
     <data name="GameFolderHint" xml:space="preserve"><value>If a game was not detected, choose its installation folder. NMA2 will check the main game file.</value></data>
     <data name="GameMissing" xml:space="preserve"><value>Game not found</value></data>
     <data name="GameSpecific" xml:space="preserve"><value>Game specific</value></data>
+    <data name="GameSearchFailed" xml:space="preserve"><value>Could not detect installed games. Choose a game folder manually.</value></data>
     <data name="GamesMissing" xml:space="preserve"><value>No games found</value></data>
+    <data name="GamesSearching" xml:space="preserve"><value>Looking for installed games…</value></data>
     <data name="General" xml:space="preserve"><value>General</value></data>
     <data name="Gib" xml:space="preserve"><value>GiB</value></data>
     <data name="GoToProfile" xml:space="preserve"><value>Open profile</value></data>
@@ -499,7 +501,7 @@
     <data name="HashUpdatesHint" xml:space="preserve"><value>Check GitHub for new game hashes on startup. When disabled, the manager uses the local database.</value></data>
     <data name="Health" xml:space="preserve"><value>Health Check:</value></data>
     <data name="HealthHelp" xml:space="preserve"><value>Review your Loadout for any issues and learn how to resolve them if needed.</value></data>
-    <data name="Healthy" xml:space="preserve"><value>Your loadout passed the health check with no issues</value></data>
+    <data name="Healthy" xml:space="preserve"><value>No issues found. Ready to play</value></data>
     <data name="Help" xml:space="preserve"><value>Click to show help</value></data>
     <data name="HideNotice" xml:space="preserve"><value>Dismiss message</value></data>
     <data name="HigherWins" xml:space="preserve"><value>Greater priority values win conflicts</value></data>
@@ -785,7 +787,6 @@
     <data name="ReadArchive" xml:space="preserve"><value>Archive unavailable</value></data>
     <data name="ReadFailed" xml:space="preserve"><value>Cannot read the selected files. Check permissions and try again.</value></data>
     <data name="ReadOnly" xml:space="preserve"><value>Read Only</value></data>
-    <data name="ReadyToPlay" xml:space="preserve"><value>Ready for gaming</value></data>
     <data name="RedModEpic" xml:space="preserve"><value>the Epic Games Store</value></data>
     <data name="RedModWebsite" xml:space="preserve"><value>official website</value></data>
     <data name="RedOrderEmpty" xml:space="preserve"><value>No REDmods detected</value></data>

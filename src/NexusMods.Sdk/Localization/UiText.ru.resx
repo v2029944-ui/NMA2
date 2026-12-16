@@ -488,7 +488,9 @@
     <data name="GameFolderHint" xml:space="preserve"><value>Если NMA2 не нашёл игру, укажите папку установки. Менеджер проверит наличие основного файла игры.</value></data>
     <data name="GameMissing" xml:space="preserve"><value>Игра не найдена</value></data>
     <data name="GameSpecific" xml:space="preserve"><value>Настройки игр</value></data>
+    <data name="GameSearchFailed" xml:space="preserve"><value>Не удалось найти игры автоматически. Укажите папку игры вручную.</value></data>
     <data name="GamesMissing" xml:space="preserve"><value>Игры не найдены</value></data>
+    <data name="GamesSearching" xml:space="preserve"><value>Ищем установленные игры…</value></data>
     <data name="General" xml:space="preserve"><value>Общие</value></data>
     <data name="Gib" xml:space="preserve"><value>ГиБ</value></data>
     <data name="GoToProfile" xml:space="preserve"><value>Открыть профиль</value></data>
@@ -499,7 +501,7 @@
     <data name="HashUpdatesHint" xml:space="preserve"><value>Проверять обновления контрольных сумм игр на GitHub при запуске. По умолчанию используется локальная база.</value></data>
     <data name="Health" xml:space="preserve"><value>Проверка профиля</value></data>
     <data name="HealthHelp" xml:space="preserve"><value>Проверьте профиль и узнайте, как устранить найденные проблемы.</value></data>
-    <data name="Healthy" xml:space="preserve"><value>Проверка профиля не выявила проблем</value></data>
+    <data name="Healthy" xml:space="preserve"><value>Проблем не найдено. Можно играть</value></data>
     <data name="Help" xml:space="preserve"><value>Показать справку</value></data>
     <data name="HideNotice" xml:space="preserve"><value>Скрыть сообщение</value></data>
     <data name="HigherWins" xml:space="preserve"><value>При конфликте используется файл с бо́льшим значением приоритета</value></data>
@@ -785,7 +787,6 @@
     <data name="ReadArchive" xml:space="preserve"><value>Архив недоступен</value></data>
     <data name="ReadFailed" xml:space="preserve"><value>Не удалось прочитать файлы. Проверьте доступ к ним и повторите попытку.</value></data>
     <data name="ReadOnly" xml:space="preserve"><value>Только чтение</value></data>
-    <data name="ReadyToPlay" xml:space="preserve"><value>Можно играть</value></data>
     <data name="RedModEpic" xml:space="preserve"><value>магазин Epic Games</value></data>
     <data name="RedModWebsite" xml:space="preserve"><value>официальный сайт</value></data>
     <data name="RedOrderEmpty" xml:space="preserve"><value>Модули REDmod не найдены</value></data>

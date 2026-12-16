@@ -504,8 +504,10 @@ public static class UiText
     public static string GameFolderHint => Get(nameof(GameFolderHint));
     public static string GameMissing => Get(nameof(GameMissing));
     public static string GameModFiles => Get(nameof(GameModFiles));
+    public static string GameSearchFailed => Get(nameof(GameSearchFailed));
     public static string GameSpecific => Get(nameof(GameSpecific));
     public static string GamesMissing => Get(nameof(GamesMissing));
+    public static string GamesSearching => Get(nameof(GamesSearching));
     public static string General => Get(nameof(General));
     public static string Gib => Get(nameof(Gib));
     public static string GoToProfile => Get(nameof(GoToProfile));
@@ -809,7 +811,6 @@ public static class UiText
     public static string ReadArchive => Get(nameof(ReadArchive));
     public static string ReadFailed => Get(nameof(ReadFailed));
     public static string ReadOnly => Get(nameof(ReadOnly));
-    public static string ReadyToPlay => Get(nameof(ReadyToPlay));
     public static string RedModEpic => Get(nameof(RedModEpic));
     public static string RedModWebsite => Get(nameof(RedModWebsite));
     public static string RedOrderEmpty => Get(nameof(RedOrderEmpty));

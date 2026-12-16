@@ -233,7 +233,7 @@ public partial class ModToolsView
             catch (Exception ex)
             {
                 // The account card already explains the failed check and how to recover.
-                if (rechecking && _login is { RestoreStatus: not RestoreStatus.None }) return;
+                if (rechecking && _login is { UserInfo: null, RestoreStatus: not RestoreStatus.None }) return;
                 // Do not serialize HTTP requests or error details into UI diagnostics.
                 Notify(ex switch
                 {

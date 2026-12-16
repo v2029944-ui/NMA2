@@ -39,6 +39,7 @@ public class NexusAccountTests(IServiceProvider services)
         internal int Images;
         internal int UpdateChecks;
         internal Task AllowUpdateResponse = Task.CompletedTask;
+        internal Task<HttpResponseMessage>? PendingProfile;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
@@ -95,6 +96,7 @@ public class NexusAccountTests(IServiceProvider services)
             request.RequestUri.AbsoluteUri.Should().Be("https://api.nexusmods.com/v1/users/validate.json");
             request.Headers.Authorization.Should().BeNull();
             Received = request.Headers.GetValues("apikey").Single();
+            if (PendingProfile != null) return PendingProfile.WaitAsync(token);
             return Mode switch
             {
                 "cancel" => throw new OperationCanceledException(token),
@@ -256,23 +258,23 @@ public class NexusAccountTests(IServiceProvider services)
         (await login.GetUserInfoAsync()).Should().BeNull();
         login.RestoreStatus.Should().Be(RestoreStatus.Retrying);
         login.Saved.Should().BeTrue();
-        login.RestoreRetryDue.Should().BeFalse();
+        login.AccountCheckDue.Should().BeFalse();
         (await login.GetUserInfoAsync()).Should().BeNull();
         handler.Calls.Should().Be(1);
         handler.Mode = "unavailable";
         clock.Advance(TimeSpan.FromMinutes(1));
-        login.RestoreRetryDue.Should().BeTrue();
+        login.AccountCheckDue.Should().BeTrue();
         (await login.GetUserInfoAsync()).Should().BeNull();
         clock.Advance(TimeSpan.FromMinutes(4));
-        login.RestoreRetryDue.Should().BeFalse();
+        login.AccountCheckDue.Should().BeFalse();
         clock.Advance(TimeSpan.FromMinutes(1));
-        login.RestoreRetryDue.Should().BeTrue();
+        login.AccountCheckDue.Should().BeTrue();
         handler.Mode = "free";
         var results = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => login.GetUserInfoAsync().AsTask()));
         results.Should().OnlyContain(user => user != null && user.UserRole == UserRole.Free);
         handler.Calls.Should().Be(3);
         login.RestoreStatus.Should().Be(RestoreStatus.None);
-        login.RestoreRetryDue.Should().BeFalse();
+        login.AccountCheckDue.Should().BeFalse();
         store.Value!.Key.Should().Be("test-offline");
     }
 
@@ -289,13 +291,148 @@ public class NexusAccountTests(IServiceProvider services)
         (await login.GetUserInfoAsync()).Should().BeNull();
         login.RestoreStatus.Should().Be(expected);
         clock.Advance(TimeSpan.FromHours(1));
-        login.RestoreRetryDue.Should().BeFalse();
+        login.AccountCheckDue.Should().BeFalse();
         (await login.GetUserInfoAsync()).Should().BeNull();
         handler.Calls.Should().Be(1);
         handler.Mode = "free";
         (await login.RefreshAsync()).Should().NotBeNull();
         login.RestoreStatus.Should().Be(RestoreStatus.None);
         login.Saved.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task FailedScheduledRefreshRetriesAtExpiryInsteadOfWaitingForTheNextHour()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UnixEpoch);
+        var handler = new FixtureHandler();
+        using var client = new NexusServiceClient(handler);
+        var store = new TestVault { Value = NexusSession.Personal("test-scheduled") };
+        using var login = Create(store, client, clock).manager;
+        (await login.GetUserInfoAsync())!.UserRole.Should().Be(UserRole.Free);
+
+        clock.Advance(TimeSpan.FromMinutes(55));
+        handler.Mode = "offline";
+        await login.RefreshIfNeeded(TimeSpan.FromMinutes(50), CancellationToken.None);
+        clock.Advance(TimeSpan.FromMinutes(5) - TimeSpan.FromTicks(1));
+        login.AccountCheckDue.Should().BeFalse();
+        (await login.GetUserInfoAsync())!.UserRole.Should().Be(UserRole.Free);
+        handler.Calls.Should().Be(2);
+
+        clock.Advance(TimeSpan.FromTicks(1));
+        login.AccountCheckDue.Should().BeTrue();
+        handler.Mode = "desktop";
+        (await login.GetUserInfoAsync())!.UserRole.Should().Be(UserRole.Premium);
+        handler.Calls.Should().Be(3);
+        login.AccountCheckDue.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task RateLimitWhileSignedInKeepsTheOriginalExpiryAndPausesBackgroundRequests()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UnixEpoch);
+        var handler = new FixtureHandler();
+        using var client = new NexusServiceClient(handler);
+        var store = new TestVault { Value = NexusSession.Personal("test-limit") };
+        using var login = Create(store, client, clock).manager;
+        var original = await login.GetUserInfoAsync();
+        original.Should().NotBeNull();
+        clock.Advance(TimeSpan.FromMinutes(55));
+        handler.Mode = "limit";
+        await login.RefreshIfNeeded(TimeSpan.FromMinutes(50), CancellationToken.None);
+        login.RestoreStatus.Should().Be(RestoreStatus.Throttled);
+        login.UserInfo.Should().Be(original);
+        await login.RefreshIfNeeded(TimeSpan.FromMinutes(10), CancellationToken.None);
+
+        clock.Advance(TimeSpan.FromMinutes(5));
+        handler.Mode = "free";
+        login.AccountCheckDue.Should().BeTrue();
+        (await login.GetUserInfoAsync()).Should().BeNull();
+        login.AccountCheckDue.Should().BeFalse();
+        clock.Advance(TimeSpan.FromHours(2));
+        (await login.GetUserInfoAsync()).Should().BeNull();
+        handler.Calls.Should().Be(2);
+        (await login.RefreshAsync()).Should().NotBeNull();
+        login.RestoreStatus.Should().Be(RestoreStatus.None);
+        handler.Calls.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task RetryDelayStopsGrowingAndRestartsAtOneMinuteAfterRecovery()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UnixEpoch);
+        var handler = new FixtureHandler { Mode = "offline" };
+        using var client = new NexusServiceClient(handler);
+        var store = new TestVault { Value = NexusSession.Personal("test-backoff") };
+        using var login = Create(store, client, clock).manager;
+        foreach (var minutes in new[] { 1, 5, 15, 15 })
+        {
+            (await login.GetUserInfoAsync()).Should().BeNull();
+            var attempts = handler.Calls;
+            clock.Advance(TimeSpan.FromMinutes(minutes) - TimeSpan.FromSeconds(1));
+            login.AccountCheckDue.Should().BeFalse();
+            (await login.GetUserInfoAsync()).Should().BeNull();
+            handler.Calls.Should().Be(attempts);
+            clock.Advance(TimeSpan.FromSeconds(1));
+            login.AccountCheckDue.Should().BeTrue();
+        }
+        handler.Mode = "free";
+        (await login.GetUserInfoAsync()).Should().NotBeNull();
+        handler.Calls.Should().Be(5);
+        clock.Advance(TimeSpan.FromHours(1));
+        handler.Mode = "unavailable";
+        (await login.GetUserInfoAsync()).Should().BeNull();
+        login.AccountCheckDue.Should().BeFalse();
+        clock.Advance(TimeSpan.FromMinutes(1));
+        login.AccountCheckDue.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK)]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    public async Task ExpiryDuringManualCheckReusesThatCheck(HttpStatusCode response)
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UnixEpoch);
+        var handler = new FixtureHandler();
+        using var client = new NexusServiceClient(handler);
+        var store = new TestVault { Value = NexusSession.Personal("test-concurrent") };
+        using var login = Create(store, client, clock).manager;
+        (await login.GetUserInfoAsync()).Should().NotBeNull();
+        clock.Advance(TimeSpan.FromMinutes(59));
+
+        var pending = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        handler.PendingProfile = pending.Task;
+        var manual = login.RefreshAsync(timeout.Token);
+        manual.IsCompleted.Should().BeFalse();
+        clock.Advance(TimeSpan.FromMinutes(1));
+        login.AccountCheckDue.Should().BeTrue();
+        var scheduled = login.GetUserInfoAsync(timeout.Token).AsTask();
+        scheduled.IsCompleted.Should().BeFalse();
+        pending.SetResult(new HttpResponseMessage(response)
+        {
+            Content = new StringContent("""{"user_id":331,"name":"Updated","is_premium":true}"""),
+        });
+
+        if (response == HttpStatusCode.OK)
+        {
+            (await manual)!.UserRole.Should().Be(UserRole.Premium);
+            (await scheduled)!.UserRole.Should().Be(UserRole.Premium);
+            login.RestoreStatus.Should().Be(RestoreStatus.None);
+        }
+        else
+        {
+            await Assert.ThrowsAsync<HttpRequestException>(() => manual);
+            (await scheduled).Should().BeNull();
+            login.RestoreStatus.Should().Be(RestoreStatus.Throttled);
+        }
+        handler.Calls.Should().Be(2);
+        login.AccountCheckDue.Should().BeFalse();
+
+        // Both waiters have finished. A new manual check must still acquire the gate.
+        handler.PendingProfile = null;
+        (await login.RefreshAsync(timeout.Token))!.UserRole.Should().Be(UserRole.Free);
+        login.RestoreStatus.Should().Be(RestoreStatus.None);
+        handler.Calls.Should().Be(3);
     }
 
     [Fact]

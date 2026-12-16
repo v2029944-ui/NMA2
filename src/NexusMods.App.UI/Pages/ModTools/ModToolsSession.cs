@@ -251,7 +251,7 @@ internal sealed class ModToolsSession : IDisposable
 
     private async Task RunScheduledTasksAsync()
     {
-        if (!_lifetime.IsCancellationRequested && !IsBusy && _login.RestoreRetryDue)
+        if (!_lifetime.IsCancellationRequested && !IsBusy && _login.AccountCheckDue)
             await RestoreAccountAsync(_lifetime.Token);
         await PurgeArchivesAsync();
         await CheckIfDueAsync();
@@ -262,7 +262,7 @@ internal sealed class ModToolsSession : IDisposable
         if (_retryClose != null || _lifetime.IsCancellationRequested) return;
         var now = DateTimeOffset.UtcNow;
         SetCheckAccount(_login.UserInfo?.UserId.Value);
-        if (_scheduledCall != null || _purging ||
+        if (_scheduledCall != null || _purging || _login.RestoreStatus == RestoreStatus.Throttled ||
             _views.Any(page => page.IsMutating || page.ChangingAccount) ||
             _checkAccount is not { } account || _login.UserInfo?.UserId.Value != account ||
             now < _retryAfter || !_settings.Current.IsDue(now, _lastCheck)) return;

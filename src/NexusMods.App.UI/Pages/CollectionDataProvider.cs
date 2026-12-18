@@ -4,6 +4,7 @@ using Avalonia.Media.Imaging;
 using DynamicData;
 using DynamicData.Kernel;
 using Microsoft.Extensions.DependencyInjection;
+using NexusMods.Abstractions.Collections.Json;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
 using NexusMods.Sdk.Resources;
@@ -20,6 +21,7 @@ using NexusMods.Sdk.Loadouts;
 using R3;
 
 namespace NexusMods.App.UI.Pages;
+
 using CollectionDownloadEntity = Abstractions.NexusModsLibrary.Models.CollectionDownload;
 
 public enum CollectionDownloadsFilter
@@ -46,7 +48,8 @@ public class CollectionDataProvider
     public IObservable<IChangeSet<CompositeItemModel<EntityId>, EntityId>> ObserveCollectionItems(
         CollectionRevisionMetadata.ReadOnly revisionMetadata,
         IObservable<CollectionDownloadsFilter> filterObservable,
-        LoadoutId loadoutId)
+        LoadoutId loadoutId,
+        IObservable<CollectionRoot> manifest)
     {
         var collectionGroupObservable = _collectionDownloader
             .GetCollectionGroupObservable(revisionMetadata, loadoutId)
@@ -67,12 +70,12 @@ public class CollectionDataProvider
 
                 if (downloadEntity.TryGetAsCollectionDownloadExternal(out var externalDownload))
                 {
-                    return ToItemModel(externalDownload, collectionGroupObservable);
+                    return ToItemModel(externalDownload, collectionGroupObservable, manifest);
                 }
 
                 if (downloadEntity.TryGetAsCollectionDownloadBundled(out var bundledDownload))
                 {
-                    return ToItemModel(bundledDownload, collectionGroupObservable);
+                    return ToItemModel(bundledDownload, collectionGroupObservable, manifest);
                 }
 
                 throw new UnreachableException();
@@ -129,20 +132,20 @@ public class CollectionDataProvider
 
     private CompositeItemModel<EntityId> ToItemModel(
         CollectionDownloadExternal.ReadOnly download,
-        IObservable<Optional<CollectionGroup.ReadOnly>> groupObservable)
+        IObservable<Optional<CollectionGroup.ReadOnly>> groupObservable,
+        IObservable<CollectionRoot> manifest)
     {
         var itemModel = new CompositeItemModel<EntityId>(download.Id);
 
-        itemModel.Add(SharedColumns.Name.NameComponentKey, new NameComponent(value: download.AsCollectionDownload().Name));
-        itemModel.Add(SharedColumns.Name.ImageComponentKey, new ImageComponent(value: ImagePipelines.ModPageThumbnailFallback));
-        itemModel.Add(LibraryColumns.ItemVersion.CurrentVersionComponentKey, new VersionComponent(value: download.Md5.ToString()));
+        var entry = download.AsCollectionDownload();
+        CollectionManifest.AddDetails(itemModel, entry.Name, manifest, entry);
         itemModel.Add(SharedColumns.ItemSize.ComponentKey, new SizeComponent(value: download.Size));
 
-        var statusObservable = _collectionDownloader.GetStatusObservable(download.AsCollectionDownload(), groupObservable).ToObservable().Publish(initialValue: new CollectionDownloadStatus(new CollectionDownloadStatus.NotDownloaded())).RefCount();
+        var statusObservable = _collectionDownloader.GetStatusObservable(entry, groupObservable).ToObservable().Publish(initialValue: new CollectionDownloadStatus(new CollectionDownloadStatus.NotDownloaded())).RefCount();
         var downloadJobStatusObservable = GetJobStatusObservable<ExternalDownloadJob>(job => job.ExpectedMd5 == download.Md5);
 
         var baseShouldAddDownloadObservable = ShouldAddObservable(
-            downloadEntity: download.AsCollectionDownload(),
+            downloadEntity: entry,
             statusObservable: statusObservable,
             groupObservable: groupObservable.ToObservable()
         ).Select(static b => !b).Publish(initialValue: true).RefCount();
@@ -175,22 +178,23 @@ public class CollectionDataProvider
             )
         );
 
-        AddInstallAction(itemModel, download.AsCollectionDownload(), statusObservable, groupObservable.ToObservable());
+        AddInstallAction(itemModel, entry, statusObservable, groupObservable.ToObservable());
 
         return itemModel;
     }
 
     private CompositeItemModel<EntityId> ToItemModel(
         CollectionDownloadBundled.ReadOnly download,
-        IObservable<Optional<CollectionGroup.ReadOnly>> groupObservable)
+        IObservable<Optional<CollectionGroup.ReadOnly>> groupObservable,
+        IObservable<CollectionRoot> manifest)
     {
         var itemModel = new CompositeItemModel<EntityId>(download.Id);
 
-        itemModel.Add(SharedColumns.Name.NameComponentKey, new NameComponent(value: download.AsCollectionDownload().Name));
-        itemModel.Add(SharedColumns.Name.ImageComponentKey, new ImageComponent(value: ImagePipelines.ModPageThumbnailFallback));
+        var entry = download.AsCollectionDownload();
+        CollectionManifest.AddDetails(itemModel, entry.Name, manifest, entry);
 
-        var statusObservable = _collectionDownloader.GetStatusObservable(download.AsCollectionDownload(), groupObservable).ToObservable();
-        AddInstallAction(itemModel, download.AsCollectionDownload(), statusObservable, groupObservable.ToObservable());
+        var statusObservable = _collectionDownloader.GetStatusObservable(entry, groupObservable).ToObservable();
+        AddInstallAction(itemModel, entry, statusObservable, groupObservable.ToObservable());
 
         return itemModel;
     }

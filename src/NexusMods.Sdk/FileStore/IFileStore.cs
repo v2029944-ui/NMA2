@@ -17,6 +17,9 @@ public interface IFileStore
     /// <returns></returns>
     public ValueTask<bool> HaveFile(Hash hash);
 
+    /// <summary>Hashes with a missing external source and no local copy, for catalog availability checks.</summary>
+    IEnumerable<Hash> UnavailableExternalContent(CancellationToken token) => [];
+
     /// <summary>
     /// Backup the given set of files.
     ///

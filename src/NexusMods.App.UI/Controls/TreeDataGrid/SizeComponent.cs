@@ -1,5 +1,4 @@
-using Humanizer;
-using Humanizer.Bytes;
+using NexusMods.Sdk.Localization;
 using JetBrains.Annotations;
 using NexusMods.App.UI.Controls.Filters;
 using NexusMods.App.UI.Controls.TreeDataGrid.Filters;
@@ -17,11 +16,7 @@ public sealed class SizeComponent : AFormattedValueComponent<Size>, IItemModelCo
     /// <inheritdoc/>
     public int CompareTo(SizeComponent? other) => Value.Value.CompareTo(other?.Value.Value ?? Size.Zero);
 
-    private static string _FormatValue(Size value)
-    {
-        var byteSize = ByteSize.FromBytes(value.Value);
-        return byteSize.Gigabytes < 1 ? byteSize.Humanize("0") : byteSize.Humanize("0.0");
-    }
+    private static string _FormatValue(Size value) => LocalizedSize.Compact(value.Value);
 
     /// <inheritdoc/>
     protected override string FormatValue(Size value) => _FormatValue(value);
@@ -56,11 +51,11 @@ public sealed class SizeComponent : AFormattedValueComponent<Size>, IItemModelCo
     {
         return filter switch
         {
-            Filter.SizeRangeFilter sizeFilter => 
+            Filter.SizeRangeFilter sizeFilter =>
                 (Value.Value >= sizeFilter.MinSize && Value.Value <= sizeFilter.MaxSize)
                 ? FilterResult.Pass : FilterResult.Fail,
             Filter.TextFilter textFilter => FormattedValue.Value.Contains(
-                textFilter.SearchText, 
+                textFilter.SearchText,
                 textFilter.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)
                 ? FilterResult.Pass : FilterResult.Fail,
             _ => FilterResult.Indeterminate // Default: no opinion

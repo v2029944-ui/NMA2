@@ -20,6 +20,10 @@ public partial class NexusCollectionItemLoadoutGroup : IModelDefinition
     /// </summary>
     public static readonly ReferenceAttribute<CollectionDownload> Download = new(Namespace, nameof(Download));
 
+    /// <summary>A linked group waiting for its file patches. Only Download denotes a completed member.</summary>
+    public static PendingCollectionStep<CollectionDownload.ReadOnly> PendingDownload { get; } =
+        new("collection.patch.v1", static item => item.Id.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
     public partial struct ReadOnly
     {
         /// <summary>

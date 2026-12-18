@@ -21,12 +21,24 @@ public sealed class CompositeItemModel<TKey> : TreeDataGridItemModel<CompositeIt
     /// Gets the key of the item model.
     /// </summary>
     public TKey Key { get; }
+    internal bool RowCommandsBound { get; set; }
+    internal void Track(IDisposable lifetime) => lifetime.AddTo(_trackedDisposables);
 
     private readonly Dictionary<ComponentKey, IDisposable> _observableSubscriptions = new();
     private readonly ObservableDictionary<ComponentKey, IItemModelComponent> _components = new();
     private readonly CompositeDisposable _trackedDisposables = new();
-    private readonly ObservableHashSet<string> _styleFlags = [];
+    private RowStyle? _style;
 
+    // Rows outside the viewport usually have neither a binding nor an active style.
+    private RowStyle Style => LazyInitializer.EnsureInitialized(ref _style, static () => new RowStyle());
+
+    private sealed class RowStyle
+    {
+        public ObservableHashSet<string> Flags { get; } = [];
+        public NotifyCollectionChangedSynchronizedViewList<string> View { get; }
+
+        public RowStyle() => View = Flags.ToNotifyCollectionChanged();
+    }
 
     /// <summary>
     /// Gets the dictionary of all components currently in the item model.
@@ -39,8 +51,7 @@ public sealed class CompositeItemModel<TKey> : TreeDataGridItemModel<CompositeIt
     /// Changes to the StyleFlags collection will raise PropertyChanged events to notify bindings
     /// See <see cref="CompositeStyleFlagConverter"/> for binding to the presence of a specific flag.
     /// </summary>
-    public NotifyCollectionChangedSynchronizedViewList<string> StyleFlags { get; }
-
+    public NotifyCollectionChangedSynchronizedViewList<string> StyleFlags => Style.View;
 
     private readonly IDisposable _activationDisposable;
 
@@ -50,7 +61,6 @@ public sealed class CompositeItemModel<TKey> : TreeDataGridItemModel<CompositeIt
     public CompositeItemModel(TKey key)
     {
         Key = key;
-        StyleFlags = _styleFlags.ToNotifyCollectionChanged();
 
         _activationDisposable = this.WhenActivated(static (self, disposables) =>
         {
@@ -60,7 +70,7 @@ public sealed class CompositeItemModel<TKey> : TreeDataGridItemModel<CompositeIt
                 if (component is not IReactiveR3Object reactiveR3Object) continue;
                 reactiveR3Object.Activate().AddTo(disposables);
             }
-            
+
             self._components.ObserveChanged().ObserveOnUIThreadDispatcher().Subscribe((self, disposables), static (change, tuple) =>
             {
                 var (_, disposables) = tuple;
@@ -68,40 +78,40 @@ public sealed class CompositeItemModel<TKey> : TreeDataGridItemModel<CompositeIt
                 switch (change.Action)
                 {
                     case NotifyCollectionChangedAction.Add:
-                    {
-                        if (change.NewItem.Value is not IReactiveR3Object reactiveR3Object) return;
-                        reactiveR3Object.Activate().AddTo(disposables);
-                        break;
-                    }
-                    case NotifyCollectionChangedAction.Remove:
-                    {
-                        if (change.OldItem.Value is not IReactiveR3Object oldReactiveR3Object) return;
-                        oldReactiveR3Object.Dispose();
-                        break;
-                    }
-                    case NotifyCollectionChangedAction.Replace:
-                    {
-                        // Don't dispose the old item if it's the same as the new one.
-                        if (ReferenceEquals(change.OldItem.Value, change.NewItem.Value)) return;
-                        
-                        if (change.OldItem.Value is IReactiveR3Object oldReactiveR3Object)
                         {
-                            oldReactiveR3Object.Dispose();
+                            if (change.NewItem.Value is not IReactiveR3Object reactiveR3Object) return;
+                            reactiveR3Object.Activate().AddTo(disposables);
+                            break;
                         }
+                    case NotifyCollectionChangedAction.Remove:
+                        {
+                            if (change.OldItem.Value is not IReactiveR3Object oldReactiveR3Object) return;
+                            oldReactiveR3Object.Dispose();
+                            break;
+                        }
+                    case NotifyCollectionChangedAction.Replace:
+                        {
+                            // Don't dispose the old item if it's the same as the new one.
+                            if (ReferenceEquals(change.OldItem.Value, change.NewItem.Value)) return;
 
-                        if (change.NewItem.Value is not IReactiveR3Object reactiveR3Object) return;
-                        reactiveR3Object.Activate().AddTo(disposables);
-                        break;
-                    }
+                            if (change.OldItem.Value is IReactiveR3Object oldReactiveR3Object)
+                            {
+                                oldReactiveR3Object.Dispose();
+                            }
+
+                            if (change.NewItem.Value is not IReactiveR3Object reactiveR3Object) return;
+                            reactiveR3Object.Activate().AddTo(disposables);
+                            break;
+                        }
                     case NotifyCollectionChangedAction.Move:
                     case NotifyCollectionChangedAction.Reset:
                         return;
-                    default: 
+                    default:
                         // ReSharper disable once LocalizableElement
                         throw new ArgumentOutOfRangeException(paramName: nameof(change.Action), actualValue: change.Action, "Unknown NotifyCollectionChangedAction");
                 }
             }).AddTo(disposables);
-            
+
         });
     }
 
@@ -112,6 +122,26 @@ public sealed class CompositeItemModel<TKey> : TreeDataGridItemModel<CompositeIt
         where TComponent : class, IItemModelComponent<TComponent>, IComparable<TComponent>
     {
         _components.Add(key, component);
+    }
+
+    // The model owns the component until the key is removed or the row is disposed.
+    // Static factories avoid per-row closures and do not allocate if a key is already taken.
+    internal void AddOwned<TState, TComponent>(ComponentKey key, TState state, Func<TState, TComponent> create)
+        where TComponent : class, IItemModelComponent<TComponent>, IComparable<TComponent>, IDisposable
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+        if (_components.ContainsKey(key)) throw new ArgumentException("The row already has this component.", nameof(key));
+        var component = create(state);
+        try
+        {
+            Add(key, component);
+        }
+        catch
+        {
+            if (!_components.TryGetValue(key, out var stored) || !ReferenceEquals(stored, component))
+                component.Dispose();
+            throw;
+        }
     }
 
     /// <summary>
@@ -263,27 +293,19 @@ public sealed class CompositeItemModel<TKey> : TreeDataGridItemModel<CompositeIt
             }
         });
     }
-    
+
     /// <summary>
     /// Add a flat to the Composite Item Model, to be used in styling
     /// </summary>
     public void SetStyleFlag(string flag, bool value)
     {
-        var modified = false;
-        if (value)
-        {
-            modified = _styleFlags.Add(flag);
-        }
-        else
-        {
-            modified = _styleFlags.Remove(flag);
-        }
+        var modified = value ? Style.Flags.Add(flag) : _style?.Flags.Remove(flag) == true;
 
         if (modified)
         {
             // Note(Al12rs): We need UI bindings to StyleFlags to be notified when the contents of the collection change
             RaisePropertyChanged(new PropertyChangedEventArgs(nameof(StyleFlags)));
-        } 
+        }
     }
 
     /// <summary>
@@ -354,9 +376,9 @@ public sealed class CompositeItemModel<TKey> : TreeDataGridItemModel<CompositeIt
                             NotifyCollectionChangedAction.Move => false,
                         }
             )
-            .Select(key, static (ev, key) => 
-                ev.Action is NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Replace ? 
-                Optional<TComponent>.Create(AssertComponent<TComponent>(key, ev.NewItem.Value)) : 
+            .Select(key, static (ev, key) =>
+                ev.Action is NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Replace ?
+                Optional<TComponent>.Create(AssertComponent<TComponent>(key, ev.NewItem.Value)) :
                 Optional<TComponent>.None
             );
 
@@ -430,6 +452,7 @@ public sealed class CompositeItemModel<TKey> : TreeDataGridItemModel<CompositeIt
             {
                 _trackedDisposables.Dispose();
                 _activationDisposable.Dispose();
+                _style?.View.Dispose();
 
                 foreach (var kv in _observableSubscriptions)
                 {

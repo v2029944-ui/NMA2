@@ -8,16 +8,23 @@
                                 xmlns:icons="clr-namespace:NexusMods.UI.Sdk.Icons;assembly=NexusMods.UI.Sdk"
                                 xmlns:resources="clr-namespace:NexusMods.App.UI.Resources"
                                 mc:Ignorable="d" d:DesignWidth="200"
-                                x:Class="NexusMods.App.UI.LeftMenu.Items.LeftMenuItemView">
+                                x:Class="NexusMods.App.UI.LeftMenu.Items.LeftMenuItemView"
+                                ToolTip.Tip="{CompiledBinding $self.ViewModel.ToolTipText}">
     <Design.DataContext>
         <items:LeftMenuItemDesignViewModel />
     </Design.DataContext>
 
-    <navigation:LeftMenuNavButton x:Name="NavButton">
+    <navigation:LeftMenuNavButton x:Name="NavButton"
+                                  DataContext="{CompiledBinding $parent[items:LeftMenuItemView].ViewModel}"
+                                  x:DataType="items:ILeftMenuItemViewModel"
+                                  Command="{CompiledBinding NavigateCommand}"
+                                  IsActive="{CompiledBinding IsActive}"
+                                  IsSelected="{CompiledBinding IsSelected}"
+                                  AdditionalContextMenuItems="{CompiledBinding AdditionalContextMenuItems}">
         <DockPanel>
-            <icons:UnifiedIcon x:Name="LeftIcon" DockPanel.Dock="Left" />
+            <icons:UnifiedIcon x:Name="LeftIcon" DockPanel.Dock="Left" Value="{CompiledBinding Icon}" />
 
-            <ContentControl x:Name="RightContentControl" DockPanel.Dock="Right">
+            <ContentControl x:Name="RightContentControl" DockPanel.Dock="Right" Content="{CompiledBinding}">
                 <ContentControl.DataTemplates>
                     
                     <!-- Toggle and Collections In Progress -->
@@ -72,6 +79,7 @@
             </ContentControl>
 
             <TextBlock x:Name="LabelTextBlock"
+                       Text="{CompiledBinding Text.Value.Value}"
                        TextWrapping="NoWrap"
                        TextTrimming="CharacterEllipsis" />
 

@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
+             x:Class="NexusMods.App.UI.Windows.NxmPrompt" IsVisible="False">
+    <Border Background="#26243B" CornerRadius="8" Padding="16,8" Margin="12,0,12,8">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <TextBlock Text="{x:Static loc:UiText.NxmInvite}" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Foreground="#F4F1FF" FontSize="14"/>
+            <Button Grid.Column="1" Content="{x:Static loc:UiText.NxmConfigure}" Click="OpenSettings" />
+            <Button Grid.Column="2" Content="{x:Static loc:UiText.NxmDismiss}" Click="Dismiss" />
+        </Grid>
+    </Border>
+</UserControl>

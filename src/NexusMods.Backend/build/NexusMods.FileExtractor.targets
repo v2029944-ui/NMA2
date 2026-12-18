@@ -29,15 +29,22 @@
       <CopyToPublishDirectory>IfDifferent</CopyToPublishDirectory>
       <Visible>False</Visible>
     </None>
+    <!-- Release builds supply the checked Linux 7-Zip distribution, including its license. -->
+    <None Condition="'$(Nma2ExtractorDirectory)' != ''" Include="$(Nma2ExtractorDirectory)/7zz;$(Nma2ExtractorDirectory)/License.txt">
+      <Link>runtimes/linux-x64/native/%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>IfDifferent</CopyToOutputDirectory>
+      <CopyToPublishDirectory>IfDifferent</CopyToPublishDirectory>
+      <Visible>False</Visible>
+    </None>
     <!-- Copy all if platform not specified -->
-    <None Condition="'$(RuntimeIdentifier)' != 'win-x64' And ('$(PlatformTarget)' == 'AnyCPU' Or '$(PlatformTarget)' == '')" Include="$(MSBuildThisFileDirectory)../runtimes/**" Exclude="$(MSBuildThisFileDirectory)*.targets">
+    <None Condition="'$(RuntimeIdentifier)' != 'win-x64' And '$(Nma2ExtractorDirectory)' == '' And ('$(PlatformTarget)' == 'AnyCPU' Or '$(PlatformTarget)' == '')" Include="$(MSBuildThisFileDirectory)../runtimes/**" Exclude="$(MSBuildThisFileDirectory)*.targets">
       <Link>runtimes\%(RecursiveDir)\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Visible>False</Visible>
     </None>
 
     <!-- Otherwise unpack for specific platform -->
-    <None Condition="'$(RuntimeIdentifier)' != 'win-x64' And '$(_NativeRuntime)' != '' And '$(PlatformTarget)' != 'AnyCPU' And '$(PlatformTarget)' != ''" Include="$(MSBuildThisFileDirectory)../runtimes/$(_NativeRuntime)/**" Exclude="$(MSBuildThisFileDirectory)*.targets">
+    <None Condition="'$(RuntimeIdentifier)' != 'win-x64' And '$(Nma2ExtractorDirectory)' == '' And '$(_NativeRuntime)' != '' And '$(PlatformTarget)' != 'AnyCPU' And '$(PlatformTarget)' != ''" Include="$(MSBuildThisFileDirectory)../runtimes/$(_NativeRuntime)/**" Exclude="$(MSBuildThisFileDirectory)*.targets">
       <Link>runtimes\$(_NativeRuntime)\native\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <Visible>False</Visible>

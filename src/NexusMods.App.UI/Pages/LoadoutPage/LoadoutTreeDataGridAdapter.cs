@@ -30,7 +30,7 @@ public class LoadoutTreeDataGridAdapter :
     private readonly LoadoutFilter _loadoutFilter;
     private readonly IConnection _connection;
 
-    public LoadoutTreeDataGridAdapter(IServiceProvider serviceProvider, LoadoutFilter loadoutFilter) : base(serviceProvider)
+    public LoadoutTreeDataGridAdapter(IServiceProvider serviceProvider, LoadoutFilter loadoutFilter) : base(serviceProvider, yieldToInput: true)
     {
         _loadoutDataProviders = serviceProvider.GetServices<ILoadoutDataProvider>().ToArray();
         _loadoutFilter = loadoutFilter;
@@ -42,10 +42,16 @@ public class LoadoutTreeDataGridAdapter :
         return _loadoutDataProviders.Select(x => x.ObserveLoadoutItems(_loadoutFilter)).MergeChangeSets();
     }
 
-    protected override void BeforeModelActivationHook(CompositeItemModel<EntityId> model)
+    protected override void BindRowCommands(CompositeItemModel<EntityId> model)
     {
-        base.BeforeModelActivationHook(model);
+        ArgumentNullException.ThrowIfNull(model);
+        BindToggleCommands(model);
+        BindCollectionCommands(model);
+        BindPageCommands(model);
+    }
 
+    private void BindToggleCommands(CompositeItemModel<EntityId> model)
+    {
         model.SubscribeToComponentAndTrack<LoadoutComponents.EnabledStateToggle, LoadoutTreeDataGridAdapter>(
             key: LoadoutColumns.EnabledState.EnabledStateToggleComponentKey,
             state: this,
@@ -72,6 +78,10 @@ public class LoadoutTreeDataGridAdapter :
             )
         );
 
+    }
+
+    private void BindCollectionCommands(CompositeItemModel<EntityId> model)
+    {
         model.SubscribeToComponentAndTrack<LoadoutComponents.LockedEnabledState, LoadoutTreeDataGridAdapter>(
             key: LoadoutColumns.EnabledState.LockedEnabledStateComponentKey,
             state: this,
@@ -97,7 +107,11 @@ public class LoadoutTreeDataGridAdapter :
                 }
             )
         );
-        
+
+    }
+
+    private void BindPageCommands(CompositeItemModel<EntityId> model)
+    {
         model.SubscribeToComponentAndTrack<SharedComponents.ViewModPageAction, LoadoutTreeDataGridAdapter>(
             key: LoadoutColumns.EnabledState.ViewModPageComponentKey,
             state: this,
@@ -109,7 +123,7 @@ public class LoadoutTreeDataGridAdapter :
                 self.MessageSubject.OnNext(new ViewModPageMessage(ids));
             })
         );
-        
+
         model.SubscribeToComponentAndTrack<SharedComponents.ViewModFilesAction, LoadoutTreeDataGridAdapter>(
             key: LoadoutColumns.EnabledState.ViewModFilesComponentKey,
             state: this,
@@ -121,7 +135,7 @@ public class LoadoutTreeDataGridAdapter :
                 self.MessageSubject.OnNext(new ViewModFilesMessage(ids, navInfo));
             })
         );
-        
+
         model.SubscribeToComponentAndTrack<SharedComponents.UninstallItemAction, LoadoutTreeDataGridAdapter>(
             key: LoadoutColumns.EnabledState.UninstallItemComponentKey,
             state: this,

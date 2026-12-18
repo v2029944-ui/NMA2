@@ -5,7 +5,7 @@ param([switch] $UpdateAccessors)
 $ErrorActionPreference = 'Stop'
 $source = Join-Path $PSScriptRoot '../src'
 $catalogs = @(Get-ChildItem "$source/*/Resources/Language.resx") +
-            @(Get-Item "$source/NexusMods.Sdk/Localization/UiText.resx")
+            @(Get-Item "$source/NexusMods.Localization/Resources/UiText.resx")
 
 function Read-Strings([string] $Path) {
     $strings = [System.Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)

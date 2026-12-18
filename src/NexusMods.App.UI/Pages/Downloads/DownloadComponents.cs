@@ -1,5 +1,4 @@
-using Humanizer;
-using Humanizer.Bytes;
+using NexusMods.Sdk.Localization;
 using NexusMods.Abstractions.Downloads;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Controls.Filters;
@@ -31,8 +30,8 @@ public sealed class DownloadRef(DownloadInfo download) : ReactiveR3Object, IItem
 }
 
 /// <summary>
-    /// Components for Downloads data display.
-    /// </summary>
+/// Components for Downloads data display.
+/// </summary>
 public static class DownloadComponents
 {
     /// <summary>
@@ -55,11 +54,11 @@ public static class DownloadComponents
             return filter switch
             {
                 Filter.NameFilter nameFilter => GameName.Value.Contains(
-                    nameFilter.SearchText, 
+                    nameFilter.SearchText,
                     nameFilter.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)
                     ? FilterResult.Pass : FilterResult.Fail,
                 Filter.TextFilter textFilter => GameName.Value.Contains(
-                    textFilter.SearchText, 
+                    textFilter.SearchText,
                     textFilter.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)
                     ? FilterResult.Pass : FilterResult.Fail,
                 _ => FilterResult.Indeterminate,
@@ -97,8 +96,8 @@ public static class DownloadComponents
         {
             DownloadedBytes = downloadedObservable.ToBindableReactiveProperty(initialDownloaded);
             TotalSize = totalObservable.ToBindableReactiveProperty(initialTotal);
-            DisplayText = downloadedObservable
-                .CombineLatest(totalObservable, FormatSizeProgress)
+            DisplayText = DownloadedBytes.AsObservable()
+                .CombineLatest(TotalSize.AsObservable(), FormatSizeProgress)
                 .ToBindableReactiveProperty(FormatSizeProgress(initialDownloaded, initialTotal));
         }
 
@@ -112,11 +111,11 @@ public static class DownloadComponents
         {
             return filter switch
             {
-                Filter.SizeRangeFilter sizeFilter => 
+                Filter.SizeRangeFilter sizeFilter =>
                     (TotalSize.Value >= sizeFilter.MinSize && TotalSize.Value <= sizeFilter.MaxSize)
                     ? FilterResult.Pass : FilterResult.Fail,
                 Filter.TextFilter textFilter => DisplayText.Value.Contains(
-                    textFilter.SearchText, 
+                    textFilter.SearchText,
                     textFilter.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)
                     ? FilterResult.Pass : FilterResult.Fail,
                 _ => FilterResult.Indeterminate,
@@ -125,12 +124,9 @@ public static class DownloadComponents
 
         private static string FormatSizeProgress(Size downloaded, Size total)
         {
-            var downloadedSize = ByteSize.FromBytes(downloaded.Value);
-            var totalSize = ByteSize.FromBytes(total.Value);
-            
-            var downloadedStr = downloadedSize.Gigabytes < 1 ? downloadedSize.Humanize("0") : downloadedSize.Humanize("0.0");
-            var totalStr = totalSize.Gigabytes < 1 ? totalSize.Humanize("0") : totalSize.Humanize("0.0");
-                
+            var downloadedStr = LocalizedSize.Compact(downloaded.Value);
+            var totalStr = LocalizedSize.Compact(total.Value);
+
             return $"{downloadedStr}{Language.Downloads_SizeProgress_Of}{totalStr}";
         }
 
@@ -162,7 +158,7 @@ public static class DownloadComponents
             Observable<Size> transferRateObservable)
         {
             TransferRate = transferRateObservable.ToBindableReactiveProperty(initialTransferRate);
-            DisplayText = transferRateObservable
+            DisplayText = TransferRate.AsObservable()
                 .Select(FormatTransferRate)
                 .ToBindableReactiveProperty(FormatTransferRate(initialTransferRate));
         }
@@ -177,11 +173,11 @@ public static class DownloadComponents
         {
             return filter switch
             {
-                Filter.SizeRangeFilter sizeFilter => 
+                Filter.SizeRangeFilter sizeFilter =>
                     (TransferRate.Value >= sizeFilter.MinSize && TransferRate.Value <= sizeFilter.MaxSize)
                     ? FilterResult.Pass : FilterResult.Fail,
                 Filter.TextFilter textFilter => DisplayText.Value.Contains(
-                    textFilter.SearchText, 
+                    textFilter.SearchText,
                     textFilter.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)
                     ? FilterResult.Pass : FilterResult.Fail,
                 _ => FilterResult.Indeterminate,
@@ -191,7 +187,7 @@ public static class DownloadComponents
         private static string FormatTransferRate(Size rate)
         {
             if (rate.Value <= 0) return Language.Downloads_Speed_Inactive;
-            return new ByteRate(ByteSize.FromBytes(rate.Value), TimeSpan.FromSeconds(1)).Humanize();
+            return LocalizedSize.PerSecond(LocalizedSize.Format(rate.Value));
         }
 
         private bool _isDisposed;
@@ -218,12 +214,12 @@ public static class DownloadComponents
         public IReadOnlyBindableReactiveProperty<double> Progress { get; }
         public IReadOnlyBindableReactiveProperty<JobStatus> Status { get; }
         public IReadOnlyBindableReactiveProperty<bool> IsPaused { get; }
-        
+
         // Commands
         public ReactiveCommand<Unit> PauseCommand { get; } = new();
         public ReactiveCommand<Unit> ResumeCommand { get; } = new();
         public ReactiveCommand<Unit> CancelCommand { get; } = new();
-        
+
         // Visibility based on JobStatus
         public IReadOnlyBindableReactiveProperty<bool> CanPause { get; }
         public IReadOnlyBindableReactiveProperty<bool> CanResume { get; }
@@ -269,7 +265,7 @@ public static class DownloadComponents
             return filter switch
             {
                 Filter.TextFilter textFilter => Status.Value.ToString().Contains(
-                    textFilter.SearchText, 
+                    textFilter.SearchText,
                     textFilter.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)
                     ? FilterResult.Pass : FilterResult.Fail,
                 _ => FilterResult.Indeterminate,
@@ -282,7 +278,7 @@ public static class DownloadComponents
             if (!_isDisposed)
             {
                 if (disposing)
-                    Disposable.Dispose(Progress, Status, PauseCommand, ResumeCommand, CancelCommand, CanPause, CanResume, CanCancel, IsCompleted);
+                    Disposable.Dispose(Progress, Status, IsPaused, PauseCommand, ResumeCommand, CancelCommand, CanPause, CanResume, CanCancel, IsCompleted);
 
                 _isDisposed = true;
             }

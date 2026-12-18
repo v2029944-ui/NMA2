@@ -1,0 +1,52 @@
+<tools:ToolPanel
+    x:Class="NexusMods.App.UI.Pages.ModTools.AboutPanel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
+    xmlns:windows="clr-namespace:NexusMods.App.UI.Windows"
+    xmlns:tools="clr-namespace:NexusMods.App.UI.Pages.ModTools"
+    xmlns:w="clr-namespace:NexusMods.App.UI.Workbench"
+    xmlns:updates="clr-namespace:NexusMods.App.UI.Workbench;assembly=NexusMods.Features.Updates"
+    xmlns:pageHeader="clr-namespace:NexusMods.App.UI.Controls.PageHeader">
+    <Grid>
+        <ScrollViewer x:Name="AboutView">
+            <Border Classes="card" Padding="26,24">
+                <StackPanel Spacing="14">
+                    <TextBlock FontSize="23" LineHeight="32" FontWeight="SemiBold" x:Name="BuildTitle"/>
+                    <TextBlock Text="{x:Static loc:UiText.AboutInfo}" Classes="hint" FontSize="15" LineHeight="23"/>
+                    <CheckBox x:Name="CheckApplication" IsCheckedChanged="OnCheckChanged">
+                        <TextBlock Text="{x:Static loc:UiText.ManagerUpdateOptIn}" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <TextBlock Classes="hint" x:Name="CheckDescription" Text="{x:Static loc:UiText.ManagerUpdatePrivacy}"/>
+                    <TextBlock Classes="hint" x:Name="UpdateStatus" IsVisible="False"/>
+                    <TextBlock Classes="hint" Text="{x:Static loc:UiText.ManagerVerifyInfo}" x:Name="PublisherInfo"/>
+                    <WrapPanel>
+                        <Button Classes="small" x:Name="ReleaseLink" Click="OpenRelease" IsVisible="False"
+                                Margin="0,0,8,6" Content="{x:Static loc:UiText.ManagerShowRelease}"/>
+                        <Button Classes="small" x:Name="VerifyButton" Click="VerifyFile" IsVisible="False"
+                                Margin="0,0,8,6" Content="{x:Static loc:UiText.ManagerVerify}"/>
+                    </WrapPanel>
+                    <TextBlock Classes="hint" x:Name="ResultMessage" IsVisible="False"/>
+                    <TextBlock Text="{x:Static loc:UiText.Privacy}" Classes="head" Margin="0,12,0,0"/>
+                    <TextBlock Classes="hint" Text="{x:Static loc:UiText.PrivacyInfo}"/>
+                    <windows:SupportPanel/>
+                    <TextBlock Text="Nexus Mods" Classes="head" Margin="0,12,0,0"/>
+                    <TextBlock Classes="hint" Text="{x:Static loc:UiText.SignInHelp}"/>
+                    <TextBlock Text="{x:Static loc:UiText.VTitle}" Classes="head" Margin="0,12,0,0"/>
+                    <TextBlock Classes="hint" Text="{x:Static loc:UiText.VHelp}"/>
+                    <TextBlock Text="{x:Static loc:UiText.ArchiveCheck}" Classes="head" Margin="0,12,0,0"/>
+                    <TextBlock Classes="hint" Text="{x:Static loc:UiText.ReviewMore}"/>
+                    <TextBlock Classes="hint" Text="{x:Static loc:UiText.NotAVirusScan}"/>
+                    <TextBlock Classes="hint" Text="{x:Static loc:UiText.LimitsHelp}"/>
+                    <StackPanel Spacing="6" Margin="0,12,0,0">
+                        <TextBlock Classes="head" Text="{x:Static loc:UiText.ShortcutTitle}"/>
+                        <TextBlock Classes="hint" Text="{x:Static loc:UiText.ShortcutArchives}"/>
+                        <TextBlock Classes="hint" Text="{x:Static loc:UiText.ShortcutHint}"/>
+                        <TextBlock Classes="hint" Text="{x:Static loc:UiText.ShortcutPreview}"/>
+                    </StackPanel>
+                    <TextBlock FontSize="12" Foreground="#B7A2E9" Text="GPL-3.0  ·  Nexus Mods App contributors  ·  NMA2"/>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+    </Grid>
+</tools:ToolPanel>

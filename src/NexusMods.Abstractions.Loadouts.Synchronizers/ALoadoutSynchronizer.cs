@@ -40,7 +40,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
     /// Bound the total size of new backups in one operation.
     /// </summary>
     private static Size MaximumBackupSize => Size.GB * 5;
-    
+
     private readonly ScopedAsyncLock _lock = new();
     private readonly IFileStore _fileStore;
 
@@ -107,7 +107,8 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         provider.GetRequiredService<IOSInformation>(),
         provider.GetRequiredService<IFileHashesService>(),
         provider.GetRequiredService<IGarbageCollectorRunner>()
-    ) { }
+    )
+    { }
 
     private void CleanDirectories(IEnumerable<GamePath> directoriesWithDeletions, GameInstallation installation)
     {
@@ -133,7 +134,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         }
     }
 
-#region ILoadoutSynchronizer Implementation
+    #region ILoadoutSynchronizer Implementation
 
     /// <summary>
     /// Gets or creates the override group.
@@ -176,7 +177,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         Dictionary<GamePath, SyncNode> syncTree = new();
         HashSet<GamePath> deleted = [];
 
-        foreach (var tuple in WinningFilesQuery(Connection.Db, loadout))
+        foreach (var tuple in CurrentWinningFiles(loadout.LoadoutId))
         {
             var itemType = ToItemType(tuple.ItemType);
 
@@ -246,7 +247,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                 };
             }
         }
-        
+
         foreach (var node in currentState)
         {
             ref var existing = ref CollectionsMarshal.GetValueRefOrAddDefault(loadoutItems, node.Path, out var exists);
@@ -271,7 +272,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
 
         var currentItems = GetDiskStateForGame(metadata);
         var prevItems = ((ILoadoutSynchronizer)this).GetPreviouslyAppliedDiskState(metadata);
-        
+
         return BuildSyncTree(currentItems, prevItems, loadout);
     }
 
@@ -288,18 +289,18 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         var hashAttrId = db.AttributeCache.GetAttributeId(DiskStateEntry.Hash.Id);
         var sizeAttrId = db.AttributeCache.GetAttributeId(DiskStateEntry.Size.Id);
         var lastModifiedAttrId = db.AttributeCache.GetAttributeId(DiskStateEntry.LastModified.Id);
-        
+
         // We start with a single reference iterator, that points to the game data we are trying to access
         // Since this data will return results sorted by E (entry Id) we can merge join to any other data 
         // that is sorted in the same order
         using var iterator = db.LightweightDatoms(SliceDescriptor.Create(mainAttrId, metadata));
-        
+
         // Now we have iterators for each field to load
         using var pathIterator = db.LightweightDatoms(SliceDescriptor.Create(pathAttrId));
         using var hashIterator = db.LightweightDatoms(SliceDescriptor.Create(hashAttrId));
         using var sizeIterator = db.LightweightDatoms(SliceDescriptor.Create(sizeAttrId));
         using var lastModifiedIterator = db.LightweightDatoms(SliceDescriptor.Create(lastModifiedAttrId));
-        
+
         // For each entry in the main iterator
         while (iterator.MoveNext())
         {
@@ -308,7 +309,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
             hashIterator.FastForwardTo(iterator.KeyPrefix.E);
             sizeIterator.FastForwardTo(iterator.KeyPrefix.E);
             lastModifiedIterator.FastForwardTo(iterator.KeyPrefix.E);
-            
+
             // Get the location id for the path
             var locationId = MemoryMarshal.Read<LocationId>(pathIterator.ValueSpan.SliceFast(sizeof(EntityId)));
             var pathSpan = pathIterator.ValueSpan.SliceFast(sizeof(EntityId) + sizeof(LocationId));
@@ -333,16 +334,9 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         return pairs;
     }
 
-    /// <summary>
-    /// Converts Mnemonic db disk state entries to path part pairs.
-    /// </summary>
-    /// <param name="entries"></param>
-    /// <returns></returns>
-    private IEnumerable<PathPartPair> DiskStateToPathPartPair<T>(T entries) 
+    private static IEnumerable<PathPartPair> DiskStateToPathPartPair<T>(T entries)
         where T : IEnumerable<DiskStateEntry.ReadOnly>
     {
-         
-        
         foreach (var entry in entries)
         {
             yield return new PathPartPair
@@ -366,7 +360,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         {
             // TODO: sucks that we have to do a lookup here, but we have no way to get the ref to the value otherwise
             ref var item = ref CollectionsMarshal.GetValueRefOrNullRef(tree, path);
-            
+
             var signature = SignatureBuilder.Build(
                 diskHash: item.HaveDisk ? item.Disk.Hash : Optional<Hash>.None,
                 prevHash: item.HavePrevious ? item.Previous.Hash : Optional<Hash>.None,
@@ -409,7 +403,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                     job?.SetStatus(UiText.StepExternal);
                     ActionIngestFromDisk(syncTree, loadout, tx, ref overridesGroup);
                     break;
-                
+
                 case Actions.AdaptLoadout:
                     job?.SetStatus(UiText.StepUpdate);
                     // External settings were merged with the new profile in PrepareConfigurations.
@@ -424,7 +418,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                     job?.SetStatus(UiText.StepExtract);
                     await ActionExtractToDisk(syncTree, locations, tx, gameMetadataId, job);
                     break;
-                
+
                 case Actions.WriteIntrinsic:
                     job?.SetStatus(UiText.StepIntrinsic);
                     await WriteConfigurations(generated, syncTree, locations, tx, gameMetadataId);
@@ -442,14 +436,14 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                 case Actions.WarnOfConflict:
                     WarnOfConflict(syncTree);
                     break;
-                
+
                 default:
                     throw new InvalidOperationException($"Unknown action: {action}");
             }
         }
 
         job?.SetStatus(UiText.StepRecord);
-        
+
         tx.Add(gameMetadataId, Sdk.Games.GameInstallMetadata.LastSyncedLoadout, loadout.Id);
         tx.Add(gameMetadataId, Sdk.Games.GameInstallMetadata.LastSyncedLoadoutTransaction, EntityId.From(tx.ThisTxId.Value));
         tx.Add(gameMetadataId, Sdk.Games.GameInstallMetadata.LastScannedDiskStateTransaction, EntityId.From(tx.ThisTxId.Value));
@@ -537,10 +531,10 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
 
         // Find all files in the overrides that match a path in the new files
         var toDelete = from grp in LoadoutItem.FindByLoadout(loadout.Db, loadout).OfTypeLoadoutItemGroup().OfTypeLoadoutOverridesGroup()
-            from item in grp.AsLoadoutItemGroup().Children.OfTypeLoadoutItemWithTargetPath()
-            let path = (GamePath)item.TargetPath
-            where versionFiles.Contains(path)
-            select item;
+                       from item in grp.AsLoadoutItemGroup().Children.OfTypeLoadoutItemWithTargetPath()
+                       let path = (GamePath)item.TargetPath
+                       where versionFiles.Contains(path)
+                       select item;
 
         // No files to process, return early
         if (!toDelete.Any())
@@ -595,12 +589,12 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                 case Actions.BackupFile:
                     await ActionBackupNewFiles(gameInstallation, metadata, syncTree);
                     break;
-                
+
                 case Actions.AdaptLoadout:
                     if (ApplicationConstants.IsDebug && syncTree.Any(n => n.Value.Actions.HasFlag(Actions.AdaptLoadout)))
                         throw new InvalidOperationException("Cannot adapt loadout when not in a loadout context");
                     break;
-                
+
                 case Actions.WriteIntrinsic:
                     if (ApplicationConstants.IsDebug && syncTree.Any(n => n.Value.Actions.HasFlag(Actions.AdaptLoadout)))
                         throw new InvalidOperationException("Cannot adapt loadout when not in a loadout context");
@@ -656,7 +650,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
 
     private void WarnOfConflict(Dictionary<GamePath, SyncNode> tree)
     {
-        
+
         foreach (var (path, node) in tree)
         {
             if (!node.Actions.HasFlag(Actions.WarnOfConflict))
@@ -682,9 +676,9 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         {
             if (!node.Actions.HasFlag(Actions.AddReifiedDelete))
                 continue;
-            
+
             overridesGroup ??= GetOrCreateOverridesGroup(tx, loadout);
-            
+
             // If this is not a new entity, we may have a matching file in the overrides group already
             if (!overridesGroup.Value.InPartition(PartitionId.Temp))
             {
@@ -705,7 +699,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                     continue;
                 }
             }
-                
+
             _ = new DeletedFile.New(tx, out var id)
             {
                 Reason = "Reified delete",
@@ -726,12 +720,12 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
     private async Task ActionExtractToDisk(Dictionary<GamePath, SyncNode> groupings, GameLocations gameLocations, ITransaction tx, EntityId gameMetadataId, SynchronizeLoadoutJob? job = null)
     {
         List<(Hash Hash, AbsolutePath Path)> toExtract = [];
-        
+
         foreach (var (path, node) in groupings)
         {
             if (!node.Actions.HasFlag(Actions.ExtractToDisk))
                 continue;
-            
+
             Debug.Assert(node.Loadout.Hash != Hash.Zero, "Loadout hash is zero, this should not happen");
 
             var resolvedPath = gameLocations.ToAbsolutePath(path);
@@ -740,7 +734,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
 
         // Extract files to disk
         Logger.LogDebug("Extracting {Count} files to disk", toExtract.Count);
-        
+
         if (toExtract.Count > 0)
         {
             await _fileStore.ExtractFiles(toExtract, CancellationToken.None, UpdateStatus);
@@ -753,7 +747,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
 
                 var resolvedPath = gameLocations.ToAbsolutePath(gamePath);
                 var writeTimeUtc = new DateTimeOffset(resolvedPath.FileInfo.LastWriteTimeUtc);
-                
+
                 // Reuse the old disk state entry if it exists
                 if (node.HaveDisk)
                 {
@@ -806,9 +800,9 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         SynchronizeLoadoutJob? job = null)
     {
         var itemIndex = 0;
-        
+
         var deleteFileCount = groupings.Sum(static x => x.Value.Actions.HasFlag(Actions.DeleteFromDisk) ? 1 : 0);
-        
+
         // Delete files from disk
         foreach (var (path, node) in groupings)
         {
@@ -856,7 +850,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         }
 
         var ingestedFiles = false;
-        
+
         foreach (var (path, node) in syncTree)
         {
             if (!node.Actions.HasFlag(Actions.IngestFromDisk))
@@ -873,14 +867,14 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                 {
                     // Update the disk entry
                     tx.Add(node.Disk.EntityId, DiskStateEntry.LastModified, new DateTimeOffset(node.Disk.LastModifiedTicks, TimeSpan.Zero));
-                    
+
                     // Update the file entry
                     tx.Add(existingRecord.Value.Id, LoadoutFile.Hash, node.Disk.Hash);
                     tx.Add(existingRecord.Value.Id, LoadoutFile.Size, node.Disk.Size);
-                    
+
                     // Mark that we ingested a file
                     ingestedFiles = true;
-                    
+
                     // Skip the rest of this process
                     continue;
                 }
@@ -917,10 +911,10 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
     public virtual async Task<Loadout.ReadOnly> Synchronize(Loadout.ReadOnly loadout, SynchronizeLoadoutJob? job = null)
     {
         loadout = loadout.Rebase();
-        
+
         // Update locator IDs before building the sync tree
         loadout = await UpdateLocatorIds(loadout);
-        
+
         // If we are swapping loadouts, then we need to synchronize the previous loadout first to ingest
         // any changes, then we can apply the new loadout.
         if (Sdk.Games.GameInstallMetadata.LastSyncedLoadout.TryGetValue(loadout.Installation, out var lastAppliedId) && lastAppliedId != loadout.Id)
@@ -979,12 +973,12 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         var syncTree = BuildSyncTree(lastScannedDiskState, previousDiskState, loadout);
         // Process the sync tree to get the actions populated in the nodes
         ProcessSyncTree(syncTree);
-        
+
         return syncTree.Values.Any(node => node.SourceItemType != LoadoutSourceItemType.Intrinsic
             ? node.Actions != Actions.DoNothing
             : node.Disk.Hash != node.Previous.Hash) || OrderChanged(loadout);
     }
-    
+
     /// <inheritdoc />
     public async Task<FileDiffTree> LoadoutToDiskDiffAsync(Loadout.ReadOnly loadout, List<PathPartPair> previousDiskState, List<PathPartPair> lastScannedDiskState)
     {
@@ -1088,7 +1082,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                     GamePath = path,
                 };
             }
-            
+
             if (entry.ChangeType == FileChangeType.Modified && node.HaveDisk)
                 entry = entry with { OriginalSize = node.Disk.Size };
 
@@ -1157,9 +1151,9 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                 .Where(static x => x.Value.Actions.HasFlag(Actions.BackupFile))
                 .Select(static x => x.Value.Signature)
                 .GroupBy(signature => signature)
-                .Select(static grp => new {Signature = grp.Key, FileCount = grp.Count()})
+                .Select(static grp => new { Signature = grp.Key, FileCount = grp.Count() })
                 .ToList();
-            
+
             Logger.LogError(
                 """
                 Cannot backup {FileCount} files with total size {TotalSize}, which exceeds maximum of {MaximumSize}. 
@@ -1171,10 +1165,10 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                 MaximumBackupSize,
                 string.Join(Environment.NewLine, nodeSignatures.Select(sig => $"  - {sig.Signature}: {sig.FileCount} files"))
             );
-            
+
             throw new Exception($"Cannot backup files, total size is {totalSize}, which is larger than the maximum of {MaximumBackupSize}");
         }
-        
+
         // PERFORMANCE: We deduplicate above with the HaveFile call.
         await _fileStore.BackupFiles(archivedFiles, deduplicate: false);
 
@@ -1198,7 +1192,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
     /// Reindex the state of the game, running a transaction if changes are found
     /// </summary>
     public async Task<GameInstallMetadata.ReadOnly> ReindexState(GameInstallation installation)
-    {        
+    {
         using var _ = await _lock.LockAsync();
 
         var metadata = _gameRegistry.ForceGetMetadata(installation);
@@ -1340,7 +1334,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         foreach (var diskFile in diskStateEntries)
         {
             diskState.Add(new PathPartPair(diskFile.Path, new SyncNodePart
-            {   
+            {
                 EntityId = diskFile.Id,
                 Hash = diskFile.Hash,
                 Size = diskFile.Size,
@@ -1380,7 +1374,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         // This fakes the synchronizer into thinking that there are no changes on disk and we only want to do a
         // hard reset to the desired state.
         MergeStates(diskState, diskState, desiredState);
-        
+
         // Process the tree
         ProcessSyncTree(desiredState);
 

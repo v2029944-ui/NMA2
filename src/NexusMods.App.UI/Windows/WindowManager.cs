@@ -25,10 +25,10 @@ internal sealed class WindowManager : ReactiveObject, IWindowManager
 
     public WindowManager(
         ILogger<WindowManager> logger,
-        IConnection connection)
+        WindowQuerySession queries)
     {
         _logger = logger;
-        _connection = connection;
+        _connection = queries.Connection;
         _allWindowIdSource.Connect().OnUI().Bind(out _allWindowIds);
     }
 
@@ -179,12 +179,12 @@ internal sealed class WindowManager : ReactiveObject, IWindowManager
 
         Task.Run(async () => await tx.Commit()).GetAwaiter().GetResult();
     }
-    
+
     public async Task<StandardDialogResult> ShowDialog(IDialog dialog, DialogWindowType windowType)
     {
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: not null } desktop)
             throw new InvalidOperationException("Application lifetime is not configured properly.");
-        
+
         // always pass the window to the dialog so we can do things with properties of the parent window
         return windowType switch
         {

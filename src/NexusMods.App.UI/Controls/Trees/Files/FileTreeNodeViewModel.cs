@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Reactive.Disposables;
 using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
-using Humanizer.Bytes;
+using NexusMods.Sdk.Localization;
 using NexusMods.Abstractions.Loadouts.Files.Diff;
 using NexusMods.App.UI.Controls.Trees.Common;
 using NexusMods.App.UI.Resources;
@@ -20,7 +20,7 @@ public class FileTreeNodeViewModel : AViewModel<IFileTreeNodeViewModel>, IFileTr
     [Reactive] public FileTreeNodeIconType Icon { get; set; }
 
     public bool IsFile { get; protected init; }
-    
+
     public bool IsDeletion { get; protected init; } = false;
     public string Name { get; protected init; } = string.Empty;
     public string? FullPath { get; init; }
@@ -31,7 +31,7 @@ public class FileTreeNodeViewModel : AViewModel<IFileTreeNodeViewModel>, IFileTr
     [Reactive] public bool IsExpanded { get; set; }
     public ReadOnlyObservableCollection<IFileTreeNodeViewModel>? Children { get; set; }
     public IFileTreeNodeViewModel? Parent { get; set; }
-    
+
     public FileChangeType ChangeType { get; set; } = FileChangeType.None;
 
     protected FileTreeNodeViewModel()
@@ -55,7 +55,7 @@ public class FileTreeNodeViewModel : AViewModel<IFileTreeNodeViewModel>, IFileTr
     {
         IsDeletion = isDeletion;
     }
-    
+
     public FileTreeNodeViewModel(
         GamePath fullPath,
         GamePath parentPath,
@@ -103,7 +103,7 @@ public class FileTreeNodeViewModel : AViewModel<IFileTreeNodeViewModel>, IFileTr
             }
         );
     }
-    
+
     internal static HierarchicalExpanderColumn<IFileTreeNodeViewModel> CreateTreeSourceNameColumn()
     {
         return new HierarchicalExpanderColumn<IFileTreeNodeViewModel>(
@@ -179,7 +179,7 @@ public class FileTreeNodeViewModel : AViewModel<IFileTreeNodeViewModel>, IFileTr
     {
         return new TextColumn<IFileTreeNodeViewModel, string?>(
             Language.Helpers_GenerateHeader_SIZE,
-            x => ByteSize.FromBytes(x.FileSize).ToString(),
+            x => LocalizedSize.Format(x.FileSize),
             options: new TextColumnOptions<IFileTreeNodeViewModel>
             {
                 // Compares if folder first, such that folders show first, then by file size.
@@ -200,7 +200,7 @@ public class FileTreeNodeViewModel : AViewModel<IFileTreeNodeViewModel>, IFileTr
             width: new GridLength(100)
         );
     }
-    
+
     internal static TemplateColumn<IFileTreeNodeViewModel> CreateTreeSourceStateColumn()
     {
         return new TemplateColumn<IFileTreeNodeViewModel>(
@@ -216,10 +216,10 @@ public class FileTreeNodeViewModel : AViewModel<IFileTreeNodeViewModel>, IFileTr
                     var folderComparison = x.IsFile.CompareTo(y.IsFile);
                     // inverted comparison due to the enum values
                     var changeComparison = y.ChangeType.CompareTo(x.ChangeType);
-                    
-                    if (changeComparison!= 0) return changeComparison;
-                    return folderComparison != 0 
-                        ? folderComparison 
+
+                    if (changeComparison != 0) return changeComparison;
+                    return folderComparison != 0
+                        ? folderComparison
                         : string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
                 },
 
@@ -228,10 +228,10 @@ public class FileTreeNodeViewModel : AViewModel<IFileTreeNodeViewModel>, IFileTr
                     if (x == null || y == null) return 0;
                     var folderComparison = x.IsFile.CompareTo(y.IsFile);
                     var changeComparison = x.ChangeType.CompareTo(y.ChangeType);
-                    
-                    if (changeComparison!= 0) return changeComparison;
-                    return folderComparison != 0 
-                        ? folderComparison 
+
+                    if (changeComparison != 0) return changeComparison;
+                    return folderComparison != 0
+                        ? folderComparison
                         : string.Compare(y.Name, x.Name, StringComparison.OrdinalIgnoreCase);
                 },
             }

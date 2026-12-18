@@ -12,7 +12,7 @@ public static class Services
     public static IServiceCollection AddBaldursGate3(this IServiceCollection services)
     {
         services
-            .AddGame<BaldursGate3>()
+            .AddGameIntegration<BaldursGate3>()
             .AddSingleton<IModManifestReader, PakManifestReader>()
             .AddSingleton<ITool, BG3RunGameTool>()
             .AddSettings<BaldursGate3Settings>()

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.App.UI.Settings;
+using NexusMods.Features.Updates;
 using NexusMods.Sdk.Settings;
 using NexusMods.Networking.GitHub;
 using NexusMods.Paths;
@@ -30,16 +31,7 @@ public class UpdaterViewModel : AOverlayViewModel<IUpdaterViewModel>, IUpdaterVi
         Uri releaseWebUri,
         Uri? assetDownloadUri)
     {
-        CommandClose = new ReactiveCommand(_ =>
-        {
-            // NOTE(erri120): something for later if we want to skip
-            // settingsManager.Set(new UpdaterSettings
-            // {
-            //     VersionToSkip = latestVersion,
-            // });
-
-            base.Close();
-        });
+        CommandClose = new ReactiveCommand(_ => base.Close());
 
         CommandOpenReleaseInBrowser = new ReactiveCommand(_ => osInterop.OpenUri(releaseWebUri));
         CommandDownloadReleaseAssetInBrowser = Observable.Return(assetDownloadUri is not null).ToReactiveCommand(_ => osInterop.OpenUri(assetDownloadUri!));
@@ -52,21 +44,30 @@ public class UpdaterViewModel : AOverlayViewModel<IUpdaterViewModel>, IUpdaterVi
 
     public static async ValueTask<IUpdaterViewModel?> CreateIfNeeded(IServiceProvider serviceProvider, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var currentVersion = ApplicationConstants.Version;
         var installationMethod = ApplicationConstants.InstallationMethod;
         var os = OSInformation.Shared;
 
         if (!UpdateChecker.ShouldCheckForUpdate(currentVersion, installationMethod)) return null;
-        var updateChecker = serviceProvider.GetRequiredService<UpdateChecker>();
         var settingsManager = serviceProvider.GetRequiredService<ISettingsManager>();
+        var now = DateTimeOffset.UtcNow;
+        if (!settingsManager.Get<UpdaterSettings>().IsDue(now)) return null;
+        var updateChecker = serviceProvider.GetRequiredService<UpdateChecker>();
+        if (!updateChecker.ReserveCheck(settingsManager, now)) return null;
 
-        var release = await updateChecker.FetchUpdateRelease(currentVersion, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var release = await updateChecker.FetchUpdateReleaseAsync(currentVersion, os, installationMethod, cancellationToken).ConfigureAwait(true);
         if (release is null) return null;
 
         if (!release.TryGetVersion(out var latestVersion)) throw new UnreachableException();
-        if (settingsManager.Get<UpdaterSettings>().VersionToSkip.Equals(latestVersion)) return null;
+        var preferences = settingsManager.Get<UpdaterSettings>();
+        if (!preferences.CheckDaily || preferences.VersionToSkip.Equals(latestVersion)) return null;
 
         updateChecker.TryGetMatchingReleaseAsset(release, os, installationMethod, out var releaseAsset);
+
+        var signedFilesListed = ReleaseVerifier.Configured &&
+            release.Assets.Any(a => string.Equals(a?.Name, "SHA256SUMS", StringComparison.Ordinal)) &&
+            release.Assets.Any(a => string.Equals(a?.Name, "SHA256SUMS.minisig", StringComparison.Ordinal));
 
         return new UpdaterViewModel(
             osInterop: serviceProvider.GetRequiredService<IOSInterop>(),
@@ -74,8 +75,8 @@ public class UpdaterViewModel : AOverlayViewModel<IUpdaterViewModel>, IUpdaterVi
             installationMethod: installationMethod,
             currentVersion: currentVersion,
             latestVersion: latestVersion,
-            releaseWebUri: new Uri(release.HtmlUrl),
-            assetDownloadUri: releaseAsset is null ? null : new Uri(releaseAsset.BrowserDownloadUrl)
+            releaseWebUri: UpdateChecker.Page(latestVersion),
+            assetDownloadUri: signedFilesListed ? UpdateChecker.Download(latestVersion, releaseAsset) : null
         );
     }
 }

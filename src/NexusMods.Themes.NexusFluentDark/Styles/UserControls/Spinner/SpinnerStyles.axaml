@@ -17,7 +17,7 @@
     <Style Selector="spinner|Spinner">
         <Setter Property="Foreground" Value="{StaticResource PrimaryModerateBrush}" />
         
-        <Style Selector="^ Path">
+        <Style Selector="^:animating[IsVisible=True] Path">
             <Style.Animations>
                 <Animation Duration="0:0:1.2" IterationCount="INFINITE">
                     <KeyFrame Cue="0%">

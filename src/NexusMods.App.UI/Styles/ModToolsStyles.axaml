@@ -1,0 +1,220 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
+    xmlns:windows="clr-namespace:NexusMods.App.UI.Windows"
+    xmlns:tools="clr-namespace:NexusMods.App.UI.Pages.ModTools"
+    xmlns:w="clr-namespace:NexusMods.App.UI.Workbench"
+    xmlns:updates="clr-namespace:NexusMods.App.UI.Workbench;assembly=NexusMods.Features.Updates"
+    xmlns:pageHeader="clr-namespace:NexusMods.App.UI.Controls.PageHeader">
+    <Style Selector="TextBlock">
+        <Setter Property="LineHeight" Value="19"/>
+        <Setter Property="FontFamily" Value="Segoe UI, Inter, sans-serif"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="pageHeader|PageHeader /template/ TextBlock#TitleTextBlock">
+        <Setter Property="LineHeight" Value="32"/>
+    </Style>
+    <Style Selector="TextBlock.head">
+        <Setter Property="LineHeight" Value="24"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="TextBlock.hint">
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="LineHeight" Value="20"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Foreground" Value="#A9ABBD"/>
+    </Style>
+    <Style Selector="TextBlock.caption">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="LetterSpacing" Value="1.35"/>
+        <Setter Property="Foreground" Value="#9293AC"/>
+        <Setter Property="Margin" Value="14,16,0,6"/>
+    </Style>
+    <Style Selector="Button">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Background" Value="#292A36"/>
+        <Setter Property="Foreground" Value="#F0EFF9"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Padding" Value="14,8"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                        BorderThickness="1" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button:pointerover /template/ Border#ButtonSurface">
+        <Setter Property="Background" Value="#3B3B4E"/>
+    </Style>
+    <Style Selector="Button:focus-visible /template/ Border#ButtonSurface">
+        <Setter Property="BorderBrush" Value="#BEACFF"/>
+    </Style>
+    <Style Selector="Button:disabled">
+        <Setter Property="Opacity" Value="0.42"/>
+    </Style>
+    <Style Selector="Button.primary">
+        <Setter Property="Background" Value="#BDA7FF"/>
+        <Setter Property="Foreground" Value="#1A1035"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="18,10"/>
+    </Style>
+    <Style Selector="Button.danger">
+        <Setter Property="Background" Value="#F6A7B6"/>
+        <Setter Property="Foreground" Value="#361621"/>
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ Border#ButtonSurface">
+        <Setter Property="Background" Value="#D0BFFF"/>
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ Border#ButtonSurface">
+        <Setter Property="Background" Value="#FFC1CD"/>
+    </Style>
+    <Style Selector="Button:pressed /template/ Border#ButtonSurface">
+        <Setter Property="Opacity" Value="0.78"/>
+    </Style>
+    <Style Selector="Button.small">
+        <Setter Property="Padding" Value="9,5"/>
+        <Setter Property="MinHeight" Value="32"/>
+        <Setter Property="FontSize" Value="13"/>
+    </Style>
+    <Style Selector="Button.ghost">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#BFBED1"/>
+    </Style>
+    <Style Selector="Button.filter">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#BEBDCC"/>
+        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="MinHeight" Value="28"/>
+    </Style>
+    <Style Selector="Button.filter.active">
+        <Setter Property="Background" Value="#403657"/>
+        <Setter Property="Foreground" Value="#DFD2FF"/>
+    </Style>
+    <Style Selector="Button.previewTile">
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="#322C45" CornerRadius="6" ClipToBounds="True">
+                    <Grid>
+                        <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                        <Border Name="TileHover" Background="#870F1020" IsVisible="False" CornerRadius="6" BorderBrush="#DBCAFF" BorderThickness="1">
+                            <Path Stroke="White" StrokeThickness="1.6" StrokeLineCap="Round" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                  Data="M14 8A6 6 0 1 1 2 8A6 6 0 1 1 14 8M12.5 12.5L17 17M5 8H11M8 5V11"/>
+                        </Border>
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.previewTile:pointerover /template/ Border#TileHover, Button.previewTile:focus-visible /template/ Border#TileHover">
+        <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector="Button.pictureNav">
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="Background" Value="#C5222332"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="CornerRadius" Value="20"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="#1B1C25"/>
+        <Setter Property="BorderBrush" Value="#333342"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="14"/>
+    </Style>
+    <Style Selector="ListBox">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+    </Style>
+    <Style Selector="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Padding" Value="10,9"/>
+        <Setter Property="Margin" Value="0,1"/>
+        <Setter Property="CornerRadius" Value="7"/>
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="#353049"/>
+    </Style>
+    <Style Selector="Grid.findingDetails">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="ListBoxItem:selected Grid.findingDetails">
+        <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector="ListBoxItem:selected TextBlock.findingSummary">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="TextBox">
+        <Setter Property="CornerRadius" Value="7"/>
+        <Setter Property="BorderBrush" Value="#444459"/>
+        <Setter Property="Background" Value="#15161D"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="MinHeight" Value="36"/>
+    </Style>
+    <Style Selector="TextBlock.colTitle">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="#B2B4C7"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="TextBlock.numberColumn, StackPanel.numberColumn">
+        <Setter Property="Width" Value="154"/>
+    </Style>
+    <Style Selector="TextBlock.stateColumn, StackPanel.stateColumn">
+        <Setter Property="Width" Value="127"/>
+    </Style>
+    <Style Selector="Grid.actionColumn">
+        <Setter Property="Width" Value="112"/>
+    </Style>
+    <Style Selector="Grid.actionColumn Button">
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+    </Style>
+    <Style Selector="tools|ModToolsView.compact TextBlock.numberColumn, tools|ModToolsView.compact StackPanel.numberColumn">
+        <Setter Property="Width" Value="142"/>
+    </Style>
+    <Style Selector="tools|ModToolsView.compact TextBlock.stateColumn, tools|ModToolsView.compact StackPanel.stateColumn">
+        <Setter Property="Width" Value="111"/>
+    </Style>
+    <Style Selector="tools|ModToolsView.compact Grid.actionColumn">
+        <Setter Property="Width" Value="44"/>
+    </Style>
+    <Style Selector="tools|ModToolsView.compact TextBlock.rowAction">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="tools|ModToolsView.compact Grid.actionColumn Button">
+        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="Width" Value="34"/>
+    </Style>
+    <Style Selector="tools|ModToolsView.narrow TextBlock.versionSize">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="tools|ModToolsView.medium TextBlock.utilityText">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="tools|ModToolsView.narrow Button.utility">
+        <Setter Property="Padding" Value="10,7"/>
+    </Style>
+    <Style Selector="tools|ModToolsView.narrow Button.filter">
+        <Setter Property="Padding" Value="6,6"/>
+    </Style>
+    <Style Selector="tools|ModToolsView.medium TextBlock.versionDate">
+        <Setter Property="IsVisible" Value="False"/>
+    </Style>
+</Styles>

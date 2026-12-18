@@ -46,7 +46,7 @@ internal sealed partial class ModArtwork
         var entries = info.Pictures;
         // Only inspect a native Nexus archive if the page cover failed or the user
         // asked for the whole gallery. Normal thumbnail loads finish before this point.
-        if (file is { PageId: not null, Linked: null } && entries.Length == 0)
+        if (file is { PageId: not null, Linked: null } && entries.Count == 0)
         {
             try
             {
@@ -55,7 +55,7 @@ internal sealed partial class ModArtwork
                 var archive = LibraryFile.Load(db, file.Id);
                 if (archive.IsValid())
                 {
-                    var embedded = await ModDetails.ReadAsync(archive, _store, token).ConfigureAwait(false);
+                    var embedded = await VersionCatalog.For(_services).ReadDetailsAsync(archive, token).ConfigureAwait(false);
                     entries = embedded.Pictures;
                 }
             }
@@ -78,9 +78,11 @@ internal sealed partial class ModArtwork
     {
         if (picture.Entry is { } hash) return await _store.Load(hash, token).ConfigureAwait(false);
         if (picture.Kind != PictureKind.Personal) return null;
-        var file = new FileInfo(CoverPath(info));
-        if (!file.Exists || file.Length is 0 or > Limit) return null;
-        return await File.ReadAllBytesAsync(file.FullName, token).ConfigureAwait(false);
+        var file = CoverPath(info);
+        if (!file.FileExists || file.FileInfo.Size.Value is 0 or > Limit) return null;
+        var stream = file.Open(FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        await using var cleanup = stream.ConfigureAwait(false);
+        return await PreviewImage.ReadAsync(stream, token).ConfigureAwait(false);
     }
 
     private async Task<Bitmap?> SmallAsync(ModPicture picture, CancellationToken token)

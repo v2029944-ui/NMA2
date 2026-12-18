@@ -24,6 +24,9 @@ indent_style = space
 indent_size = 4
 tab_width = 4
 
+[*.cs]
+dotnet_diagnostic.VSTHRD100.severity = error
+
 # Verify settings
 [*.{received,verified}.{txt,xml,json,cs}]
 charset = "utf-8-bom"

@@ -38,17 +38,21 @@ internal sealed partial class NmaScan
         foreach (var group in hashes.Select(hash => _parts[hash]).GroupBy(p => p.Archive))
         {
             _token.ThrowIfCancellationRequested();
-            if (group.Key != NmaArchive.Inspect(group.Key.FileName))
+            if (!group.Key.MatchesStamp())
                 throw new NmaImportException(NmaFailure.Changed);
             try
             {
-                await NxFileStore.VerifyArchive(_fs.FromUnsanitizedFullPath(group.Key.FileName), group.Select(p => p.Entry),
+                var verified = new List<Hash>(group.Count());
+                var digest = await NxFileStore.VerifyArchiveAsync(_fs.FromUnsanitizedFullPath(group.Key.FileName), group.Select(p => p.Entry),
                     hash =>
                     {
-                        additions.Add(hash, group.Key);
-                        if (additions.Count % 16 == 0 || additions.Count == hashes.Length)
-                            _progress?.Report(new NmaProgress(NmaStage.Verify, additions.Count, hashes.Length));
-                    }, _token);
+                        verified.Add(hash);
+                        var count = additions.Count + verified.Count;
+                        if (count % 16 == 0 || count == hashes.Length)
+                            _progress?.Report(new NmaProgress(NmaStage.Verify, count, hashes.Length));
+                    }, _token).ConfigureAwait(false);
+                var archive = group.Key with { Sha256 = digest };
+                foreach (var hash in verified) additions.Add(hash, archive);
             }
             catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
             {
@@ -143,7 +147,7 @@ internal sealed partial class NmaScan
         CopyRows(tx, items, remap, IsProfileAttribute);
         NmaArchiveLinks.Stage(tx, _target, additions);
         foreach (var archive in additions.Values.Distinct())
-            if (archive != NmaArchive.Inspect(archive.FileName)) throw new NmaImportException(NmaFailure.Changed);
+            if (!archive.MatchesStamp()) throw new NmaImportException(NmaFailure.Changed);
         _token.ThrowIfCancellationRequested();
         _progress?.Report(new NmaProgress(NmaStage.Commit));
         await tx.Commit();

@@ -1,0 +1,284 @@
+name: NMA2
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      sign_windows:
+        description: Sign the Windows builds of this protected release tag
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nma2-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Check signing prerequisites on explicit requests
+        if: github.event_name == 'workflow_dispatch' && inputs.sign_windows && (github.ref_type != 'tag' || !startsWith(github.ref_name, 'v') || !github.ref_protected || vars.NMA2_SIGNING_ENABLED != 'true' || !vars.NMA2_SIGNING_PUBLISHER)
+        run: throw 'Signing requires a protected version tag, enabled signing and a configured publisher.'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.405
+      - name: Set up Rust and deslop-please
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup default 1.100.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup target add x86_64-pc-windows-gnu
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo install deslop-please --version 0.2.0 --locked
+      - name: Check Rust dependencies and RustSec advisories
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'cargo-deny.tar.gz'
+          $dir = Join-Path $env:RUNNER_TEMP 'cargo-deny'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          Invoke-WebRequest 'https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-pc-windows-msvc.tar.gz' -OutFile $file
+          if ((Get-FileHash $file -Algorithm SHA256).Hash -ne '244ce1116e926a0c16dec32fffcaac92f6580c14768c8609c3be6861291d724c') { throw 'Invalid cargo-deny checksum' }
+          tar -xzf $file --strip-components 1 -C $dir 'cargo-deny-0.22.3-x86_64-pc-windows-msvc/cargo-deny.exe'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $audit = Join-Path $env:RUNNER_TEMP 'cargo-audit.zip'
+          Invoke-WebRequest 'https://github.com/rustsec/rustsec/releases/download/cargo-audit%2Fv0.23.0/cargo-audit-x86_64-pc-windows-msvc-v0.23.0.zip' -OutFile $audit
+          if ((Get-FileHash $audit -Algorithm SHA256).Hash -ne 'aafeb61206730029601a72e669a12231f8674427e6248d02f6cb382cb36d56b4') { throw 'Invalid cargo-audit checksum' }
+          tar -xf $audit --strip-components 1 -C $dir 'cargo-audit-x86_64-pc-windows-msvc-v0.23.0/cargo-audit.exe'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PATH = "$dir;$env:PATH"
+          $reports = New-Item -ItemType Directory -Path ./artifacts/quality/rust -Force
+          cargo deny --manifest-path native/nma2-engine/Cargo.toml --locked check all 2>&1 | Tee-Object "$reports/deny.txt"
+          $deny = $LASTEXITCODE
+          cargo audit --file native/nma2-engine/Cargo.lock --json > "$reports/audit.json"
+          $auditExit = $LASTEXITCODE
+          if ($deny -or $auditExit) { throw "Rust dependency checks failed (cargo-deny $deny, cargo-audit $auditExit)" }
+          $result = Get-Content -Raw -LiteralPath "$reports/audit.json" | ConvertFrom-Json
+          if (!$result.lockfile.'dependency-count' -or !$result.database.'advisory-count' -or $result.vulnerabilities.count -ne 0) {
+            throw 'Invalid or incomplete RustSec report'
+          }
+      - name: Check schema and network policy
+        run: |
+          ./scripts/Test-Nma2Schema.ps1
+          ./scripts/Test-Nma2Network.ps1
+          ./scripts/Test-Nma2QualityFixtures.ps1
+          ./scripts/Test-Nma2AnalysisResults.ps1
+          ./scripts/Test-Nma2Signing.ps1
+      - name: Build and test all release suites
+        run: |
+          ./build-nma2.ps1 -Test -Coverage -OutputDirectory ./artifacts/ci -PackageDirectory ./artifacts/packages -DeslopPath deslop-please.exe
+      - name: Verify data pins reject changes
+        run: |
+          New-Item -ItemType Directory -Path ./artifacts/input-check | Out-Null
+          Copy-Item -LiteralPath ./src/NexusMods.Networking.NexusWebApi/obj/games.json -Destination ./artifacts/input-check
+          Copy-Item -LiteralPath ./src/NexusMods.Games.FileHashes/obj/games_hashes_db.zip -Destination ./artifacts/input-check
+          ./scripts/Test-Nma2BuildInputs.ps1 -DataDirectory (Resolve-Path ./artifacts/input-check).Path
+      - name: Check formatting, warnings and new-file coverage
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: ./scripts/Test-Nma2Quality.ps1 -Base $env:PR_BASE
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: |
+            artifacts/tests/**/*.trx
+            artifacts/quality/
+          retention-days: 10
+          if-no-files-found: warn
+      - name: Upload verified archives
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nma2-windows
+          path: artifacts/packages/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Stage only the six project binaries for signing
+        if: github.event_name == 'workflow_dispatch' && inputs.sign_windows && github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && github.ref_protected && vars.NMA2_SIGNING_ENABLED == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signing-input
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            artifacts/ci/NMA2.exe
+            artifacts/ci/nma2-engine.exe
+            artifacts/ci/nma2_match.dll
+            artifacts/ci-framework-dependent/NMA2.exe
+            artifacts/ci-framework-dependent/nma2-engine.exe
+            artifacts/ci-framework-dependent/nma2_match.dll
+
+  linux:
+    name: Linux x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.405
+      - name: Install Linux desktop and packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends squashfs-tools python3 libsecret-tools gnome-keyring dbus-x11 \
+            xvfb xauth xwayland weston libice6 libsm6 libfontconfig1 libx11-6 libxrandr2 libxi6 libxcursor1 \
+            libgl1 libgl1-mesa-dri libxrender1 libxext6 fonts-dejavu-core
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
+          rustup default 1.100.1
+      - name: Build and test Linux distributions
+        shell: pwsh
+        run: ./scripts/Build-Nma2Linux.ps1 -Test
+      - name: Start ZIP under X11 and AppImage under XWayland
+        run: dbus-run-session -- bash scripts/smoke-linux.sh
+      - name: Confirm the AppImage self-test leaves a pre-existing profile intact
+        run: dbus-run-session -- bash scripts/linux-tests/profile.sh
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-test-results
+          path: artifacts/linux/tests/*.trx
+          retention-days: 10
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nma2-linux
+          path: artifacts/linux/packages/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+  sign:
+    name: Sign Windows binaries
+    if: github.event_name == 'workflow_dispatch' && inputs.sign_windows && github.ref_type == 'tag' && startsWith(github.ref_name, 'v') && github.ref_protected && vars.NMA2_SIGNING_ENABLED == 'true'
+    needs: [windows, linux]
+    runs-on: windows-2025
+    timeout-minutes: 15
+    environment: nma2-signing
+    permissions:
+      id-token: write
+    # No checkout and no repository scripts in this job.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signing-input
+          path: signing
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.NMA2_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.NMA2_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.NMA2_SIGNING_PROFILE }}
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          cache-dependencies: false
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+          files: |
+            ${{ github.workspace }}\signing\ci\NMA2.exe
+            ${{ github.workspace }}\signing\ci\nma2-engine.exe
+            ${{ github.workspace }}\signing\ci\nma2_match.dll
+            ${{ github.workspace }}\signing\ci-framework-dependent\NMA2.exe
+            ${{ github.workspace }}\signing\ci-framework-dependent\nma2-engine.exe
+            ${{ github.workspace }}\signing\ci-framework-dependent\nma2_match.dll
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-binaries
+          path: signing/
+          retention-days: 1
+          if-no-files-found: error
+
+  signed-packages:
+    name: Check signatures and repack Windows archives
+    needs: sign
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nma2-windows
+          path: artifacts/unsigned
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-binaries
+          path: artifacts/signing
+      - name: Match the tag, revision, packages, publisher and timestamps
+        shell: pwsh
+        env:
+          PUBLISHER: ${{ vars.NMA2_SIGNING_PUBLISHER }}
+        run: |
+          ./scripts/New-Nma2SignedPackages.ps1 -Candidate artifacts/unsigned -Binaries artifacts/signing `
+            -Tag $env:GITHUB_REF_NAME -SourceRevision $env:GITHUB_SHA -Publisher $env:PUBLISHER `
+            -Stage artifacts/repack -Distribution artifacts/signed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nma2-windows-signed
+          path: artifacts/signed/
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+
+  provenance:
+    name: Attest ${{ matrix.platform }} release files
+    needs: [windows, linux]
+    strategy:
+      matrix:
+        platform: [windows, linux]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && (!github.event.repository.private || vars.NMA2_PRIVATE_ATTESTATIONS == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nma2-${{ matrix.platform }}
+          path: packages
+      - name: Verify downloaded files
+        run: cd packages && sha256sum --check SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: packages/*

@@ -12,7 +12,7 @@ public static class Services
 {
     public static IServiceCollection AddRedEngineGames(this IServiceCollection services)
     {
-        services.AddGame<Cyberpunk2077Game>()
+        services.AddGameIntegration<Cyberpunk2077Game>()
             .AddRedModInfoFileModel()
             .AddRedModSortOrderModel()
             .AddRedModLoadoutGroupModel()
@@ -22,8 +22,8 @@ public static class Services
             .AddSingleton<ITool, RunCyberpunk2077Game>()
             .AddSingleton<ITool, RedModDeployTool>()
             // Diagnostics
-            
-            
+
+
             .AddSettings<Cyberpunk2077Settings>();
         return services;
     }

@@ -57,7 +57,7 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
         _serviceProvider = serviceProvider;
         _syncService = serviceProvider.GetRequiredService<ISynchronizerService>();
         _conn = serviceProvider.GetRequiredService<IConnection>();
-        _jobMonitor = serviceProvider.GetRequiredService<IJobMonitor>();
+        _jobMonitor = jobMonitor;
         _notificationService = serviceProvider.GetRequiredService<IWindowNotificationService>();
         var windowManager = serviceProvider.GetRequiredService<IWindowManager>();
         _gameRegistry = serviceProvider.GetRequiredService<IGameRegistry>();
@@ -66,10 +66,10 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
 
         LaunchButtonViewModel = serviceProvider.GetRequiredService<ILaunchButtonViewModel>();
         LaunchButtonViewModel.LoadoutId = loadoutId;
-        
-        ApplyCommand = ReactiveCommand.CreateFromTask(async () => await Apply(), 
+
+        ApplyCommand = ReactiveCommand.CreateFromTask(Apply,
             canExecute: this.WhenAnyValue(vm => vm.CanApply));
-        
+
         ShowApplyDiffCommand = ReactiveCommand.Create<NavigationInformation>(info =>
         {
             var pageData = new PageData
@@ -92,7 +92,7 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
             {
                 var isProcessingObservable = _jobMonitor.HasActiveJob<ProcessLoadoutChangesJob>(job => job.LoadoutId.Equals(loadoutId))
                     .Prepend(false);
-                
+
                 var loadoutStatuses = Observable.Prepend(Observable.FromAsync(() => _syncService.StatusForLoadout(_loadoutId))
                         .Switch(), LoadoutSynchronizerState.Pending);
 
@@ -118,7 +118,7 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
                     .OnUI()
                     .Subscribe(status =>
                     {
-                        var (ldStatus, isProcessing,  gameStatus, running, isUnmanaging) = status;
+                        var (ldStatus, isProcessing, gameStatus, running, isUnmanaging) = status;
                         IsProcessing = isProcessing;
                         CanApply = !isProcessing
                                    && !running
@@ -126,32 +126,32 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
                                    && ldStatus != LoadoutSynchronizerState.Pending
                                    && ldStatus != LoadoutSynchronizerState.Current
                                    && !isUnmanaging;
-                        IsLaunchButtonEnabled = !isProcessing 
+                        IsLaunchButtonEnabled = !isProcessing
                                                 && !running
                                                 && gameStatus != GameSynchronizerState.Busy
                                                 && ldStatus == LoadoutSynchronizerState.Current
                                                 && !isUnmanaging;
-                        
+
                     })
                     .DisposeWith(disposables);
 
-                _jobMonitor.HasActiveJob<SynchronizeLoadoutJob>(job => job.LoadoutId == loadoutId)
-                    .Prepend(_jobMonitor.Jobs.Any(job => job.Definition is SynchronizeLoadoutJob sJob && sJob.LoadoutId == loadoutId))
-                    .OnUI()
-                    .Subscribe(isApplying => IsApplying = isApplying)
-                    .DisposeWith(disposables);
-                
                 _jobMonitor.ObserveActiveJobs<SynchronizeLoadoutJob>()
                     .Prepend(ChangeSet<IJob, JobId>.Empty)
-                    .QueryWhenChanged(jobs =>
-                        {
-                            if (jobs.Items.FirstOrDefault()?.Definition is SynchronizeLoadoutJob sJob && sJob.LoadoutId == loadoutId)
-                                return sJob.StatusMessage.AsSystemObservable();
-                            return new BindableReactiveProperty<string>(value: "").AsSystemObservable();
-                        }
-                    ).Switch()
+                    .QueryWhenChanged(jobs => jobs.Items
+                        .Select(static job => (SynchronizeLoadoutJob)job.Definition)
+                        .FirstOrDefault(job => job.LoadoutId == loadoutId))
+                    .DistinctUntilChanged()
+                    .Select(job => job is null
+                        ? Observable.Return((Applying: false, Text: string.Empty))
+                        : job.StatusMessage.AsSystemObservable()
+                            .Select(static text => (Applying: true, Text: text ?? string.Empty)))
+                    .Switch()
                     .OnUI()
-                    .Subscribe(status => ProcessingText = status)
+                    .Subscribe(status =>
+                    {
+                        IsApplying = status.Applying;
+                        ProcessingText = status.Text;
+                    })
                     .DisposeWith(disposables);
             }
         );
@@ -166,7 +166,7 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
             {
                 await _syncService.Synchronize(_loadoutId);
             });
-            
+
             _notificationService.ShowToast(Language.ToastNotification_Applied__0__successfully, ToastNotificationVariant.Success);
         }
         catch (ExecutableInUseException)

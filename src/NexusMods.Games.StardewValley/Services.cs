@@ -15,7 +15,7 @@ public static class Services
     public static IServiceCollection AddStardewValley(this IServiceCollection services)
     {
         return services
-            .AddGame<StardewValley>()
+            .AddGameIntegration<StardewValley>()
             .AddSingleton<ITool, SmapiRunGameTool>()
 
             // Installers

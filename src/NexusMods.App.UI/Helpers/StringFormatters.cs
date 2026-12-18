@@ -1,4 +1,4 @@
-using Humanizer.Bytes;
+using NexusMods.Sdk.Localization;
 using NexusMods.App.UI.Resources;
 
 namespace NexusMods.App.UI.Helpers;
@@ -16,14 +16,15 @@ public static class StringFormatters
     /// <remarks>Complete number of downloaded bytes.</remarks>
     public static string ToSizeString(long currentBytes, long totalBytes)
     {
-        var currentBytesStr = ByteSize.FromBytes(currentBytes).ToString("#.##");
-        var totalBytesStr = ByteSize.FromBytes(totalBytes).ToString("#.##");
+        var currentBytesStr = LocalizedSize.Format(currentBytes);
+        var totalBytesStr = LocalizedSize.Format(totalBytes);
         return $"{currentBytesStr} / {totalBytesStr}";
     }
 
     public static string ToThroughputString(long throughput, TimeSpan interval)
     {
-        return new ByteRate(ByteSize.FromBytes(throughput), interval).Humanize();
+        if (interval <= TimeSpan.Zero) return Language.Downloads_Speed_Inactive;
+        return LocalizedSize.PerSecond(LocalizedSize.Format(throughput / interval.TotalSeconds));
     }
 
     /// <summary>

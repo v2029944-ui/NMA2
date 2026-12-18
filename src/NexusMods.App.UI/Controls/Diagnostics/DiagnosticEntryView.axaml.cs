@@ -1,6 +1,5 @@
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
-using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.ReactiveUI;
 using NexusMods.Abstractions.Diagnostics;
 using NexusMods.UI.Sdk.Icons;
@@ -29,25 +28,18 @@ public partial class DiagnosticEntryView : ReactiveUserControl<IDiagnosticEntryV
 
     private void InitializeData(IDiagnosticEntryViewModel vm)
     {
-        switch (vm.Severity)
+        // The same card can display several severities while scrolling and filtering.
+        SeverityIcon.Classes.Set("Suggestion", vm.Severity == DiagnosticSeverity.Suggestion);
+        SeverityIcon.Classes.Set("Warning", vm.Severity == DiagnosticSeverity.Warning);
+        SeverityIcon.Classes.Set("Critical", vm.Severity == DiagnosticSeverity.Critical);
+        SeverityIcon.Value = vm.Severity switch
         {
-            case DiagnosticSeverity.Suggestion:
-                SeverityIcon.Value = IconValues.InfoFilled;
-                SeverityIcon.Classes.Add("Suggestion");
-                break;
-            case DiagnosticSeverity.Warning:
-                SeverityIcon.Value = IconValues.Warning;
-                SeverityIcon.Classes.Add("Warning");
-                break;
-            case DiagnosticSeverity.Critical:
-                SeverityIcon.Value = IconValues.Error;
-                SeverityIcon.Classes.Add("Critical");
-                break;
-            default:
-                SeverityIcon.Value = IconValues.NotificationImportant;
-                break;
-        }
-                
+            DiagnosticSeverity.Suggestion => IconValues.InfoFilled,
+            DiagnosticSeverity.Warning => IconValues.Warning,
+            DiagnosticSeverity.Critical => IconValues.Error,
+            _ => IconValues.NotificationImportant,
+        };
+
         DescriptionText.Text = vm.Summary;
         TitleText.Text = vm.Title;
     }

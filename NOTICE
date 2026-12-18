@@ -1,0 +1,13 @@
+NMA2 is an independent community derivative of Nexus Mods App.
+Upstream revision 48284f38c2d91e53904b41093090fbaa8b5113ed
+https://github.com/Nexus-Mods/NexusMods.App/tree/48284f38c2d91e53904b41093090fbaa8b5113ed
+Copyright remains with the respective authors. See LICENSE.md for the GPL-3.0 terms.
+
+Design and implementation references include Metal Mod Manager, SilverModManager,
+Apocrypha, NMA Community Edition, Lilypad, Afterburn and ancientdeit/NexusMods.App.
+See docs/nma2/FORKS.md in the source distribution for the specific revisions,
+attribution, scope of the adaptations and independent NMA2 implementations.
+Packaged third-party licenses are listed in THIRD-PARTY-NOTICES.txt and licenses/.
+
+NMA2 is not an official Nexus Mods product. Game names, trademarks and assets
+belong to their respective owners.

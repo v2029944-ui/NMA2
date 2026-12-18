@@ -1,0 +1,72 @@
+{
+  "services": [
+    "api.nexusmods.com",
+    "nexusmods.com",
+    "users.nexusmods.com",
+    "www.nexusmods.com",
+    "data.nexusmods.com",
+    "smapi.io",
+    "api.github.com",
+    "github.com"
+  ],
+  "stores": [
+    "api-gcp.egdata.app",
+    "api.gog.com",
+    "auth.gog.com",
+    "cdn.gog.com",
+    "content-system.gog.com"
+  ],
+  "links": [
+    "discord.gg",
+    "forms.gle",
+    "forums.nexusmods.com",
+    "gitlab.freedesktop.org",
+    "help.nexusmods.com",
+    "nexus-mods.github.io",
+    "nexusmods.statuspage.io",
+    "stardewvalleywiki.com",
+    "trello.com",
+    "www.cyberpunk.net",
+    "www.freedesktop.org"
+  ],
+  "markup": [
+    "docs.avaloniaui.net",
+    "pictogrammers.com",
+    "reactiveui.net",
+    "schemas.microsoft.com",
+    "schemas.openxmlformats.org",
+    "www.figma.com",
+    "www.w3.org"
+  ],
+  "examples": {
+    "example.com": [
+      "DesignDataContexts.cs",
+      "UpdaterDesignView.axaml.cs"
+    ],
+    "example.org": [
+      "UnifiedIcon.cs"
+    ],
+    "http.cat": [
+      "GuidedInstallerGroupDesignViewModel.cs",
+      "GuidedInstallerOptionDesignViewModel.cs"
+    ],
+    "raw.githubusercontent.com": [
+      "MarkdownRendererViewModel.cs"
+    ],
+    "slashdot.org": [
+      "MarkdownRendererViewModel.cs"
+    ],
+    "www.example.com": [
+      "MarkdownRendererViewModel.cs"
+    ],
+    "www.google.com": [
+      "MarkdownRendererViewModel.cs"
+    ],
+    "www.mozilla.org": [
+      "MarkdownRendererViewModel.cs"
+    ],
+    "www.reddit.com": [
+      "MarkdownRendererViewModel.cs"
+    ]
+  }
+}

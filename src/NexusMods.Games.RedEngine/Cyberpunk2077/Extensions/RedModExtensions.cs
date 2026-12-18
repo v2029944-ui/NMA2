@@ -1,4 +1,5 @@
 using DynamicData;
+using NexusMods.Sdk;
 
 using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
@@ -19,7 +20,7 @@ public static class RedModExtensions
             .OrderBy(si => si.AsSortOrderItem().SortIndex)
             .ToArray();
     }
-    
+
     public static IReadOnlyList<SortItemData<SortItemKey<string>>> RetrieveRedModSortOrderItems(IDb db, SortOrderId sortOrderId)
     {
         return db.Connection.Query<(string FolderName, int SortIndex, EntityId ItemId)>($"""
@@ -29,9 +30,9 @@ public static class RedModExtensions
                 new SortItemKey<string>(row.FolderName),
                 row.SortIndex
             ))
-            .ToList(); 
+            .ToList();
     }
-    
+
     public static IEnumerable<(string FolderName, bool IsEnabled, string ModName, EntityId ModGroupId)> RetrieveWinningRedModsInLoadout(IDb db, LoadoutId loadoutId)
     {
         return db.Connection.Query<(string FolderName, bool IsEnabled, string ModName, EntityId ModGroupId)>($"""
@@ -40,14 +41,14 @@ public static class RedModExtensions
         );
     }
 
-    public static IObservable<IChangeSet<(string FolderName, int SortIndex, EntityId ItemId, bool? IsEnabled, string? ModName, EntityId? ModGroupId), SortItemKey<string>>> 
+    public static IObservable<IChangeSet<(string FolderName, int SortIndex, EntityId ItemId, bool? IsEnabled, string? ModName, EntityId? ModGroupId), SortItemKey<string>>>
         ObserveRedModSortOrder(IConnection connection, SortOrderId sortOrderId, LoadoutId loadoutId)
     {
         return connection.Query<(string FolderName, int SortIndex, EntityId ItemId, bool? IsEnabled, string? ModName, EntityId? ModGroupId)>($"""
             SELECT * FROM redmod.RedModSortOrderWithLoadoutData({connection}, {sortOrderId.Value}, {loadoutId}, {LocationId.Game.Value})
             """
             )
-            .Observe(table => new SortItemKey<string>(table.FolderName));
+            .ObserveWhileSubscribed(table => new SortItemKey<string>(table.FolderName));
     }
-    
+
 }

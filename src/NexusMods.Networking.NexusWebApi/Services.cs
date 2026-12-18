@@ -29,12 +29,17 @@ public static class Services
         // A normal desktop installation uses its own encrypted store or an in-memory session.
         collection.AddSingleton<NexusServiceClient>();
         collection.AddSingleton<NexusDownloadQueue>();
-        collection.AddSingleton<IAccountStore>(s => new WindowsAccountStore(
-            WindowsAccountStore.DirectoryFor(s.GetRequiredService<NexusMods.Paths.IFileSystem>())));
+        collection.AddSingleton<IAccountStore>(s =>
+        {
+            var directory = AccountStorage.DirectoryFor(s.GetRequiredService<NexusMods.Paths.IFileSystem>());
+            return OperatingSystem.IsLinux()
+                ? new SecretServiceAccountStore(directory)
+                : new WindowsAccountStore(directory);
+        });
         collection.AddSingleton<OAuth>(s => new OAuth(s.GetRequiredService<NexusMods.Sdk.Jobs.IJobMonitor>(),
             s.GetRequiredService<ILogger<OAuth>>(), s.GetRequiredService<NexusServiceClient>(),
             s.GetRequiredService<IIDGenerator>(), s.GetRequiredService<IOSInterop>(),
-            WindowsAccountStore.DirectoryFor(s.GetRequiredService<NexusMods.Paths.IFileSystem>())));
+            AccountStorage.DirectoryFor(s.GetRequiredService<NexusMods.Paths.IFileSystem>())));
         collection.AddSingleton(s => new NexusSession(s.GetRequiredService<IAccountStore>(),
             s.GetRequiredService<NexusServiceClient>(), s.GetRequiredService<OAuth>(),
             s.GetRequiredService<TimeProvider>(), apiKeyAuth == true));

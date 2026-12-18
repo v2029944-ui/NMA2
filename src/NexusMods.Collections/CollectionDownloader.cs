@@ -37,6 +37,13 @@ namespace NexusMods.Collections;
 [PublicAPI]
 public class CollectionDownloader
 {
+    // Bound memory independently of the number of visited collections. Descriptors,
+    // downloads and installations for a single collection share the same gate.
+    private readonly ScopedAsyncLock[] _collectionLocks = Enumerable.Range(0, 32).Select(static _ => new ScopedAsyncLock()).ToArray();
+
+    internal Task<ScopedAsyncLock.LockReleaser> AcquireAsync(CollectionSlug slug, CancellationToken token) =>
+        _collectionLocks[slug.GetHashCode() & (_collectionLocks.Length - 1)].LockAsync(token);
+
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger _logger;
     private readonly IConnection _connection;
@@ -72,22 +79,35 @@ public class CollectionDownloader
     /// </summary>
     public async ValueTask<CollectionRevisionMetadata.ReadOnly> GetOrAddRevision(CollectionSlug slug, RevisionNumber revisionNumber, CancellationToken cancellationToken)
     {
-        var revisions = CollectionRevisionMetadata
-            .FindByRevisionNumber(_connection.Db, revisionNumber)
-            .Where(r => r.Collection.Slug == slug);
-
-        if (revisions.TryGetFirst(out var revision)) return revision;
+        using var gate = await AcquireAsync(slug, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        var stored = FindDescriptor(slug, revisionNumber);
+        if (stored.HasValue)
+            return await _nexusModsLibrary.GetOrAddCollectionRevision(stored.Value, slug, revisionNumber, cancellationToken)
+                .ConfigureAwait(false);
 
         await using var destination = _temporaryFileManager.CreateFile();
-        var downloadJob = _nexusModsLibrary.CreateCollectionDownloadJob(destination, slug, revisionNumber, CancellationToken.None);
-
-        var libraryFile = await _libraryService.AddDownload(downloadJob);
+        var downloadJob = _nexusModsLibrary.CreateCollectionDownloadJob(destination, slug, revisionNumber, cancellationToken);
+        var libraryFile = await _jobMonitor.AwaitJobAsync(_libraryService.AddDownload(downloadJob), cancellationToken)
+            .ConfigureAwait(false);
 
         if (!libraryFile.TryGetAsNexusModsCollectionLibraryFile(out var collectionFile))
-            throw new InvalidOperationException("The library file is not a NexusModsCollectionLibraryFile");
+            throw new InvalidDataException("The downloaded file is not a collection");
 
-        revision = await _nexusModsLibrary.GetOrAddCollectionRevision(collectionFile, slug, revisionNumber, cancellationToken);
-        return revision;
+        return await _nexusModsLibrary.GetOrAddCollectionRevision(collectionFile, slug, revisionNumber, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private Optional<NexusModsCollectionLibraryFile.ReadOnly> FindDescriptor(CollectionSlug slug, RevisionNumber revision)
+    {
+        var db = _connection.Db;
+        foreach (var id in db.Datoms((NexusModsCollectionLibraryFile.CollectionSlug, slug),
+                     (NexusModsCollectionLibraryFile.CollectionRevisionNumber, revision)))
+        {
+            var file = NexusModsCollectionLibraryFile.Load(db, id);
+            if (file.IsValid()) return file;
+        }
+        return Optional<NexusModsCollectionLibraryFile.ReadOnly>.None;
     }
 
     record DirectDownloadResult(bool CanDownload, Optional<RelativePath> FileName = default)
@@ -132,6 +152,10 @@ public class CollectionDownloader
 
             return new DirectDownloadResult(CanDownload: true, FileName: fileName);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception e)
         {
             _logger.LogError(e, "Exception while checking if `{Uri}` can be downloaded directly", download.Uri);
@@ -144,7 +168,8 @@ public class CollectionDownloader
     /// </summary>
     public async ValueTask Download(CollectionDownloadExternal.ReadOnly download, CancellationToken cancellationToken)
     {
-        var result = await CanDirectDownload(download, cancellationToken);
+        var result = await CanDirectDownload(download, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
         if (result.CanDownload)
         {
             _logger.LogInformation("Downloading external file directly at `{Uri}` (`{Hash}`)", download.Uri, download.Md5);
@@ -164,7 +189,7 @@ public class CollectionDownloader
                 fileName: result.FileName
             );
 
-            await _libraryService.AddDownload(job);
+            await _jobMonitor.AwaitJobAsync(_libraryService.AddDownload(job), cancellationToken).ConfigureAwait(false);
         }
         else
         {
@@ -188,8 +213,9 @@ public class CollectionDownloader
         if (userInfo.UserRole is UserRole.Premium)
         {
             await using var tempPath = _temporaryFileManager.CreateFile();
-            var job = await _nexusModsLibrary.CreateDownloadJob(tempPath, download.FileMetadata, parentRevision: download.AsCollectionDownload().CollectionRevision, cancellationToken: cancellationToken);
-            await _libraryService.AddDownload(job);
+            var job = await _nexusModsLibrary.CreateDownloadJob(tempPath, download.FileMetadata,
+                parentRevision: download.AsCollectionDownload().CollectionRevision, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _jobMonitor.AwaitJobAsync(_libraryService.AddDownload(job), cancellationToken).ConfigureAwait(false);
         }
         else
         {
@@ -214,14 +240,23 @@ public class CollectionDownloader
             .Prepend(0);
     }
 
-    /// <summary>
-    /// Counts the items.
-    /// </summary>
-    public static int CountItems(CollectionRevisionMetadata.ReadOnly revisionMetadata, ItemType itemType)
+    /// <summary>Counts the items that are downloaded separately from the archive.</summary>
+    public static int CountItems(CollectionRevisionMetadata.ReadOnly revisionMetadata, ItemType itemType) =>
+        GetItemCounts(revisionMetadata, itemType).Downloads;
+
+    /// <summary>Bundled mods have rows and installation actions but do not need another download.</summary>
+    public static (int Total, int Downloads) GetItemCounts(CollectionRevisionMetadata.ReadOnly revisionMetadata, ItemType itemType)
     {
-        return revisionMetadata.Downloads
-            .Where(download => DownloadMatchesItemType(download, itemType))
-            .Count(download => download.IsCollectionDownloadNexusMods() || download.IsCollectionDownloadExternal());
+        var total = 0;
+        var downloads = 0;
+        foreach (var item in revisionMetadata.Downloads)
+        {
+            if (!DownloadMatchesItemType(item, itemType)) continue;
+            total++;
+            if (item.IsCollectionDownloadNexusMods() || item.IsCollectionDownloadExternal()) downloads++;
+        }
+
+        return (total, downloads);
     }
 
     /// <summary>
@@ -241,10 +276,13 @@ public class CollectionDownloader
     {
         return items.All(download => GetStatus(download, db).IsDownloaded());
     }
-    
+
     public static bool IsFullyInstalled(CollectionDownload.ReadOnly[] items, Optional<CollectionGroup.ReadOnly> collectionGroup, IDb db)
     {
-        return items.All(download => GetStatus(download, collectionGroup, db).IsInstalled(out _));
+        if (!collectionGroup.HasValue) return false;
+        var current = NexusCollectionLoadoutGroup.Load(db, collectionGroup.Value.Id);
+        return current.IsValid() && !current.IsSetupPending &&
+               items.All(download => GetStatus(download, collectionGroup, db).IsInstalled(out _));
     }
 
     [Flags, PublicAPI]
@@ -263,25 +301,32 @@ public class CollectionDownloader
         IDb db,
         CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(db);
+        using var gate = await AcquireAsync(revisionMetadata.Collection.Slug, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        var current = db.Connection.Db;
+        var revision = revisionMetadata.Rebase(current);
+        if (!revision.IsValid()) throw new InvalidOperationException("The collection revision has been removed.");
         var job = new DownloadCollectionJob
         {
             Downloader = this,
             Logger = _serviceProvider.GetRequiredService<ILogger<DownloadCollectionJob>>(),
-            RevisionMetadata = revisionMetadata,
-            Db = db,
+            RevisionMetadata = revision,
+            Db = current,
             ItemType = itemType,
             MaxDegreeOfParallelism = _serviceProvider.GetRequiredService<ISettingsManager>().Get<DownloadSettings>().MaxParallelDownloads,
         };
 
-        await _jobMonitor.Begin<DownloadCollectionJob, R3.Unit>(job);
+        var task = _jobMonitor.Begin<DownloadCollectionJob, R3.Unit>(job);
+        await _jobMonitor.AwaitJobAsync(task, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Checks whether the collection is installed.
     /// </summary>
     public IObservable<bool> IsCollectionInstalledObservable(
-        CollectionRevisionMetadata.ReadOnly revision, 
-        IObservable<Optional<CollectionGroup.ReadOnly>> groupObservable, 
+        CollectionRevisionMetadata.ReadOnly revision,
+        IObservable<Optional<CollectionGroup.ReadOnly>> groupObservable,
         ItemType itemType = ItemType.Required)
     {
         var observables = revision.Downloads
@@ -289,8 +334,19 @@ public class CollectionDownloader
             .Select(download => GetStatusObservable(download, groupObservable).Select(static status => status.IsInstalled(out _)))
             .ToArray();
 
-        if (observables.Length == 0) return groupObservable.Select(static optional => optional.HasValue);
-        return observables.CombineLatest(static list => list.All(static installed => installed));
+        // All files can already be present when a restart interrupts applying the
+        // load order. Keep the install action available until setup commits.
+        var ready = groupObservable
+            .Select(group => group.HasValue
+                ? NexusCollectionLoadoutGroup.Observe(_connection, group.Value.Id)
+                    .Select(static current => current.IsValid() && !current.IsSetupPending)
+                : Observable.Return(false))
+            .Switch()
+            .DistinctUntilChanged();
+        if (observables.Length == 0) return ready;
+        return observables.CombineLatest(static list => list.All(static installed => installed))
+            .CombineLatest(ready, static (installed, complete) => installed && complete)
+            .DistinctUntilChanged();
     }
 
     /// <summary>
@@ -308,7 +364,8 @@ public class CollectionDownloader
                 var domain = _mappingCache[nexusModsDownload.FileUid.GameId];
                 var uri = NexusModsUrlBuilder.GetFileDownloadUri(domain, nexusModsDownload.ModUid.ModId, nexusModsDownload.FileUid.FileId, useNxmLink: false);
                 results.Add((download, uri));
-            } else if (download.TryGetAsCollectionDownloadExternal(out var externalDownload))
+            }
+            else if (download.TryGetAsCollectionDownloadExternal(out var externalDownload))
             {
                 results.Add((download, externalDownload.Uri));
             }
@@ -351,7 +408,7 @@ public class CollectionDownloader
             .QueryWhenChanged(query => query.Items.FirstOrOptional(static _ => true))
             .Select(optional =>
             {
-                if (!optional.HasValue) return (CollectionDownloadStatus) new CollectionDownloadStatus.Bundled();
+                if (!optional.HasValue) return (CollectionDownloadStatus)new CollectionDownloadStatus.Bundled();
                 return new CollectionDownloadStatus.Installed(optional.Value);
             })
             .Prepend(new CollectionDownloadStatus.Bundled());
@@ -370,7 +427,7 @@ public class CollectionDownloader
         }
 
         if (!libraryItem.IsValid()) return new CollectionDownloadStatus.NotDownloaded();
-        return GetStatus(libraryItem.AsLibraryItem(), collectionGroup, db);
+        return GetStatus(download.AsCollectionDownload(), libraryItem.AsLibraryItem(), collectionGroup, db);
     }
 
     private IObservable<CollectionDownloadStatus> GetStatusObservable(
@@ -381,15 +438,16 @@ public class CollectionDownloader
             .ObserveDatoms(NexusModsLibraryItem.FileMetadata, download.FileMetadata)
             .QueryWhenChanged(query => query.Items.FirstOrOptional(static _ => true))
             .DistinctUntilChanged(OptionalDatomComparer.Instance)
-            .SelectMany(optional =>
+            .Select(optional =>
             {
                 if (!optional.HasValue) return Observable.Return<CollectionDownloadStatus>(new CollectionDownloadStatus.NotDownloaded());
 
                 var libraryItem = LibraryItem.Load(_connection.Db, optional.Value.E);
                 Debug.Assert(libraryItem.IsValid());
 
-                return GetStatusObservable(libraryItem, groupObservable);
-            });
+                return GetStatusObservable(download.AsCollectionDownload(), libraryItem, groupObservable);
+            })
+            .Switch();
     }
 
     private static CollectionDownloadStatus GetStatus(CollectionDownloadExternal.ReadOnly download, Optional<CollectionGroup.ReadOnly> collectionGroup, IDb db)
@@ -400,7 +458,7 @@ public class CollectionDownloader
         foreach (var datom in datoms)
         {
             var libraryFile = DirectDownloadLibraryFile.Load(db, datom.E).AsLocalFile().AsLibraryFile();
-            if (libraryFile.IsValid()) return GetStatus(libraryFile.AsLibraryItem(), collectionGroup, db);
+            if (libraryFile.IsValid()) return GetStatus(download.AsCollectionDownload(), libraryFile.AsLibraryItem(), collectionGroup, db);
         }
 
         return new CollectionDownloadStatus.NotDownloaded();
@@ -416,26 +474,30 @@ public class CollectionDownloader
             .QueryWhenChanged(query => query.Items.FirstOrOptional(static _ => true))
             .Prepend(Optional<Datom>.None)
             .DistinctUntilChanged(OptionalDatomComparer.Instance)
-            .SelectMany(optional =>
+            .Select(optional =>
             {
                 if (!optional.HasValue) return Observable.Return<CollectionDownloadStatus>(new CollectionDownloadStatus.NotDownloaded());
 
                 var libraryItem = LibraryItem.Load(_connection.Db, optional.Value.E);
                 Debug.Assert(libraryItem.IsValid());
 
-                return GetStatusObservable(libraryItem, groupObservable);
-            });
+                return GetStatusObservable(download.AsCollectionDownload(), libraryItem, groupObservable);
+            })
+            .Switch();
     }
 
     private static CollectionDownloadStatus GetStatus(
+        CollectionDownload.ReadOnly download,
         LibraryItem.ReadOnly libraryItem,
         Optional<CollectionGroup.ReadOnly> collectionGroup,
         IDb db)
     {
         if (!collectionGroup.HasValue) return new CollectionDownloadStatus.InLibrary(libraryItem);
 
+        // One archive can supply multiple collection entries with separate choices.
+        // A library link alone also exists before installation metadata is committed.
         var entityIds = db.Datoms(
-            (LibraryLinkedLoadoutItem.LibraryItem, libraryItem),
+            (NexusCollectionItemLoadoutGroup.Download, download),
             (LoadoutItem.ParentId, collectionGroup.Value)
         );
 
@@ -443,21 +505,23 @@ public class CollectionDownloader
 
         foreach (var entityId in entityIds)
         {
-            var loadoutItem = LoadoutItem.Load(db, entityId);
-            if (!loadoutItem.IsValid()) continue;
-            return new CollectionDownloadStatus.Installed(loadoutItem);
+            var link = LibraryLinkedLoadoutItem.Load(db, entityId);
+            if (!link.IsValid() || link.LibraryItemId != libraryItem.LibraryItemId) continue;
+            return new CollectionDownloadStatus.Installed(link.AsLoadoutItem());
         }
 
         return new CollectionDownloadStatus.InLibrary(libraryItem);
     }
 
     private IObservable<CollectionDownloadStatus> GetStatusObservable(
+        CollectionDownload.ReadOnly download,
         LibraryItem.ReadOnly libraryItem,
         IObservable<Optional<CollectionGroup.ReadOnly>> groupObservable)
     {
         return _connection
-            .ObserveDatoms(LibraryLinkedLoadoutItem.LibraryItemId, libraryItem.LibraryItemId)
+            .ObserveDatoms(NexusCollectionItemLoadoutGroup.Download, download)
             .TransformImmutable(datom => LibraryLinkedLoadoutItem.Load(_connection.Db, datom.E))
+            .FilterImmutable(item => item.IsValid() && item.LibraryItemId == libraryItem.LibraryItemId)
             .FilterOnObservable(item =>
             {
                 return groupObservable
@@ -584,14 +648,8 @@ public class CollectionDownloader
     /// </summary>
     public NexusModsCollectionLibraryFile.ReadOnly GetLibraryFile(CollectionRevisionMetadata.ReadOnly revisionMetadata)
     {
-        var datoms = _connection.Db.Datoms(
-            (NexusModsCollectionLibraryFile.CollectionSlug, revisionMetadata.Collection.Slug),
-            (NexusModsCollectionLibraryFile.CollectionRevisionNumber, revisionMetadata.RevisionNumber)
-        );
-
-        if (datoms.Count == 0) throw new Exception($"Unable to find collection file for revision `{revisionMetadata.Collection.Slug}` (`{revisionMetadata.RevisionNumber}`)");
-        var source = NexusModsCollectionLibraryFile.Load(_connection.Db, datoms[0]);
-        return source;
+        var file = FindDescriptor(revisionMetadata.Collection.Slug, revisionMetadata.RevisionNumber);
+        return file.HasValue ? file.Value : throw new InvalidOperationException("No local descriptor for this revision");
     }
 
     /// <summary>

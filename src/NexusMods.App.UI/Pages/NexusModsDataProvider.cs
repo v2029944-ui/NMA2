@@ -44,7 +44,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
     private ImageComponent ImageFor(NexusModsModPageMetadata.ReadOnly page)
     {
         var info = ModDetails.FromPage(page.Id.ToString(), page.Name, "", "");
-        return new ImageComponent(ImagePipelines.ModPageThumbnailFallback, _artwork.Observe(info, page.Id));
+        return ImageComponent.WhenVisible(ImagePipelines.ModPageThumbnailFallback, _artwork.Observe(info, page.Id));
     }
 
     public LibraryFile.ReadOnly[] GetAllFiles(GameId gameId, IDb? db = null)
@@ -114,7 +114,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
             HasChildrenObservable = hasChildrenObservable,
             ChildrenObservable = childrenObservable,
         };
-        
+
         parentItemModel.Add(SharedColumns.Name.NameComponentKey, new NameComponent(value: modPage.Name));
         parentItemModel.Add(SharedColumns.Name.ImageComponentKey, ImageFor(modPage));
 
@@ -134,13 +134,12 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
 
         // Downloaded date: most recent downloaded file date
         var downloadedDateObservable = libraryItems
-            .TransformImmutable(static item => item.GetCreatedAt())
+            .TransformImmutable(static item => item.RowCreatedAt())
             .QueryWhenChanged(query => query.Items.OptionalMaxBy(item => item).ValueOr(DateTimeOffset.MinValue));
 
-        parentItemModel.Add(LibraryColumns.DownloadedDate.ComponentKey, new DateComponent(
-            initialValue: modPage.GetCreatedAt(),
-            valueObservable: downloadedDateObservable
-        ));
+        parentItemModel.AddOwned(LibraryColumns.DownloadedDate.ComponentKey,
+            (Initial: modPage.RowCreatedAt(), Changes: downloadedDateObservable),
+            static state => new DateComponent(state.Initial, state.Changes));
 
         // Version: highest version number
         var currentVersionObservable = libraryItems
@@ -163,10 +162,10 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
             initialValue: string.Empty,
             valueObservable: currentVersionObservable
         ));
-        
+
         // Collections column
         AddRelatedCollectionsComponentToParent(libraryItems, linkedLoadoutItemsObservable, parentItemModel);
-        
+
         // Update available
         var newestModPageObservable = _modUpdateService.GetNewestModPageVersionObservable(modPage);
         var currentUpdateVersionObservable = newestModPageObservable
@@ -215,15 +214,15 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
 
                 return new MatchesData(numInstalled, numTotal);
             });
-        
-        
+
+
         parentItemModel.Add(LibraryColumns.Actions.LibraryItemIdsComponentKey, new LibraryComponents.LibraryItemIds(libraryItems.TransformImmutable(static x => x.AsLibraryItem().LibraryItemId)));
         LibraryDataProviderHelper.AddInstallActionComponent(parentItemModel, matchesObservable);
         LibraryDataProviderHelper.AddViewChangelogActionComponent(parentItemModel);
         LibraryDataProviderHelper.AddViewModPageActionComponent(parentItemModel);
 
         var updatesOnPageUnfiltered = _modUpdateService.GetNewestModPageVersionObservableUnfiltered(modPage);
-        
+
         // Note(sewer):
         // Hide the button if there are no updates available for any files on this mod page
         // BUT
@@ -234,7 +233,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
             .Select(optional => optional.HasValue && optional.Value.HasAnyUpdates)
             .ToObservable();
         LibraryDataProviderHelper.AddHideUpdatesActionComponent(parentItemModel, updatesOnPageUnfiltered, _modUpdateFilterService, isVisibleObservable);
-        
+
         LibraryDataProviderHelper.AddDeleteItemActionComponent(parentItemModel);
 
         return parentItemModel;
@@ -253,7 +252,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
 
         itemModel.Add(LibraryColumns.Actions.LibraryItemIdsComponentKey, new LibraryComponents.LibraryItemIds(libraryItem.AsLibraryItem()));
         itemModel.Add(SharedColumns.Name.NameComponentKey, new NameComponent(value: fileMetadata.Name));
-        itemModel.Add(LibraryColumns.DownloadedDate.ComponentKey, new DateComponent(value: libraryItem.GetCreatedAt()));
+        itemModel.AddOwned(LibraryColumns.DownloadedDate.ComponentKey, libraryItem.RowCreatedAt(), static date => new DateComponent(date));
         itemModel.Add(LibraryColumns.ItemVersion.CurrentVersionComponentKey, new VersionComponent(value: fileMetadata.Version));
 
         if (libraryItem.FileMetadata.Size.TryGet(out var size))
@@ -263,7 +262,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
         LibraryDataProviderHelper.AddInstallActionComponent(itemModel, linkedLoadoutItemsObservable);
         LibraryDataProviderHelper.AddViewChangelogActionComponent(itemModel);
         LibraryDataProviderHelper.AddViewModPageActionComponent(itemModel);
-        
+
         // Collections column
         AddRelatedCollectionsComponentToChild(libraryItem, linkedLoadoutItemsObservable, itemModel);
 
@@ -296,7 +295,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
         );
 
         var newestFileUnfiltered = _modUpdateService.GetNewestFileVersionObservableUnfiltered(fileMetadata);
-        
+
         // Note(sewer):
         // Hide the button if there are no updates available for this mod.
         // BUT
@@ -306,9 +305,9 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
         var isVisibleObservable = newestFileUnfiltered
             .Select(optional => optional.HasValue)
             .ToObservable();
-        
+
         LibraryDataProviderHelper.AddHideUpdatesActionComponent(itemModel, newestFileUnfiltered, _modUpdateFilterService, isVisibleObservable);
-        
+
         LibraryDataProviderHelper.AddDeleteItemActionComponent(itemModel);
 
         return itemModel;
@@ -397,7 +396,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
             parentItemModel.Add(LibraryColumns.ItemVersion.CurrentVersionComponentKey,
                 new VersionComponent("—", installedVersions));
 
-            LoadoutDataProviderHelper.AddDateComponent(parentItemModel, modPage.GetCreatedAt(), linkedItemsObservable);
+            LoadoutDataProviderHelper.AddDateComponent(parentItemModel, modPage.RowCreatedAt(), linkedItemsObservable);
             LoadoutDataProviderHelper.AddCollections(parentItemModel, linkedItemsObservable);
             LoadoutDataProviderHelper.AddParentCollectionsDisabled(_connection, parentItemModel, linkedItemsObservable);
             LoadoutDataProviderHelper.AddMixLockedAndParentDisabled(_connection, parentItemModel, linkedItemsObservable);
@@ -411,7 +410,7 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
             return parentItemModel;
         });
     }
-    
+
     private static string VersionForInstalled(LoadoutItem.ReadOnly item)
     {
         if (!LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(item, out var id)) return "";

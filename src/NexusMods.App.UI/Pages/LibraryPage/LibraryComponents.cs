@@ -24,7 +24,7 @@ namespace NexusMods.App.UI.Pages.LibraryPage;
 
 public static class LibraryColumns
 {
-    
+
     [UsedImplicitly]
     public sealed class ItemVersion : ICompositeColumnDefinition<ItemVersion>
     {
@@ -32,10 +32,10 @@ public static class LibraryColumns
         {
             var aVersion = a.GetOptional<VersionComponent>(key: CurrentVersionComponentKey);
             var bVersion = b.GetOptional<VersionComponent>(key: CurrentVersionComponentKey);
-            
+
             var aNewVersion = a.GetOptional<LibraryComponents.NewVersionAvailable>(key: NewVersionComponentKey);
             var bNewVersion = b.GetOptional<LibraryComponents.NewVersionAvailable>(key: NewVersionComponentKey);
-            
+
             // Compare based on the presence of new versions
             return (aNewVersion.HasValue, bNewVersion.HasValue) switch
             {
@@ -69,7 +69,7 @@ public static class LibraryColumns
         public static string GetColumnHeader() => UiText.Downloaded;
         public static string GetColumnTemplateResourceKey() => ColumnTemplateResourceKey;
     }
-    
+
     [UsedImplicitly]
     public sealed class Collections : ICompositeColumnDefinition<Collections>
     {
@@ -105,7 +105,7 @@ public static class LibraryColumns
 
             var aHideUpdates = a.GetOptional<LibraryComponents.HideUpdatesAction>(key: HideUpdatesComponentKey);
             var bHideUpdates = b.GetOptional<LibraryComponents.HideUpdatesAction>(key: HideUpdatesComponentKey);
-            
+
             var aDeleteItem = a.GetOptional<LibraryComponents.DeleteItemAction>(key: DeleteItemComponentKey);
             var bDeleteItem = b.GetOptional<LibraryComponents.DeleteItemAction>(key: DeleteItemComponentKey);
 
@@ -113,13 +113,13 @@ public static class LibraryColumns
             var orderB = GetOrder(bInstall, bUpdate, bViewChangelog, bViewModPage, bHideUpdates, bDeleteItem);
 
             return orderA.CompareTo(orderB);
-            
+
             int GetOrder(
-                Optional<LibraryComponents.InstallAction> install, 
-                Optional<LibraryComponents.UpdateAction> update, 
-                Optional<LibraryComponents.ViewChangelogAction> viewChangelog, 
-                Optional<SharedComponents.ViewModPageAction> viewModPage, 
-                Optional<LibraryComponents.HideUpdatesAction> hideUpdates, 
+                Optional<LibraryComponents.InstallAction> install,
+                Optional<LibraryComponents.UpdateAction> update,
+                Optional<LibraryComponents.ViewChangelogAction> viewChangelog,
+                Optional<SharedComponents.ViewModPageAction> viewModPage,
+                Optional<LibraryComponents.HideUpdatesAction> hideUpdates,
                 Optional<LibraryComponents.DeleteItemAction> deleteItem)
             {
                 var isUpdateAvailable = update.HasValue;
@@ -141,7 +141,7 @@ public static class LibraryColumns
         }
 
         public const string ColumnTemplateResourceKey = nameof(LibraryColumns) + "_" + nameof(Actions);
-        
+
         public static readonly ComponentKey LibraryItemIdsComponentKey = ComponentKey.From(ColumnTemplateResourceKey + "_" + nameof(LibraryComponents.LibraryItemIds));
         public static readonly ComponentKey InstallComponentKey = ComponentKey.From(ColumnTemplateResourceKey + "_" + nameof(Actions) + "_" + "Install");
         public static readonly ComponentKey UpdateComponentKey = ComponentKey.From(ColumnTemplateResourceKey + "_" + nameof(Actions) + "_" + "Update");
@@ -156,7 +156,7 @@ public static class LibraryColumns
 
 public static class LibraryComponents
 {
-    
+
     public sealed class LibraryItemIds : ReactiveR3Object, IItemModelComponent<LibraryItemIds>, IComparable<LibraryItemIds>
     {
         public int CompareTo(LibraryItemIds? other) => 0;
@@ -196,7 +196,7 @@ public static class LibraryComponents
             base.Dispose(disposing);
         }
     }
-    
+
     public sealed class NewVersionAvailable : ReactiveR3Object, IItemModelComponent<NewVersionAvailable>, IComparable<NewVersionAvailable>
     {
         public VersionComponent CurrentVersion { get; }
@@ -234,16 +234,16 @@ public static class LibraryComponents
         {
             return filter switch
             {
-                Filter.UpdateAvailableFilter updateFilter => updateFilter.ShowWithUpdates 
+                Filter.UpdateAvailableFilter updateFilter => updateFilter.ShowWithUpdates
                     ? FilterResult.Pass : FilterResult.Fail,
-                Filter.VersionFilter versionFilter => 
+                Filter.VersionFilter versionFilter =>
                     (NewVersion.Value.Contains(versionFilter.VersionPattern, StringComparison.OrdinalIgnoreCase) ||
                      CurrentVersion.Value.Value.Contains(versionFilter.VersionPattern, StringComparison.OrdinalIgnoreCase))
                     ? FilterResult.Pass : FilterResult.Fail,
-                Filter.TextFilter textFilter => 
-                    (NewVersion.Value.Contains(textFilter.SearchText, 
+                Filter.TextFilter textFilter =>
+                    (NewVersion.Value.Contains(textFilter.SearchText,
                         textFilter.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase) ||
-                     CurrentVersion.Value.Value.Contains(textFilter.SearchText, 
+                     CurrentVersion.Value.Value.Contains(textFilter.SearchText,
                         textFilter.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase))
                     ? FilterResult.Pass : FilterResult.Fail,
                 _ => FilterResult.Indeterminate // Default: no opinion
@@ -266,11 +266,11 @@ public static class LibraryComponents
             base.Dispose(disposing);
         }
     }
-    
+
     public sealed class RelatedCollectionsComponent : ReactiveR3Object, IItemModelComponent<RelatedCollectionsComponent>, IComparable<RelatedCollectionsComponent>
     {
-        private readonly IDisposable _activationDisposable; 
-        
+        private readonly IDisposable _activationDisposable;
+
         public StringComponent InstalledCollections { get; }
         public StringComponent DownloadedCollections { get; }
 
@@ -278,16 +278,28 @@ public static class LibraryComponents
         public ValueComponent<bool> HasInstalledCollections { get; }
         public ValueComponent<bool> HasDownloadedCollections { get; }
 
+        public RelatedCollectionsComponent(string installed, string downloaded)
+        {
+            ArgumentNullException.ThrowIfNull(installed);
+            ArgumentNullException.ThrowIfNull(downloaded);
+            InstalledCollections = new StringComponent(installed);
+            DownloadedCollections = new StringComponent(downloaded);
+            ShowSeparator = new ValueComponent<bool>(installed.Length > 0 && downloaded.Length > 0);
+            HasInstalledCollections = new ValueComponent<bool>(installed.Length > 0);
+            HasDownloadedCollections = new ValueComponent<bool>(downloaded.Length > 0);
+            _activationDisposable = Disposable.Empty;
+        }
+
         public RelatedCollectionsComponent(IObservable<IChangeSet<string>> installedCollections, IObservable<IChangeSet<string>> downloadedCollections)
         {
             InstalledCollections = new StringComponent("", installedCollections.QueryWhenChanged(items => string.Join(", ", items)));
             DownloadedCollections = new StringComponent("", downloadedCollections.QueryWhenChanged(items => string.Join(", ", items)));
-            
+
             ShowSeparator = new ValueComponent<bool>(false, installedCollections.IsNotEmpty().CombineLatest(downloadedCollections.IsNotEmpty(),
                 (hasInstalled, hasDownloaded) => hasDownloaded && hasInstalled));
             HasInstalledCollections = new ValueComponent<bool>(false, installedCollections.IsNotEmpty());
             HasDownloadedCollections = new ValueComponent<bool>(false, downloadedCollections.IsNotEmpty());
-            
+
             _activationDisposable = this.WhenActivated(static (self, disposables) =>
             {
                 self.InstalledCollections.Activate().AddTo(disposables);
@@ -297,7 +309,7 @@ public static class LibraryComponents
                 self.HasDownloadedCollections.Activate().AddTo(disposables);
             });
         }
-        
+
         public int CompareTo(RelatedCollectionsComponent? other)
         {
             if (other is null) return 1;
@@ -318,7 +330,7 @@ public static class LibraryComponents
 
             return FilterResult.Indeterminate;
         }
-        
+
         private bool _isDisposed;
         protected override void Dispose(bool disposing)
         {
@@ -326,7 +338,8 @@ public static class LibraryComponents
             {
                 if (disposing)
                 {
-                    Disposable.Dispose(_activationDisposable, ShowSeparator, InstalledCollections, HasInstalledCollections, HasDownloadedCollections);
+                    _activationDisposable.Dispose();
+                    Disposable.Dispose(ShowSeparator, InstalledCollections, DownloadedCollections, HasInstalledCollections, HasDownloadedCollections);
                 }
 
                 _isDisposed = true;
@@ -352,12 +365,12 @@ public static class LibraryComponents
         {
             return filter switch
             {
-                Filter.InstalledFilter installedFilter => 
+                Filter.InstalledFilter installedFilter =>
                     ((IsInstalled.Value && installedFilter.ShowInstalled) ||
                      (!IsInstalled.Value && installedFilter.ShowNotInstalled))
                     ? FilterResult.Pass : FilterResult.Fail,
                 Filter.TextFilter textFilter => ButtonText.Value.Contains(
-                    textFilter.SearchText, 
+                    textFilter.SearchText,
                     textFilter.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)
                     ? FilterResult.Pass : FilterResult.Fail,
                 _ => FilterResult.Indeterminate // Default: no opinion
@@ -427,7 +440,9 @@ public static class LibraryComponents
                 if (numInstalled == numTotal)
                 {
                     return Language.LibraryComponents_InstallAction_ButtonText_Installed;
-                } else {
+                }
+                else
+                {
                     return $"{Language.LibraryComponents_InstallAction_ButtonText_Installed} {numInstalled}/{numTotal}";
                 }
             }
@@ -436,7 +451,9 @@ public static class LibraryComponents
                 if (!isExpanded && numTotal == 1)
                 {
                     return Language.LibraryComponents_InstallAction_ButtonText_Install;
-                } else {
+                }
+                else
+                {
                     return $"{Language.LibraryComponents_InstallAction_ButtonText_Install} {numTotal}";
                 }
             }
@@ -485,7 +502,7 @@ public static class LibraryComponents
                 Filter.UpdateAvailableFilter updateFilter => updateFilter.ShowWithUpdates
                     ? FilterResult.Pass : FilterResult.Fail,
                 Filter.TextFilter textFilter => ButtonText.Value.Contains(
-                    textFilter.SearchText, 
+                    textFilter.SearchText,
                     textFilter.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)
                     ? FilterResult.Pass : FilterResult.Fail,
                 _ => FilterResult.Indeterminate // Default: no opinion
@@ -493,7 +510,7 @@ public static class LibraryComponents
         }
 
         private readonly IDisposable _activationDisposable;
-        
+
         // Single mod (row)
         public UpdateAction(
             ModUpdateOnPage initialValue,
@@ -506,7 +523,7 @@ public static class LibraryComponents
 
             _activationDisposable = this.WhenActivated(valueObservable, static (self, observable, disposables) =>
             {
-                observable.Subscribe(self, static (value, self) => 
+                observable.Subscribe(self, static (value, self) =>
                 {
                     var updates = (ModUpdatesOnModPage)value;
                     self._newFiles.Value = updates;
@@ -538,7 +555,7 @@ public static class LibraryComponents
         private static string GetButtonText(int numUpdatable)
         {
             // empty string will turn off the buttons label, if more than 1 update then display it
-            return numUpdatable <= 1  ? string.Empty : numUpdatable.ToString();
+            return numUpdatable <= 1 ? string.Empty : numUpdatable.ToString(System.Globalization.CultureInfo.CurrentCulture);
         }
 
         private static string GetUpdateButtonText(int numUpdatable) => string.Format(Language.Library_Update, numUpdatable);
@@ -593,7 +610,7 @@ public static class LibraryComponents
         }
     }
 
-    
+
     public sealed class DeleteItemAction : ReactiveR3Object, IItemModelComponent<DeleteItemAction>, IComparable<DeleteItemAction>
     {
         public ReactiveCommand<Unit> CommandDeleteItem { get; } = new();
@@ -647,7 +664,7 @@ public static class LibraryComponents
             IsHidden = isHiddenObservable.ToBindableReactiveProperty();
             IsEnabled = isEnabled.ToBindableReactiveProperty();
             IsVisible = isVisible.ToBindableReactiveProperty();
-            
+
             // Button text changes based on hidden state and item count
             // We use BindableReactiveProperty on ButtonText field as UI elements bind to this.
             ButtonText = IsHidden.AsObservable()
@@ -677,8 +694,8 @@ public static class LibraryComponents
 
         private static string FormatShowUpdates(bool isHidden, int itemCount)
         {
-            return string.Format(isHidden 
-                ? Resources.Language.Library_ShowUpdates 
+            return string.Format(System.Globalization.CultureInfo.CurrentCulture, isHidden
+                ? Resources.Language.Library_ShowUpdates
                 : Resources.Language.Library_HideUpdates, itemCount);
         }
     }

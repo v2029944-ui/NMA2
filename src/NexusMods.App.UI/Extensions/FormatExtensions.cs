@@ -1,6 +1,6 @@
 using System.Globalization;
 using Humanizer;
-using Humanizer.Bytes;
+using NexusMods.Sdk.Localization;
 using NexusMods.Paths;
 using R3;
 
@@ -24,7 +24,7 @@ public static class FormatExtensions
     public static BindableReactiveProperty<string> ToFormattedProperty(this Observable<Size> source)
     {
         return source
-            .Select(static size => ByteSize.FromBytes(size.Value).Humanize())
+            .Select(static size => LocalizedSize.Format(size.Value))
             .ToBindableReactiveProperty(initialValue: "");
     }
 }

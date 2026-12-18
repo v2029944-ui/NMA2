@@ -1,3 +1,5 @@
+using Avalonia.Data.Converters;
+using NexusMods.Abstractions.Downloads;
 using NexusMods.Sdk.Localization;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Extensions;
@@ -9,6 +11,13 @@ namespace NexusMods.App.UI.Pages.Downloads;
 /// </summary>
 public static class DownloadColumns
 {
+    // Download rows are flat. The provider fills all cells before publishing a model
+    // and replaces the whole model on update. Only the bound values change in place.
+    private static FuncValueConverter<CompositeItemModel<DownloadId>, T?> Resolve<T>(ComponentKey key)
+        where T : class, IItemModelComponent<T>, IComparable<T> =>
+        new FuncValueConverter<CompositeItemModel<DownloadId>, T?>(row =>
+            row != null && row.TryGet<T>(key, out var component) ? component : null);
+
     /// <summary>
     /// NAME+ICON COLUMN
     /// - Components: NameComponent + ImageComponent  
@@ -55,6 +64,7 @@ public static class DownloadColumns
 
         public const string ColumnTemplateResourceKey = nameof(DownloadColumns) + "_" + nameof(Game);
         public static readonly ComponentKey ComponentKey = ComponentKey.From(ColumnTemplateResourceKey + "_" + nameof(DownloadComponents.GameComponent));
+        public static IValueConverter Cell { get; } = Resolve<DownloadComponents.GameComponent>(ComponentKey);
 
         public static string GetColumnHeader() => UiText.Game;
         public static string GetColumnTemplateResourceKey() => ColumnTemplateResourceKey;
@@ -83,6 +93,7 @@ public static class DownloadColumns
 
         public const string ColumnTemplateResourceKey = nameof(DownloadColumns) + "_" + nameof(Size);
         public static readonly ComponentKey ComponentKey = ComponentKey.From(ColumnTemplateResourceKey + "_" + nameof(DownloadComponents.SizeProgressComponent));
+        public static IValueConverter Cell { get; } = Resolve<DownloadComponents.SizeProgressComponent>(ComponentKey);
 
         public static string GetColumnHeader() => UiText.Size;
         public static string GetColumnTemplateResourceKey() => ColumnTemplateResourceKey;
@@ -111,6 +122,7 @@ public static class DownloadColumns
 
         public const string ColumnTemplateResourceKey = nameof(DownloadColumns) + "_" + nameof(Speed);
         public static readonly ComponentKey ComponentKey = ComponentKey.From(ColumnTemplateResourceKey + "_" + nameof(DownloadComponents.SpeedComponent));
+        public static IValueConverter Cell { get; } = Resolve<DownloadComponents.SpeedComponent>(ComponentKey);
 
         public static string GetColumnHeader() => UiText.Speed;
         public static string GetColumnTemplateResourceKey() => ColumnTemplateResourceKey;
@@ -140,6 +152,7 @@ public static class DownloadColumns
 
         public const string ColumnTemplateResourceKey = nameof(DownloadColumns) + "_" + nameof(Status);
         public static readonly ComponentKey ComponentKey = ComponentKey.From(ColumnTemplateResourceKey + "_" + nameof(DownloadComponents.StatusComponent));
+        public static IValueConverter Cell { get; } = Resolve<DownloadComponents.StatusComponent>(ComponentKey);
 
         public static string GetColumnHeader() => UiText.Status;
         public static string GetColumnTemplateResourceKey() => ColumnTemplateResourceKey;

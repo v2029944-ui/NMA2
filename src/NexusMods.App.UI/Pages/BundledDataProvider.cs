@@ -1,15 +1,16 @@
 using System.Reactive.Linq;
 using DynamicData;
-using DynamicData.Aggregation;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Collections;
+using NexusMods.Abstractions.Collections.Json;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Pages.LoadoutPage;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Abstractions.DatomIterators;
 using NexusMods.MnemonicDB.Abstractions.Query;
+using NexusMods.Networking.NexusWebApi;
 using UIObservableExtensions = NexusMods.App.UI.Extensions.ObservableExtensions;
 
 namespace NexusMods.App.UI.Pages;
@@ -18,10 +19,12 @@ namespace NexusMods.App.UI.Pages;
 public class BundledDataProvider : ILoadoutDataProvider
 {
     private readonly IConnection _connection;
+    private readonly NexusModsLibrary _library;
 
     public BundledDataProvider(IServiceProvider serviceProvider)
     {
         _connection = serviceProvider.GetRequiredService<IConnection>();
+        _library = serviceProvider.GetRequiredService<NexusModsLibrary>();
     }
 
     private IObservable<IChangeSet<Datom, EntityId>> FilterLoadoutItems(LoadoutFilter loadoutFilter)
@@ -33,9 +36,23 @@ public class BundledDataProvider : ILoadoutDataProvider
 
     public IObservable<IChangeSet<CompositeItemModel<EntityId>, EntityId>> ObserveLoadoutItems(LoadoutFilter loadoutFilter)
     {
-        return FilterLoadoutItems(loadoutFilter)
-            .TransformImmutable(datom => NexusCollectionBundledLoadoutGroup.Load(_connection.Db, datom.E))
-            .Transform(ToLoadoutItemModel);
+        return Observable.Defer(() =>
+        {
+            // The singleton provider must not retain an archive or a DB snapshot after the list closes.
+            var manifests = new Dictionary<EntityId, IObservable<CollectionRoot>>();
+            return FilterLoadoutItems(loadoutFilter)
+                .TransformImmutable(datom => NexusCollectionBundledLoadoutGroup.Load(_connection.Db, datom.E))
+                .Transform(item =>
+                {
+                    var file = item.CollectionLibraryFile;
+                    if (!manifests.TryGetValue(file.Id, out var manifest))
+                    {
+                        manifest = CollectionManifest.Observe(token => _library.ParseCollectionJsonFile(file, token));
+                        manifests.Add(file.Id, manifest);
+                    }
+                    return ToLoadoutItemModel(item, manifest);
+                });
+        });
     }
 
     public IObservable<int> CountLoadoutItems(LoadoutFilter loadoutFilter)
@@ -43,7 +60,7 @@ public class BundledDataProvider : ILoadoutDataProvider
         return FilterLoadoutItems(loadoutFilter).QueryWhenChanged(static query => query.Count).Prepend(0);
     }
 
-    private CompositeItemModel<EntityId> ToLoadoutItemModel(NexusCollectionBundledLoadoutGroup.ReadOnly item)
+    private CompositeItemModel<EntityId> ToLoadoutItemModel(NexusCollectionBundledLoadoutGroup.ReadOnly item, IObservable<CollectionRoot> manifest)
     {
         var loadoutItem = item.AsNexusCollectionItemLoadoutGroup().AsLoadoutItemGroup().AsLoadoutItem();
 
@@ -54,21 +71,19 @@ public class BundledDataProvider : ILoadoutDataProvider
                 ]
             )
         );
-        var hasChildrenObservable = childrenObservable.IsNotEmpty();
-        
         var parentItemModel = new CompositeItemModel<EntityId>(item.Id)
         {
-            HasChildrenObservable = hasChildrenObservable,
+            // This factory always returns one child. Only create its subscriptions on expansion.
+            HasChildrenObservable = Observable.Return(true),
             ChildrenObservable = childrenObservable,
         };
 
-        parentItemModel.Add(SharedColumns.Name.NameComponentKey, new NameComponent(value: item.AsNexusCollectionItemLoadoutGroup().AsLoadoutItemGroup().AsLoadoutItem().Name));
-        parentItemModel.Add(SharedColumns.Name.ImageComponentKey, new ImageComponent(value: ImagePipelines.ModPageThumbnailFallback));
+        CollectionManifest.AddDetails(parentItemModel, loadoutItem.Name, manifest, item.BundleDownload.AsCollectionDownload());
         parentItemModel.Add(SharedColumns.InstalledDate.ComponentKey, new DateComponent(value: item.GetCreatedAt()));
         parentItemModel.Add(LoadoutColumns.EnabledState.LoadoutItemIdsComponentKey, new LoadoutComponents.LoadoutItemIds(loadoutItem));
         parentItemModel.Add(LoadoutColumns.EnabledState.ViewModFilesComponentKey, new SharedComponents.ViewModFilesAction(isEnabled: true));
 
-        
+
         LoadoutDataProviderHelper.AddCollection(_connection, parentItemModel, loadoutItem);
         LoadoutDataProviderHelper.AddParentCollectionDisabled(_connection, parentItemModel, loadoutItem);
         LoadoutDataProviderHelper.AddLockedEnabledState(parentItemModel, loadoutItem);
@@ -78,7 +93,7 @@ public class BundledDataProvider : ILoadoutDataProvider
 
         return parentItemModel;
     }
-    
+
     private static CompositeItemModel<EntityId> ToBundledChildLoadoutItemModel(IConnection connection, LoadoutItem.ReadOnly loadoutItem)
     {
         var childModel = LoadoutDataProviderHelper.ToChildItemModel(connection, loadoutItem);

@@ -16,7 +16,7 @@ public static class TreeDataGridViewHelper
     public static void SetupTreeDataGridAdapter<TView, TViewModel, TItemModel, TKey>(
         TView view,
         Avalonia.Controls.TreeDataGrid treeDataGrid,
-        Func<TViewModel, TreeDataGridAdapter<TItemModel, TKey>> getAdapter,
+        Func<TViewModel, TreeDataGridAdapter<TItemModel, TKey>?> getAdapter,
         bool enableDragAndDrop = false)
         where TView : ReactiveUserControl<TViewModel>
         where TViewModel : class, IViewModelInterface
@@ -24,8 +24,16 @@ public static class TreeDataGridViewHelper
         where TKey : notnull
     {
         treeDataGrid.ElementFactory = new CustomElementFactory();
-        
+
         if (enableDragAndDrop) treeDataGrid.AutoDragDropRows = true;
+
+        // A view can be shown before its file list is ready and can outlive its model.
+        // Resolve on each event so a reused grid never acts on the preceding view model.
+        TreeDataGridAdapter<TItemModel, TKey>? CurrentAdapter()
+        {
+            if (view.ViewModel is not { } model) return null;
+            return getAdapter(model) is { IsDisposed: false } adapter ? adapter : null;
+        }
 
         view.WhenActivated(disposables =>
         {
@@ -43,71 +51,54 @@ public static class TreeDataGridViewHelper
             deactivate.Merge(activate)
                 .Where(static tuple => tuple.Model is TItemModel)
                 .Select(static tuple => ((tuple.Model as TItemModel)!, tuple.Item2))
-                .Subscribe((view, getAdapter), static (tuple, state) => state.getAdapter(state.view.ViewModel!).ModelActivationSubject.OnNext(tuple))
+                .Subscribe(tuple => CurrentAdapter()?.ModelActivationSubject.OnNext(tuple))
                 .AddTo(disposables);
-            
+
             // Drag & Drop support
             if (enableDragAndDrop)
             {
                 Observable.FromEventHandler<TreeDataGridRowDragStartedEventArgs>(
                         addHandler: handler => treeDataGrid.RowDragStarted += handler,
                         removeHandler: handler => treeDataGrid.RowDragStarted -= handler)
-                    .Subscribe((view, getAdapter), static (eventArgs, state) =>
-                            state.getAdapter(state.view.ViewModel!).OnRowDragStarted(eventArgs.sender, eventArgs.e))
+                    .Subscribe(eventArgs => CurrentAdapter()?.OnRowDragStarted(eventArgs.sender, eventArgs.e))
                     .AddTo(disposables);
-                
+
                 Observable.FromEventHandler<TreeDataGridRowDragEventArgs>(
                         addHandler: handler => treeDataGrid.RowDragOver += handler,
                         removeHandler: handler => treeDataGrid.RowDragOver -= handler)
-                    .Subscribe((view, getAdapter), static (eventArgs, state) =>
-                        state.getAdapter(state.view.ViewModel!).OnRowDragOver(eventArgs.sender, eventArgs.e))
+                    .Subscribe(eventArgs => CurrentAdapter()?.OnRowDragOver(eventArgs.sender, eventArgs.e))
                     .AddTo(disposables);
 
                 Observable.FromEventHandler<TreeDataGridRowDragEventArgs>(
                         addHandler: handler => treeDataGrid.RowDrop += handler,
                         removeHandler: handler => treeDataGrid.RowDrop -= handler)
-                    .Subscribe((view, getAdapter), static (eventArgs, state) =>
-                            state.getAdapter(state.view.ViewModel!).OnRowDrop(eventArgs.sender, eventArgs.e))
+                    .Subscribe(eventArgs => CurrentAdapter()?.OnRowDrop(eventArgs.sender, eventArgs.e))
                     .AddTo(disposables);
             }
-            
+
             // CTRL + A support
             Observable.FromEventHandler<KeyEventArgs>(
                 addHandler: handler => treeDataGrid.KeyDown += handler,
                 removeHandler: handler => treeDataGrid.KeyDown -= handler)
-                .Where(e => 
-                    e.e.Key == Key.A 
-                    && e.e.KeyModifiers.HasFlag(KeyModifiers.Control)
-                    )
-                .Subscribe((view, getAdapter), static (eventArgs, state) =>
+                .Where(static input => input.e.Key == Key.A && input.e.KeyModifiers.HasFlag(KeyModifiers.Control))
+                .Subscribe(eventArgs =>
                 {
-                    var adapter = state.getAdapter(state.view.ViewModel!);
-                    // Select all items
+                    if (CurrentAdapter() is not { } adapter) return;
                     adapter.SelectAll();
-                    
                     eventArgs.e.Handled = true;
                 })
                 .AddTo(disposables);
-            
-            // Persist treeDataGrid state on deactivation
-            Disposable.Create((view, treeDataGrid, getAdapter),
-                static input =>
-                {
-                    
-                    var adapter = input.getAdapter(input.view.ViewModel!);
-                    if (!adapter.SortingOptions.UseSortingStatePersistence)
-                        return;
-                    var sortingState = GetSortingState(input.treeDataGrid);
-                    if (sortingState is not null)
-                    {
-                        adapter.PersistSortingState(sortingState);
-                    }
-                })
-                .AddTo(disposables);
+
+            Disposable.Create(() =>
+            {
+                if (CurrentAdapter() is not { SortingOptions.UseSortingStatePersistence: true } adapter) return;
+                if (GetSortingState(treeDataGrid) is { } state)
+                    adapter.PersistSortingState(state);
+            }).AddTo(disposables);
         });
     }
-    
-    
+
+
     private static TreeDataGridSortingStateSettings? GetSortingState(Avalonia.Controls.TreeDataGrid treeDataGrid)
     {
         var sortedColumn = treeDataGrid.Columns?.FirstOrDefault(col => col.SortDirection != null);
@@ -115,7 +106,7 @@ public static class TreeDataGridViewHelper
         {
             return null;
         }
-                            
+
         var state = new TreeDataGridSortingStateSettings
         {
             SortedColumnKey = tag,

@@ -72,6 +72,9 @@ using ImageButton = NexusMods.App.UI.Controls.Spine.Buttons.Image.ImageButton;
 using NexusLoginOverlayView = NexusMods.App.UI.Overlays.Login.NexusLoginOverlayView;
 using SettingToggleControl = NexusMods.App.UI.Controls.Settings.SettingEntries.SettingToggleControl;
 
+using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
+
 namespace NexusMods.App.UI;
 
 public static class Services
@@ -80,6 +83,9 @@ public static class Services
     public static IServiceCollection AddUI(this IServiceCollection c)
     {
         return c
+            .AddModUpdates()
+            .AddSingleton<MissingPictures>()
+            .AddSingleton(static root => new ModArtwork(root))
             // JSON converters
             .AddSingleton<JsonConverter, RectJsonConverter>()
             .AddSingleton<JsonConverter, ColorJsonConverter>()
@@ -98,7 +104,7 @@ public static class Services
             // View Models
             .AddTransient<MainWindowViewModel>()
             .AddSingleton<IViewLocator, InjectedViewLocator>()
-            
+
             .AddViewModel<CollectionCardDesignViewModel, ICollectionCardViewModel>()
 
             .AddViewModel<DevelopmentBuildBannerViewModel, IDevelopmentBuildBannerViewModel>()
@@ -151,14 +157,14 @@ public static class Services
             .AddView<FileTreeNodeView, IFileTreeNodeViewModel>()
             .AddView<ApplyDiffView, IApplyDiffViewModel>()
             .AddView<FileTreeView, IFileTreeViewModel>()
-            
-            
+
+
             .AddView<MyLoadoutsView, IMyLoadoutsViewModel>()
             .AddViewModel<MyLoadoutsViewModel, IMyLoadoutsViewModel>()
             .AddView<LoadoutCardView, ILoadoutCardViewModel>()
             .AddView<CreateNewLoadoutCardView, ICreateNewLoadoutCardViewModel>()
             .AddViewModel<LoadoutBadgeViewModel, ILoadoutBadgeViewModel>()
-            
+
             .AddView<SettingsView, ISettingsPageViewModel>()
             .AddViewModel<SettingsPageViewModel, ISettingsPageViewModel>()
 
@@ -198,7 +204,7 @@ public static class Services
 
             .AddView<CollectionDownloadView, ICollectionDownloadViewModel>()
             .AddViewModel<CollectionDownloadViewModel, ICollectionDownloadViewModel>()
-            
+
             .AddView<LoadOrderView, ILoadOrderViewModel>()
 
             .AddView<UpgradeToPremiumView, IUpgradeToPremiumViewModel>()
@@ -209,7 +215,7 @@ public static class Services
 
             .AddView<ObservableInfoPageView, IObservableInfoPageViewModel>()
             .AddViewModel<ObservableInfoPageViewModel, IObservableInfoPageViewModel>()
-            
+
             .AddView<DebugControlsPageView, IDebugControlsPageViewModel>()
             .AddViewModel<DebugControlsPageViewModel, IDebugControlsPageViewModel>()
 
@@ -221,7 +227,7 @@ public static class Services
 
             .AddView<WelcomeOverlayView, IWelcomeOverlayViewModel>()
             .AddViewModel<WelcomeOverlayViewModel, IWelcomeOverlayViewModel>()
-            
+
             // Dialogs
             .AddView<DialogStandardContentView, IDialogStandardContentViewModel>()
             .AddViewModel<DialogStandardContentViewModel, IDialogStandardContentViewModel>()
@@ -229,7 +235,7 @@ public static class Services
             .AddViewModel<DialogShareCollectionViewModel, IDialogShareCollectionViewModel>()
             .AddView<DialogCollectionPublishedView, IDialogCollectionPublishedViewModel>()
             .AddViewModel<DialogCollectionPublishedViewModel, IDialogCollectionPublishedViewModel>()
-            
+
             .AddView<DialogPremiumCollectionDownloadsView, IDialogPremiumCollectionDownloadsViewModel>()
             .AddViewModel<DialogPremiumCollectionDownloadsViewModel, IDialogPremiumCollectionDownloadsViewModel>()
 
@@ -240,6 +246,7 @@ public static class Services
             .AddViewModel<LoadoutGroupFilesViewModel, ILoadoutGroupFilesViewModel>()
 
             // workspace system
+            .AddSingleton<WindowQuerySession>()
             .AddSingleton<IWindowManager, WindowManager>()
             .AddWindowDataAttributesModel()
             .AddViewModel<WorkspaceViewModel, IWorkspaceViewModel>()
@@ -304,8 +311,9 @@ public static class Services
             // Other
             .AddSingleton<InjectedViewLocator>()
             .AddSingleton<CollectionDataProvider>()
-            .AddSingleton<ILibraryDataProvider, LocalFileDataProvider>()
-            .AddSingleton<ILoadoutDataProvider, LocalFileDataProvider>()
+            .AddSingleton<LocalFileDataProvider>()
+            .AddSingleton<ILibraryDataProvider>(s => s.GetRequiredService<LocalFileDataProvider>())
+            .AddSingleton<ILoadoutDataProvider>(s => s.GetRequiredService<LocalFileDataProvider>())
             .AddSingleton<ILibraryDataProvider, ManuallyCreatedArchiveDataProvider>()
             .AddSingleton<ILoadoutDataProvider, ManuallyCreatedArchiveDataProvider>()
             .AddSingleton<ILibraryDataProvider, NexusModsDataProvider>()
@@ -318,8 +326,8 @@ public static class Services
             .AddSingleton<UpdateChecker>()
             .AddFileSystem()
             .AddImagePipelines();
-        
-        
+
+
     }
 
 }

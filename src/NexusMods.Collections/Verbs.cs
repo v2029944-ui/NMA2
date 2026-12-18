@@ -1,14 +1,11 @@
 using NexusMods.Sdk.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Cli;
-using NexusMods.Abstractions.Library;
 using NexusMods.Abstractions.Loadouts;
-using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.Abstractions.NexusWebApi;
 using NexusMods.Abstractions.NexusWebApi.Types;
 using NexusMods.MnemonicDB.Abstractions;
-using NexusMods.Networking.NexusWebApi;
-using NexusMods.Paths;
+using NexusMods.Sdk.Jobs;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.ProxyConsole;
 
@@ -25,24 +22,17 @@ internal static class Verbs
         [Option("l", "loadout", nameof(UiText.CliOptionCollectionProfile))] Loadout.ReadOnly loadout,
         [Option("s", "slug", nameof(UiText.CliOptionCollectionSlug))] string slug,
         [Option("r", "revision", nameof(UiText.CliOptionCollectionRevision))] int revision,
-        [Injected] TemporaryFileManager temporaryFileManager,
-        [Injected] ILibraryService libraryService,
-        [Injected] NexusModsLibrary nexusModsLibrary,
+        [Injected] IJobMonitor monitor,
         [Injected] IServiceProvider serviceProvider,
         [Injected] ILoginManager loginManager,
         [Injected] IConnection connection,
         [Injected] CollectionDownloader collectionDownloader,
         [Injected] CancellationToken token)
     {
-        await using var destination = temporaryFileManager.CreateFile();
-        var downloadJob = nexusModsLibrary.CreateCollectionDownloadJob(destination, CollectionSlug.From(slug), RevisionNumber.From((ulong)revision), token);
-        
-        var libraryFile = await libraryService.AddDownload(downloadJob);
-
-        if (!libraryFile.TryGetAsNexusModsCollectionLibraryFile(out var collectionFile))
-            throw new InvalidOperationException("The library file is not a NexusModsCollectionLibraryFile");
-
-        var revisionMetadata = await nexusModsLibrary.GetOrAddCollectionRevision(collectionFile, CollectionSlug.From(slug), RevisionNumber.From((ulong)revision), token);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(revision);
+        var revisionMetadata = await collectionDownloader.GetOrAddRevision(CollectionSlug.From(slug),
+            RevisionNumber.From((ulong)revision), token).ConfigureAwait(false);
+        var collectionFile = collectionDownloader.GetLibraryFile(revisionMetadata);
 
         if (loginManager.IsPremium)
         {
@@ -50,19 +40,21 @@ internal static class Verbs
                 cancellationToken: token
             );
         }
-        else
+        token.ThrowIfCancellationRequested();
+        var items = CollectionDownloader.GetItems(revisionMetadata, CollectionDownloader.ItemType.Required);
+        var current = connection.Db;
+        if (!CollectionDownloader.IsFullyDownloaded(items, current))
         {
-            var tuples = collectionDownloader.GetMissingDownloadLinks(revisionMetadata, db: connection.Db, itemType: CollectionDownloader.ItemType.Required);
-            if (tuples.Count > 0)
-            {
-                await renderer.TextLine($"Missing {tuples.Count} downloads:");
-                await renderer.Table(["Name", "Uri"], tuples.Select(t => new object[] { t.Download.Name, t.Uri.ToString() }));
-                return 0;
-            }
+            await renderer.TextLine(UiText.CollectionMissingFiles).ConfigureAwait(false);
+            var missing = collectionDownloader.GetMissingDownloadLinks(revisionMetadata, current);
+            if (missing.Count > 0)
+                await renderer.Table([UiText.Name, "URI"], missing.Select(static item => new object[] { item.Download.Name, item.Uri.ToString() })).ConfigureAwait(false);
+            return 1;
         }
 
-        var items = CollectionDownloader.GetItems(revisionMetadata, CollectionDownloader.ItemType.Required);
-        await InstallCollectionJob.Create(serviceProvider, loadout, collectionFile, revisionMetadata, items);
+        var task = InstallCollectionJob.Create(serviceProvider, loadout, collectionFile, revisionMetadata, items);
+        var group = await monitor.AwaitJobAsync(task, token).ConfigureAwait(false);
+        if (!CollectionDownloader.IsFullyInstalled(items, group.AsCollectionGroup(), connection.Db)) return 1;
         return 0;
     }
 }

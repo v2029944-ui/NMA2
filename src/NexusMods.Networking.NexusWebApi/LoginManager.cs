@@ -53,6 +53,7 @@ public sealed class LoginManager : IDisposable, ILoginManager
         }
     }
     public NexusLoginKind ConnectionKind => _session.Kind;
+    public bool CanPersist => _session.CanPersist;
     public bool Saved => _session.Saved;
     public bool StorageError => _session.StorageError;
     public RestoreStatus RestoreStatus => _verified.Status;

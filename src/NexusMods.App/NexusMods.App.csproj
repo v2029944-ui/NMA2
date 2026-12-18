@@ -14,6 +14,20 @@
         <DefineConstants />
     </PropertyGroup>
 
+    <!-- Both Windows archives share their assemblies and portable symbols. Only
+         the runtime configuration selects the update package for this installation. -->
+    <ItemGroup Condition="'$(SelfContained)' == 'false' and '$(RuntimeIdentifier)' == 'win-x64'">
+        <RuntimeHostConfigurationOption Include="NMA2.FrameworkDependent" Value="true" />
+    </ItemGroup>
+
+    <!-- An explicit build input, never inferred from the library, game or configuration directory. -->
+    <PropertyGroup Condition="'$(Nma2GameManifest)' != ''">
+        <DefineConstants>$(DefineConstants);NMA2_GAME_MANIFEST</DefineConstants>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(Nma2GameManifest)' != ''">
+        <ProjectReference Include="$(Nma2GameManifest)" Aliases="Nma2Community" />
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\NexusMods.Abstractions.Games.FileHashes\NexusMods.Abstractions.Games.FileHashes.csproj" />
         <ProjectReference Include="..\NexusMods.Abstractions.Logging\NexusMods.Abstractions.Logging.csproj" />
@@ -75,6 +89,13 @@
         <ItemGroup>
             <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
                 Condition="'%(ResolvedFileToPublish.Extension)' == '.pdb' Or $([System.Text.RegularExpressions.Regex]::IsMatch('%(ResolvedFileToPublish.RelativePath)', '^runtimes[\\/](linux|osx)-'))" />
+        </ItemGroup>
+    </Target>
+
+    <Target Name="SelectLinuxRuntime" AfterTargets="ComputeFilesToPublish" Condition="'$(RuntimeIdentifier)' == 'linux-x64'">
+        <ItemGroup>
+            <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                Condition="'%(ResolvedFileToPublish.Extension)' == '.pdb' Or $([System.Text.RegularExpressions.Regex]::IsMatch('%(ResolvedFileToPublish.RelativePath)', '^runtimes[\\/](win|osx)-'))" />
         </ItemGroup>
     </Target>
 

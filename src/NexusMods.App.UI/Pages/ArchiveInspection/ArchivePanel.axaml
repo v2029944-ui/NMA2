@@ -1,0 +1,167 @@
+<tools:ArchiveInputPanel
+    x:Class="NexusMods.App.UI.Pages.ModTools.ArchivePanel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
+    xmlns:windows="clr-namespace:NexusMods.App.UI.Windows"
+    xmlns:tools="clr-namespace:NexusMods.App.UI.Pages.ModTools"
+    xmlns:w="clr-namespace:NexusMods.App.UI.Workbench"
+    xmlns:updates="clr-namespace:NexusMods.App.UI.Workbench;assembly=NexusMods.Features.Updates"
+    xmlns:pageHeader="clr-namespace:NexusMods.App.UI.Controls.PageHeader">
+    <Grid RowDefinitions="*,Auto">
+        <ScrollViewer x:Name="EmptyView" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="25">
+                <Border x:Name="DropPanel" CornerRadius="18" BorderThickness="1" BorderBrush="#46405D" ClipToBounds="True">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,45%" EndPoint="100%,60%">
+                            <GradientStop Color="#242234" Offset="0"/>
+                            <GradientStop Color="#242237" Offset="0.52"/>
+                            <GradientStop Color="#322750" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Grid MinHeight="233" ColumnDefinitions="1.22*,*">
+                        <tools:ReviewArtwork Grid.Column="1" IsHitTestVisible="False" MaxHeight="284"/>
+                        <StackPanel VerticalAlignment="Center" Margin="32,28,0,28" Spacing="12">
+                            <TextBlock Text="{x:Static loc:UiText.DropHeading}" FontSize="23" LineHeight="32" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Text="{x:Static loc:UiText.DropInfo}" Classes="hint" MaxWidth="406" HorizontalAlignment="Left" FontSize="14" LineHeight="21"/>
+                            <Button x:Name="SelectArchives" Classes="primary" Click="Pick" Margin="0,8,0,0" ToolTip.Tip="Ctrl+O" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Path Stroke="#201737" StrokeThickness="1.65" StrokeJoin="Round" VerticalAlignment="Center"
+                                          Data="M1 3 H7 L9 5 H18 V15 H1 Z M1 7 H18"/>
+                                    <TextBlock Text="{x:Static loc:UiText.PickArchives}" Foreground="#201737" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="{x:Static loc:UiText.OtherFormats}" Classes="hint" FontSize="12"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <StackPanel Spacing="19">
+                    <TextBlock Text="{x:Static loc:UiText.WorksLocally}" Classes="head" FontSize="18"/>
+                    <Grid ColumnDefinitions="*,*,*" Margin="0,0,0,5">
+                        <Border Grid.Column="1" BorderBrush="#30303D" BorderThickness="1,0,1,0"/>
+
+                        <StackPanel Grid.Column="0" Spacing="10" Margin="0,0,22,0">
+                            <Border Width="40" Height="40" Background="#3A2B26" CornerRadius="11" HorizontalAlignment="Left">
+                                <Canvas Width="24" Height="24">
+                                    <Path Stroke="#F3BD85" StrokeThickness="1.8" StrokeJoin="Round" StrokeLineCap="Round" Data="M3 5 H7 C13 5 11 19 17 19 H22 L18 15 M18 23 L22 19 M3 19 H7 Q9 19 10 16 M14 8 Q15 5 17 5 H22 L18 1 M18 9 L22 5"/>
+                                </Canvas>
+                            </Border>
+                            <TextBlock Text="{x:Static loc:UiText.FileOverlap}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Classes="hint" Text="{x:Static loc:UiText.ConflictAbout}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="10" Margin="22,0,22,0">
+                            <Border Width="40" Height="40" Background="#302845" CornerRadius="11" HorizontalAlignment="Left">
+                                <Canvas Width="24" Height="24">
+                                    <Path Stroke="#C4ADFF" StrokeThickness="1.8" StrokeJoin="Round" StrokeLineCap="Round" Data="M3 4 H10 V11 H3 Z M14 13 H21 V20 H14 Z M6.5 11 V17 H14 M14 6 H21 M17.5 2.5 V9.5"/>
+                                </Canvas>
+                            </Border>
+                            <TextBlock Text="{x:Static loc:UiText.SmapiDependencies}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Classes="hint" Text="{x:Static loc:UiText.SmapiAbout}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="10" Margin="22,0,0,0">
+                            <Border Width="40" Height="40" Background="#203733" CornerRadius="11" HorizontalAlignment="Left">
+                                <Canvas Width="24" Height="24">
+                                    <Path Stroke="#7FDFCC" StrokeThickness="1.8" StrokeJoin="Round" StrokeLineCap="Round" Data="M9 8 H21 V21 H9 Z M6 16 H3 V3 H15 V5 M12 14 L14 16 18 12"/>
+                                </Canvas>
+                            </Border>
+                            <TextBlock Text="{x:Static loc:UiText.FullMatch}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Classes="hint" Text="{x:Static loc:UiText.MatchAbout}"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+                <Border BorderBrush="#30313D" BorderThickness="0,1,0,0" Padding="0,15,0,4">
+                    <TextBlock Classes="hint" Text="{x:Static loc:UiText.ReviewScope}" FontSize="12"/>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Grid x:Name="ScanView" ColumnDefinitions="0.36*,14,0.64*" IsVisible="False">
+            <Border Classes="card" Padding="12">
+                <Grid RowDefinitions="Auto,*,Auto,Auto">
+                    <Grid ColumnDefinitions="*,Auto" Margin="5,0,0,8">
+                        <TextBlock Classes="head" x:Name="QueueTitle" Text="{x:Static loc:UiText.Queue}"/>
+                        <Button x:Name="AddButton" Classes="small" Content="{x:Static loc:UiText.AddArchives}" Click="Pick" Grid.Column="1"/>
+                    </Grid>
+                    <ListBox x:Name="QueueList" Grid.Row="1" SelectionChanged="QueueChanged" AutomationProperties.Name="{x:Static loc:UiText.Queue}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="w:ArchiveRow">
+                                <Grid ColumnDefinitions="32,*" ColumnSpacing="12" ToolTip.Tip="{Binding Tooltip}">
+                                    <Border Background="#403657" CornerRadius="7" Width="32" Height="35">
+                                        <TextBlock Text="{Binding Format}" Foreground="#D1BAFF" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Spacing="3" Grid.Column="1">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Description}" Foreground="#B2B1C5" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*" ColumnSpacing="6" Margin="0,10,0,0">
+                        <Button x:Name="UpButton" Grid.Column="0" Classes="small" HorizontalAlignment="Stretch" ToolTip.Tip="{x:Static loc:UiText.MoveUp}" AutomationProperties.Name="{x:Static loc:UiText.MoveUp}" Click="MoveUp">
+                            <Path Stroke="#F3EFFC" StrokeThickness="1.5" Data="M1 7L7 1L13 7M7 1V14"/>
+                        </Button>
+                        <Button x:Name="DownButton" Grid.Column="1" Classes="small" HorizontalAlignment="Stretch" ToolTip.Tip="{x:Static loc:UiText.MoveDown}" AutomationProperties.Name="{x:Static loc:UiText.MoveDown}" Click="MoveDown">
+                            <Path Stroke="#F3EFFC" StrokeThickness="1.5" Data="M1 7L7 13L13 7M7 13V0"/>
+                        </Button>
+                        <Button x:Name="RemoveButton" Grid.Column="2" Classes="small" HorizontalAlignment="Stretch" ToolTip.Tip="{x:Static loc:UiText.RemoveArchive}" AutomationProperties.Name="{x:Static loc:UiText.RemoveArchive}" Click="Remove">
+                            <Path Stroke="#F5BED3" StrokeThickness="1.5" Data="M1 1L12 12M12 1L1 12"/>
+                        </Button>
+                        <Button x:Name="ClearButton" Grid.Column="3" Classes="small" HorizontalAlignment="Stretch" ToolTip.Tip="{x:Static loc:UiText.ClearArchives}" AutomationProperties.Name="{x:Static loc:UiText.ClearArchives}" Click="ClearQueue">
+                            <Path Stroke="#E4D7E3" StrokeThickness="1.4" Data="M1 3H15M3 3L4 15H12L13 3M5 3V1H11V3M6 6V12M10 6V12"/>
+                        </Button>
+                    </Grid>
+                    <TextBlock Grid.Row="3" Classes="hint" Margin="4,12,4,2" IsVisible="{Binding #UpButton.IsVisible}" Text="{x:Static loc:UiText.CurrentOnly}" FontSize="12" LineHeight="17"/>
+                </Grid>
+            </Border>
+            <Border Classes="card" Grid.Column="2" Padding="16,12">
+                <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                        <TextBlock x:Name="ResultsTitle" Classes="head" Text="{x:Static loc:UiText.Report}" TextTrimming="CharacterEllipsis"/>
+                        <Button x:Name="RescanButton" Grid.Column="1" Classes="small ghost" Content="{x:Static loc:UiText.Rescan}" Click="Rescan"/>
+                        <Button x:Name="ExportButton" Grid.Column="2" Classes="small" Content="{x:Static loc:UiText.Export}" Click="Export"/>
+                    </Grid>
+                    <WrapPanel Grid.Row="1" Orientation="Horizontal" x:Name="Filters" Margin="0,8">
+                        <Button x:Name="AllFilter" Classes="filter active" Content="{x:Static loc:UiText.All}" Tag="all" Click="SelectFilter"/>
+                        <Button x:Name="ConflictFilter" Classes="filter" Content="{x:Static loc:UiText.CommonConflicts}" Tag="conflict" Click="SelectFilter"/>
+                        <Button x:Name="DependencyFilter" Classes="filter" Content="{x:Static loc:UiText.Dependencies}" Tag="dependency" Click="SelectFilter"/>
+                        <Button x:Name="DuplicateFilter" Classes="filter" Content="{x:Static loc:UiText.Duplicates}" Tag="duplicate" Click="SelectFilter"/>
+                        <Button x:Name="ErrorFilter" Classes="filter" Content="{x:Static loc:UiText.Errors}" Tag="error" Click="SelectFilter"/>
+                    </WrapPanel>
+                    <TextBox x:Name="SearchBox" Grid.Row="2" Watermark="{x:Static loc:UiText.Filter}" AutomationProperties.Name="{x:Static loc:UiText.Filter}" TextChanged="Search" Margin="0,0,0,8"/>
+                    <ListBox Grid.Row="3" x:Name="ReportList" AutomationProperties.Name="{x:Static loc:UiText.Report}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="w:FindingRow">
+                                <Grid ColumnDefinitions="8,*" ColumnSpacing="12">
+                                    <Ellipse Width="8" Height="8" Fill="{Binding Dot}" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <TextBlock FontSize="14" Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}"/>
+                                        <TextBlock Classes="findingSummary" FontSize="12" Foreground="#BAB8CF" Text="{Binding Summary}"
+                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Summary}"/>
+                                        <Grid Classes="findingDetails" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <ScrollViewer MaxHeight="124" HorizontalScrollBarVisibility="Disabled">
+                                                <SelectableTextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="#D3D2E1" FontSize="13" LineHeight="19"/>
+                                            </ScrollViewer>
+                                            <Button Grid.Column="1" Name="CopyFindingButton" Click="CopyDetails" Classes="small ghost"
+                                                    ToolTip.Tip="{x:Static loc:UiText.CopyDetails}" AutomationProperties.Name="{x:Static loc:UiText.CopyDetails}" VerticalAlignment="Top">
+                                                <Path Stroke="#BBA8F0" StrokeThickness="1.5" Data="M6 6H17V18H6Z M3 13H2V2H13V3"/>
+                                            </Button>
+                                        </Grid>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Grid.Row="3" x:Name="EmptyFindings" Classes="hint" HorizontalAlignment="Center" TextAlignment="Center" Margin="8"/>
+                    <TextBlock Grid.Row="4" x:Name="ReviewHint" Classes="hint" Margin="0,9,0,0" FontSize="12" LineHeight="17" Text="{x:Static loc:UiText.ReviewMore}"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="1" x:Name="ImportBar" IsVisible="False" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,14,0,0">
+            <TextBlock x:Name="ImportDescription" Classes="hint" Text="{x:Static loc:UiText.NoProfile}" Margin="0,0,12,0"/>
+            <Button Grid.Column="1" x:Name="QueueToLibrary" Content="{x:Static loc:UiText.VAddLibrary}" Click="SaveQueueToLibrary"/>
+            <Button Grid.Column="2" Classes="primary" Content="{x:Static loc:UiText.ImportCopy}" x:Name="ImportButton" Click="AskImport"/>
+        </Grid>
+    </Grid>
+</tools:ArchiveInputPanel>

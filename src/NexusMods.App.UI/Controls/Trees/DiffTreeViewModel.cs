@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using DynamicData;
-using Humanizer.Bytes;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Files.Diff;
 using NexusMods.App.UI.Controls.Trees.Files;
@@ -171,13 +170,13 @@ public class DiffTreeViewModel : AViewModel<IFileTreeViewModel>, IFileTreeViewMo
 
         string[] status =
         [
-            string.Format(Language.DiffTreeViewModel_StatusBar__File_Loadout_Disk,
-                loadoutFileCount, ByteSize.FromBytes(loadoutFileSize),
-                diskFileCount, ByteSize.FromBytes(diskFileSize)),
-            string.Format(Language.DiffTreeViewModel_StatusBar__Apply_changes,
+            UiMessage.Format(Language.DiffTreeViewModel_StatusBar__File_Loadout_Disk,
+                loadoutFileCount, LocalizedSize.Format(loadoutFileSize),
+                diskFileCount, LocalizedSize.Format(diskFileSize)),
+            UiMessage.Format(Language.DiffTreeViewModel_StatusBar__Apply_changes,
                 addedFileCount, modifiedFileCount, deletedFileCount),
-            string.Format(Language.DiffTreeViewModel_StatusBar__Data_to_process___0_,
-                ByteSize.FromBytes(operationSize)),
+            UiMessage.Format(Language.DiffTreeViewModel_StatusBar__Data_to_process___0_,
+                LocalizedSize.Format(operationSize)),
         ];
         return (fileViewModelNodes, status);
     }
@@ -185,7 +184,7 @@ public class DiffTreeViewModel : AViewModel<IFileTreeViewModel>, IFileTreeViewMo
     private static string RootLabel(GameInstallation installation, LocationId location, AbsolutePath path)
     {
         if (location == LocationId.Game)
-            return string.Format(UiText.PreviewGameFolder, installation.Game.DisplayName);
+            return UiMessage.Format(UiText.PreviewGameFolder, installation.Game.DisplayName);
 
         var local = path.FileSystem.GetKnownPath(KnownPath.LocalApplicationDataDirectory);
         if (path.InFolder(local))

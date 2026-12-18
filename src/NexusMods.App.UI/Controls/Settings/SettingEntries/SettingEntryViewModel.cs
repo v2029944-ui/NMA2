@@ -1,10 +1,12 @@
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using NexusMods.App.UI.Controls.MarkdownRenderer;
+using NexusMods.Sdk.Localization;
 using NexusMods.Sdk.Settings;
 using NexusMods.UI.Sdk;
 using NexusMods.UI.Sdk.Settings;
 using ReactiveUI;
+using ReactiveUI.Fody.Helpers;
 
 namespace NexusMods.App.UI.Controls.Settings.SettingEntries;
 
@@ -15,25 +17,26 @@ public class SettingEntryViewModel : AViewModel<ISettingEntryViewModel>, ISettin
     public IInteractionControl InteractionControlViewModel { get; }
 
     public IMarkdownRendererViewModel? LinkRenderer { get; }
-    public IMarkdownRendererViewModel DescriptionMarkdownRenderer { get; }
+    [Reactive] public string Description { get; private set; } = string.Empty;
+    private readonly Lazy<IMarkdownRendererViewModel> _descriptionRenderer;
+    public IMarkdownRendererViewModel DescriptionMarkdownRenderer => _descriptionRenderer.Value;
 
     public SettingEntryViewModel(
         PropertyConfig propertyConfig,
         IInteractionControl interactionControlViewModel,
-        IMarkdownRendererViewModel descriptionMarkdownRenderer,
+        Func<IMarkdownRendererViewModel> createDescriptionRenderer,
         IMarkdownRendererViewModel? linkRenderer)
     {
         Config = propertyConfig;
 
         InteractionControlViewModel = interactionControlViewModel;
         LinkRenderer = linkRenderer;
-        DescriptionMarkdownRenderer = descriptionMarkdownRenderer;
+        _descriptionRenderer = new Lazy<IMarkdownRendererViewModel>(createDescriptionRenderer);
 
         var link = propertyConfig.Options.HelpLink;
         if (link is not null && linkRenderer is not null)
         {
-            const string markdown = "[Find out more]({0})";
-            linkRenderer.Contents = string.Format(markdown, link.ToString());
+            linkRenderer.Contents = $"[{UiText.LearnMore}]({link})";
         }
 
         this.WhenActivated(disposables =>
@@ -41,7 +44,7 @@ public class SettingEntryViewModel : AViewModel<ISettingEntryViewModel>, ISettin
             this.WhenAnyValue(x => x.InteractionControlViewModel.ValueContainer.CurrentValue)
                 .Select(value => propertyConfig.Options.DescriptionFactory.Invoke(value))
                 .DistinctUntilChanged()
-                .SubscribeWithErrorLogging(description => DescriptionMarkdownRenderer.Contents = description)
+                .SubscribeWithErrorLogging(description => Description = description)
                 .DisposeWith(disposables);
         });
     }

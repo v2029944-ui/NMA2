@@ -1,3 +1,4 @@
+using System.Reactive.Disposables;
 using NexusMods.Abstractions.Diagnostics;
 using NexusMods.App.UI.Controls.Navigation;
 using NexusMods.UI.Sdk;
@@ -5,21 +6,39 @@ using ReactiveUI;
 
 namespace NexusMods.App.UI.Controls.Diagnostics;
 
-public class DiagnosticEntryViewModel : AViewModel<IDiagnosticEntryViewModel>, IDiagnosticEntryViewModel
+public class DiagnosticEntryViewModel(Diagnostic diagnostic, IDiagnosticWriter writer)
+    : AViewModel<IDiagnosticEntryViewModel>, IDiagnosticEntryViewModel
 {
-    
-    public DiagnosticEntryViewModel(Diagnostic diagnostic, IDiagnosticWriter writer)
+    private readonly Action<(Diagnostic, NavigationInformation)>? _open;
+    private readonly CompositeDisposable? _lifetime;
+    private string? _summary;
+    private ReactiveCommand<NavigationInformation, (Diagnostic, NavigationInformation)>? _command;
+
+    internal DiagnosticEntryViewModel(Diagnostic diagnostic, IDiagnosticWriter writer,
+        Action<(Diagnostic, NavigationInformation)> open, CompositeDisposable lifetime)
+        : this(diagnostic, writer)
     {
-        Diagnostic = diagnostic;
-        Title = diagnostic.Title;
-        Summary = diagnostic.FormatSummary(writer);
-        Severity = diagnostic.Severity;
-        SeeDetailsCommand = ReactiveCommand.Create<NavigationInformation, ValueTuple<Diagnostic, NavigationInformation>>(info => (diagnostic, info));
+        _open = open;
+        _lifetime = lifetime;
     }
 
-    public Diagnostic Diagnostic { get; }
-    public string Title { get; }
-    public string Summary { get; }
-    public DiagnosticSeverity Severity { get; }
-    public ReactiveCommand<NavigationInformation, ValueTuple<Diagnostic, NavigationInformation>> SeeDetailsCommand { get; }
+    public Diagnostic Diagnostic { get; } = diagnostic;
+    public string Title => Diagnostic.Title;
+    public string Summary => _summary ??= Diagnostic.FormatSummary(writer);
+    public DiagnosticSeverity Severity => Diagnostic.Severity;
+
+    public ReactiveCommand<NavigationInformation, (Diagnostic, NavigationInformation)> SeeDetailsCommand =>
+        _command ??= CreateCommand();
+
+    // Rows outside the viewport do not need a ReactiveCommand or a navigation subscription.
+    private ReactiveCommand<NavigationInformation, (Diagnostic, NavigationInformation)> CreateCommand()
+    {
+        var command = ReactiveCommand.Create<NavigationInformation, (Diagnostic, NavigationInformation)>(info => (Diagnostic, info));
+        if (_lifetime != null && _open != null)
+        {
+            command.SubscribeWithErrorLogging(_open).DisposeWith(_lifetime);
+            _lifetime.Add(command);
+        }
+        return command;
+    }
 }

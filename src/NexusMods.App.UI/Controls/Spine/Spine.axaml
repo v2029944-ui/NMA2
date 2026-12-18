@@ -1,4 +1,4 @@
-﻿<reactiveUi:ReactiveUserControl
+<reactiveUi:ReactiveUserControl
     d:DesignHeight="700"
     d:DesignWidth="72"
     mc:Ignorable="d"
@@ -11,6 +11,12 @@
     xmlns:spine="clr-namespace:NexusMods.App.UI.Controls.Spine"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:panels="clr-namespace:Avalonia.Labs.Panels;assembly=Avalonia.Labs.Panels">
+    <reactiveUi:ReactiveUserControl.Styles>
+        <StyleInclude Source="avares://NexusMods.App.UI/Styles/Spine/SpineButtonStyles.axaml" />
+        <StyleInclude Source="avares://NexusMods.App.UI/Styles/Spine/SpineDownloadButtonStyles.axaml" />
+        <StyleInclude Source="avares://NexusMods.App.UI/Styles/Spine/SpineStyles.axaml" />
+    </reactiveUi:ReactiveUserControl.Styles>
+
     <Design.DataContext>
         <spine:SpineDesignViewModel />
     </Design.DataContext>

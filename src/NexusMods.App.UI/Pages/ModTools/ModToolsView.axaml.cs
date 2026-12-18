@@ -1,12 +1,14 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Media;
-using Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NexusMods.App.UI.Windows;
 using NexusMods.App.UI.Workbench;
+using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
 using NexusMods.UI.Sdk.Icons;
@@ -15,59 +17,73 @@ namespace NexusMods.App.UI.Pages.ModTools;
 
 public partial class ModToolsView : UserControl
 {
-    private enum Operation { None, Scan, Import, Save, Restore, Delete, Export, Versions, ReadVersions, Account }
-    private ModTool _tab;
-    private ModToolsSession _session = null!;
-    private LoadoutId? _pinnedProfile;
-    internal bool CanLeave => _busy == Operation.None && !DialogOpen;
-    internal bool ChangingAccount => _busy == Operation.Account;
-    internal bool CanRelease => _busy == Operation.None && _reading == 0;
-    private Operation _busy;
-    private CancellationTokenSource? _cancellation;
-    private ProfileActions? _profiles;
-    private ILogger<ModToolsView>? _log;
-    private bool _loaded;
+    private ToolPanel? _panel;
     private bool _refreshingProfiles;
-
-    private ProfileOption? Selected => ProfilePicker.SelectedItem as ProfileOption;
-    private ProfileOption? Point => PointList.SelectedItem as ProfileOption;
-    private Window? Host => TopLevel.GetTopLevel(this) as Window;
-    internal bool IsMutating => _busy is Operation.Import or Operation.Save or Operation.Restore or Operation.Delete or Operation.Versions;
+    private ModTool _tab;
+    private CancellationTokenSource? _cancellation;
+    internal ModToolsSession Session { get; private set; } = null!;
+    internal IServiceProvider Services { get; private set; } = null!;
+    internal ILogger<ModToolsView> Log { get; private set; } = null!;
+    internal ProfileActions Profiles { get; private set; } = null!;
+    internal LoadoutId? PinnedProfile { get; private set; }
+    internal Operation Busy { get; private set; }
+    internal CancellationToken? CurrentToken => _cancellation?.Token;
+    internal bool DialogOpen => ConfirmPanel.IsVisible || _panel is VersionPanel { PreviewOpen: true };
+    internal bool CanLeave => Busy == Operation.None && !DialogOpen;
+    internal bool ChangingAccount => Busy == Operation.Account;
+    internal bool CanRelease => Busy == Operation.None && _panel?.CanRelease != false;
+    internal bool IsMutating => Busy is Operation.Import or Operation.Save or Operation.Restore or Operation.Delete or Operation.Versions;
+    internal ProfileOption? Selected => ProfilePicker.SelectedItem as ProfileOption;
+    internal Window? Host => TopLevel.GetTopLevel(this) as Window;
+    internal AccountPanel? Account => _panel as AccountPanel;
+    internal VersionPanel? Versions => _panel as VersionPanel;
 
     public ModToolsView()
     {
         InitializeComponent();
         AddHandler(DragDrop.DragOverEvent, DragOver);
         AddHandler(DragDrop.DropEvent, Dropped);
-        _loaded = true;
         SizeChanged += (_, _) => AdjustHeight();
     }
 
-    internal void Leave()
+    internal void Leave(bool closing = false)
     {
-        _comparisonCancellation?.Cancel();
-        StopPreviews();
+        if (closing && _panel is IDisposable lifetime) lifetime.Dispose();
+        else _panel?.Leave();
         if (ConfirmPanel.IsVisible) CloseConfirmation();
-        if (_tab == ModTool.Account) DetachAccount();
     }
 
     internal void Connect(MainWindowViewModel owner, ModToolsSession session)
     {
-        if (ReferenceEquals(_session, session)) return;
-        _session = session;
-        _log = owner.Services.GetRequiredService<ILogger<ModToolsView>>();
-        _profiles = new ProfileActions(owner.Services);
-        _catalog = VersionCatalog.For(owner.Services);
-        _artwork = ModArtwork.For(owner.Services);
-        AttachAccount(owner.Services);
+        if (ReferenceEquals(Session, session)) return;
+        Session = session;
+        Services = owner.Services;
+        Log = Services.GetRequiredService<ILogger<ModToolsView>>();
+        Profiles = new ProfileActions(Services);
+    }
+
+    private void CreatePanel(ModTool tool)
+    {
+        _panel = tool switch
+        {
+            ModTool.Account => new AccountPanel(),
+            ModTool.Points => new CheckpointPanel(),
+            ModTool.Scan => new ArchivePanel(),
+            ModTool.Versions => new VersionPanel(),
+            ModTool.About => new AboutPanel(),
+            _ => throw new ArgumentOutOfRangeException(nameof(tool)),
+        };
+        _panel.Attach(this);
+        PageBody.Content = _panel;
+        ToolNameScope.Attach(this, _panel);
     }
 
     internal void Enter(ModToolContext page, Action<ModToolsView>? request)
     {
         if (!CanLeave) return;
-        _pinnedProfile = page.Profile;
+        PinnedProfile = page.Profile;
         _tab = page.Tool;
-        _tool = VersionTool.None;
+        if (_panel == null) CreatePanel(_tab);
         NoticePanel.IsVisible = false;
         PageHeading.Title = page.Presentation().Title;
         PageHeading.Icon = _tab switch
@@ -78,146 +94,96 @@ public partial class ModToolsView : UserControl
             ModTool.Account => IconValues.PictogramSettings,
             _ => IconValues.Info,
         };
-        if (_tab == ModTool.Account) DisplayAccount();
-        else if (_tab != ModTool.About) RefreshProfiles(_pinnedProfile ?? _session.HomeProfile);
-        if (_tab == ModTool.Scan)
-        {
-            var (files, report, selection) = _session.ArchiveQueue;
-            _files.Clear();
-            _files.AddRange(files);
-            SetReport(report, selection);
-        }
+
+        Versions?.ResetTool();
+        if (_panel is AccountPanel account) account.DisplayAccount();
+        else if (_panel is AboutPanel about) about.Refresh();
+        else RefreshProfiles(PinnedProfile ?? Session.HomeProfile);
+        if (_panel is ArchivePanel archive) archive.RestoreQueue();
         UpdateControls();
-        if (_tab == ModTool.Account && _settings?.ReadFailed == true) Notify(UiText.AccountReadFail, true);
         if (request != null) request(this);
-        else if (_tab == ModTool.Versions) _ = ReadVersionsAsync();
+        else Versions?.Refresh();
     }
 
-    private void RefreshProfiles(LoadoutId? preferred = null, LoadoutId? preferredPoint = null)
+    internal void RefreshProfiles(LoadoutId? preferred = null, LoadoutId? preferredPoint = null)
     {
-        if (_profiles is null) return;
         _refreshingProfiles = true;
         try
         {
-            var profiles = _profiles.ReadProfiles();
+            var profiles = Profiles.ReadProfiles();
             var visible = profiles.Where(p => !p.IsCheckpoint).ToArray();
-            var profile = visible.FirstOrDefault(p => p.Id == (_pinnedProfile ?? preferred));
-            if (_pinnedProfile == null) profile ??= visible.FirstOrDefault();
-            var points = profiles.Where(p => p.IsCheckpoint && (_pinnedProfile == null || p.Game == profile?.Game)).ToArray();
-            var currentPoint = preferredPoint ?? Point?.Id;
+            var profile = visible.FirstOrDefault(p => p.Id == (PinnedProfile ?? preferred));
+            if (PinnedProfile == null) profile ??= visible.FirstOrDefault();
             ProfilePicker.ItemsSource = visible;
             ProfilePicker.SelectedItem = profile;
-            if (_pinnedProfile == null) _session.HomeProfile = profile?.Id;
-            PointList.ItemsSource = points;
-            PointList.SelectedItem = points.FirstOrDefault(p => p.Id == currentPoint) ?? points.FirstOrDefault();
-            PointsEmpty.IsVisible = points.Length == 0;
-            PointLayout.IsVisible = !PointsEmpty.IsVisible;
-            RefreshComparison();
+            if (PinnedProfile == null) Session.HomeProfile = profile?.Id;
+            if (_panel is CheckpointPanel points)
+                points.RefreshPoints(profiles, preferredPoint);
         }
-        catch (Exception e)
+        catch (Exception e) when (SupportDialog.CanReport(e))
         {
             Failure(e, UiText.SessionFailed);
         }
         finally { _refreshingProfiles = false; }
     }
 
-    private void AddGame(object? sender, RoutedEventArgs e)
+    private void ProfileChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_refreshingProfiles || _panel == null) return;
+        if (PinnedProfile == null) Session.HomeProfile = Selected?.Id;
+        Versions?.ResetTool();
+        UpdateControls();
+        if (IsVisible) Versions?.Refresh();
+        if (_panel is CheckpointPanel points) points.RefreshComparison();
+    }
+
+    internal void ReviewLibraryUpdates(LoadoutId profile, IReadOnlySet<(EntityId File, EntityId Target)>? offers) =>
+        Versions?.ReviewLibraryUpdates(profile, offers);
+
+    internal void OpenVersions(EntityId? item, VersionHint? hint) => Versions?.OpenVersions(item, hint);
+    internal void ShowReleaseNotes(EntityId item) => Versions?.ShowReleaseNotes(item);
+    internal void ShowAddedVersions(EntityId item, int count) => Versions?.ShowAddedVersions(item, count);
+
+    internal void AddGame(object? sender, RoutedEventArgs e)
     {
         if (CanLeave && Host is MainWindow window) window.OpenMyGames();
     }
 
-    private void UpdateControls()
+    internal void UpdateControls()
     {
-        if (!_loaded) return;
-        var idle = _busy == Operation.None;
-        var hasQueue = _files.Count > 0;
-        var account = _tab == ModTool.Account;
+        if (_panel == null) return;
+        var idle = Busy == Operation.None;
         var profiles = _tab is ModTool.Scan or ModTool.Points or ModTool.Versions;
-        var scan = _tab == ModTool.Scan;
-        var idx = QueueList.SelectedIndex;
-        AccountView.IsEnabled = idle;
-        AccountView.IsVisible = account;
-        ProfilePicker.IsVisible = profiles && !_pinnedProfile.HasValue && Selected != null;
-        AddGameButton.IsVisible = profiles && Selected == null && (!hasQueue || !scan);
+        ProfilePicker.IsVisible = profiles && !PinnedProfile.HasValue && Selected != null;
+        AddGameButton.IsVisible = profiles && Selected == null && _panel is not ArchivePanel { HasQueue: true };
         ProfilePicker.IsEnabled = AddGameButton.IsEnabled = idle;
-        PointsView.IsVisible = _tab == ModTool.Points;
-        VersionsView.IsVisible = _tab == ModTool.Versions && _tool == VersionTool.None;
-        VersionTools.IsVisible = _tab == ModTool.Versions && _tool != VersionTool.None;
-        VersionTools.IsEnabled = idle;
-        VersionsView.IsEnabled = idle;
-        AboutView.IsVisible = _tab == ModTool.About;
-        EmptyView.IsVisible = scan && !hasQueue;
-        ScanView.IsVisible = scan && hasQueue;
-        ImportBar.IsVisible = ScanView.IsVisible && idle;
         BusyPanel.IsVisible = !idle;
-        AddButton.IsEnabled = idle && _files.Count < ArchiveReview.MaxCount;
-        ClearButton.IsEnabled = idle && hasQueue;
-        UpButton.IsVisible = DownButton.IsVisible = RemoveButton.IsVisible = _files.Count > 1;
-        UpButton.IsEnabled = idle && idx > 0;
-        DownButton.IsEnabled = idle && idx >= 0 && idx < _files.Count - 1;
-        RemoveButton.IsEnabled = idle && idx >= 0;
-        RescanButton.IsEnabled = idle && hasQueue;
-        ExportButton.IsEnabled = idle && _report != null;
-        SearchBox.IsEnabled = Filters.IsEnabled = _report != null;
-        QueueToLibrary.IsEnabled = idle && _report?.CanImport == true;
-        ImportButton.Content = Selected == null ? UiText.AddGame : UiText.ImportCopy;
-        ImportButton.IsEnabled = idle && (Selected == null || _report?.CanImport == true);
-        ImportDescription.Text = _report?.Totals.Errors > 0 ? UiText.Blocking : Selected == null ? UiText.NoProfile : UiText.NotApplied;
-        CreatePointBar.IsVisible = Selected != null;
-        PointActions.IsVisible = Point != null;
-        PointsEmpty.Text = Selected == null ? UiText.PointAddGame : UiText.PointEmpty;
-        CreatePointButton.IsEnabled = PointName.IsEnabled = idle && Selected != null;
-        PointList.IsEnabled = idle;
-        DeletePointButton.IsEnabled = RestorePointButton.IsEnabled = idle && Point != null;
+        _panel.UpdateState(idle);
         AdjustHeight();
     }
 
     private void AdjustHeight()
     {
+        if (_panel == null) return;
         Classes.Set("compact", Bounds.Width < 766);
         Classes.Set("narrow", Bounds.Width < 835);
-        ConfirmationScroll.MaxHeight = Math.Clamp(Bounds.Height - 320, 160, 510);
-        VersionSearch.Watermark = Bounds.Width < 800 ? UiText.RSearchShort : UiText.VSearch;
-        var stacked = Bounds.Width < 830;
-        Grid.SetColumnSpan(ModLeft, stacked ? 2 : 1);
-        Grid.SetColumnSpan(ModRight, stacked ? 2 : 1);
-        Grid.SetColumn(ModRight, stacked ? 0 : 1);
-        Grid.SetRow(ModRight, stacked ? 1 : 0);
-        Grid.SetColumnSpan(IdentityColumn, stacked ? 2 : 1);
-        Grid.SetColumnSpan(UpdateColumn, stacked ? 2 : 1);
-        Grid.SetColumn(UpdateColumn, stacked ? 0 : 1);
-        Grid.SetRow(UpdateColumn, stacked ? 1 : 0);
         Classes.Set("medium", Bounds.Width < 942);
+        ConfirmationScroll.MaxHeight = Math.Clamp(Bounds.Height - 320, 160, 510);
         var compact = Bounds.Height < 630 || NoticePanel.IsVisible;
+        if (_panel is ArchivePanel archive) archive.AdjustHeight(compact);
+        Versions?.Resize(Bounds.Width);
+        Account?.Resize(Bounds.Width);
         PageHeading.Description = _tab switch
         {
-            ModTool.Scan when !compact || !ScanView.IsVisible => UiText.ReviewSubtitle,
+            ModTool.Scan when !compact || _panel is ArchivePanel { HasQueue: false } => UiText.ReviewSubtitle,
             ModTool.Points => UiText.PointInfo,
             ModTool.Versions => UiText.VDescription,
             ModTool.Account => UiText.AccountSubtitle,
             _ => null,
         };
-        ReviewHint.IsVisible = !compact || _report is { } r && r.Totals.Count > r.Findings.Length;
     }
 
-    private void ProfileChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (_refreshingProfiles) return;
-        if (_loaded && _pinnedProfile == null) _session.HomeProfile = Selected?.Id;
-        _tool = VersionTool.None;
-        UpdateControls();
-        if (_loaded && _tab == ModTool.Versions && IsVisible) _ = ReadVersionsAsync();
-        RefreshComparison();
-    }
-
-    private void PointChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        UpdateControls();
-        RefreshComparison();
-    }
-    private void QueueChanged(object? sender, SelectionChangedEventArgs e) => UpdateControls();
-
-    private void Notify(string text, bool error = false)
+    internal void Notify(string text, bool error = false)
     {
         Notice.Text = text;
         NoticePanel.Background = Brush.Parse(error ? "#522F3D" : "#302C48");
@@ -225,9 +191,9 @@ public partial class ModToolsView : UserControl
         AdjustHeight();
     }
 
-    private void Failure(Exception ex, string message)
+    internal void Failure(Exception ex, string message)
     {
-        _log?.LogWarning(ex, "Mod tool action failed during {Operation}", _busy);
+        LogToolFailure(Log, ex, Busy);
         Notify(message, error: true);
     }
 
@@ -237,11 +203,11 @@ public partial class ModToolsView : UserControl
         AdjustHeight();
     }
 
-    private async Task Run(Operation operation, string status, Func<CancellationToken, Task> action)
+    internal async Task RunAsync(Operation operation, string status, Func<CancellationToken, Task> action)
     {
-        if (_busy != Operation.None) return;
+        if (Busy != Operation.None) return;
         using var cancel = new CancellationTokenSource();
-        _busy = operation;
+        Busy = operation;
         _cancellation = cancel;
         BusyText.Text = status;
         BusyProgress.IsIndeterminate = true;
@@ -251,19 +217,21 @@ public partial class ModToolsView : UserControl
         UpdateControls();
         try
         {
-            await action(cancel.Token);
+            await action(cancel.Token).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
             Notify(operation == Operation.Import ? UiText.StoppedImport : UiText.Cancelled);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (SupportDialog.CanReport(ex))
         {
             var message = operation switch
             {
                 Operation.Import when ex is InvalidDataException => UiText.Changed,
                 Operation.Import => UiText.ImportFailed,
-                Operation.Scan when ex is IOException or UnauthorizedAccessException && File.Exists(ArchiveReview.Engine) => UiText.ReadFailed,
+                Operation.Scan when ex is TimeoutException => UiText.ScanTimeout,
+                Operation.Scan when ex is ReviewProtocolException => UiText.ScanProtocol,
+                Operation.Scan when ex is IOException or UnauthorizedAccessException && ArchiveReview.EngineAvailable => UiText.ReadFailed,
                 Operation.Scan => UiText.ReviewFailed,
                 Operation.Versions or Operation.ReadVersions => UiText.VLoadFail,
                 _ => UiText.SessionFailed,
@@ -273,11 +241,12 @@ public partial class ModToolsView : UserControl
         finally
         {
             if (IsMutating && operation != Operation.Versions) RefreshProfiles(Selected?.Id);
-            _busy = Operation.None;
+            BusyProgress.IsIndeterminate = false;
+            Busy = Operation.None;
             _cancellation = null;
             UpdateControls();
-            _ = _session.CheckIfDueAsync();
-            if (Parent == null) _session.Release(this);
+            Session.RequestCheck();
+            if (Parent == null) Session.Release(this);
         }
     }
 
@@ -285,8 +254,8 @@ public partial class ModToolsView : UserControl
 
     internal void RequestCancellation()
     {
-        if (_busy is not (Operation.Scan or Operation.Import or Operation.ReadVersions or Operation.Account) &&
-            !(_busy == Operation.Versions && _awaitingDownload)) return;
+        if (Busy is not (Operation.Scan or Operation.Import or Operation.ReadVersions or Operation.Account) &&
+            !(Busy == Operation.Versions && Versions?.AwaitingDownload == true)) return;
         CancelButton.IsEnabled = false;
         BusyText.Text = UiText.Stopping;
         _cancellation?.Cancel();
@@ -294,7 +263,7 @@ public partial class ModToolsView : UserControl
 
     internal bool DeferCloseIfBusy()
     {
-        if (!IsMutating && _busy is not (Operation.ReadVersions or Operation.Account) && _reading == 0) return false;
+        if (!IsMutating && Busy is not (Operation.ReadVersions or Operation.Account) && _panel?.CanRelease != false) return false;
         Notify(UiText.WaitBeforeClose, error: true);
         return true;
     }
@@ -302,28 +271,57 @@ public partial class ModToolsView : UserControl
     internal bool HandleShortcut(KeyEventArgs e)
     {
         if (!IsVisible) return false;
-        if (VersionShortcut(e)) return true;
+        if (Versions?.VersionShortcut(e) == true) return true;
         if (e.Key == Key.Escape)
         {
             if (ConfirmPanel.IsVisible) CloseConfirmation();
-            else if (_busy != Operation.None) RequestCancellation();
+            else if (Busy != Operation.None) RequestCancellation();
             else if (NoticePanel.IsVisible) Dismiss(this, e);
-            else if (_tool != VersionTool.None) BackToVersions(this, e);
-            else return false;
+            else return Versions?.GoBack() == true;
             return true;
         }
-        if (_busy != Operation.None || DialogOpen || !e.KeyModifiers.HasFlag(KeyModifiers.Control)) return false;
-        if (_tab is not (ModTool.Scan or ModTool.Versions)) return false;
+        if (!CanLeave || !e.KeyModifiers.HasFlag(KeyModifiers.Control) || _panel is not ArchiveInputPanel input) return false;
         if (e.Key == Key.O)
         {
-            Pick(this, new RoutedEventArgs());
+            input.Pick(this, new RoutedEventArgs());
             return true;
         }
-        if (e.Key == Key.Enter && _files.Count > 0 && _tab == ModTool.Scan)
-        {
-            _ = CheckAsync();
-            return true;
-        }
-        return false;
+        if (e.Key != Key.Enter || input is not ArchivePanel { HasQueue: true } archive) return false;
+        UiOperation.Run(this, () => archive.CheckAsync());
+        return true;
     }
+
+    internal void HandleOutsidePress(PointerPressedEventArgs e)
+    {
+        if (!DialogOpen || new Rect(Bounds.Size).Contains(e.GetPosition(this))) return;
+        if (Versions is { PreviewOpen: true } versions) versions.DismissPreview(this, e);
+        else e.Handled = true;
+    }
+
+    private void SelectPendingArchive(object? sender, RoutedEventArgs e) => Versions?.SelectPendingArchive(sender, e);
+
+    public Task AddArchivesAsync(IEnumerable<string?> paths) =>
+        _panel is ArchiveInputPanel input ? input.AddArchivesAsync(paths) : Task.CompletedTask;
+
+    private void DragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = _tab is ModTool.Scan or ModTool.Versions && CanLeave && e.DataTransfer.Contains(DataFormat.File)
+            ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void Dropped(object? sender, DragEventArgs e) => UiOperation.Run(this, async () =>
+    {
+        e.Handled = true;
+        if (_tab is not (ModTool.Scan or ModTool.Versions) || !CanLeave) return;
+        try
+        {
+            if (e.DataTransfer.TryGetFiles() is { } files)
+                await AddArchivesAsync(files.Select(f => f.TryGetLocalPath())).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (SupportDialog.CanReport(ex)) { Failure(ex, UiText.ReadFailed); }
+    });
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Mod tool action failed during {Operation}")]
+    private static partial void LogToolFailure(ILogger logger, Exception error, Operation operation);
 }

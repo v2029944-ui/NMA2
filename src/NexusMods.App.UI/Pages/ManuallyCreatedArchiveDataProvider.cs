@@ -61,12 +61,11 @@ internal class ManuallyCreatedArchiveDataProvider : ILibraryDataProvider, ILoado
                 )]
             );
         });
-        
-        var hasChildrenObservable = childrenObservable.IsNotEmpty();
 
         var parentItemModel = new CompositeItemModel<EntityId>(archive.Id)
         {
-            HasChildrenObservable = hasChildrenObservable,
+            // This factory always returns one child. Only create its subscriptions on expansion.
+            HasChildrenObservable = Observable.Return(true),
             ChildrenObservable = childrenObservable,
         };
 
@@ -89,7 +88,6 @@ internal class ManuallyCreatedArchiveDataProvider : ILibraryDataProvider, ILoado
         LibraryDataProviderHelper.AddInstallActionComponent(itemModel, linkedLoadoutItemsObservable);
         LibraryDataProviderHelper.AddViewChangelogActionComponent(itemModel, isEnabled: false);
         LibraryDataProviderHelper.AddViewModPageActionComponent(itemModel, isEnabled: false);
-        LibraryDataProviderHelper.AddHideUpdatesActionComponent(itemModel, isEnabled: false, isVisible: false);
         LibraryDataProviderHelper.AddRelatedCollectionsComponent(itemModel, linkedLoadoutItemsObservable);
     }
 
@@ -144,7 +142,7 @@ internal class ManuallyCreatedArchiveDataProvider : ILibraryDataProvider, ILoado
         LoadoutDataProviderHelper.AddLoadoutItemIds(parentItemModel, linkedItemsObservable);
         LoadoutDataProviderHelper.AddViewModFilesActionComponent(parentItemModel, linkedItemsObservable);
         LoadoutDataProviderHelper.AddUninstallItemComponent(parentItemModel, linkedItemsObservable);
-        
+
 
         return parentItemModel;
     }

@@ -18,13 +18,14 @@ namespace NexusMods.DataModel;
 internal class InstallLoadoutItemJob : IJobDefinitionWithStart<InstallLoadoutItemJob, InstallLoadoutItemJobResult>, IInstallLoadoutItemJob
 {
     private string? PreviousChoices { get; init; }
+    private string? GroupName { get; init; }
     public required ILogger Logger { get; init; }
     public ILibraryItemInstaller? Installer { get; init; }
     public ILibraryItemInstaller? FallbackInstaller { get; init; }
     public LibraryItem.ReadOnly LibraryItem { get; init; }
     public Optional<LoadoutItemGroupId> ParentGroupId { get; set; }
     public LoadoutId LoadoutId { get; init; }
-    
+
     public required ITransaction Transaction { get; init; }
     internal required IConnection Connection { get; init; }
     internal required IServiceProvider ServiceProvider { get; init; }
@@ -43,13 +44,15 @@ internal class InstallLoadoutItemJob : IJobDefinitionWithStart<InstallLoadoutIte
         Optional<LoadoutItemGroupId> groupId = default,
         ILibraryItemInstaller? installer = null,
         ILibraryItemInstaller? fallbackInstaller = null,
-        string? previousChoices = null)
+        string? previousChoices = null,
+        string? groupName = null)
     {
         var connection = serviceProvider.GetRequiredService<IConnection>();
         var job = new InstallLoadoutItemJob
         {
             Logger = serviceProvider.GetRequiredService<ILogger<InstallLoadoutItemJob>>(),
             PreviousChoices = previousChoices,
+            GroupName = groupName,
             Installer = installer,
             FallbackInstaller = fallbackInstaller,
             LibraryItem = libraryItem,
@@ -72,7 +75,7 @@ internal class InstallLoadoutItemJob : IJobDefinitionWithStart<InstallLoadoutIte
         }
 
         await context.YieldAsync();
-        
+
         var loadout = Loadout.Load(Connection.Db, LoadoutId);
 
         var installers = Installer is not null
@@ -120,13 +123,13 @@ internal class InstallLoadoutItemJob : IJobDefinitionWithStart<InstallLoadoutIte
             if (!isSupported) continue;
 
             using var subTransaction = context.Definition.Transaction.CreateSubTransaction();
-            
+
             var loadoutGroup = new LoadoutItemGroup.New(subTransaction, out var groupId)
             {
                 IsGroup = true,
                 LoadoutItem = new LoadoutItem.New(subTransaction, groupId)
                 {
-                    Name = LibraryItem.Name,
+                    Name = GroupName ?? LibraryItem.Name,
                     LoadoutId = LoadoutId,
                     ParentId = ParentGroupId.Value,
                 },

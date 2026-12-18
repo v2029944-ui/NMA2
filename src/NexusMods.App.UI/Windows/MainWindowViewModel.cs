@@ -93,8 +93,6 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
         {
             ConnectErrors(serviceProvider).DisposeWith(d);
 
-            // The independent distribution has its own start screen and no upstream updater.
-
             loginManager.IsLoggedInObservable
                 .DistinctUntilChanged()
                 .Where(isSignedIn => isSignedIn)
@@ -111,27 +109,27 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
                 .Select(_ => this)
                 .BindTo(_windowManager, manager => manager.ActiveWindow)
                 .DisposeWith(d);
-            
+
             // Enable automatic UserInfo refresh when window gains focus
             loginManager.RefreshOnObservable(
                 this.WhenAnyValue(vm => vm.IsActive).ToObservable()
             ).DisposeWith(d);
-            
+
             overlayController.WhenAnyValue(oc => oc.CurrentOverlay)
                 .BindTo(this, vm => vm.CurrentOverlay)
                 .DisposeWith(d);
-            
+
             eventBus
                 .ObserveMessages<CliMessages.CollectionAddStarted>()
                 .ObserveOnUIThreadDispatcher()
                 .Subscribe(this, static (_, self) =>
                 {
                     using var disposable = self.BringWindowToFront.Execute(System.Reactive.Unit.Default).Subscribe();
-                    
+
                     self._notificationService.ShowToast(Language.ToastNotification_Adding_new_Collection_to_Library);
                 })
                 .DisposeWith(d);
-            
+
             eventBus
                 .ObserveMessages<CliMessages.CollectionAddSucceeded>()
                 .ObserveOnUIThreadDispatcher()
@@ -163,7 +161,7 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
                     );
                 })
                 .DisposeWith(d);
-            
+
             eventBus
                 .ObserveMessages<CliMessages.CollectionAddFailed>()
                 .ObserveOnUIThreadDispatcher()
@@ -171,10 +169,14 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
                 {
                     switch (message.Reason)
                     {
+                        case FailureReason.NotLoggedIn:
+                            self._notificationService.ShowToast(Language.ToastNotification_Download_failed__User_is_not_logged_in,
+                                ToastNotificationVariant.Failure);
+                            return;
                         case FailureReason.GameNotManaged gameNotManaged:
                             self._notificationService.ShowToast(
                                 string.Format(Language.ToastNotification_Collection_Add_failed___0__is_not_a_managed_game, gameNotManaged.Game),
-                                ToastNotificationVariant.Failure  
+                                ToastNotificationVariant.Failure
                             );
                             return;
                         case FailureReason.Unknown unknown:
@@ -184,7 +186,7 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
                             );
                             return;
                     }
-                })  
+                })
                 .DisposeWith(d);
 
             eventBus
@@ -193,11 +195,11 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
                 .Subscribe(this, static (message, self) =>
                 {
                     using var _ = self.BringWindowToFront.Execute(System.Reactive.Unit.Default).Subscribe();
-                    
+
                     self._notificationService.ShowToast(Language.ToastNotification_Mod_Download_started);
                 })
                 .DisposeWith(d);
-            
+
             eventBus
                 .ObserveMessages<CliMessages.ModDownloadSucceeded>()
                 .ObserveOnUIThreadDispatcher()
@@ -209,7 +211,7 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
                     );
                 })
                 .DisposeWith(d);
-            
+
             eventBus
                 .ObserveMessages<CliMessages.ModDownloadFailed>()
                 .ObserveOnUIThreadDispatcher()
@@ -242,7 +244,7 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
                             );
                             return;
                     }
-                })  
+                })
                 .DisposeWith(d);
 
             R3.Disposable.Create(this, vm =>
@@ -298,7 +300,7 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
         if (gameInstallation.Game is not IGame game) return Optional<LoadoutId>.None;
         return _serviceProvider.GetRequiredService<ILoadoutManager>().GetCurrentlyActiveLoadout(gameInstallation);
     }
-    
+
     private IDisposable ConnectErrors(IServiceProvider provider)
     {
         var settings = provider.GetRequiredService<ISettingsManager>().Get<LoggingSettings>();
@@ -317,7 +319,7 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
                     {
                         details = $"""
                                   ```
-                                  {msg.Exception}
+                                  {LogPrivacy.Redact(msg.Exception.ToString())}
                                   ``` 
                                   """;
                     }
@@ -333,12 +335,12 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
         // of the VM because the MainWindowViewModel gets disposed last, after its contents.
         _windowManager.SaveWindowState(this);
     }
-    
+
     public WindowId WindowId { get; } = WindowId.NewId();
 
     /// <inheritdoc/>
     [Reactive] public bool IsActive { get; set; }
-    
+
     [Reactive]
     public IOverlayViewModel? CurrentOverlay { get; set; }
 

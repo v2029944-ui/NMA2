@@ -1,7 +1,7 @@
 <reactiveUi:ReactiveUserControl
     x:TypeArguments="collectionDownload:ICollectionDownloadViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -14,6 +14,11 @@
     xmlns:resources="clr-namespace:NexusMods.App.UI.Resources"
     mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
     x:Class="NexusMods.App.UI.Pages.CollectionDownload.CollectionDownloadView">
+    <reactiveUi:ReactiveUserControl.Styles>
+        <StyleInclude Source="avares://NexusMods.App.UI/Styles/Collections/TreeDataGridCollectionDownloadStyles.axaml" />
+        <StyleInclude Source="avares://NexusMods.App.UI/Styles/Collections/CollectionDownloadPageStyles.axaml" />
+    </reactiveUi:ReactiveUserControl.Styles>
+
 
     <Design.DataContext>
         <collectionDownload:CollectionDownloadDesignViewModel />
@@ -125,7 +130,7 @@
                                     <Image x:Name="CollectionImage" />
                                 </Border>
                                 <StackPanel>
-                                    <TextBlock x:Name="Title">Collection download</TextBlock>
+                                    <TextBlock x:Name="Title" Text="{x:Static loc:UiText.CollectionDownloadTitle}" />
                                     <TextBlock x:Name="CollectionName" />
                                 </StackPanel>
                             </DockPanel>
@@ -234,7 +239,7 @@
                 <TabItem x:Name="OptionalTab" Content="{StaticResource TabItemContent}">
                     <TabItem.Header>
                         <StackPanel x:Name="OptionalModsPanel" Classes="TabItemHeaderStack">
-                            <TextBlock>Optional</TextBlock>
+                            <TextBlock Text="{x:Static loc:UiText.OptionalModsTab}" />
                             <Border>
                                 <TextBlock x:Name="OptionalDownloadsCount" />
                             </Border>

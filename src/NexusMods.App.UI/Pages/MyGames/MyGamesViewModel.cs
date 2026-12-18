@@ -56,7 +56,6 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
     private readonly ILibraryService _libraryService;
     private readonly CollectionDownloader _collectionDownloader;
     private readonly IWindowManager _windowManager;
-    private readonly IJobMonitor _jobMonitor;
     private readonly IOverlayController _overlayController;
     private readonly IConnection _connection;
     private readonly IServiceProvider _serviceProvider;
@@ -84,7 +83,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
 
         _collectionDownloader = serviceProvider.GetRequiredService<CollectionDownloader>();
         _libraryService = serviceProvider.GetRequiredService<ILibraryService>();
-        _jobMonitor = serviceProvider.GetRequiredService<IJobMonitor>();
+        var jobMonitor = serviceProvider.GetRequiredService<IJobMonitor>();
         _overlayController = overlayController;
         _connection = conn;
         _loadoutManager = serviceProvider.GetRequiredService<ILoadoutManager>();
@@ -102,7 +101,14 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
         var notifications = serviceProvider.GetRequiredService<IWindowNotificationService>();
         this.WhenActivated(d =>
             {
+                // The bound Jobs collection can change on a worker thread. Read snapshots
+                // of the two relevant job types while this page is active.
+                var jobs = jobMonitor.GetObservableChangeSet<IJobDefinition>()
+                    .Filter(static job => job.Definition is CreateLoadoutJob or UnmanageGameJob)
+                    .AsObservableCache(applyLocking: true)
+                    .DisposeWith(d);
                 var detected = new SourceList<GameInstallation>().DisposeWith(d);
+                HashSet<GameInstallation> unavailable = [];
                 var available = new ObservableCollectionExtended<IViewModelInterface>();
                 _supportedGames = new ReadOnlyObservableCollection<IViewModelInterface>(available);
                 detected.Connect()
@@ -115,6 +121,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                                 ChangeFolder(async () => await folders.ForgetAsync(installation)));
                             vm.AddGameCommand = ReactiveCommand.CreateFromTask(async () =>
                             {
+                                if (GetJobRunningForGameInstallation(installation, jobs).IsT1) return;
                                 try { await AddGameHandler(installation, vm); }
                                 catch (Exception ex)
                                 {
@@ -122,11 +129,11 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                                     vm.State = GetLoadout(conn, installation).HasValue ? GameWidgetState.ManagedGame : GameWidgetState.DetectedGame;
                                     await MessageBoxOkViewModel.Show(serviceProvider, installation.Game.DisplayName, UiText.GameAddFailed);
                                 }
-                            });
+                            }, canExecute: Observable.Return(!unavailable.Contains(installation)));
 
                             vm.RemoveAllLoadoutsCommand = ReactiveCommand.CreateFromTask(async () =>
                             {
-                                if (GetJobRunningForGameInstallation(installation).IsT2) return;
+                                if (GetJobRunningForGameInstallation(installation, jobs).IsT2) return;
 
                                 var filesToDelete = libraryDataProviders.SelectMany(dataProvider => dataProvider.GetAllFiles(installation.Game.GameId)).ToArray();
                                 var totalSize = filesToDelete.Sum(static Size (file) => file.Size);
@@ -163,7 +170,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                                 .Select(c => c > 0)
                                 .DistinctUntilChanged();
 
-                            var job = GetJobRunningForGameInstallation(installation);
+                            var job = GetJobRunningForGameInstallation(installation, jobs);
 
                             // fixes when the page loads and a job is still running
                             vm.State = job.Value switch
@@ -181,9 +188,27 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                     .SubscribeWithErrorLogging()
                     .DisposeWith(d);
 
-                void Populate(IReadOnlyList<GameInstallation> games, string? emptyStatus = null)
+                (GameDiscoveryResult Result, HashSet<GameInstallation> Missing) Discover()
                 {
-                    DetectionStatus = games.Count == 0 ? emptyStatus ?? UiText.GamesMissing : string.Empty;
+                    var result = gameRegistry is IGameDiscovery discovery
+                        ? discovery.DiscoverGames()
+                        : new GameDiscoveryResult(gameRegistry.LocateGameInstallations(), HasErrors: false);
+                    var missing = result.Installations.Where(static game => !IsAvailable(game)).ToHashSet();
+                    return (result, missing);
+                }
+
+                void Populate((GameDiscoveryResult Result, HashSet<GameInstallation> Missing) snapshot)
+                {
+                    var games = snapshot.Result.Installations;
+                    unavailable = snapshot.Missing;
+                    DetectionStatus = (games.Length, snapshot.Result.HasErrors, unavailable.Count) switch
+                    {
+                        (0, true, _) => UiText.GameSearchFailed,
+                        (0, false, _) => UiText.GamesMissing,
+                        (_, _, > 0) => UiText.ManualGameUnavailable,
+                        (_, true, _) => UiText.GameSearchPartial,
+                        _ => string.Empty,
+                    };
                     detected.Edit(items =>
                     {
                         items.Clear();
@@ -218,7 +243,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                         if (await change() is not { } result) return;
                         if (result.Status is GameFolderStatus.Saved or GameFolderStatus.Forgotten)
                         {
-                            var installations = await Task.Run(() => gameRegistry.LocateGameInstallations());
+                            var installations = await Task.Run(Discover).ConfigureAwait(true);
                             if (d.IsDisposed) return;
                             Populate(installations);
                             var message = result.Status == GameFolderStatus.Saved ? UiText.ManualFolderSaved : UiText.ManualFolderForgotten;
@@ -242,23 +267,24 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                 }
 
                 DetectionStatus = UiText.GamesSearching;
-                Observable.FromAsync(token => Task.Run(gameRegistry.LocateGameInstallations, token))
+                Observable.FromAsync(token => Task.Run(Discover, token))
                     .OnUI()
                     .Subscribe(
-                        games => Populate(games),
+                        Populate,
                         error =>
                         {
                             logger.LogWarning(error, "Could not detect installed games");
-                            Populate([], UiText.GameSearchFailed);
+                            Populate((new GameDiscoveryResult([], HasErrors: true), []));
                         })
                     .DisposeWith(d);
             }
         );
     }
 
-    private OneOf<None, CreateLoadoutJob, UnmanageGameJob> GetJobRunningForGameInstallation(GameInstallation installation)
+    private static OneOf<None, CreateLoadoutJob, UnmanageGameJob> GetJobRunningForGameInstallation(
+        GameInstallation installation, IObservableCache<IJob, JobId> jobs)
     {
-        foreach (var job in _jobMonitor.Jobs)
+        foreach (var job in jobs.Items)
         {
             if (job.Status != JobStatus.Running) continue;
 
@@ -281,18 +307,37 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
             await _collectionDownloader.DeleteCollection(collection);
         }
     }
-    
+
+    private static bool IsAvailable(GameInstallation installation)
+    {
+        if (installation.LocatorResult.Locator is not IManualGameFolders) return true;
+
+        try
+        {
+            return installation.Locations.ToAbsolutePath(installation.Game.GetPrimaryFile(installation)).FileExists;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     private async Task AddGameHandler(GameInstallation installation, IGameWidgetViewModel vm)
     {
-        if (GetJobRunningForGameInstallation(installation).IsT1) return;
+        // The user may have disconnected the disk after opening the page.
+        if (installation.LocatorResult.Locator is IManualGameFolders && !await Task.Run(() => IsAvailable(installation)).ConfigureAwait(true))
+        {
+            await MessageBoxOkViewModel.Show(_serviceProvider, installation.Game.DisplayName, UiText.ManualGameUnavailable).ConfigureAwait(true);
+            return;
+        }
 
         vm.State = GameWidgetState.AddingGame;
         var loadout = await Task.Run(async () => await ManageGame(installation));
-        
+
         // Check if there are external changes
-        var changeEntries = await GetExternalChangesItems(loadout);
+        var changeEntries = GetExternalChangesItems(loadout);
         vm.State = GameWidgetState.ManagedGame;
-        
+
         // Offer to clean them up
         if (changeEntries.Length > 0)
         {
@@ -303,7 +348,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                 changeEntries,
                 installation
             );
-            
+
             if (result == revert)
             {
                 // Revert the loadout creation
@@ -318,21 +363,21 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                 await CleanGameFolder(installation, loadout);
                 vm.State = GameWidgetState.ManagedGame;
             }
-            
+
             // do nothing, so keep the files
         }
         NavigateToLoadoutLibrary(_connection, installation);
     }
-    
-    private ValueTask<LoadoutItemWithTargetPath.ReadOnly[]> GetExternalChangesItems(Loadout.ReadOnly loadout)
+
+    private LoadoutItemWithTargetPath.ReadOnly[] GetExternalChangesItems(Loadout.ReadOnly loadout)
     {
         var db = _connection.Db;
         if (!LoadoutOverridesGroup.FindByOverridesFor(db, loadout.Id).TryGetFirst(out var overrideGroup))
-            return ValueTask.FromResult<LoadoutItemWithTargetPath.ReadOnly[]>([]);
+            return [];
 
-        return ValueTask.FromResult(overrideGroup.AsLoadoutItemGroup().Children.OfTypeLoadoutItemWithTargetPath().ToArray());
+        return overrideGroup.AsLoadoutItemGroup().Children.OfTypeLoadoutItemWithTargetPath().ToArray();
     }
-    
+
     private async Task<ButtonDefinitionId> ShowCleanGameFolderDialog(
         ButtonDefinitionId revert,
         ButtonDefinitionId doNothing,
@@ -342,7 +387,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
     {
         var markdownVm = _serviceProvider.GetRequiredService<IMarkdownRendererViewModel>();
         markdownVm.Contents = string.Format(UiText.ExistingFiles, changeEntries.Length);
-        
+
         var dialog = DialogFactory.CreateStandardDialog(
             title: string.Format(UiText.UncleanFolder, installation.Game.DisplayName),
             new StandardDialogParameters()
@@ -356,16 +401,16 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                 new DialogButtonDefinition(UiText.CleanFolder, clean, ButtonAction.Accept, ButtonStyling.Primary),
             ]
         );
-        
+
         return (await _windowManager.ShowDialog(dialog, DialogWindowType.Modal)).ButtonId;
     }
-    
+
     private async Task CleanGameFolder(GameInstallation installation, Loadout.ReadOnly loadout)
     {
         var db = _connection.Db;
         var tx = _connection.BeginTransaction();
-        var changeEntries = await GetExternalChangesItems(loadout.Rebase()); 
-        
+        var changeEntries = GetExternalChangesItems(loadout.Rebase());
+
         // Remove items from External Changes mod
         foreach (var entry in changeEntries)
         {
@@ -376,7 +421,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
         loadout = loadout.Rebase();
         var game = installation.GetGame();
         var syncer = game.Synchronizer;
-        
+
         // Apply clean state to game folder
         await syncer.Synchronize(Loadout.Load(db, loadout));
     }
@@ -398,7 +443,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
         var loadout = Loadout.All(conn.Db).FirstOrOptional(loadout => loadout.IsVisible() && loadout.InstallationInstance.Equals(installation));
         return loadout.HasValue ? loadout.Value.LoadoutId : Optional<LoadoutId>.None;
     }
-    
+
     private void NavigateToLoadoutLibrary(IConnection conn, GameInstallation installation)
     {
         var fistLoadout = GetLoadout(conn, installation);
@@ -407,7 +452,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
         Dispatcher.UIThread.Invoke(() =>
             {
                 var workspaceController = _windowManager.ActiveWorkspaceController;
-                
+
                 workspaceController.ChangeOrCreateWorkspaceByContext(
                     context => context.LoadoutId == loadoutId,
                     () => new PageData

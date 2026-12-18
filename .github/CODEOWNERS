@@ -1,0 +1,7 @@
+/native/                                  @v2029944-ui
+/.github/                                 @v2029944-ui
+/scripts/                                 @v2029944-ui
+/build-nma2.ps1                           @v2029944-ui
+/src/NexusMods.Networking.NexusWebApi/Auth/ @v2029944-ui
+/src/NexusMods.DataModel/Import/            @v2029944-ui
+/src/NexusMods.Features.Updates/           @v2029944-ui

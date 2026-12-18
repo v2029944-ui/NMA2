@@ -31,6 +31,31 @@ public sealed class ImageComponent : AValueComponent<Bitmap>, IItemModelComponen
     /// <inheritdoc/>
     public ImageComponent(Bitmap value) : base(value) { }
 
+    private IObservable<Bitmap>? _rowImages;
+    private IDisposable? _visibleSubscription;
+
+    /// <summary>Image loading is independent of row sorting and filtering. Subscribe only while a row is realized.</summary>
+    internal static ImageComponent WhenVisible(Bitmap placeholder, IObservable<Bitmap> images) =>
+        new(placeholder) { _rowImages = images };
+
+    internal void SetRowVisible(bool visible)
+    {
+        if (IsDisposed || _rowImages is null) return;
+        if (visible)
+            _visibleSubscription ??= _rowImages.OnUI().SubscribeWithErrorLogging(image => Value.Value = image);
+        else
+        {
+            _visibleSubscription?.Dispose();
+            _visibleSubscription = null;
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) SetRowVisible(false);
+        base.Dispose(disposing);
+    }
+
     public static ImageComponent FromPipeline<TId>(
         IResourceLoader<TId, Bitmap> pipeline,
         TId id,

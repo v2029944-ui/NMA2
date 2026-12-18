@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Reactive;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -41,6 +42,20 @@ public class Program
         if (OperatingSystem.IsWindows())
             ConsoleHelper.EnsureConsole();
 
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            NLog.LogManager.GetLogger("NexusMods.App.Program").Fatal(e.ExceptionObject as Exception, CultureInfo.InvariantCulture, "Unhandled application failure");
+            NLog.LogManager.Flush(TimeSpan.FromSeconds(2));
+        };
+        TaskScheduler.UnobservedTaskException += static (sender, e) =>
+        {
+            if (_logger is { } logger)
+                LogMessages.UnobservedTaskException(logger, e.Exception, sender, sender?.GetType());
+            else
+                NLog.LogManager.GetLogger("NexusMods.App.Program").Error(e.Exception, CultureInfo.InvariantCulture, "Unobserved background task failure");
+            e.SetObserved();
+        };
+
         var startupMode = StartupMode.Parse(args);
         if (startupMode.SelfTest)
         {
@@ -50,11 +65,65 @@ public class Program
                 Console.Error.WriteLine("Run --self-test in a fresh copy of NMA2.");
                 return 2;
             }
+            if (OperatingSystem.IsLinux() && ApplicationConstants.InstallationMethod == InstallationMethod.AppImage)
+                return RunAppImageSelfTest(startupMode);
+
             Environment.SetEnvironmentVariable("NMA2_PORTABLE", "1");
         }
+        else if (OperatingSystem.IsLinux() && NmaPaths.IsPortable && ApplicationConstants.InstallationMethod == InstallationMethod.AppImage)
+        {
+            Console.Error.WriteLine("An AppImage cannot store portable data. Use the extracted ZIP or unset NMA2_PORTABLE.");
+            return 2;
+        }
 
+        return Run(startupMode);
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("linux")]
+    private static int RunAppImageSelfTest(StartupMode startupMode)
+    {
+        // AppImage mounts the executable directory read-only. Isolate all settings,
+        // account markers, databases and the CLI sync file before creating either host.
+        var home = Directory.CreateTempSubdirectory("nma2-self-test-");
+        try
+        {
+            Environment.SetEnvironmentVariable("NMA2_PORTABLE", null);
+            Environment.SetEnvironmentVariable("HOME", home.FullName);
+            Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", home.CreateSubdirectory(".config").FullName);
+            Environment.SetEnvironmentVariable("XDG_CACHE_HOME", home.CreateSubdirectory(".cache").FullName);
+            Environment.SetEnvironmentVariable("XDG_DATA_HOME", home.CreateSubdirectory(".local/share").FullName);
+            Environment.SetEnvironmentVariable("XDG_STATE_HOME", home.CreateSubdirectory(".local/state").FullName);
+            Environment.SetEnvironmentVariable("XDG_RUNTIME_DIR", Directory.CreateDirectory(Path.Combine(home.FullName, "run"),
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute).FullName);
+
+            // Fail closed if an early filesystem initialization cached the user's paths.
+            var fs = FileSystem.Shared;
+            KnownPath[] paths = [KnownPath.XDG_DATA_HOME, KnownPath.XDG_STATE_HOME, KnownPath.XDG_RUNTIME_DIR, KnownPath.LocalApplicationDataDirectory];
+            if (paths.Any(path => !fs.GetKnownPath(path).ToString().StartsWith(home.FullName + "/", StringComparison.Ordinal)))
+            {
+                Console.Error.WriteLine("Could not isolate the AppImage self-test profile.");
+                return 2;
+            }
+
+            return Run(startupMode);
+        }
+        finally
+        {
+            home.Delete(recursive: true);
+        }
+    }
+
+    private static int Run(StartupMode startupMode)
+    {
         MainThreadData.SetMainThread();
 
+        using var host = CreateApplicationHost(startupMode);
+        StartServices(host, startupMode);
+        return RunApplication(host, startupMode);
+    }
+
+    private static IHost CreateApplicationHost(StartupMode startupMode)
+    {
         LoggingSettings loggingSettings;
         ExperimentalSettings experimentalSettings;
         GameLocatorSettings gameLocatorSettings;
@@ -70,16 +139,13 @@ public class Program
             gameLocatorSettings = settingsManager.Get<GameLocatorSettings>();
         }
 
-        using var host = BuildHost(
-            startupMode,
-            loggingSettings,
-            experimentalSettings,
-            gameLocatorSettings
-        );
+        return BuildHost(startupMode, loggingSettings, experimentalSettings, gameLocatorSettings);
+    }
 
+    private static void StartServices(IHost host, StartupMode startupMode)
+    {
         var services = host.Services;
         _logger = services.GetRequiredService<ILogger<Program>>();
-
 
         // Okay to do wait here, as we are in the main process thread.
         host.StartAsync().Wait(timeout: TimeSpan.FromMinutes(5));
@@ -121,34 +187,32 @@ public class Program
             }
         }
 
-
         // Start the CLI server if we are the main process.
         var cliServer = services.GetService<CliServer>();
         cliServer?.StartCliServerAsync().Wait(timeout: TimeSpan.FromSeconds(5));
 
         LogMessages.RuntimeInformation(_logger, RuntimeInformation.OSDescription, RuntimeInformation.FrameworkDescription, ApplicationConstants.InstallationMethod);
-        TaskScheduler.UnobservedTaskException += (sender, eventArgs) =>
-        {
-            LogMessages.UnobservedTaskException(_logger, eventArgs.Exception, sender, sender?.GetType());
-            eventArgs.SetObserved();
-        };
 
         RxApp.DefaultExceptionHandler = Observer.Create<Exception>(ex =>
         {
             LogMessages.UnobservedReactiveThrownException(_logger, ex);
         });
+    }
 
-
+    private static int RunApplication(IHost host, StartupMode startupMode)
+    {
+        var services = host.Services;
         try
         {
             if (startupMode.RunAsMain)
             {
                 LogMessages.StartingProcess(_logger, Environment.ProcessPath, Environment.ProcessId, []);
-                
+
                 if (startupMode.ShowUI)
                 {
                     var task = RunCliTaskAsMain(services, startupMode);
-                    Startup.Main(services, []);
+                    var exitCode = Startup.Main(services, []);
+                    if (exitCode != 0) return exitCode;
                     if (startupMode.SelfTest && !startupMode.WindowReady) return 1;
                     return task.Result;
                 }
@@ -324,16 +388,20 @@ public class Program
         fileTarget.ArchiveOldFileOnStartup = true;
         fileTarget.MaxArchiveFiles = settings.MaxArchivedFiles;
         fileTarget.MaxArchiveDays = (int)settings.ProcessLogRetentionSpan.TotalDays;
-        fileTarget.Layout = defaultLayout;
+        fileTarget.Layout = LogPrivacy.LayoutFor(defaultLayout);
         fileTarget.Header = defaultHeader;
 
         if (settings.LogToConsole)
         {
-            var consoleTarget = new ConsoleTarget("console")
+            var layout = LogPrivacy.LayoutFor("${processtime} [${level:uppercase=true}] ${message:withexception=true}");
+            ConsoleTarget? console = new("console");
+            try
             {
-                Layout = "${processtime} [${level:uppercase=true}] ${message:withexception=true}",
-            };
-            config.AddRuleForAllLevels(consoleTarget);
+                console.Layout = layout;
+                config.AddRuleForAllLevels(console);
+                console = null; // Owned by NLog once the rule has been registered.
+            }
+            finally { console?.Dispose(); }
         }
 
         config.AddRuleForAllLevels(fileTarget);

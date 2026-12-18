@@ -53,6 +53,26 @@ public abstract class AReactiveContentControl<TContent> : ContentControl
     where TContent : class
 {
     private readonly SerialDisposable _serialDisposable = new();
+    private IComponentTemplate? _template;
+    private Control? _child;
+    private Border? _frame;
+    private string? _style;
+
+    // Only reuse a visual within its own cell. Changing the component kind can change
+    // the control type, commands and compiled binding paths.
+    protected Control? BindComponent(IComponentTemplate template, IItemModelComponent component)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        if (!ReferenceEquals(_template, template))
+        {
+            if (_child != null) _child.DataContext = null;
+            _child = template.DataTemplate.Build(null);
+            _template = _child is null ? null : template;
+        }
+
+        if (_child != null) _child.DataContext = component;
+        return _child;
+    }
 
     /// <summary>
     /// Builds and sets the content control for the given content.
@@ -89,7 +109,7 @@ public abstract class AReactiveContentControl<TContent> : ContentControl
         return GetObservable(content).ObserveOnUIThreadDispatcher().Subscribe((this, content), static (_, state) =>
         {
             var (self, contentState) = state;
-            if (self.Presenter is null) return;
+            if (self.Presenter is null || !ReferenceEquals(self.Content, contentState)) return;
 
             BuildAndSetContentControl(self, contentState);
         });
@@ -106,6 +126,11 @@ public abstract class AReactiveContentControl<TContent> : ContentControl
             if (change.NewValue is not TContent content)
             {
                 _serialDisposable.Disposable = null;
+                // A fallback can be a static icon or label with no binding to clear.
+                if (Presenter != null && _frame != null)
+                    SetContentControl(null, Optional<string>.None);
+                else if (_child != null)
+                    _child.DataContext = null;
                 return;
             }
 
@@ -136,28 +161,37 @@ public abstract class AReactiveContentControl<TContent> : ContentControl
     {
         if (Presenter is null) throw new InvalidOperationException();
 
-        // NOTE(erri120): somewhat of a hack but this allows styles selector to work properly
-        // otherwise there would be no parent to select. We can't select ContentPresenter
-        // from styles because that's part of the template, and we can't use /template/
-        // because the parent is generic, and generics don't work in style selectors...
-        var border = new Border();
-        if (newClass.HasValue) border.Classes.Set(newClass.Value, true);
-
-        // NOTE(erri120): need to make sure that the fallback control is properly detached from
-        // the old border before attaching to the new border.
-        if (contentControl?.Parent is Border existingBorder)
+        // The border is the style target for generic column controls.
+        _frame ??= new Border();
+        var style = newClass.HasValue ? newClass.Value : null;
+        if (!string.Equals(_style, style, StringComparison.Ordinal))
         {
-            existingBorder.Child = null;
+            if (_style != null) _frame.Classes.Set(_style, false);
+            if (style != null) _frame.Classes.Set(style, true);
+            _style = style;
         }
 
-        border.Child = contentControl;
-        Presenter.Content = border;
+        if (!ReferenceEquals(_frame.Child, contentControl))
+        {
+            if (_child != null && !ReferenceEquals(_child, contentControl)) _child.DataContext = null;
+            if (contentControl?.Parent is Border previous) previous.Child = null;
+            _frame.Child = contentControl;
+        }
+
+        if (!ReferenceEquals(Presenter.Content, _frame)) Presenter.Content = _frame;
+    }
+
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        if (_serialDisposable.Disposable == null && Content is TContent content)
+            _serialDisposable.Disposable = Subscribe(content);
     }
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         base.OnUnloaded(e);
-        
+
         _serialDisposable.Disposable = null;
     }
 }
@@ -177,14 +211,8 @@ public class ComponentControl<TKey> : AReactiveContentControl<CompositeItemModel
         if (ComponentTemplate is null) throw new InvalidOperationException();
         if (!itemModel.TryGet(ComponentTemplate.ComponentKey, ComponentTemplate.ComponentType, out var component)) return Fallback;
 
-        // NOTE(erri120): DataTemplate.Build doesn't use the
-        // data you give it, need to manually set the DataContext.
-        // Otherwise. the new control will inherit the parent context,
-        // which is CompositeItemModel<TKey>.
-        var control = ComponentTemplate.DataTemplate.Build(data: null);
+        var control = BindComponent(ComponentTemplate, component);
         if (control is null) return Fallback;
-
-        control.DataContext = component;
         contentPresenterClass = ComponentTemplate.ComponentKey.Value;
         return control;
     }
@@ -224,14 +252,8 @@ public class MultiComponentControl<TKey> : AReactiveContentControl<CompositeItem
         {
             if (!itemModel.TryGet(template.ComponentKey, template.ComponentType, out var component)) continue;
 
-            // NOTE(erri120): DataTemplate.Build doesn't use the
-            // data you give it, need to manually set the DataContext.
-            // Otherwise. the new control will inherit the parent context,
-            // which is CompositeItemModel<TKey>.
-            var control = template.DataTemplate.Build(data: null);
+            var control = BindComponent(template, component);
             if (control is null) continue;
-
-            control.DataContext = component;
             contentPresenterClass = template.ComponentKey.Value;
             return control;
         }

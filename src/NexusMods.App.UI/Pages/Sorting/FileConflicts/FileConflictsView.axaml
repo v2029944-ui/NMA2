@@ -1,6 +1,6 @@
 <sdk:R3UserControl x:TypeArguments="local:IFileConflictsViewModel"
                    xmlns="https://github.com/avaloniaui"
-                   xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk"
+                   xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -11,6 +11,11 @@
                    xmlns:icons="clr-namespace:NexusMods.UI.Sdk.Icons;assembly=NexusMods.UI.Sdk"
                    mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
                    x:Class="NexusMods.App.UI.Pages.Sorting.FileConflictsView">
+    <sdk:R3UserControl.Styles>
+        <StyleInclude Source="avares://NexusMods.App.UI/Styles/Sorting/TreeDataGridFileConflictsStyles.axaml" />
+        <StyleInclude Source="avares://NexusMods.App.UI/Styles/Sorting/FileConflictsStyles.axaml" />
+    </sdk:R3UserControl.Styles>
+
 
     <controls:EmptyState x:Name="EmptyState"
                          Header="{x:Static loc:UiText.NoConflicts}">

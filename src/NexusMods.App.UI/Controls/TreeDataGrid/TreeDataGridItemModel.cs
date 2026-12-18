@@ -22,6 +22,10 @@ public interface ITreeDataGridItemModel : IReactiveR3Object
 public class TreeDataGridItemModel : ReactiveR3Object, ITreeDataGridItemModel
 {
     public ReactiveProperty<bool> IsSelected { get; } = new(value: false);
+
+    // Reuse these sources for rows whose child count cannot change in place.
+    internal static readonly IObservable<bool> AlwaysHasChildren = Observable.Return(true);
+    internal static readonly IObservable<bool> NeverHasChildren = Observable.Return(false);
 }
 
 public interface ITreeDataGridItemModel<out TModel, TKey> : ITreeDataGridItemModel
@@ -60,111 +64,86 @@ public class TreeDataGridItemModel<TModel, TKey> : TreeDataGridItemModel, ITreeD
 
     public IObservable<IChangeSet<TModel, TKey>> ChildrenObservable { get; init; }
 
-    private ObservableList<TModel> _children = [];
-    private readonly INotifyCollectionChangedSynchronizedViewList<TModel> _childrenView;
-
-    private readonly BehaviorSubject<bool> _childrenCollectionInitialization = new(initialValue: false);
+    private ChildRows? _children;
+    private bool _hasActivated;
 
     [DebuggerBrowsable(state: DebuggerBrowsableState.Never)]
-    public IEnumerable<TModel> Children
-    {
-        get
-        {
-            // NOTE(erri120): When this item model gets disposed, all children get disposed, and then
-            // we clear the children observable list which can trigger the TreeDataGrid to access this.
-            return InitAndGetChildren();
-        }
-    }
+    public IEnumerable<TModel> Children => InitAndGetChildren();
 
     /// <summary>
-    /// Initializes the children collection and returns it.
-    /// The children remain active until the parent model is disposed, even if the parent is collapsed.
+    /// TreeDataGrid reads Children before setting IsExpanded. Keep the same live view across
+    /// collapses and reactivation so that selections continue to refer to the same rows.
     /// </summary>
     public IEnumerable<TModel> InitAndGetChildren()
     {
+        // Clearing the list on disposal can cause the grid to query it again.
         if (_isDisposed) return [];
-        _childrenCollectionInitialization.OnNext(true);
-        return _childrenView;
+
+        var children = _children ??= new ChildRows();
+        if (_hasActivated) children.Connect(ChildrenObservable);
+        return children.View;
     }
 
     private bool _isExpanded;
     public bool IsExpanded
     {
         get => _isExpanded;
-        set
-        {
-            if (_isExpanded && !value) _childrenCollectionInitialization.OnNext(false);
-            RaiseAndSetIfChanged(ref _isExpanded, value);
-        }
+        set => RaiseAndSetIfChanged(ref _isExpanded, value);
     }
 
     private readonly IDisposable _modelActivationDisposable;
 
-    private readonly SerialDisposable _childrenCollectionInitializationSerialDisposable = new();
-    private readonly SerialDisposable _childrenObservableSerialDisposable = new();
-
     protected TreeDataGridItemModel(IObservable<bool>? hasChildrenObservable = null,
         IObservable<IChangeSet<TModel, TKey>>? childrenObservable = null)
     {
-        HasChildrenObservable = hasChildrenObservable ?? Observable.Return(false);
+        HasChildrenObservable = hasChildrenObservable ?? NeverHasChildren;
         ChildrenObservable = childrenObservable ?? Observable.Empty<IChangeSet<TModel, TKey>>();
-        _childrenView = _children.ToNotifyCollectionChanged();
 
         _modelActivationDisposable = WhenModelActivated(this, static (model, disposables) =>
         {
             // NOTE(erri120): TreeDataGrid uses `HasChildren` to show/hide the expander.
-            model.HasChildrenObservable
-                .OnUI()
-                .SubscribeWithErrorLogging(hasChildren => model._hasChildren.Value = hasChildren)
-                .AddTo(disposables);
+            if (ReferenceEquals(model.HasChildrenObservable, AlwaysHasChildren))
+                model._hasChildren.Value = true;
+            else if (!ReferenceEquals(model.HasChildrenObservable, NeverHasChildren))
+                model.HasChildrenObservable
+                    .OnUI()
+                    .SubscribeWithErrorLogging(hasChildren => model._hasChildren.Value = hasChildren)
+                    .AddTo(disposables);
 
-            // NOTE(erri120): We only do this once. If you have an expanded parent and scroll
-            // past it, we don't want the subscription to be disposed.
-            if (model._childrenCollectionInitializationSerialDisposable.Disposable is null)
-            {
-                // NOTE(erri120): TreeDataGrid accesses the `Children` collection only when
-                // the user opens the expander. The order is as follows:
-                // 1) TreeDataGrid checks `HasChildren` to show/hide the expander.
-                // 2) The user clicks on the visible expander icon.
-                // 3) TreeDataGrid checks `Children` first, since `HasChildren` and the `Children` collection
-                //    can be out-of-sync, TreeDataGrid will check if there are any children and possibly
-                //    hides the expander even if `HasChildren` is `true`.
-                // 4) If `Children` is non-empty, TreeDataGrid sets `IsExpanded` to `true` and adds rows to the tree.
-                // To get a lazy-initialized collection, we use the `Children` getter to introduce a side effect
-                // that will activate the subject below.
-                // Since this ordering is depended on the TreeDataGrid implementation, it's not very robust and
-                // mostly out of our control.
-                // Additionally, subscribing to `ChildrenObservable` has to return at least one item immediately,
-                // otherwise we return an empty collection.
-                model._childrenCollectionInitializationSerialDisposable.Disposable = model._childrenCollectionInitialization
-                    .DistinctUntilChanged()
-                    .Subscribe(model, onNext: static (isInitializing, model) =>
-                    {
-                        // NOTE(erri120): Lazy-init the subscription. Previously, we'd re-subscribe to the children observable
-                        // and clear all previous values. This broke the TreeDataGrid selection code. Instead, we'll have a lazy
-                        // observable. When the parent gets expanded for the first time, we'll set up this subscription and keep
-                        // it alive for the entire lifetime of the parent.
-                        if (isInitializing && model._childrenObservableSerialDisposable.Disposable is null)
-                        {
-                            model._childrenObservableSerialDisposable.Disposable = model.ChildrenObservable
-                                .OnUI()
-                                .Do(changeSet => model._children.ApplyChanges(changeSet))
-                                .DisposeMany()
-                                .SubscribeWithErrorLogging();
-                        }
-                    }, onCompleted: static (_, model) => CleanupChildren(model._children));
-            }
+            model._hasActivated = true;
+            model._children?.Connect(model.ChildrenObservable);
         });
     }
 
-    private static void CleanupChildren(ObservableList<TModel> children)
+    private sealed class ChildRows : IDisposable
     {
-        foreach (var child in children)
+        private readonly ObservableList<TModel> _items = [];
+        private readonly SerialDisposable _subscription = new();
+        private bool _connected;
+
+        public NotifyCollectionChangedSynchronizedViewList<TModel> View { get; }
+
+        public ChildRows() => View = _items.ToNotifyCollectionChanged();
+
+        public void Connect(IObservable<IChangeSet<TModel, TKey>> source)
         {
-            child.Dispose();
+            if (_connected) return;
+
+            // The initial change set may immediately cause the grid to query Children again.
+            _connected = true;
+            _subscription.Disposable = source
+                .OnUI()
+                .Do(_items.ApplyChanges)
+                .DisposeMany()
+                .SubscribeWithErrorLogging();
         }
 
-        children.Clear();
+        public void Dispose()
+        {
+            _subscription.Dispose();
+            _items.Clear();
+            View.Dispose();
+        }
     }
 
     private bool _isDisposed;
@@ -173,26 +152,22 @@ public class TreeDataGridItemModel<TModel, TKey> : TreeDataGridItemModel, ITreeD
         if (!_isDisposed)
         {
             _isDisposed = true;
-            
             if (disposing)
             {
-                Disposable.Dispose(
-                    _modelActivationDisposable,
-                    _childrenObservableSerialDisposable,
-                    _childrenCollectionInitialization,
-                    _childrenCollectionInitializationSerialDisposable,
-                    _hasChildren,
-                    IsSelected
-                );
+                _modelActivationDisposable.Dispose();
+                _children?.Dispose();
+                _hasChildren.Dispose();
+                IsSelected.Dispose();
             }
 
-            _children = null!;
+            _children = null;
         }
 
         base.Dispose(disposing);
     }
 
-    [MustDisposeResource] protected static IDisposable WhenModelActivated<TItemModel>(TItemModel model, Action<TItemModel, CompositeDisposable> block)
+    [MustDisposeResource]
+    protected static IDisposable WhenModelActivated<TItemModel>(TItemModel model, Action<TItemModel, CompositeDisposable> block)
         where TItemModel : ITreeDataGridItemModel
     {
         return model.WhenActivated(block);

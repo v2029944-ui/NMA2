@@ -45,10 +45,8 @@ public class NexusModsDownloadJob : INexusModsDownloadJob, IJobDefinitionWithSta
     {
         try
         {
-            var path = await HttpDownloadJob;
-
-
-            return path;
+            ArgumentNullException.ThrowIfNull(context);
+            return await context.Monitor.AwaitJobAsync(HttpDownloadJob, context.CancellationToken).ConfigureAwait(false);
         }
         catch (TaskCanceledException)
         {

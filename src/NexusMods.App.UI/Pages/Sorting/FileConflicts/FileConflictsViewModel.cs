@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Media.Imaging;
 using DynamicData;
+using NexusMods.Sdk;
 using DynamicData.Binding;
 using DynamicData.Kernel;
 using Microsoft.Extensions.DependencyInjection;
@@ -63,7 +64,7 @@ public class FileConflictsViewModel : AViewModel<IFileConflictsViewModel>, IFile
                 : ListSortDirection.Ascending;
             _sortDirectionCurrent.Value = newDirection;
         });
-        
+
         TreeDataGridAdapter = new FileConflictsTreeDataGridAdapter(serviceProvider, connection, synchronizer, SortDirectionCurrent.AsObservable(), loadoutId);
 
         this.WhenActivated(disposables =>
@@ -74,9 +75,9 @@ public class FileConflictsViewModel : AViewModel<IFileConflictsViewModel>, IFile
             {
                 await msg.Match<Task>(
                     viewConflictsMessage => HandleViewConflictsMessage(viewConflictsMessage, windowManager, serviceProvider),
-                    moveUp => Move(moveUp.Item.Key, moveUp.Item.Get<FileConflictsComponents.NeighbourIds>(FileConflictsColumns.IndexColumn.NeighbourIdsComponentKey), _sortDirectionCurrent.Value, moveUp: true), 
+                    moveUp => Move(moveUp.Item.Key, moveUp.Item.Get<FileConflictsComponents.NeighbourIds>(FileConflictsColumns.IndexColumn.NeighbourIdsComponentKey), _sortDirectionCurrent.Value, moveUp: true),
                     moveDown => Move(moveDown.Item.Key, moveDown.Item.Get<FileConflictsComponents.NeighbourIds>(FileConflictsColumns.IndexColumn.NeighbourIdsComponentKey), _sortDirectionCurrent.Value, moveUp: false)
-                );
+                ).ConfigureAwait(true);
             }).AddTo(disposables);
 
             // Update drop position indicator
@@ -85,7 +86,7 @@ public class FileConflictsViewModel : AViewModel<IFileConflictsViewModel>, IFile
                 var (sourceModels, targetModel, eventArgs) = dragDropPayload;
 
                 if (eventArgs.Position != TreeDataGridRowDropPosition.Inside) return;
-                    
+
                 // Update the drop position for the inside case to be before or after
                 eventArgs.Position = PointerIsInVerticalTopHalf(eventArgs) ? TreeDataGridRowDropPosition.Before : TreeDataGridRowDropPosition.After;
             }).AddTo(disposables);
@@ -130,8 +131,8 @@ public class FileConflictsViewModel : AViewModel<IFileConflictsViewModel>, IFile
     }
 
     private static async Task HandleViewConflictsMessage(
-        FileConflictsTreeDataGridAdapter.ViewConflictsMessage msg, 
-        IWindowManager windowManager, 
+        FileConflictsTreeDataGridAdapter.ViewConflictsMessage msg,
+        IWindowManager windowManager,
         IServiceProvider serviceProvider)
     {
         var db = serviceProvider.GetRequiredService<IConnection>().Db;
@@ -216,9 +217,9 @@ public class FileConflictsTreeDataGridAdapter : TreeDataGridAdapter<CompositeIte
     public Subject<OneOf.OneOf<ViewConflictsMessage, MoveUpCommandPayload, MoveDownCommandPayload>> MessageSubject { get; } = new();
 
     public FileConflictsTreeDataGridAdapter(
-        IServiceProvider serviceProvider, 
-        IConnection connection, 
-        ILoadoutSynchronizer synchronizer, 
+        IServiceProvider serviceProvider,
+        IConnection connection,
+        ILoadoutSynchronizer synchronizer,
         Observable<ListSortDirection> sortDirectionObservable,
         LoadoutId loadoutId) : base(serviceProvider)
     {
@@ -226,7 +227,7 @@ public class FileConflictsTreeDataGridAdapter : TreeDataGridAdapter<CompositeIte
         _synchronizer = synchronizer;
         _loadoutId = loadoutId;
         _modPageThumbnailPipeline = ImagePipelines.GetModPageThumbnailPipeline(serviceProvider);
-        
+
         var ascendingComparer = SortExpressionComparer<CompositeItemModel<EntityId>>.Ascending(
             item => item.Get<SharedComponents.IndexComponent>(FileConflictsColumns.IndexColumn.IndexComponentKey).SortIndex.Value
         );
@@ -240,7 +241,7 @@ public class FileConflictsTreeDataGridAdapter : TreeDataGridAdapter<CompositeIte
             .Select(direction => direction == ListSortDirection.Ascending ? ascendingComparer : descendingComparer)
             .DistinctUntilChanged();
 
-        _activationDisposable = this.WhenActivated( (self, disposables)  =>
+        _activationDisposable = this.WhenActivated((self, disposables) =>
         {
             comparerObservable
                 .Subscribe(comparer => CustomSortComparer.Value = comparer)
@@ -285,7 +286,7 @@ public class FileConflictsTreeDataGridAdapter : TreeDataGridAdapter<CompositeIte
                 adapter.MessageSubject.OnNext(new MoveDownCommandPayload(itemModel));
             })
         );
-        
+
         // IsActive styling
         model.SubscribeToComponentAndTrack<ValueComponent<bool>, FileConflictsTreeDataGridAdapter>(
             key: FileConflictsColumns.IsActiveComponentKey,
@@ -317,21 +318,18 @@ public class FileConflictsTreeDataGridAdapter : TreeDataGridAdapter<CompositeIte
         var itemModel = new CompositeItemModel<EntityId>(groupPriorityId);
 
         itemModel.Add(SharedColumns.Name.NameComponentKey, new NameComponent(value: loadoutGroup.AsLoadoutItem().Name));
-        ImageComponent? imageComponent = null;
-
-        if (loadoutGroup.TryGetAsLibraryLinkedLoadoutItem(out var libraryLinkedLoadoutItem))
+        if (loadoutGroup.TryGetAsLibraryLinkedLoadoutItem(out var libraryLinkedLoadoutItem) &&
+            libraryLinkedLoadoutItem.LibraryItem.TryGetAsNexusModsLibraryItem(out var nexusLibraryItem))
         {
-            if (libraryLinkedLoadoutItem.LibraryItem.TryGetAsNexusModsLibraryItem(out var nexusLibraryItem))
-            {
-                imageComponent = ImageComponent.FromPipeline(
-                    _modPageThumbnailPipeline, 
-                    nexusLibraryItem.ModPageMetadataId, 
-                    ImagePipelines.ModPageThumbnailFallback);
-            }
+            itemModel.AddOwned(SharedColumns.Name.ImageComponentKey,
+                (Pipeline: _modPageThumbnailPipeline, Id: nexusLibraryItem.ModPageMetadataId),
+                static source => ImageComponent.FromPipeline(source.Pipeline, source.Id, ImagePipelines.ModPageThumbnailFallback));
         }
-
-        imageComponent ??= new ImageComponent(value: ImagePipelines.ModPageThumbnailFallback);
-        itemModel.Add(SharedColumns.Name.ImageComponentKey, imageComponent);
+        else
+        {
+            itemModel.AddOwned(SharedColumns.Name.ImageComponentKey, ImagePipelines.ModPageThumbnailFallback,
+                static image => new ImageComponent(image));
+        }
 
         itemModel.Add(FileConflictsColumns.ConflictsColumn.NumConflictsComponentKey, new FileConflictsComponents.NumConflicts(
             numWinners: new ValueComponent<long>(value: numWinningFiles),
@@ -351,13 +349,13 @@ public class FileConflictsTreeDataGridAdapter : TreeDataGridAdapter<CompositeIte
         var canExecuteMoveUp = _sortDirectionObservable.CombineLatest(neighbourIds.Prev, neighbourIds.Next, static (direction, previousId, nextId) => (direction, previousId, nextId) switch
         {
             (ListSortDirection.Ascending, previousId: { Value: > 0 }, _) => true,
-            (ListSortDirection.Descending, _, nextId: { Value: > 0}) => true,
+            (ListSortDirection.Descending, _, nextId: { Value: > 0 }) => true,
             _ => false,
         });
 
         var canExecuteMoveDown = _sortDirectionObservable.CombineLatest(neighbourIds.Prev, neighbourIds.Next, static (direction, previousId, nextId) => (direction, previousId, nextId) switch
         {
-            (ListSortDirection.Ascending, _, nextId: { Value: > 0}) => true,
+            (ListSortDirection.Ascending, _, nextId: { Value: > 0 }) => true,
             (ListSortDirection.Descending, previousId: { Value: > 0 }, _) => true,
             _ => false,
         });
@@ -368,7 +366,7 @@ public class FileConflictsTreeDataGridAdapter : TreeDataGridAdapter<CompositeIte
             canExecuteMoveUp: canExecuteMoveUp,
             canExecuteMoveDown: canExecuteMoveDown
         ));
-        
+
         // NOTE(Al12rs): Mark all items as active for styling purposes, change this if we need to display inactive items
         itemModel.Add(FileConflictsColumns.IsActiveComponentKey, new ValueComponent<bool>(true));
 
@@ -427,7 +425,7 @@ public class FileConflictsTreeDataGridAdapter : TreeDataGridAdapter<CompositeIte
                synchronizer.PriorityGroups({connection})
              WHERE Loadout = {loadoutId};
              """
-        ).Observe(tuple => tuple.Id);
+        ).ObserveWhileSubscribed(tuple => tuple.Id);
     }
 
     protected override IColumn<CompositeItemModel<EntityId>>[] CreateColumns(bool viewHierarchical)

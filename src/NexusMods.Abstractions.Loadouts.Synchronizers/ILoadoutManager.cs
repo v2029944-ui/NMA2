@@ -76,6 +76,14 @@ public interface ILoadoutManager
     Task<LoadoutItemGroup.ReadOnly> InstallItemWrapper(LoadoutId targetLoadout, Func<ITransaction, Task<LoadoutItemGroupId>> func);
 
     /// <summary>
+    /// Run the usual game installers inside an InstallItemWrapper transaction.
+    /// The caller adds the metadata before the wrapper assigns priority and commits.
+    /// </summary>
+    ValueTask<LoadoutItemGroupId> StageInstallAsync(ITransaction transaction, LibraryItem.ReadOnly libraryItem,
+        LoadoutId loadout, LoadoutItemGroupId parent, string name, ILibraryItemInstaller? fallbackInstaller,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Installs a library item into a target loadout.
     /// </summary>
     /// <param name="libraryItem">The item to install.</param>

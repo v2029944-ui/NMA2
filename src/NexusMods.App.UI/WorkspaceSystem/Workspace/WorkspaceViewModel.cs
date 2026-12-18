@@ -99,7 +99,8 @@ public class WorkspaceViewModel : AViewModel<IWorkspaceViewModel>, IWorkspaceVie
                 .Do(_ => ResetGridIfBroken(forceReset: true))
                 .Do(_ => UpdateStates())
                 .Do(_ => UpdateResizers())
-                .SubscribeWithErrorLogging(logger: _logger);
+                .SubscribeWithErrorLogging(logger: _logger)
+                .DisposeWith(disposables);
 
             // Adding a panel
             _addPanelButtonViewModelSource
@@ -315,7 +316,7 @@ public class WorkspaceViewModel : AViewModel<IWorkspaceViewModel>, IWorkspaceVie
         UpdateStates();
         UpdateResizers();
     }
-    
+
     public bool CanAddPanel() => Panels.Count < MaxPanelCount;
 
     private void UpdateStates()

@@ -14,9 +14,10 @@ namespace NexusMods.App.UI.Controls;
 [TemplatePart("PART_LeftIcon", typeof(UnifiedIcon))]
 [TemplatePart("PART_RightIcon", typeof(UnifiedIcon))]
 [TemplatePart("PART_Label", typeof(TextBlock))]
+[TemplatePart("PART_PremiumIcon", typeof(UnifiedIcon))]
 public class StandardButton : Button
 {
-#region Enums
+    #region Enums
 
     /// <summary>
     /// Defines what icons are shown on a <see cref="StandardButton"/>.
@@ -122,14 +123,15 @@ public class StandardButton : Button
         StrongAlt,
     }
 
-#endregion
+    #endregion
 
     private UnifiedIcon? _leftIcon = null;
     private UnifiedIcon? _rightIcon = null;
     private TextBlock? _label = null;
     private ContentPresenter? _content = null;
     private Border? _border = null;
-    private Border? _premiumBadge = null;
+    private Border? _premiumBadge;
+    private UnifiedIcon? _premiumIcon;
 
     /// <summary>
     /// Defines the Text property of the <see cref="StandardButton"/>.
@@ -171,7 +173,7 @@ public class StandardButton : Button
     /// Defines the ShowLabel attached property of the <see cref="StandardButton"/>.
     /// </summary>
     public static readonly AttachedProperty<bool> ShowLabelProperty = AvaloniaProperty.RegisterAttached<StandardButton, TemplatedControl, bool>("ShowLabel", defaultValue: true);
-    
+
     /// <summary>
     /// Defines the RequiresPremium attached property of the <see cref="StandardButton"/>.
     /// </summary>
@@ -248,7 +250,7 @@ public class StandardButton : Button
         get => GetValue(FillProperty);
         set => SetValue(FillProperty, value);
     }
-    
+
     /// <summary>
     /// Gets or sets a value indicating whether the label is shown on the <see cref="StandardButton"/>. Defaults to True.
     /// </summary>
@@ -260,28 +262,14 @@ public class StandardButton : Button
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
+        ArgumentNullException.ThrowIfNull(change);
         base.OnPropertyChanged(change);
 
-        if (change.Property == LeftIconProperty)
-        {
-            UpdateLeftIcon(change.GetNewValue<IconValue?>());
-        }
-        else if (change.Property == RightIconProperty)
-        {
-            UpdateRightIcon(change.GetNewValue<IconValue?>());
-        }
-        else if (change.Property == TextProperty)
-        {
-            UpdateLabel(change.GetNewValue<string?>());
-        }
-        else if (change.Property == ShowIconProperty)
-        {
-            UpdateIconVisibility();
-        }
-        else if (change.Property == RequiresPremiumProperty)
-        {
-            UpdatePremiumBadgeVisibility();
-        }
+        var property = change.Property;
+        if (property == LeftIconProperty || property == RightIconProperty || property == TextProperty ||
+            property == ShowIconProperty || property == ShowLabelProperty || property == RequiresPremiumProperty ||
+            property == ContentProperty)
+            UpdateParts();
     }
 
     /// <inheritdoc/>
@@ -289,93 +277,40 @@ public class StandardButton : Button
     {
         _content = e.NameScope.Find<ContentPresenter>("PART_ContentPresenter");
         _border = e.NameScope.Find<Border>("PART_Border");
-
-        if (_content == null || _border == null) return;
-
-        // label text
         _label = e.NameScope.Find<TextBlock>("PART_Label");
-        if (_label != null)
-            UpdateLabel(Text);
-
-        // left icon
         _leftIcon = e.NameScope.Find<UnifiedIcon>("PART_LeftIcon");
-        if (_leftIcon != null)
-            UpdateLeftIcon(LeftIcon);
-
-        // right icon
         _rightIcon = e.NameScope.Find<UnifiedIcon>("PART_RightIcon");
-        if (_rightIcon != null)
-            UpdateRightIcon(RightIcon);
-        
-        // premium badge
         _premiumBadge = e.NameScope.Find<Border>("PART_PremiumBadge");
-        if (_premiumBadge != null)
-        {
-            UpdatePremiumBadgeVisibility();
-        }
-
-        // if Content is not null, display the Content just like a regular button would (using ContentPresenter).
-        // Otherwise, build the button from the set properties
-        _content.IsVisible = Content is not null;
-        _border.IsVisible = Content is null;
-
+        _premiumIcon = e.NameScope.Find<UnifiedIcon>("PART_PremiumIcon");
+        UpdateParts();
         base.OnApplyTemplate(e);
     }
 
-    /// <summary>
-    /// Updates the premium badge visibility of the <see cref="StandardButton"/>.
-    /// </summary>
-    private void UpdatePremiumBadgeVisibility()
+    private void UpdateParts()
     {
-        if (_premiumBadge != null)
-            _premiumBadge.IsVisible = RequiresPremium;
-    }
-    
-    /// <summary>
-    /// Updates the icon visibility of the <see cref="StandardButton"/>.
-    /// </summary>
-    private void UpdateIconVisibility()
-    {
-        if (_leftIcon != null)
-            _leftIcon.IsVisible = ShowIcon is ShowIconOptions.Left or ShowIconOptions.Both or ShowIconOptions.IconOnly;
+        if (_content is null || _border is null) return;
+        var builtIn = Content is null;
+        _content.IsVisible = !builtIn;
+        _border.IsVisible = builtIn;
+        var mode = builtIn ? ShowIcon : ShowIconOptions.None;
+        if (_label is not null)
+        {
+            _label.Text = Text;
+            _label.IsVisible = builtIn && ShowLabel && mode != ShowIconOptions.IconOnly && !string.IsNullOrWhiteSpace(Text);
+        }
 
-        if (_rightIcon != null)
-            _rightIcon.IsVisible = ShowIcon is ShowIconOptions.Right or ShowIconOptions.Both;
-    }
-
-    /// <summary>
-    /// Updates the left icon of the <see cref="StandardButton"/>.
-    /// </summary>
-    /// <param name="newIcon">The new icon value</param>
-    private void UpdateLeftIcon(IconValue? newIcon)
-    {
-        if (_leftIcon == null) return;
-
-        _leftIcon.Value = newIcon;
-        _leftIcon.IsVisible = ShowIcon is ShowIconOptions.Left or ShowIconOptions.Both or ShowIconOptions.IconOnly;
+        SetIcon(_leftIcon, LeftIcon, mode is ShowIconOptions.Left or ShowIconOptions.Both or ShowIconOptions.IconOnly);
+        SetIcon(_rightIcon, RightIcon, mode is ShowIconOptions.Right or ShowIconOptions.Both);
+        var premium = builtIn && RequiresPremium;
+        if (_premiumBadge is not null) _premiumBadge.IsVisible = premium;
+        SetIcon(_premiumIcon, IconValues.Premium, premium);
     }
 
-    /// <summary>
-    /// Updates the right icon of the <see cref="StandardButton"/>.
-    /// </summary>
-    /// <param name="newIcon">The new icon value</param>
-    private void UpdateRightIcon(IconValue? newIcon)
+    private static void SetIcon(UnifiedIcon? icon, IconValue? value, bool visible)
     {
-        if (_rightIcon == null) return;
-
-        _rightIcon.Value = newIcon;
-        _rightIcon.IsVisible = ShowIcon is ShowIconOptions.Right or ShowIconOptions.Both;
-    }
-
-    /// <summary>
-    /// Updates the label text of the <see cref="StandardButton"/>.
-    /// </summary>
-    /// <param name="newLabel">The new text value</param>
-    private void UpdateLabel(string? newLabel)
-    {
-        if (_label == null) return;
-
-        _label.Text = newLabel;
-        _label.IsVisible = !string.IsNullOrWhiteSpace(newLabel) && ShowLabel && ShowIcon != ShowIconOptions.IconOnly;
+        if (icon is null) return;
+        // Setting Value constructs the child control, even when the icon is invisible.
+        icon.Value = visible ? value : null;
+        icon.IsVisible = visible;
     }
 }

@@ -35,25 +35,30 @@ public partial class DownloadsPageView : ReactiveUserControl<IDownloadsPageViewM
             SearchControl.AttachKeyboardHandlers(this, disposables);
             this.OneWayBind(ViewModel, vm => vm.Adapter, view => view.SearchControl.Adapter)
                 .DisposeWith(disposables);
-            
-            this.WhenAnyValue(view => view.ViewModel!.SelectionCount, view => view.ViewModel!.IsEmptyStateActive,
-                    (count, empty) => count > 0 && !empty)
+
+            this.WhenAnyValue(view => view.PauseAllButton.IsVisible, view => view.ResumeAllButton.IsVisible,
+                    static (pause, resume) => pause || resume)
+                .BindTo(this, view => view.AllActions.IsVisible)
+                .DisposeWith(disposables);
+
+            this.WhenAnyValue(view => view.ViewModel!.SelectionCount, view => view.CancelSelectedButton.IsVisible,
+                    static (count, active) => count > 0 && active)
                 .BindTo(this, view => view.SelectedActions.IsVisible)
                 .DisposeWith(disposables);
 
             // Bind command buttons
             this.BindCommand(ViewModel, vm => vm.PauseAllCommand, view => view.PauseAllButton)
                 .DisposeWith(disposables);
-                
+
             this.BindCommand(ViewModel, vm => vm.ResumeAllCommand, view => view.ResumeAllButton)
                 .DisposeWith(disposables);
-                
+
             this.BindCommand(ViewModel, vm => vm.PauseSelectedCommand, view => view.PauseSelectedButton)
                 .DisposeWith(disposables);
-                
+
             this.BindCommand(ViewModel, vm => vm.ResumeSelectedCommand, view => view.ResumeSelectedButton)
                 .DisposeWith(disposables);
-                
+
             this.BindCommand(ViewModel, vm => vm.CancelSelectedCommand, view => view.CancelSelectedButton)
                 .DisposeWith(disposables);
         });

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+    <resheader name="version"><value>2.0</value></resheader>
+    <data name="AdvancedInstaller_Manual_Mod" xml:space="preserve"><value>Manuell installierte Mod</value></data>
+    <data name="AllFoldersAreaHeaderText_ALL_FOLDERS" xml:space="preserve"><value>ALLE ORDNER</value></data>
+    <data name="AllFoldersAreaSubHeaderText_Select_from_full" xml:space="preserve"><value>Aus der gesamten Ordnerstruktur auswählen</value></data>
+    <data name="CancelCreateFolderButton_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+    <data name="CreateFolderButton_Create_new_folder" xml:space="preserve"><value>Neuen Ordner erstellen</value></data>
+    <data name="DeleteCreatedFolderButton_Delete" xml:space="preserve"><value>Löschen</value></data>
+    <data name="EmptyPreviewText_Select_files_to_install" xml:space="preserve"><value>Wähle links die zu installierenden Dateien aus dem Mod-Archiv.</value></data>
+    <data name="ExtraDescriptionTextBlock_If_you_are_confident" xml:space="preserve"><value>Wenn du der Mod vertraust und weißt, wohin die Dateien gehören, kannst du die erweiterte manuelle Installation versuchen.</value></data>
+    <data name="FileTree_ALL_MOD_FILES" xml:space="preserve"><value>Alle Mod-Dateien</value></data>
+    <data name="Footer_CANCEL" xml:space="preserve"><value>Abbrechen</value></data>
+    <data name="Footer_INSTALL" xml:space="preserve"><value>Installieren</value></data>
+    <data name="InstallerNameText" xml:space="preserve"><value>Erweiterte manuelle Mod-Installation</value></data>
+    <data name="ModContentSubHeading_Files_with_no" xml:space="preserve"><value>Dateien ohne ausgewählten Zielort werden nicht installiert.</value></data>
+    <data name="ModContentTitle_MOD_CONTENT" xml:space="preserve"><value>MOD-INHALT</value></data>
+    <data name="NewFilePill_NEW" xml:space="preserve"><value>NEU</value></data>
+    <data name="OverlayHeaderText_Advanced_Installer" xml:space="preserve"><value>Erweitertes Installationsprogramm</value></data>
+    <data name="Pill_DUPE_FOLDER" xml:space="preserve"><value>DOPPELTER ORDNER</value></data>
+    <data name="Pill_FOLDER_MERGED" xml:space="preserve"><value>ORDNER ZUSAMMENGEFÜHRT</value></data>
+    <data name="PreviewHeader_INSTALL_LOCATION_PREVIEW" xml:space="preserve"><value>VORSCHAU DES INSTALLATIONSORTS</value></data>
+    <data name="PreviewSubHeading_Files_labelled_as_new" xml:space="preserve"><value>Als „Neu“ markierte Dateien und Ordner werden installiert oder hinzugefügt.</value></data>
+    <data name="SaveCreatedFolderButton_Save" xml:space="preserve"><value>Speichern</value></data>
+    <data name="SelectButton_Select" xml:space="preserve"><value>Auswählen</value></data>
+    <data name="SelectLocationButton_Select_location" xml:space="preserve"><value>Speicherort auswählen</value></data>
+    <data name="SelectLocationHeaderText_SELECT_INSTALL_LOCATION" xml:space="preserve"><value>INSTALLATIONSORT WÄHLEN</value></data>
+    <data name="SelectLocationSubHeadingText_Select_where_to" xml:space="preserve"><value>Wähle den Installationsort für die Datei oder den Ordner der Mod.</value></data>
+    <data name="SelectLocationViewModel_SuggestedLocationsSubtitle" xml:space="preserve"><value>Mods für {0} werden üblicherweise in den folgenden Spielordnern installiert.</value></data>
+    <data name="SubHeadingText_Please_select_files" xml:space="preserve"><value>Wähle aus, welche Dateien du wo installieren möchtest.</value></data>
+    <data name="SuggestedHeaderText_SUGGESTED" xml:space="preserve"><value>EMPFOHLEN</value></data>
+    <data name="TreeEntryView_FileNameTextBlock_All_mod_files" xml:space="preserve"><value>Alle Mod-Dateien</value></data>
+    <data name="TreeEntryView_IncludeTransitionButtonTextBlock_Include" xml:space="preserve"><value>Einschließen</value></data>
+    <data name="TreeEntryView_IncludeTransitionButtonTextBlock_Include_folder" xml:space="preserve"><value>Ordner einschließen</value></data>
+    <data name="TreeEntryView_IncludeTransitionButtonTextBlock_Include_with_folder" xml:space="preserve"><value>Mit Ordner einschließen</value></data>
+    <data name="TreeEntryView_IncludedRemoveButtonTextBlock_Included" xml:space="preserve"><value>Enthalten</value></data>
+    <data name="TreeEntryView_IncludedRemoveButtonTextBlock_Included_folder" xml:space="preserve"><value>Enthaltener Ordner</value></data>
+    <data name="TreeEntryView_IncludedRemoveButtonTextBlock_Included_with_folder" xml:space="preserve"><value>Mit Ordner enthalten</value></data>
+    <data name="TreeEntryView_InstallRoundedButtonTextBlock_Install" xml:space="preserve"><value>Installieren</value></data>
+    <data name="TreeEntryView_InstallRoundedButtonTextBlock_Install_all" xml:space="preserve"><value>Alle installieren</value></data>
+    <data name="TreeEntryView_InstallRoundedButtonTextBlock_Install_folder" xml:space="preserve"><value>Ordner installieren</value></data>
+    <data name="UnsupportedDescriptionTextBlock_This_mod_is_structured" xml:space="preserve"><value>Die Struktur oder die Dateitypen dieser Mod sind unbekannt. Eine automatische Installation ist daher nicht möglich.</value></data>
+    <data name="UnsupportedModHeader_Unsupported_mod" xml:space="preserve"><value>Nicht unterstützte Mod</value></data>
+    <data name="UnsupportedOverlayFooter_ADVANCED_INSTALL" xml:space="preserve"><value>Erweiterte Installation</value></data>
+    <data name="UnsupportedOverlayFooter_CLOSE" xml:space="preserve"><value>Schließen</value></data>
+    <data name="UnsupportedTitleTextBlock_This_mod_is_not_supported" xml:space="preserve"><value>Diese Mod wird nicht unterstützt</value></data>
+</root>

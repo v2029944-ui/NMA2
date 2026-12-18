@@ -6,7 +6,7 @@ using NexusMods.Sdk.IO;
 
 namespace NexusMods.Backend.OS;
 
-internal partial class LinuxInterop
+internal partial class LinuxInterop : INxmAssociation
 {
     private const string ApplicationId = "io.github.v2029944_ui.NMA2";
     private const string DesktopFile = $"{ApplicationId}.desktop";
@@ -16,46 +16,18 @@ internal partial class LinuxInterop
 
     public async ValueTask RegisterUriSchemeHandler(string scheme, bool setAsDefaultHandler, CancellationToken cancellationToken)
     {
-        var canWriteDesktopFile = ApplicationConstants.InstallationMethod is InstallationMethod.AppImage or InstallationMethod.Manually;
+        var canWriteDesktopFile = ApplicationConstants.InstallationMethod is InstallationMethod.AppImage or InstallationMethod.Manually or InstallationMethod.Archive;
         var canRegisterAsDefault = ApplicationConstants.InstallationMethod is not InstallationMethod.Flatpak and not InstallationMethod.PackageManager;
 
         if (canWriteDesktopFile)
         {
             var applicationsDirectory = _fileSystem.GetKnownPath(KnownPath.XDG_DATA_HOME).Combine("applications");
-            _logger.LogInformation("Using applications directory `{Path}`", applicationsDirectory);
-
-            try
-            {
-                await CreateDesktopFile(applicationsDirectory, cancellationToken: cancellationToken);
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Exception while creating desktop file, the handler for `{Scheme}` might not work", scheme);
-                return;
-            }
-
-            try
-            {
-                await UpdateMIMECacheDatabase(applicationsDirectory, cancellationToken: cancellationToken);
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Exception while updating MIME cache database, see process logs for more details");
-                return;
-            }
+            await CreateDesktopFile(applicationsDirectory, cancellationToken).ConfigureAwait(false);
+            await UpdateMIMECacheDatabase(applicationsDirectory, cancellationToken).ConfigureAwait(false);
         }
 
         if (setAsDefaultHandler && canRegisterAsDefault)
-        {
-            try
-            {
-                await SetAsDefaultHandler(scheme, cancellationToken: cancellationToken);
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Exception while setting the default handler for `{Scheme}`, see the process logs for more details", scheme);
-            }
-        }
+            await SetAsDefaultHandler(scheme, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task CreateDesktopFile(AbsolutePath applicationsDirectory, CancellationToken cancellationToken = default)
@@ -63,10 +35,6 @@ internal partial class LinuxInterop
         if (!applicationsDirectory.DirectoryExists()) applicationsDirectory.CreateDirectory();
 
         var filePath = applicationsDirectory.Combine(DesktopFile);
-        var backupPath = filePath.AppendExtension(new Extension(".bak"));
-
-        if (filePath.FileExists) _logger.LogInformation("Moving existing desktop file from `{From}` to `{To}`", filePath, backupPath);
-        _logger.LogInformation("Creating desktop file at `{Path}`", filePath);
 
         await using var stream = await new EmbeddedResourceStreamFactory<LinuxInterop>(DesktopFileResourceName).GetStreamAsync();
         using var sr = new StreamReader(stream, encoding: Encoding.UTF8);
@@ -95,7 +63,7 @@ internal partial class LinuxInterop
         // I also added an extra 'safety' rule: 
         //  - The wrapper will only be used if the path requires escaping.
         //  - IF Path requires escaping AND `XDG_DATA_HOME` needs escaping, we log a warning.
-        
+
         // Note(sewer): We use the raw path
         //              because the backslashes \ are unfortunately valid filename
         //              characters on Linux. The Paths library converts \ to /
@@ -104,10 +72,10 @@ internal partial class LinuxInterop
         _ = GetRunningExecutablePath(out var processPath);
         var wrapperScriptPath = await CreateWrapperScriptIfNeeded(applicationsDirectory, processPath, cancellationToken);
 
-        text = text.Replace(ExecuteParameterPlaceholder, wrapperScriptPath);
-        text = text.Replace(TryExecuteParameterPlaceholder, EscapeDesktopFilePath(processPath));
-        
-        await filePath.WriteAllTextAsync(text, cancellationToken);
+        text = text.Replace(ExecuteParameterPlaceholder, wrapperScriptPath, StringComparison.Ordinal);
+        text = text.Replace(TryExecuteParameterPlaceholder, EscapeDesktopFilePath(processPath), StringComparison.Ordinal);
+
+        await LocalFiles.ReplaceAsync(filePath, Encoding.UTF8.GetBytes(text), cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<string> CreateWrapperScriptIfNeeded(AbsolutePath applicationsDirectory, string executablePath, CancellationToken cancellationToken = default)
@@ -117,7 +85,7 @@ internal partial class LinuxInterop
         var escapedExecutablePath = EscapeDesktopExecFilePath(executablePath);
         if (escapedExecutablePath == executablePath)
             return escapedExecutablePath;
-        
+
         var originalApplicationsDirectory = applicationsDirectory.ToString();
         var escapedApplicationsDirectory = EscapeDesktopExecFilePath(originalApplicationsDirectory);
         if (escapedApplicationsDirectory != originalApplicationsDirectory)
@@ -125,7 +93,7 @@ internal partial class LinuxInterop
 
         var scriptName = $"{ApplicationId}.sh";
         var scriptPath = applicationsDirectory.Combine(scriptName);
-        
+
         _logger.LogInformation("Creating wrapper script at `{Path}`", scriptPath);
 
         // Create shell script content that passes all arguments to the actual executable

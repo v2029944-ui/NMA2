@@ -243,7 +243,8 @@
         <Setter Property="Padding" Value="24, 13.5"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
 
-        <Style Selector="^ TextBlock">
+        <!-- A descendant selector makes every grid label listen to the workspace border, even after recycling. -->
+        <Style Selector="^ > TextBlock">
             <Setter Property="Theme" Value="{StaticResource HeadingXSSemiTheme}" />
             <Setter Property="Foreground" Value="{StaticResource NeutralSubduedBrush}"/>
         </Style>

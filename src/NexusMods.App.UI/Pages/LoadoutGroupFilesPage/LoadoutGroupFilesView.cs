@@ -13,7 +13,7 @@ public partial class LoadoutGroupFilesView : ReactiveUserControl<ILoadoutGroupFi
     public LoadoutGroupFilesView()
     {
         InitializeComponent();
-        TreeDataGridViewHelper.SetupTreeDataGridAdapter<LoadoutGroupFilesView, ILoadoutGroupFilesViewModel, CompositeItemModel<GamePath>, GamePath>(this, TreeDataGrid, vm => vm.FileTreeAdapter!);
+        TreeDataGridViewHelper.SetupTreeDataGridAdapter<LoadoutGroupFilesView, ILoadoutGroupFilesViewModel, CompositeItemModel<GamePath>, GamePath>(this, TreeDataGrid, vm => vm.FileTreeAdapter);
 
         this.WhenActivated(disposables =>
         {
@@ -25,10 +25,10 @@ public partial class LoadoutGroupFilesView : ReactiveUserControl<ILoadoutGroupFi
 
             this.OneWayBind(ViewModel, vm => vm.FileTreeAdapter!.Source.Value, view => view.TreeDataGrid.Source)
                 .AddTo(disposables);
-            
+
             this.BindCommand(ViewModel, vm => vm.OpenEditorCommand, view => view.OpenEditorMenuItem)
                 .AddTo(disposables);
-            
+
             this.BindCommand(ViewModel, vm => vm.RemoveCommand, view => view.RemoveButton)
                 .AddTo(disposables);
         });

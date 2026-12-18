@@ -9,6 +9,8 @@ public interface ISettingEntryViewModel : IViewModelInterface
 {
     PropertyConfig Config { get; }
 
+    string Description { get; }
+
     IMarkdownRendererViewModel DescriptionMarkdownRenderer { get; }
 
     IInteractionControl InteractionControlViewModel { get; }

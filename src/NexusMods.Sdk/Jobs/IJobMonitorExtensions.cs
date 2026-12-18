@@ -10,6 +10,22 @@ namespace NexusMods.Sdk.Jobs;
 public static class IJobMonitorExtensions
 {
     /// <summary>
+    /// Cancel an owned job on request, then wait for its cleanup before returning.
+    /// A caller that owns a temporary file must not delete it while a child is writing.
+    /// </summary>
+    public static async ValueTask<TResult> AwaitJobAsync<TJob, TResult>(
+        this IJobMonitor monitor, IJobTask<TJob, TResult> task, CancellationToken cancellationToken)
+        where TJob : IJobDefinition<TResult>
+        where TResult : notnull
+    {
+        ArgumentNullException.ThrowIfNull(monitor);
+        ArgumentNullException.ThrowIfNull(task);
+        using var registration = cancellationToken.Register(() => monitor.Cancel(task));
+        await task.Job.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        return task.Result;
+    }
+
+    /// <summary>
     /// Returns an observable collection containing every job of the given type the monitor knows about, filtered to only include active (Paused or Running) jobs.
     ///
     /// Note: as job status changes, the changeset will be updated to reflect the new status.
@@ -17,7 +33,7 @@ public static class IJobMonitorExtensions
     /// <param name="jobMonitor"></param>
     /// <typeparam name="TJobType"></typeparam>
     /// <returns></returns>
-    public static IObservable<IChangeSet<IJob, JobId>> ObserveActiveJobs<TJobType>(this IJobMonitor jobMonitor) 
+    public static IObservable<IChangeSet<IJob, JobId>> ObserveActiveJobs<TJobType>(this IJobMonitor jobMonitor)
         where TJobType : IJobDefinition
     {
         return jobMonitor.GetObservableChangeSet<TJobType>()
@@ -38,11 +54,11 @@ public static class IJobMonitorExtensions
                 return predicate(concrete);
             }));
     }
-    
+
     /// <summary>
     /// Gets an observable of the average progress percent of all given jobs.
     /// </summary>
-    public static IObservable<Percent> AverageProgressPercent<TJobType>(this IObservable<IChangeSet<TJobType, JobId>> jobs) 
+    public static IObservable<Percent> AverageProgressPercent<TJobType>(this IObservable<IChangeSet<TJobType, JobId>> jobs)
         where TJobType : IJob
     {
         return jobs.TransformOnObservable(job => job.ObservableProgress)
@@ -55,11 +71,11 @@ public static class IJobMonitorExtensions
                 }
             );
     }
-    
+
     /// <summary>
     /// Gets an observable of the sum of the progress rate of all given jobs.
     /// </summary>
-    public static IObservable<double> SumRateOfProgress<TJobType>(this IObservable<IChangeSet<TJobType, JobId>> jobs) 
+    public static IObservable<double> SumRateOfProgress<TJobType>(this IObservable<IChangeSet<TJobType, JobId>> jobs)
         where TJobType : IJob
     {
         return jobs.TransformOnObservable(job => job.ObservableRateOfProgress)

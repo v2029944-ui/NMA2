@@ -1,7 +1,7 @@
 <reactiveUi:ReactiveUserControl
     x:TypeArguments="collections:ICollectionCardViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -12,6 +12,10 @@
     xmlns:navigation="clr-namespace:NexusMods.App.UI.Controls.Navigation"
     mc:Ignorable="d"
     x:Class="NexusMods.App.UI.Pages.LibraryPage.Collections.CollectionCardView">
+    <reactiveUi:ReactiveUserControl.Styles>
+        <StyleInclude Source="avares://NexusMods.App.UI/Styles/CollectionCardView/CollectionCardStyles.axaml" />
+    </reactiveUi:ReactiveUserControl.Styles>
+
 
     <Design.DataContext>
         <collections:CollectionCardDesignViewModel />

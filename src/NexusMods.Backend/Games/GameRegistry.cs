@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
-using DynamicData.Kernel;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -11,7 +10,7 @@ using NexusMods.Sdk.Loadouts;
 namespace NexusMods.Backend.Games;
 
 [UsedImplicitly(ImplicitUseKindFlags.InstantiatedNoFixedConstructorSignature)]
-internal class GameRegistry : IGameRegistry
+internal class GameRegistry : IGameDiscovery
 {
     private readonly ILogger _logger;
     private readonly IConnection _connection;
@@ -19,7 +18,7 @@ internal class GameRegistry : IGameRegistry
     private readonly Lazy<IGameLocator[]> _locators;
     private readonly Lock _lock = new();
 
-    private Optional<ImmutableArray<GameInstallation>> _cachedInstallations = Optional<ImmutableArray<GameInstallation>>.None;
+    private GameDiscoveryResult? _cachedInstallations;
 
     public GameRegistry(IServiceProvider serviceProvider)
     {
@@ -30,15 +29,22 @@ internal class GameRegistry : IGameRegistry
 
     public void ClearCache()
     {
-        lock (_lock) _cachedInstallations = Optional<ImmutableArray<GameInstallation>>.None;
+        lock (_lock) _cachedInstallations = null;
     }
 
-    public ImmutableArray<GameInstallation> LocateGameInstallations()
+    // Lookups from profiles must not trigger another disk scan for every row on a failed drive.
+    public ImmutableArray<GameInstallation> LocateGameInstallations() =>
+        DiscoverGames(retryIncomplete: false).Installations;
+
+    public GameDiscoveryResult DiscoverGames() => DiscoverGames(retryIncomplete: true);
+
+    private GameDiscoveryResult DiscoverGames(bool retryIncomplete)
     {
         lock (_lock)
         {
-            if (_cachedInstallations.HasValue) return _cachedInstallations.Value;
+            if (_cachedInstallations is { } cached && (!retryIncomplete || !cached.HasErrors)) return cached;
 
+            var hasErrors = false;
             var results = new List<GameInstallation>();
 
             _logger.LogDebug("Using {Count} game locators", _locators.Value.Length);
@@ -67,21 +73,24 @@ internal class GameRegistry : IGameRegistry
                         }
                         catch (Exception e)
                         {
+                            hasErrors = true;
                             _logger.LogError(e, "Exception while locating a game with locator {Locator}", locator.GetType());
                         }
                     }
                 }
                 catch (Exception e)
                 {
+                    hasErrors = true;
                     _logger.LogError(e, "Exception while locating games with locator {Locator}", locator.GetType());
                 }
             }
 
             var installations = results.ToImmutableArray();
-            _cachedInstallations = installations;
+            var snapshot = new GameDiscoveryResult(installations, hasErrors);
+            _cachedInstallations = snapshot;
 
             _logger.LogInformation("Found {Count} game installations", installations.Length);
-            return installations;
+            return snapshot;
         }
     }
 

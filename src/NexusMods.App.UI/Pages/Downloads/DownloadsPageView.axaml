@@ -1,7 +1,7 @@
 <reactive:ReactiveUserControl
     x:TypeArguments="local:IDownloadsPageViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -14,6 +14,10 @@
     mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="450"
     x:Class="NexusMods.App.UI.Pages.Downloads.DownloadsPageView"
     Background="{StaticResource SurfaceTransparentBrush}">
+    <reactive:ReactiveUserControl.Styles>
+        <StyleInclude Source="avares://NexusMods.App.UI/Styles/DownloadsPageView/TreeDataGridDownloadPageStyles.axaml" />
+    </reactive:ReactiveUserControl.Styles>
+
     <!-- Background set to ensure that clicks anywhere on the page are correctly registered and bring focus to it -->
 
     <Grid RowDefinitions="Auto, *">
@@ -36,7 +40,7 @@
                                           ButtonSize="Toolbar" />
                 </ItemsControl>
 
-                <ItemsControl x:Name="AllActions" IsVisible="{Binding !IsEmptyStateActive}">
+                <ItemsControl x:Name="AllActions" IsVisible="False">
                     <controls:StandardButton x:Name="PauseAllButton"
                                              IsVisible="{Binding $self.IsEffectivelyEnabled}"
                                              Text="{x:Static loc:UiText.PauseAll}"

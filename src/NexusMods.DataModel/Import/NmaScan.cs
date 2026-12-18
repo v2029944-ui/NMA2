@@ -81,8 +81,8 @@ internal sealed partial class NmaScan
 
     private (int Count, int Unreadable) IndexArchives(string[] folders, StringBuilder fingerprint)
     {
-        var files = folders.SelectMany(folder => Directory.EnumerateFiles(folder, "*.nx", SearchOption.TopDirectoryOnly))
-            .Order(StringComparer.Ordinal).ToArray();
+        var files = folders.SelectMany(folder => _fs.FromUnsanitizedFullPath(folder).EnumerateFiles("*.nx", false))
+            .Select(path => Path.GetFullPath(path.GetFullPath())).Order(StringComparer.Ordinal).ToArray();
         var unreadable = 0;
         _progress?.Report(new NmaProgress(NmaStage.Archives, 0, files.Length));
         for (var i = 0; i < files.Length; i++)
@@ -92,7 +92,7 @@ internal sealed partial class NmaScan
             {
                 var archive = NmaArchive.Inspect(files[i]);
                 fingerprint.Append('|').Append(archive.FileName).Append('|').Append(archive.Length).Append('|').Append(archive.Modified);
-                foreach (var entry in archive.Read())
+                foreach (var entry in archive.Read(_fs))
                     _parts.TryAdd(Hash.From(entry.Hash), new Part(archive, entry));
             }
             catch (Exception e) when (e is not (OperationCanceledException or OutOfMemoryException))

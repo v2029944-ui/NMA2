@@ -28,10 +28,11 @@ public sealed class DownloadsDataProvider(IServiceProvider serviceProvider) : ID
     private readonly ILogger? _logger = serviceProvider.GetService<ILogger>();
 
 
-    public IObservable<IChangeSet<CompositeItemModel<DownloadId>, DownloadId>> ObserveDownloads(DownloadsFilter filter)
-    {
-        // Select source observable based on filter scope
-        var sourceObservable = filter.Scope switch
+    public IObservable<IChangeSet<CompositeItemModel<DownloadId>, DownloadId>> ObserveDownloads(DownloadsFilter filter) =>
+        Source(filter).Transform(ToItemModel);
+
+    private IObservable<IChangeSet<DownloadInfo, DownloadId>> Source(DownloadsFilter filter) =>
+        filter.Scope switch
         {
             DownloadsScope.All => _downloadsService.AllDownloads,
             DownloadsScope.Active => _downloadsService.ActiveDownloads,
@@ -40,13 +41,9 @@ public sealed class DownloadsDataProvider(IServiceProvider serviceProvider) : ID
             _ => throw new ArgumentException($"Invalid filter scope: {filter.Scope}")
         };
 
-        // Transform each DownloadInfo to CompositeItemModel
-        return sourceObservable.Transform(ToItemModel);
-    }
-
     public IObservable<int> CountDownloads(DownloadsFilter filter)
     {
-        return ObserveDownloads(filter)
+        return Source(filter)
             .QueryWhenChanged(q => q.Count)
             .Prepend(0);
     }
@@ -55,47 +52,61 @@ public sealed class DownloadsDataProvider(IServiceProvider serviceProvider) : ID
     {
         var model = new CompositeItemModel<DownloadId>(download.Id);
 
-        // Add name component (Name+Icon column)
-        model.Add(DownloadColumns.Name.NameComponentKey, new NameComponent(
-            initialValue: download.Name.Value,
-            valueObservable: download.Name.AsObservable()));
+        try
+        {
+            model.AddOwned(DownloadColumns.Name.NameComponentKey, download.Name,
+                static name => new NameComponent(name.Value, name.AsObservable()));
+            model.AddOwned(DownloadColumns.Name.ImageComponentKey, (Provider: this, download),
+                static row => row.Provider.CreateIconComponent(row.download));
+            model.AddOwned(DownloadColumns.Game.ComponentKey, ResolveGameName(download.GameId.Value),
+                static name => new DownloadComponents.GameComponent(name));
+            AddProgress(model, download);
+            model.AddOwned(DownloadColumns.DownloadRefComponentKey, download, static value => new DownloadRef(value));
+            return model;
+        }
+        catch
+        {
+            model.Dispose();
+            throw;
+        }
+    }
 
-        // Add icon component for Name+Icon column
-        model.Add(DownloadColumns.Name.ImageComponentKey, CreateIconComponent(download));
+    private static void AddProgress(CompositeItemModel<DownloadId> model, DownloadInfo download)
+    {
+        // Read the current values when the UI runs. A delayed tick must never put old
+        // progress back after pause, failure or completion. Status itself is immediate.
+        var redraw = R3.Observable.Merge(
+                download.Progress.AsObservable().Select(static _ => Unit.Default),
+                download.DownloadedBytes.AsObservable().Select(static _ => Unit.Default),
+                download.TransferRate.AsObservable().Select(static _ => Unit.Default))
+            .ThrottleLast(TimeSpan.FromMilliseconds(100))
+            .Merge(download.Status.AsObservable().Select(static _ => Unit.Default))
+            .ObserveOnUIThreadDispatcher()
+            .Replay(1)
+            .RefCount();
 
-        // Add game component
-        model.Add(DownloadColumns.Game.ComponentKey, new DownloadComponents.GameComponent(
-            gameName: ResolveGameName(download.GameId.Value)));
+        var row = (download, redraw);
+        model.AddOwned(DownloadColumns.Size.ComponentKey, row, static item => new DownloadComponents.SizeProgressComponent(
+            initialDownloaded: item.download.DownloadedBytes.Value,
+            initialTotal: item.download.FileSize.Value,
+            downloadedObservable: item.redraw.Select(item.download, static (_, d) => d.DownloadedBytes.Value).DistinctUntilChanged(),
+            totalObservable: item.download.FileSize.AsObservable()));
 
-        // Add size progress component (Size column)
-        model.Add(DownloadColumns.Size.ComponentKey, new DownloadComponents.SizeProgressComponent(
-            initialDownloaded: download.DownloadedBytes.Value,
-            initialTotal: download.FileSize.Value,
-            downloadedObservable: download.DownloadedBytes.AsObservable(),
-            totalObservable: download.FileSize.AsObservable()));
+        model.AddOwned(DownloadColumns.Speed.ComponentKey, row, static item => new DownloadComponents.SpeedComponent(
+            initialTransferRate: item.download.TransferRate.Value,
+            transferRateObservable: item.redraw.Select(item.download, static (_, d) => d.TransferRate.Value).DistinctUntilChanged()));
 
-        // Add speed component (Speed column)
-        model.Add(DownloadColumns.Speed.ComponentKey, new DownloadComponents.SpeedComponent(
-            initialTransferRate: download.TransferRate.Value,
-            transferRateObservable: download.TransferRate.AsObservable()));
-
-        // Add status component with embedded actions (Status column)
-        model.Add(DownloadColumns.Status.ComponentKey, new DownloadComponents.StatusComponent(
-            initialProgress: download.Progress.Value,
-            initialStatus: download.Status.Value,
-            progressObservable: download.Progress.AsObservable(),
-            statusObservable: download.Status.AsObservable()));
-
-        // Add download reference component
-        model.Add(DownloadColumns.DownloadRefComponentKey, new DownloadRef(download));
-
-        return model;
+        model.AddOwned(DownloadColumns.Status.ComponentKey, row, static item => new DownloadComponents.StatusComponent(
+            initialProgress: item.download.Progress.Value,
+            initialStatus: item.download.Status.Value,
+            progressObservable: item.redraw.Select(item.download, static (_, d) => d.Progress.Value).DistinctUntilChanged(),
+            statusObservable: item.download.Status.AsObservable()));
     }
 
     public string ResolveGameName(NexusModsGameId nexusModsGameId)
     {
         return _gameRegistry.LocateGameInstallations()
-            .FirstOrDefault(g => g.Game.NexusModsGameId.Equals(nexusModsGameId))?.Game.DisplayName 
+            .FirstOrDefault(g => g.Game.NexusModsGameId.Equals(nexusModsGameId))?.Game.DisplayName
             ?? Language.Downloads_UnknownGame;
     }
 
@@ -105,7 +116,7 @@ public sealed class DownloadsDataProvider(IServiceProvider serviceProvider) : ID
         {
             // Try to load FileMetadata from the database
             var fileMetadata = NexusModsFileMetadata.Load(_connection.Db, download.FileMetadataId.Value);
-            
+
             // Check if the loaded metadata is valid
             if (fileMetadata.IsValid())
             {

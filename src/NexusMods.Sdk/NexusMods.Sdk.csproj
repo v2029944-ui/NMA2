@@ -2,6 +2,7 @@
     <!-- NuGet Package Shared Details -->
     <Import Project="$([MSBuild]::GetPathOfFileAbove('NuGet.Build.props', '$(MSBuildThisFileDirectory)../'))" />
     <ItemGroup>
+        <ProjectReference Include="..\NexusMods.Localization\NexusMods.Localization.csproj" />
         <PackageReference Include="BitFaster.Caching" />
         <PackageReference Include="CliWrap" />
         <PackageReference Include="DynamicData" />
@@ -19,13 +20,18 @@
     </ItemGroup>
 
     <PropertyGroup>
+        <DefineConstants Condition="'$(Nma2Distribution)' == 'Archive'">$(DefineConstants);INSTALLATION_METHOD_ARCHIVE</DefineConstants>
         <BuildDateOutput>$(BaseIntermediateOutputPath)buildDate.txt</BuildDateOutput>
     </PropertyGroup>
 
     <Target Name="WriteCurrentDate" BeforeTargets="BeforeBuild">
         <MakeDir Directories="$(BaseIntermediateOutputPath)" />
-        <WriteLinesToFile File="$(BuildDateOutput)" Lines="$([System.DateTime]::UtcNow.ToString('o'))"
-                          Overwrite="true" Encoding="UTF-8" />
+        <PropertyGroup>
+            <Nma2BuildTimestamp Condition="'$(Nma2BuildTimestamp)' == '' and '$(SOURCE_DATE_EPOCH)' != ''">$([System.DateTime]::Parse('1970-01-01T00:00:00Z').ToUniversalTime().AddSeconds($(SOURCE_DATE_EPOCH)).ToString('o'))</Nma2BuildTimestamp>
+            <Nma2BuildTimestamp Condition="'$(Nma2BuildTimestamp)' == ''">$([System.DateTime]::UtcNow.ToString('o'))</Nma2BuildTimestamp>
+        </PropertyGroup>
+        <WriteLinesToFile File="$(BuildDateOutput)" Lines="$(Nma2BuildTimestamp)"
+                          Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
     </Target>
 
     <Target Name="EmbedOutput" AfterTargets="WriteCurrentDate">

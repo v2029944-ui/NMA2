@@ -28,7 +28,7 @@ public sealed class JobContext<TJobDefinition, TJobResult> : IJobWithResult<TJob
         _status = new BehaviorSubject<JobStatus>(JobStatus.Created);
         _progress = new Subject<Optional<Percent>>();
         _rateOfProgress = new Subject<Optional<double>>();
-        
+
         Progress = Optional<Percent>.None;
         RateOfProgress = Optional<double>.None;
         Group = jobGroup;
@@ -40,7 +40,7 @@ public sealed class JobContext<TJobDefinition, TJobResult> : IJobWithResult<TJob
         // Just in case, as this API is publicly exposed
         if (Status == JobStatus.Running)
             return;
-        
+
         // Note(sewer)
         // If paused, refuse to start until explicitly resumed
         // `_cancellationReason` is the source of truth in a cancellation and pausing (per other comment)
@@ -56,7 +56,7 @@ public sealed class JobContext<TJobDefinition, TJobResult> : IJobWithResult<TJob
             SetStatus(JobStatus.Paused);
             return; // Don't auto-resume - require explicit Resume() call
         }
-        
+
         SetStatus(JobStatus.Running);
         try
         {
@@ -85,13 +85,13 @@ public sealed class JobContext<TJobDefinition, TJobResult> : IJobWithResult<TJob
             _tcs.TrySetException(ex);
         }
     }
-    
+
     private void SetStatus(JobStatus status)
     {
         Status = status;
         _status.OnNext(status);
     }
-    
+
     public JobId Id { get; }
     public JobStatus Status { get; set; }
 
@@ -112,14 +112,14 @@ public sealed class JobContext<TJobDefinition, TJobResult> : IJobWithResult<TJob
 
     public JobCancellationToken JobCancellationToken => _jobCancellationToken;
     public CancellationToken CancellationToken => _jobCancellationToken.Token;
-    
+
     public IJobMonitor Monitor { get; }
     public IJobGroup Group { get; }
-    
+
     TJobDefinition IJobContext<TJobDefinition>.Definition => _definition;
     public IJobDefinition Definition => _definition;
     public Type JobType => typeof(TJobDefinition);
-    
+
     public void SetPercent<TVal>(TVal current, TVal max) where TVal : IDivisionOperators<TVal, TVal, double>
     {
         var percent = Percent.CreateClamped(current / max);
@@ -142,9 +142,9 @@ public sealed class JobContext<TJobDefinition, TJobResult> : IJobWithResult<TJob
 
     public Task WaitAsync(CancellationToken cancellationToken = default)
     {
-        return _tcs.Task;
+        return _tcs.Task.WaitAsync(cancellationToken);
     }
-    
+
     /// <inheritdoc />
     public bool TryGetException(out Exception? exception)
     {
@@ -159,16 +159,16 @@ public sealed class JobContext<TJobDefinition, TJobResult> : IJobWithResult<TJob
     }
 
     public TJobResult Result => _result.HasValue ? _result.Value : throw new InvalidOperationException();
-    
+
     public Task<TJobResult> WaitForResult(CancellationToken cancellationToken = default)
     {
-        return _tcs.Task;
+        return _tcs.Task.WaitAsync(cancellationToken);
     }
-    
-    internal void Cancel() 
+
+    internal void Cancel()
     {
         _jobCancellationToken.Cancel();
-        
+
         // If the job was paused, we need to signal the TCS since the Start() method has already exited
         if (Status != JobStatus.Paused) return;
         SetStatus(JobStatus.Cancelled);
@@ -181,7 +181,7 @@ public sealed class JobContext<TJobDefinition, TJobResult> : IJobWithResult<TJob
             Cancel();
             return;
         }
-        
+
         _jobCancellationToken.Pause();
     }
     internal void Resume()
@@ -194,7 +194,7 @@ public sealed class JobContext<TJobDefinition, TJobResult> : IJobWithResult<TJob
     }
 
     public IJobContext AsContext() => this;
-    
+
     void IJobContext.Cancel() => Cancel();
     void IJobContext.Pause() => Pause();
     void IJobContext.Resume() => Resume();

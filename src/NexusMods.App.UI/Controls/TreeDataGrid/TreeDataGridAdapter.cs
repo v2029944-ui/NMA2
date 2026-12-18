@@ -1,4 +1,6 @@
+using System.Reactive.Concurrency;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Avalonia.Controls.Models.TreeDataGrid;
 using Avalonia.Controls.Selection;
 using DynamicData;
@@ -47,167 +49,153 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
 
     private readonly IDisposable _activationDisposable;
     private readonly SerialDisposable _selectionModelsSerialDisposable = new();
-    
-    
-    protected TreeDataGridAdapter(IServiceProvider serviceProvider, TreeDataGridSortingOptions? sortingOptions = null)
+
+
+    protected TreeDataGridAdapter(IServiceProvider serviceProvider, TreeDataGridSortingOptions? sortingOptions = null,
+        bool yieldToInput = false)
     {
         SettingsManager = serviceProvider.GetRequiredService<ISettingsManager>();
         SortingOptions = sortingOptions ?? TreeDataGridSortingOptions.DefaultOptions;
         RootsView = Roots.CreateView(static kv => kv);
         RootsCollectionChangedView = RootsView.ToNotifyCollectionChanged();
 
-        _activationDisposable = this.WhenActivated(static (self, disposables) =>
+        // A burst of root changes must not run all activations inline. Keep each change set
+        // atomic, but let the dispatcher process input and rendering between batches.
+        IScheduler scheduler = yieldToInput
+            ? new SynchronizationContextScheduler(new AvaloniaSynchronizationContext(DispatcherPriority.Background), alwaysPost: true)
+            : ReactiveUI.RxApp.MainThreadScheduler;
+
+        _activationDisposable = this.WhenActivated(scheduler,
+            static (self, target, disposables) => self.ConnectGrid(target, disposables));
+    }
+
+    private void ConnectGrid(IScheduler scheduler, CompositeDisposable disposables)
+    {
+        Filter.Subscribe(this, static (filter, self) => self.ApplyFilter(filter)).AddTo(disposables);
+        Roots.ObserveCountChanged(notifyCurrentCount: true)
+            .Subscribe(this, static (count, self) =>
+            {
+                self.SourceCount.Value = count;
+                self.IsSourceEmpty.Value = count == 0;
+            }).AddTo(disposables);
+
+        ModelActivationSubject.Subscribe(this, static (input, self) =>
+            self.SetRowVisible(input.model, input.isActivating)).AddTo(disposables);
+
+        ViewHierarchical.AsObservable()
+            .ObserveOnUIThreadDispatcher()
+            .Do(this, static (hierarchical, self) => self.ResetSource(hierarchical))
+            .Select((Grid: this, Scheduler: scheduler), static (hierarchical, state) => state.Grid
+                .GetRootsObservable(hierarchical)
+                .ObserveOn(state.Scheduler)
+                .Do(state.Grid.ApplyRootChanges)
+                .DisposeMany()
+                .ToObservable()
+                .Select(hierarchical, static (_, mode) => mode))
+            .Switch()
+            .Subscribe()
+            .AddTo(disposables);
+
+        CustomSortComparer.AsObservable()
+            .ObserveOnUIThreadDispatcher()
+            .Subscribe(this, static (comparer, self) =>
+            {
+                if (comparer is not null) self.Roots.Sort(comparer);
+            }).AddTo(disposables);
+
+        disposables.Add(Disposable.Create(this, static self =>
         {
-            // Set up reactive filtering on RootsView
-            self.Filter
-                .Subscribe(self, static (filter, self) =>
-                {
-                    self.ApplyFilter(filter);
-                })
-                .AddTo(disposables);
+            self._selectionModelsSerialDisposable.Disposable = null;
+            self.ClearRoots();
+        }));
+    }
 
-            self.Roots
-                .ObserveCountChanged(notifyCurrentCount: true)
-                .Subscribe(self, static (count, self) =>
-                {
-                    self.SourceCount.Value = count;
-                    self.IsSourceEmpty.Value = count == 0;
-                })
-                .AddTo(disposables);
-
-            self.ModelActivationSubject.Subscribe(self, static (input, self) =>
+    private void SetRowVisible(TModel model, bool visible)
+    {
+        Debug.Assert(!model.IsDisposed);
+        if (model.IsDisposed) return;
+        if (model is CompositeItemModel<TKey> row)
+        {
+            if (visible && !row.RowCommandsBound)
             {
-                var (model, isActivating) = input;
+                BindRowCommands(model);
+                row.RowCommandsBound = true;
+            }
+            if (row.TryGet<ImageComponent>(SharedColumns.Name.ImageComponentKey, out var image))
+                image.SetRowVisible(visible);
+        }
 
-                // TODO: figure out why disposed models are trying to get activated
-                Debug.Assert(!model.IsDisposed);
-                if (model.IsDisposed) return;
+        // Root rows are already active. Child rows activate on their first realization.
+        if (visible && !model.IsActivated)
+        {
+            BeforeModelActivationHook(model);
+            model.Activate();
+        }
+    }
 
-                // NOTE(erri120): This is only necessary for child rows since root rows are handled directly.
-                if (isActivating && !model.IsActivated)
-                {
-                    self.BeforeModelActivationHook(model);
-                    model.Activate();
-                }
-            }).AddTo(disposables);
+    private void ClearRoots()
+    {
+        foreach (var root in Roots) root.Dispose();
+        Roots.Clear();
+    }
 
-            self.ViewHierarchical
-                .AsObservable()
-                .ObserveOnUIThreadDispatcher()
-                .Do(self, static (viewHierarchical, self) =>
-                {
-                    foreach (var root in self.Roots)
-                    {
-                        root.Dispose();
-                    }
-
-                    self.Roots.Clear();
-
-                    var (source, selection, selectionObservable, selectionResetObservable) = self.CreateSource(self.RootsCollectionChangedView, createHierarchicalSource: viewHierarchical);
-                    self._selectionModel = selection;
-
-                    var selectionResetDisposable = selectionResetObservable.Subscribe(self, static (_, self) =>
-                    {
-                        foreach (var item in self.SelectedModels)
-                        {
-                            if (item.IsDisposed) continue;
-                            item.IsSelected.Value = false;
-                        }
-
-                        self.SelectedModels.Clear();
-                    });
-
-                    var selectionDisposable = selectionObservable.Subscribe(self, static (eventArgs, self) =>
-                    {
-                        self.SelectedModels.RemoveRange(eventArgs.DeselectedItems.NotNull());
-                        foreach (var item in eventArgs.DeselectedItems)
-                        {
-                            if (item is null) continue;
-                            if (item.IsDisposed) continue;
-                            
-                            item.IsSelected.Value = false;
-                        }
-
-                        self.SelectedModels.AddRange(eventArgs.SelectedItems.NotNull());
-                        foreach (var item in eventArgs.SelectedItems)
-                        {
-                            if (item is null) continue;
-                            Debug.Assert(!item.IsDisposed);
-                            if (item.IsDisposed) continue;
-                            
-                            item.IsSelected.Value = true;
-                        }
-                    });
-
-                    self._selectionModelsSerialDisposable.Disposable = Disposable.Combine(selectionResetDisposable, selectionDisposable);
-
-                    self.Source.Value = source;
-                })
-                .Select(self, static (viewHierarchical, self) =>
-                {
-                    return self
-                        .GetRootsObservable(viewHierarchical)
-                        .OnUI()
-                        .Do(changeSet =>
-                        {
-                            // NOTE(erri120): We activate all items before adding them to Roots
-                            // so they get values before the TreeDataGrid even sees them.
-                            foreach (var change in changeSet)
-                            {
-                                if (change.Reason is ChangeReason.Add or ChangeReason.Update)
-                                {
-                                    Debug.Assert(!change.Current.IsDisposed);
-                                    if (change.Current.IsDisposed) continue;
-
-                                    self.BeforeModelActivationHook(change.Current);
-                                    change.Current.Activate();
-                                }
-                            }
-
-                            self.Roots.ApplyChanges(changeSet);
-                            if (self.CustomSortComparer.Value is not null)
-                            {
-                                self.Roots.Sort(self.CustomSortComparer.Value);
-                            }
-                        })
-                        .DisposeMany()
-                        .ToObservable()
-                        .Select(viewHierarchical, static (_, viewHierarchical) => viewHierarchical);
-                })
-                .Switch()
-                .Subscribe()
-                .AddTo(disposables);
-
-            self.CustomSortComparer
-                .AsObservable()
-                .ObserveOnUIThreadDispatcher()
-                .Do(self, static (comparer, self) =>
-                {
-                    if (comparer is not null)
-                    {
-                        self.Roots.Sort(comparer);
-                    }
-
-                })
-                .Subscribe()
-                .AddTo(disposables);
-
-            Disposable.Create(self._selectionModelsSerialDisposable, static serialDisposable => serialDisposable.Disposable = null).AddTo(disposables);
-
-            Disposable.Create(self, static self =>
+    private void ResetSource(bool hierarchical)
+    {
+        ClearRoots();
+        var (source, selection, changes, resets) = CreateSource(RootsCollectionChangedView, hierarchical);
+        _selectionModel = selection;
+        var onReset = resets.Subscribe(this, static (_, self) =>
+        {
+            foreach (var item in self.SelectedModels)
             {
-                foreach (var root in self.Roots)
-                {
-                    root.Dispose();
-                }
-
-                self.Roots.Clear();
-            }).AddTo(disposables);
+                if (!item.IsDisposed) item.IsSelected.Value = false;
+            }
+            self.SelectedModels.Clear();
         });
+        var onChange = changes.Subscribe(this, static (e, self) =>
+        {
+            self.SelectedModels.RemoveRange(e.DeselectedItems.NotNull());
+            foreach (var item in e.DeselectedItems)
+            {
+                if (item is not null && !item.IsDisposed) item.IsSelected.Value = false;
+            }
+            self.SelectedModels.AddRange(e.SelectedItems.NotNull());
+            foreach (var item in e.SelectedItems)
+            {
+                if (item is null) continue;
+                Debug.Assert(!item.IsDisposed);
+                if (!item.IsDisposed) item.IsSelected.Value = true;
+            }
+        });
+        _selectionModelsSerialDisposable.Disposable = Disposable.Combine(onReset, onChange);
+        Source.Value = source;
+    }
+
+    private void ApplyRootChanges(IChangeSet<TModel, TKey> changes)
+    {
+        // Components must have their initial values before rows become visible.
+        foreach (var change in changes)
+        {
+            if (change.Reason is not (ChangeReason.Add or ChangeReason.Update)) continue;
+            Debug.Assert(!change.Current.IsDisposed);
+            if (change.Current.IsDisposed) continue;
+            BeforeModelActivationHook(change.Current);
+            change.Current.Activate();
+        }
+
+        // Append batches can notify once. Indexed adds and mixed changes must keep
+        // exact ordering, removals and replacements.
+        if (changes.Count > 1 && changes.Adds == changes.Count &&
+            changes.All(static change => change.CurrentIndex < 0))
+            Roots.AddRange(changes.Select(static change => change.Current));
+        else
+            Roots.ApplyChanges(changes);
+
+        if (CustomSortComparer.Value is { } comparer) Roots.Sort(comparer);
     }
 
     public void ClearSelection() => _selectionModel?.Clear();
-    
+
     public void SelectAll()
     {
         if (_selectionModel is null) return;
@@ -307,13 +295,13 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
         if (!SortingOptions.UseSortingStatePersistence) return;
         SettingsManager.Set(sortingState, SortingOptions.SettingsScopeKey);
     }
-    
+
     public virtual TreeDataGridSortingStateSettings? LoadSortingState()
     {
         if (!SortingOptions.UseSortingStatePersistence) return null;
 
-        if (!SettingsManager.TryGet<TreeDataGridSortingStateSettings>(out var savedState, SortingOptions.SettingsScopeKey) 
-            || SortingOptions.DefaultSortingState is not null && SortingOptions.DefaultSortingState.SchemaRevision > savedState.SchemaRevision) 
+        if (!SettingsManager.TryGet<TreeDataGridSortingStateSettings>(out var savedState, SortingOptions.SettingsScopeKey)
+            || SortingOptions.DefaultSortingState is not null && SortingOptions.DefaultSortingState.SchemaRevision > savedState.SchemaRevision)
             return SortingOptions.DefaultSortingState;
 
         return savedState;
@@ -339,7 +327,7 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
         return (selection, selectionObservable, resetObservable);
     }
 
-    private (ITreeDataGridSource<TModel> source,TreeDataGridRowSelectionModel<TModel> selection, Observable<TreeSelectionModelSelectionChangedEventArgs<TModel>> selectionObservable, Observable<TreeSelectionModelSourceResetEventArgs> resetObservable) CreateSource(IEnumerable<TModel> models, bool createHierarchicalSource)
+    private (ITreeDataGridSource<TModel> source, TreeDataGridRowSelectionModel<TModel> selection, Observable<TreeSelectionModelSelectionChangedEventArgs<TModel>> selectionObservable, Observable<TreeSelectionModelSourceResetEventArgs> resetObservable) CreateSource(IEnumerable<TModel> models, bool createHierarchicalSource)
     {
         if (createHierarchicalSource)
         {
@@ -351,7 +339,7 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
             source.Columns.AddRange(columns);
             // Note(Al12rs): While this sets the state of the columns correctly, TreeDataGrid doesn't actually sort the data once it gets added
             LoadAndApplySortingState(source, columns);
-            
+
             return (source, selection, selectionObservable, resetObservable);
         }
         else
@@ -359,26 +347,32 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
             var source = new FlatTreeDataGridSource<TModel>(models);
             var (selection, selectionObservable, resetObservable) = CreateSelection(source);
             source.Selection = selection;
-            
+
             var columns = CreateColumns(viewHierarchical: createHierarchicalSource);
             source.Columns.AddRange(columns);
             // Note(Al12rs): While this sets the state of the columns correctly, TreeDataGrid doesn't actually sort the data once it gets added
-            LoadAndApplySortingState(source,  columns);
-            
+            LoadAndApplySortingState(source, columns);
+
             return (source, selection, selectionObservable, resetObservable);
         }
     }
 
     protected virtual void BeforeModelActivationHook(TModel model) { }
 
+    /// <summary>
+    /// Wire button commands on first display. A recycled row can be shown many times, but
+    /// its command subscriptions belong to the model and are disposed with it.
+    /// </summary>
+    protected virtual void BindRowCommands(TModel model) { }
+
     protected abstract IObservable<IChangeSet<TModel, TKey>> GetRootsObservable(bool viewHierarchical);
     protected abstract IColumn<TModel>[] CreateColumns(bool viewHierarchical);
-    
+
 
     public void LoadAndApplySortingState(ITreeDataGridSource<TModel> source, IColumn<TModel>[] columns)
     {
         if (!SortingOptions.UseSortingStatePersistence) return;
-        
+
         var savedState = LoadSortingState();
         if (savedState is { SortedColumnKey: not null, SortDirection: not null })
         {
@@ -389,7 +383,7 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
             }
         }
     }
-    
+
     /// <summary>
     /// Applies the given filter to the <see cref="RootsView"/>.
     /// </summary>
@@ -402,7 +396,7 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
         if (filter is NoFilter) return;
         if (typeof(TModel) != typeof(CompositeItemModel<TKey>)) throw new NotSupportedException($"Filtering is only supported on composite item models and not {typeof(TModel)}");
 
-        var filterInstance = new SynchronizedViewFilter<TModel, TModel>((model, _) => 
+        var filterInstance = new SynchronizedViewFilter<TModel, TModel>((model, _) =>
         {
             if (model is CompositeItemModel<TKey> compositeModel)
                 return filter.MatchesRow(compositeModel);

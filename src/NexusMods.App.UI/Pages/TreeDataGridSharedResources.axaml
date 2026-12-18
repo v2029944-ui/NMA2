@@ -23,17 +23,6 @@
     <DataTemplate x:Key="SharedImageTemplate" DataType="{x:Type controls:ImageComponent}">
         <Panel>
             <Image Source="{CompiledBinding Value.Value}" />
-                                   
-            <!-- The below grid is used to overlay the badge icons on top of the image.
-            This is not used yet but thought I'd placeholder it for future -->
-            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Top" IsVisible="False">
-                <Border x:Name="ModFileCountBadgeBorder" Grid.Column="0">
-                    <TextBlock Text="3"/>
-                </Border>
-                <Border x:Name="UpdateAvailableBadgeBorder" Grid.Column="2">
-                    <icons:UnifiedIcon Value="{x:Static icons:IconValues.ArrowUp}"/>
-                </Border>
-            </Grid>
         </Panel>
     </DataTemplate>
 

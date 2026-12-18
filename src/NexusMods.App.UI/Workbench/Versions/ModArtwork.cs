@@ -1,13 +1,15 @@
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
+using Avalonia;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Paths;
 using NexusMods.Sdk;
+using NexusMods.Sdk.IO;
 using NexusMods.Sdk.FileStore;
 using SkiaSharp;
 
@@ -19,22 +21,26 @@ internal sealed partial class ModArtwork
     private const int Limit = PreviewImage.MaxBytes;
     private readonly IServiceProvider _services;
     private readonly IFileStore _store;
-    private readonly string _covers;
+    private readonly AbsolutePath _covers;
     private readonly Subject<string> _changed = new();
-    private readonly Dictionary<string, WeakReference<Bitmap>> _cache = [];
+    private readonly Lock _cacheLock = new();
+    private readonly OrderedDictionary<CoverKey, Bitmap> _localCovers = [];
+    private readonly OrderedDictionary<CoverKey, WeakReference<Bitmap>> _pageCovers = [];
+    private readonly SemaphoreSlim[] _loads = Enumerable.Range(0, 32).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+    private long _revision;
+    private readonly OrderedDictionary<(string Letters, int Hue), Bitmap> _tiles = [];
     private readonly SemaphoreSlim _readers = new(4);
-    private static readonly ConditionalWeakTable<IConnection, ModArtwork> Instances = new();
-
-    public static ModArtwork For(IServiceProvider services) =>
-        services.GetService<ModArtwork>() ?? Instances.GetValue(services.GetRequiredService<IConnection>(), _ => new ModArtwork(services));
+    public static ModArtwork For(IServiceProvider services) => services.GetRequiredService<ModArtwork>();
 
     internal ModArtwork(IServiceProvider services, string? covers = null, HttpClient? client = null)
     {
         _services = services;
         _store = services.GetRequiredService<IFileStore>();
-        _covers = covers ?? services.GetRequiredService<IFileSystem>()
-            .GetKnownPath(NmaPaths.SelectBase(KnownPath.LocalApplicationDataDirectory)).Combine("NMA2/Covers").ToString();
-        _nexus = new NexusPictures(Path.Combine(_covers, "Nexus"), client);
+        var fs = services.GetRequiredService<IFileSystem>();
+        _covers = covers == null
+            ? fs.GetKnownPath(NmaPaths.SelectBase(KnownPath.LocalApplicationDataDirectory)).Combine("NMA2/Covers")
+            : fs.FromUnsanitizedFullPath(covers);
+        _nexus = new NexusPictures(_covers.Combine("Nexus"), client, services.GetRequiredService<MissingPictures>());
     }
 
     private static string Key(ModDetails info)
@@ -57,35 +63,34 @@ internal sealed partial class ModArtwork
     {
         var bytes = await PreviewImage.ReadAsync(source, token).ConfigureAwait(false);
         var normalized = PreviewImage.Render(bytes);
-        Directory.CreateDirectory(_covers);
-        var destination = CoverPath(info);
-        var temp = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            await File.WriteAllBytesAsync(temp, normalized, token).ConfigureAwait(false);
-            token.ThrowIfCancellationRequested();
-            File.Move(temp, destination, overwrite: true);
-            Invalidate(info);
-        }
-        finally { if (File.Exists(temp)) File.Delete(temp); }
+        await LocalFiles.ReplaceAsync(CoverPath(info), normalized, token).ConfigureAwait(false);
+        Invalidate(info);
     }
 
-    private string CoverPath(ModDetails info) => Path.Combine(_covers, Key(info) + ".png");
+    private AbsolutePath CoverPath(ModDetails info) => _covers.Combine(Key(info) + ".png");
 
-    public bool HasPersonalCover(ModDetails info) => File.Exists(CoverPath(info));
+    public bool HasPersonalCover(ModDetails info) => CoverPath(info).FileExists;
 
     public void Reset(ModDetails info)
     {
-        if (HasPersonalCover(info)) File.Delete(CoverPath(info));
+        var path = CoverPath(info);
+        if (path.FileExists) path.Delete();
         Invalidate(info);
     }
+
+    private readonly record struct CoverKey(string Owner, string Pictures, EntityId? Page, ModPicture? Source, ulong? File);
 
     private void Invalidate(ModDetails info)
     {
         var key = Key(info);
-        lock (_cache)
-            foreach (var entry in _cache.Keys.Where(k => k.StartsWith(key, StringComparison.Ordinal)).ToArray())
-                _cache.Remove(entry);
+        lock (_cacheLock)
+        {
+            _revision++;
+            foreach (var entry in _localCovers.Keys.Where(k => string.Equals(k.Owner, key, StringComparison.Ordinal)).ToArray())
+                _localCovers.Remove(entry);
+            foreach (var entry in _pageCovers.Keys.Where(k => string.Equals(k.Owner, key, StringComparison.Ordinal)).ToArray())
+                _pageCovers.Remove(entry);
+        }
         _changed.OnNext(key);
     }
 
@@ -93,32 +98,67 @@ internal sealed partial class ModArtwork
     {
         token.ThrowIfCancellationRequested();
         var picture = PagePicture(page);
-        var cacheKey = $"{Key(info)}/{file?.Key}/{info.Cover}/{page}/{picture?.Small}/{picture?.Full}";
-        lock (_cache)
-            if (_cache.TryGetValue(cacheKey, out var prev) && prev.TryGetTarget(out var cached)) return cached;
+        // A broken first picture can fall through to any later entry. Local rows and
+        // their version cards can share a tile when the entire ordered album matches.
+        var key = new CoverKey(Key(info), string.Join(',', info.Pictures), page, picture, file?.PageId is null ? null : file.Key);
+        var gate = _loads[(int)((uint)key.GetHashCode() % (uint)_loads.Length)];
+        await gate.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            // A save or reset can race a slow disk or network read. Never publish its stale result.
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+                long revision;
+                lock (_cacheLock)
+                {
+                    if (_localCovers.TryGetValue(key, out var local)) return local;
+                    if (_pageCovers.TryGetValue(key, out var prev) && prev.TryGetTarget(out var cached)) return cached;
+                    revision = _revision;
+                }
+                var image = await ReadCoverAsync(info, picture, file, token).ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                lock (_cacheLock)
+                {
+                    if (_revision != revision) continue;
+                    if (image == null) return Initials(info.Name);
+                    if (page is null && file?.PageId is null)
+                    {
+                        // At most 64 local 256×144 thumbnails (9 MiB of pixels). An evicted
+                        // bitmap may still be displayed, so the cache only drops its reference.
+                        if (_localCovers.Count >= 64) _localCovers.RemoveAt(0);
+                        _localCovers[key] = image;
+                    }
+                    else
+                    {
+                        if (_pageCovers.Count >= 512) _pageCovers.RemoveAt(0);
+                        _pageCovers[key] = new WeakReference<Bitmap>(image);
+                    }
+                    return image;
+                }
+            }
+        }
+        finally { gate.Release(); }
+    }
+
+    private async Task<Bitmap?> ReadCoverAsync(ModDetails info, ModPicture? picture, ModRelease? file, CancellationToken token)
+    {
         await _readers.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            await foreach (var source in SourcesAsync(info, picture, file, token))
+            await foreach (var source in SourcesAsync(info, picture, file, token).ConfigureAwait(false))
             {
                 token.ThrowIfCancellationRequested();
-                Bitmap? image;
-                try { image = await TileAsync(info, source, token).ConfigureAwait(false); }
+                try
+                {
+                    if (await TileAsync(info, source, token).ConfigureAwait(false) is { } image) return image;
+                }
                 catch (Exception ex) when (Unreadable(ex) || ex is OperationCanceledException && !token.IsCancellationRequested)
                 {
-                    continue;
+                    // Continue to the archive or generated initials if this particular source failed.
                 }
-                if (image == null) continue;
-                token.ThrowIfCancellationRequested();
-                lock (_cache)
-                {
-                    if (_cache.Count > 512)
-                        foreach (var dead in _cache.Where(p => !p.Value.TryGetTarget(out _)).Select(p => p.Key).ToArray()) _cache.Remove(dead);
-                    _cache[cacheKey] = new WeakReference<Bitmap>(image);
-                }
-                return image;
             }
-            return FromBytes(Initials(info.Name));
+            return null;
         }
         finally { _readers.Release(); }
     }
@@ -132,11 +172,28 @@ internal sealed partial class ModArtwork
     internal static byte[] Thumbnail(byte[] bytes, bool square = false) =>
         PreviewImage.Render(bytes, thumbnail: true, square: square);
 
-    private static byte[] Initials(string name)
+    private Bitmap Initials(string name)
     {
         var code = SHA256.HashData(Encoding.UTF8.GetBytes(name));
         var hue = new[] { 252, 204, 174, 334, 26, 277 }[code[0] % 6];
-        using var tile = new SKBitmap(160, 90);
+        var words = name.Split([' ', '-', '_', '.'], StringSplitOptions.RemoveEmptyEntries);
+        var initials = string.Concat(words.Take(2).Select(word => System.Globalization.StringInfo.GetNextTextElement(word))).ToUpperInvariant();
+        var key = (initials, hue);
+        // Only cache the rendered tile. Each request still checks for a real cover first.
+        lock (_tiles)
+        {
+            if (_tiles.TryGetValue(key, out var cached)) return cached;
+            var result = DrawTile(initials, hue);
+            // 64 tiles hold about 3.5 MiB of pixels. Visible rows may still own evicted tiles.
+            if (_tiles.Count >= 64) _tiles.RemoveAt(0);
+            _tiles.Add(key, result);
+            return result;
+        }
+    }
+
+    private static Bitmap DrawTile(string initials, int hue)
+    {
+        using var tile = new SKBitmap(160, 90, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var canvas = new SKCanvas(tile);
         using var gradient = SKShader.CreateLinearGradient(new SKPoint(5, 0), new SKPoint(150, 85),
             [SKColor.FromHsl(hue, 46, 38), SKColor.FromHsl(hue, 51, 15)], SKShaderTileMode.Clamp);
@@ -149,12 +206,10 @@ internal sealed partial class ModArtwork
         for (var i = 0; i < 6; ++i) canvas.DrawCircle(143, 103, i * 10 + 17, paint);
         paint.Style = SKPaintStyle.Fill;
         paint.Color = SKColor.FromHsl(hue, 75, 91);
-        var words = name.Split([' ', '-', '_', '.'], StringSplitOptions.RemoveEmptyEntries);
-        var initials = string.Concat(words.Take(2).Select(word => System.Globalization.StringInfo.GetNextTextElement(word))).ToUpperInvariant();
         using var face = SKTypeface.FromFamilyName("Segoe UI", SKFontStyle.Bold);
         using var font = new SKFont(face, 40);
         canvas.DrawText(initials.Length > 0 ? initials : "M", 74, 59, SKTextAlign.Center, font, paint);
-        using var result = tile.Encode(SKEncodedImageFormat.Png, 100);
-        return result.ToArray();
+        return new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Premul, tile.GetPixels(),
+            new PixelSize(tile.Width, tile.Height), new Vector(96, 96), tile.RowBytes);
     }
 }

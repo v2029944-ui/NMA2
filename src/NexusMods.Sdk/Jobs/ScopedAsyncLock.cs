@@ -15,9 +15,9 @@ public class ScopedAsyncLock
     /// </summary>
     /// <returns></returns>
     [MustDisposeResource]
-    public async Task<LockReleaser> LockAsync()
+    public async Task<LockReleaser> LockAsync(CancellationToken cancellationToken = default)
     {
-        await _semaphore.WaitAsync().ConfigureAwait(false);
+        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
         return new LockReleaser(this);
     }
 

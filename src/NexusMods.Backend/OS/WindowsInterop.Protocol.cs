@@ -1,11 +1,12 @@
 using NexusMods.Sdk.Localization;
 using System.Runtime.Versioning;
-using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+using NexusMods.Sdk;
 using Microsoft.Win32;
 
 namespace NexusMods.Backend.OS;
 
-internal partial class WindowsInterop
+internal partial class WindowsInterop : INxmAssociation
 {
     [SupportedOSPlatformGuard("windows")]
     private bool IsWindows() => _os.IsWindows;
@@ -14,34 +15,15 @@ internal partial class WindowsInterop
     {
         if (!IsWindows()) return ValueTask.CompletedTask;
         cancellationToken.ThrowIfCancellationRequested();
-        if (!setAsDefaultHandler)
+        // All callers, including the CLI, offer our own ProgID in Windows Settings.
+        // Never overwrite another manager's nxm command or the user's default choice.
+        RegisterApplication(scheme);
+        using var settings = System.Diagnostics.Process.Start(new ProcessStartInfo
         {
-            // Register our own ProgID only. Windows lets the user select the handler
-            // without overwriting the associations of another mod manager.
-            RegisterApplication(scheme);
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                UseShellExecute = true,
-                FileName = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)
-                    ? "ms-settings:defaultapps?registeredAppUser=NMA2" : "ms-settings:defaultapps",
-            });
-            return ValueTask.CompletedTask;
-        }
-
-        // NOTE(erri120): See this comment for an in-depth guide on protocol handlers:
-        // https://github.com/Nexus-Mods/NexusMods.App/pull/1691#issuecomment-2194418849
-        // We've decided use the same method that Vortex and MO2 use, which is using a
-        // generic ProgID. This means we're always overwriting the existing values.
-
-        try
-        {
-            SetAsDefaultHandler(scheme);
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "Exception while updating registry to register protocol handler for `{Scheme}`", scheme);
-        }
-
+            UseShellExecute = true,
+            FileName = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)
+                ? "ms-settings:defaultapps?registeredAppUser=NMA2" : "ms-settings:defaultapps",
+        });
         return ValueTask.CompletedTask;
     }
 
@@ -52,23 +34,21 @@ internal partial class WindowsInterop
     {
         // https://learn.microsoft.com/en-us/windows/win32/shell/default-programs
 
-        const string capabilitiesPath = @"SOFTWARE\NMA2\Capabilities";
-
-        using var key = Registry.CurrentUser.CreateSubKey(capabilitiesPath);
+        using var key = Registry.CurrentUser.CreateSubKey(CapabilitiesPath);
         key.SetValue("ApplicationName", "NMA2");
         key.SetValue("ApplicationDescription", UiText.ApplicationDescription);
 
         using var urlAssociationsKey = key.CreateSubKey("UrlAssociations");
         urlAssociationsKey.SetValue(uriScheme, CreateProgId(uriScheme));
 
-        using var registeredApplicationsKey = Registry.CurrentUser.CreateSubKey(@"SOFTWARE\RegisteredApplications");
-        registeredApplicationsKey.SetValue("NMA2", capabilitiesPath);
+        using var registeredApplicationsKey = Registry.CurrentUser.CreateSubKey(ApplicationsPath);
+        registeredApplicationsKey.SetValue("NMA2", CapabilitiesPath);
 
-        CreateProgIdClass(CreateProgId(uriScheme), $"NMA2 {uriScheme.ToUpperInvariant()} Handler", isProtocolHandler: false);
+        CreateProgIdClass(CreateProgId(uriScheme), $"NMA2 {uriScheme.ToUpperInvariant()} Handler");
     }
 
     [SupportedOSPlatform("windows")]
-    private void CreateProgIdClass(string progId, string name, bool isProtocolHandler)
+    private void CreateProgIdClass(string progId, string name)
     {
         // https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/platform-apis/aa767914(v=vs.85)
 
@@ -83,12 +63,6 @@ internal partial class WindowsInterop
 
         // NOTE(erri120): can't set the working directory for generic protocol handlers
         // due to possible issues with Vortex/MO2.
-        if (!isProtocolHandler) commandKey.SetValue("WorkingDirectory", $"\"{executable.Parent.ToNativeSeparators(_fileSystem.OS)}\"");
-    }
-
-    [SupportedOSPlatform("windows")]
-    private void SetAsDefaultHandler(string uriScheme)
-    {
-        CreateProgIdClass(uriScheme, $"NMA2 {uriScheme.ToUpperInvariant()} Handler", isProtocolHandler: true);
+        commandKey.SetValue("WorkingDirectory", $"\"{executable.Parent.ToNativeSeparators(_fileSystem.OS)}\"");
     }
 }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+    <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+    <resheader name="version"><value>2.0</value></resheader>
+    <data name="FooterStepperView_FooterStepperView_Finish" xml:space="preserve"><value>Fine</value></data>
+    <data name="FooterStepperView_FooterStepperView_Next" xml:space="preserve"><value>Avanti</value></data>
+    <data name="FooterStepperView_FooterStepperView_One_or_more_groups_failed_validation_" xml:space="preserve"><value>Una o più categorie non hanno superato la verifica.</value></data>
+    <data name="FooterStepperView_FooterStepperView_Previous" xml:space="preserve"><value>Indietro</value></data>
+    <data name="GuidedInstallerGroupViewModel_GuidedInstallerGroupViewModel_None" xml:space="preserve"><value>Nessuno</value></data>
+    <data name="GuidedInstallerGroupViewModel_GuidedInstallerGroupViewModel_Select_nothing" xml:space="preserve"><value>Non selezionare nulla</value></data>
+    <data name="GuidedInstallerGroupViewModel_GuidedInstallerGroupViewModel_Use_this_option_to_select_nothing" xml:space="preserve"><value>Usa questa opzione per non selezionare nulla</value></data>
+    <data name="GuidedInstallerGroupView_SelectAtLeastOne" xml:space="preserve"><value>(Seleziona almeno un’opzione)</value></data>
+    <data name="GuidedInstallerStepView_GuidedInstallerStepView_Installation_complete" xml:space="preserve"><value>Installazione completata</value></data>
+    <data name="GuidedInstallerStepView_GuidedInstallerStepView_No_additional_details_available" xml:space="preserve"><value>Non sono disponibili altri dettagli</value></data>
+    <data name="HighlightedOptionDescription_No_Extra_Details" xml:space="preserve"><value>Nessun dettaglio aggiuntivo</value></data>
+    <data name="InstallationCompleteScreenText" xml:space="preserve"><value>La mod è stata installata con le opzioni selezionate.&#x0a;&#x0a;Se vuoi cambiare le scelte, reinstalla la mod. Puoi modificare le impostazioni in qualsiasi momento.</value></data>
+    <data name="MultiOptionHeader_Multi_Option_Mod" xml:space="preserve"><value>Mod con più opzioni</value></data>
+</root>

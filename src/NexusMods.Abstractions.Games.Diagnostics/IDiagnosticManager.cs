@@ -10,6 +10,12 @@ namespace NexusMods.Abstractions.Diagnostics;
 [PublicAPI]
 public interface IDiagnosticManager : IDisposable
 {
+    /// <summary>Observe progress and results, shared with other observers of the same profile.</summary>
+    IObservable<DiagnosticCheck> ObserveCheck(LoadoutId loadoutId);
+
+    /// <summary>Restart the active check, including its revision subscription.</summary>
+    void Retry(LoadoutId loadoutId);
+
     /// <summary>
     /// Returns an observable stream of all diagnostics for a loadout.
     /// </summary>

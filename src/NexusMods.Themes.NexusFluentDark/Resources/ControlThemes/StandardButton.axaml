@@ -454,10 +454,9 @@
                                     CornerRadius="{StaticResource Rounded}"
                                     VerticalAlignment="Center"
                                     Padding="2">
-                                <icons:UnifiedIcon
+                                <icons:UnifiedIcon Name="PART_PremiumIcon"
                                     Size="{StaticResource StandardButtonPremiumBadgeSizeSmall}"
-                                    Foreground="{StaticResource BrandPremium100Brush}"
-                                    Value="{x:Static icons:IconValues.Premium}" />
+                                    Foreground="{StaticResource BrandPremium100Brush}" />
                             </Border>
                         </Grid>
                     </Border>

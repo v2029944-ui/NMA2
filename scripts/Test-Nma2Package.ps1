@@ -10,7 +10,7 @@ $root = (Resolve-Path -LiteralPath $Directory).Path
 foreach ($name in @(
     'NMA2.exe', 'NMA2.dll', 'NMA2.deps.json', 'NMA2.runtimeconfig.json', 'coreclr.dll',
     'nma2-engine.exe', 'nma2_match.dll', 'NMA2-Portable.cmd', 'BUILD-DATA.txt', 'README-ru.txt', 'OAuth-ru.txt', 'NMA2.svg',
-    'ru/NexusMods.App.UI.resources.dll', 'ru/NexusMods.Sdk.resources.dll',
+    'NexusMods.Localization.dll', 'ru/NexusMods.Localization.resources.dll',
     'ru/NexusMods.Games.FOMOD.UI.resources.dll', 'ru/NexusMods.Games.AdvancedInstaller.UI.resources.dll',
     'runtimes/win-x64/native/7z.exe', 'runtimes/win-x64/native/7z.dll', 'runtimes/win-x64/native/License.txt',
     'LICENSE.md', 'THIRD-PARTY-NOTICES.txt', 'licenses/SMAPI.txt'
@@ -34,6 +34,7 @@ foreach ($file in (Get-ChildItem -LiteralPath $root -Recurse -Force -File)) {
         throw "Unexpected file in package ($($file.Name))"
     }
 }
+& "$PSScriptRoot/Test-Nma2CatalogAssembly.ps1" -Directory $root -IncludeInstallers
 Write-Host 'Verified package layout, Russian resources and dependency inventory.'
 if (!$CheckEngine) { return }
 

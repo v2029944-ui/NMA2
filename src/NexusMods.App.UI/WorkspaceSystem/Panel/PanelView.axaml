@@ -164,7 +164,9 @@
 
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type workspace:IPanelTabViewModel}">
+                            <!-- Never leave the outgoing page's row commands active in a different context. -->
                             <reactive:ViewModelViewHost x:Name="ViewModelViewHost"
+                                                        PageTransition="{x:Null}"
                                                         IsVisible="{CompiledBinding IsVisible, Mode=OneWay}"
                                                         ViewModel="{CompiledBinding Contents.ViewModel, Mode=OneWay}" />
                         </DataTemplate>

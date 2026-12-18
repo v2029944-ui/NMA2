@@ -1,59 +1,95 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using NexusMods.App.UI.Settings;
 using NexusMods.Networking.GitHub;
 using NexusMods.Networking.GitHub.DTOs;
 using NexusMods.Paths;
 using NexusMods.Sdk;
+using NexusMods.Sdk.Settings;
 
 namespace NexusMods.App.UI.Overlays.Updater;
 
-public class UpdateChecker
+public sealed class UpdateChecker(IServiceProvider services)
 {
-    private const string GitHubOrganization = "Nexus-Mods";
-    private const string GitHubRepository = "NexusMods.App";
-
-    private readonly ILogger _logger;
-    private readonly IGitHubApi _gitHubApi;
-
-    public UpdateChecker(IServiceProvider serviceProvider)
-    {
-        _logger = serviceProvider.GetRequiredService<ILogger<UpdateChecker>>();
-        _gitHubApi = serviceProvider.GetRequiredService<IGitHubApi>();
-    }
+    private const string Organization = "v2029944-ui";
+    private const string Repository = "NMA2";
+    private const string Releases = "https://github.com/" + Organization + "/" + Repository + "/releases/";
+    private readonly Lock _gate = new();
 
     public static bool ShouldCheckForUpdate() => ShouldCheckForUpdate(ApplicationConstants.Version, ApplicationConstants.InstallationMethod);
 
-    public static bool ShouldCheckForUpdate(Version currentVersion, InstallationMethod installationMethod)
+    public static bool ShouldCheckForUpdate(Version currentVersion, InstallationMethod installationMethod) =>
+        currentVersion is { Build: >= 0 } && installationMethod is not (InstallationMethod.Flatpak or InstallationMethod.PackageManager);
+
+    internal static Uri Page(Version version) => new($"{Releases}tag/v{version.ToString(3)}");
+
+    internal static Uri? Download(Version version, Asset? asset)
     {
-        // NOTE(erri120): don't check for updates if build from source
-        return installationMethod is not InstallationMethod.Manually;
+        var name = asset?.Name;
+        if (name is null || !IsDistribution(name, version)) return null;
+        return new Uri($"{Releases}download/v{version.ToString(3)}/{name}");
     }
 
-    public async ValueTask<Release?> FetchUpdateRelease(Version currentVersion, CancellationToken cancellationToken = default)
+    internal static bool IsDistribution(string name, Version version)
     {
-        var latestRelease = await _gitHubApi.FetchLatestRelease(GitHubOrganization, GitHubRepository, comparer: ReleaseTagComparer.Instance, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (latestRelease is null) return null;
+        var prefix = $"NMA2-{version.ToString(3)}-";
+        return name.StartsWith(prefix, StringComparison.Ordinal) &&
+               name[prefix.Length..] is "win-x64-selfcontained.zip" or "win-x64-framework-dependent.zip" or
+                   "linux-x64.zip" or "linux-x64.AppImage";
+    }
 
-        if (!latestRelease.TryGetVersion(out var latestVersion))
+    internal bool ReserveCheck(ISettingsManager settings, DateTimeOffset now)
+    {
+        // Multiple windows and a change of preference may arrive on the same dispatcher turn.
+        lock (_gate)
         {
-            _logger.LogWarning("Failed to parse release tag `{TagName}` as a version for release `{ReleaseName}`", latestRelease.TagName, latestRelease.Name);
-            return null;
+            var current = settings.Get<UpdaterSettings>();
+            if (!current.IsDue(now)) return false;
+            settings.Update<UpdaterSettings>(old => old with { LastAttempt = now, LastSucceeded = false });
+            return true;
         }
+    }
 
-        var isLatestNewerThanCurrent = latestVersion.CompareTo(currentVersion) > 0;
-        if (!isLatestNewerThanCurrent)
+    public ValueTask<Release?> FetchUpdateReleaseAsync(Version currentVersion, CancellationToken cancellationToken = default) =>
+        FetchUpdateReleaseAsync(currentVersion, OSInformation.Shared, InstallationMethod.Manually, cancellationToken);
+
+    internal async ValueTask<Release?> FetchUpdateReleaseAsync(Version currentVersion, IOSInformation os,
+        InstallationMethod installationMethod, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var client = services.GetRequiredService<IGitHubApi>();
+        if (client.AuthenticationHeader != null) return null;
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(15));
+        var releases = await client.FetchReleases(Organization, Repository, cancellationToken: deadline.Token).ConfigureAwait(false);
+        deadline.Token.ThrowIfCancellationRequested();
+        if (releases is not { Length: > 0 }) return null;
+
+        Release? result = null;
+        var latest = currentVersion;
+        foreach (var item in releases)
         {
-            _logger.LogInformation("Latest version on GitHub `{LatestVersion}` is older or the same as current `{CurrentVersion}`", latestVersion, currentVersion);
-            return null;
+            if (item is not { IsDraft: false, IsPrerelease: false, Assets: not null }) continue;
+            if (!item.TryGetVersion(out var version) || version.Build < 0 || version.Revision >= 0 ||
+                !string.Equals(item.TagName, $"v{version.ToString(3)}", StringComparison.Ordinal) ||
+                version <= latest || !item.Assets.Any(a => a?.Name != null && IsDistribution(a.Name, version))) continue;
+            if (installationMethod is InstallationMethod.Archive or InstallationMethod.AppImage &&
+                !TryGetMatchingReleaseAsset(item, os, installationMethod, out _)) continue;
+            latest = version;
+            result = item;
         }
-
-        _logger.LogInformation("Latest version on GitHub `{LatestVersion}` is newer than current version `{CurrentVersion}`", latestVersion, currentVersion);
-        return latestRelease;
+        services.GetRequiredService<ISettingsManager>().Update<UpdaterSettings>(old => old with
+        {
+            LastSucceeded = true,
+            Available = result is null ? null : latest,
+        });
+        return result;
     }
 
     public bool TryGetMatchingReleaseAsset(Release release, IOSInformation os, InstallationMethod installationMethod, [NotNullWhen(true)] out Asset? releaseAsset)
     {
+        ArgumentNullException.ThrowIfNull(release);
+        ArgumentNullException.ThrowIfNull(os);
         if (release.Assets.Count == 0)
         {
             releaseAsset = null;
@@ -62,7 +98,10 @@ public class UpdateChecker
 
         foreach (var asset in release.Assets)
         {
-            if (!Matches(asset.Name, os, installationMethod)) continue;
+            if (asset?.Name is null || !release.TryGetVersion(out var version) || version.Build < 0 ||
+                !IsDistribution(asset.Name, version) || !Matches(asset.Name, os, installationMethod)) continue;
+            if (os.IsWindows && !asset.Name.EndsWith(FrameworkDependent ? "-framework-dependent.zip" : "-selfcontained.zip",
+                    StringComparison.Ordinal)) continue;
 
             releaseAsset = asset;
             return true;
@@ -71,6 +110,8 @@ public class UpdateChecker
         releaseAsset = null;
         return false;
     }
+
+    internal bool FrameworkDependent { get; init; } = AppContext.TryGetSwitch("NMA2.FrameworkDependent", out var light) && light;
 
     private static readonly Extension ArchiveExtension = new(".zip");
     private static readonly Extension InnoSetupExtension = new(".exe");
@@ -84,8 +125,10 @@ public class UpdateChecker
         if (installationMethod is InstallationMethod.Archive)
         {
             if (!fileName.Extension.Equals(ArchiveExtension)) return false;
-            if (os.IsWindows) return fileName.Path.Contains(".win-", StringComparison.OrdinalIgnoreCase);
-            if (os.IsLinux) return fileName.Path.Contains(".linux-", StringComparison.OrdinalIgnoreCase);
+            if (os.IsWindows) return fileName.Path.Contains(".win-", StringComparison.OrdinalIgnoreCase) ||
+                fileName.Path.Contains("-win-x64-", StringComparison.Ordinal);
+            if (os.IsLinux) return fileName.Path.Contains(".linux-", StringComparison.OrdinalIgnoreCase) ||
+                fileName.Path.EndsWith("-linux-x64.zip", StringComparison.Ordinal);
 
             // not supported
             return false;

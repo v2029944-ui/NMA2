@@ -15,26 +15,34 @@ public sealed class NexusDownloadQueue
         public string? Archive { get; }
     }
 
-    private sealed class Pending(Request request)
-    {
-        public Request Request { get; } = request;
-        public TaskCompletionSource<Source> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    }
+    private sealed record Pending(Request Request, TaskCompletionSource<Source> Completion);
 
     private Pending? _pending;
 
     public async Task<Source> WaitAsync(Request request, Action openPage, CancellationToken token,
         TimeSpan? timeout = null)
     {
+        ArgumentNullException.ThrowIfNull(openPage);
         token.ThrowIfCancellationRequested();
-        var current = new Pending(request);
+        var completion = new TaskCompletionSource<Source>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var current = new Pending(request, completion);
         if (Interlocked.CompareExchange(ref _pending, current, null) != null)
             throw new InvalidOperationException("A browser download is already pending");
         try
         {
-            // Register before opening the page. Some browsers return to the client immediately.
+            // File selection, cancellation and timeout must all complete the same promise.
+            // A separate WaitAsync timer can win after TrySetResult succeeds if continuations
+            // are still waiting for a thread, or let a late selection report success.
+            using var cancellation = token.Register(static (state, ct) =>
+                ((Pending)state!).Completion.TrySetCanceled(ct), current);
+            token.ThrowIfCancellationRequested();
             openPage();
-            return await current.Completion.Task.WaitAsync(timeout ?? TimeSpan.FromMinutes(10), token);
+            var limit = timeout ?? TimeSpan.FromMinutes(10);
+            if (limit == TimeSpan.Zero) current.Completion.TrySetException(new TimeoutException());
+            using var timer = TimeProvider.System.CreateTimer(static state =>
+                ((Pending)state!).Completion.TrySetException(new TimeoutException()),
+                current, limit == TimeSpan.Zero ? Timeout.InfiniteTimeSpan : limit, Timeout.InfiniteTimeSpan);
+            return await completion.Task.ConfigureAwait(false);
         }
         finally { Interlocked.CompareExchange(ref _pending, null, current); }
     }

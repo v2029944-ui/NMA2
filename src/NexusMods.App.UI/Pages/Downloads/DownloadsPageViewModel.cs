@@ -1,4 +1,3 @@
-using System.Reactive.Linq;
 using DynamicData;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Downloads;
@@ -17,9 +16,9 @@ namespace NexusMods.App.UI.Pages.Downloads;
 public class DownloadsPageViewModel : APageViewModel<IDownloadsPageViewModel>, IDownloadsPageViewModel
 {
     [Reactive] public int SelectionCount { get; private set; } = 0;
-    
+
     [Reactive] public bool IsEmptyStateActive { get; set; } = true;
-    
+
     public string HeaderTitle { get; private set; } = string.Empty;
     public string HeaderDescription { get; private set; } = string.Empty;
 
@@ -46,49 +45,39 @@ public class DownloadsPageViewModel : APageViewModel<IDownloadsPageViewModel>, I
 
         var downloadsDataProvider = serviceProvider.GetRequiredService<IDownloadsDataProvider>();
         Adapter = new DownloadsTreeDataGridAdapter(serviceProvider, downloadsDataProvider, filter);
-        
+
         TabTitle = Language.Downloads_WorkspaceTitle;
         TabIcon = IconValues.PictogramDownload;
-        
+
         // Set header title and description based on context
         (HeaderTitle, HeaderDescription) = context.GameScope.HasValue
             ? (string.Format(Language.DownloadsLeftMenu_GameSpecificDownloads, downloadsDataProvider.ResolveGameName(context.GameScope.Value)), Language.DownloadsPage_GameSpecificDownloads_Description)
             : (Language.DownloadsLeftMenu_AllDownloads, Language.DownloadsPage_AllDownloads_Description);
 
-        // Create observables and commands
-        var runningCountChanges = downloadsService.GetDownloadsByStatus(JobStatus.Running)
-            // NOTE(sewer): This is a hack.
-            // Explanation: https://github.com/Nexus-Mods/NexusMods.App/pull/3898#discussion_r2387773402
-            .Delay(TimeSpan.FromMilliseconds(64))
-            .OnUI()
-            .Select(_ => Unit.Default);
-        
-        // Create observables that track selection and status changes
-        var selectionStatusReevaluationTrigger = this.WhenAnyValue(vm => vm.SelectionCount)
-            .Select(_ => Unit.Default)
-            .Merge(runningCountChanges);
+        // A selection can change without changing its count. Watch just its rows, so
+        // pause, resume and completion update the commands on the next UI turn.
+        var selection = Adapter.SelectedModels.ObserveChanged()
+            .Select(static _ => Unit.Default)
+            .Prepend(Unit.Default)
+            .Select(_ =>
+            {
+                var states = Adapter.SelectedModels
+                    .Select(static model => model.Get<DownloadComponents.StatusComponent>(DownloadColumns.Status.ComponentKey)
+                        .Status.AsObservable())
+                    .ToArray();
+                return states.Length == 0
+                    ? R3.Observable.Return(Array.Empty<JobStatus>())
+                    : R3.Observable.CombineLatest(states);
+            })
+            .Switch()
+            .ObserveOnUIThreadDispatcher()
+            .Replay(1)
+            .RefCount();
 
-        SelectionHasRunningItems = selectionStatusReevaluationTrigger
-            .Select(_ => Adapter.SelectedModels
-                .Select(model => model.GetOptional<DownloadComponents.StatusComponent>(DownloadColumns.Status.ComponentKey))
-                .Where(opt => opt.HasValue)
-                .Any(opt => opt.Value.Status.Value == JobStatus.Running))
-            .ToObservable();
-        
-        SelectionHasPausedItems = selectionStatusReevaluationTrigger
-            .Select(_ => Adapter.SelectedModels
-                .Select(model => model.GetOptional<DownloadComponents.StatusComponent>(DownloadColumns.Status.ComponentKey))
-                .Where(opt => opt.HasValue)
-                .Any(opt => opt.Value.Status.Value == JobStatus.Paused))
-            .ToObservable();
-        
-        SelectionHasActiveItems = selectionStatusReevaluationTrigger
-            .Select(_ => Adapter.SelectedModels
-                .Select(model => model.GetOptional<DownloadComponents.StatusComponent>(DownloadColumns.Status.ComponentKey))
-                .Where(opt => opt.HasValue)
-                .Any(opt => opt.Value.Status.Value.IsActive()))
-            .ToObservable();
-        
+        SelectionHasRunningItems = selection.Select(static items => items.Contains(JobStatus.Running)).DistinctUntilChanged();
+        SelectionHasPausedItems = selection.Select(static items => items.Contains(JobStatus.Paused)).DistinctUntilChanged();
+        SelectionHasActiveItems = selection.Select(static items => items.Any(static status => status.IsActive())).DistinctUntilChanged();
+
         // Create context-aware observables for running and paused items
         HasRunningItems = context.GameScope.HasValue
             ? downloadsService.GetRunningDownloadsForGame(context.GameScope.Value)
@@ -101,7 +90,7 @@ public class DownloadsPageViewModel : APageViewModel<IDownloadsPageViewModel>, I
                 .OnUI()
                 .ToObservable()
                 .Prepend(false);
-        
+
         HasPausedItems = context.GameScope.HasValue
             ? downloadsService.GetPausedDownloadsForGame(context.GameScope.Value)
                 .QueryWhenChanged(items => items.Count > 0)
@@ -117,7 +106,7 @@ public class DownloadsPageViewModel : APageViewModel<IDownloadsPageViewModel>, I
         this.WhenActivated(disposables =>
         {
             Adapter.Activate().AddTo(disposables);
-            
+
             // Track selection count using count property
             Adapter.SelectedModels
                 .ObserveCountChanged(notifyCurrentCount: true)
@@ -157,11 +146,11 @@ public class DownloadsPageViewModel : APageViewModel<IDownloadsPageViewModel>, I
             PauseAllCommand = context.GameScope.HasValue
                 ? HasRunningItems.ToReactiveCommand<Unit>(_ => downloadsService.PauseAllForGame(context.GameScope.Value)).AddTo(disposables)
                 : HasRunningItems.ToReactiveCommand<Unit>(_ => downloadsService.PauseAll()).AddTo(disposables);
-            
+
             ResumeAllCommand = context.GameScope.HasValue
                 ? HasPausedItems.ToReactiveCommand<Unit>(_ => downloadsService.ResumeAllForGame(context.GameScope.Value)).AddTo(disposables)
                 : HasPausedItems.ToReactiveCommand<Unit>(_ => downloadsService.ResumeAll()).AddTo(disposables);
-            
+
             PauseSelectedCommand = SelectionHasRunningItems.ToReactiveCommand<Unit>(
                 executeAsync: (_, _) =>
                 {
@@ -169,7 +158,7 @@ public class DownloadsPageViewModel : APageViewModel<IDownloadsPageViewModel>, I
                     {
                         var downloadRef = model.GetOptional<DownloadRef>(DownloadColumns.DownloadRefComponentKey);
                         var statusComponent = model.GetOptional<DownloadComponents.StatusComponent>(DownloadColumns.Status.ComponentKey);
-                        
+
                         // Only pause downloads that are currently running
                         if (downloadRef.HasValue && statusComponent is { HasValue: true, Value.Status.Value: JobStatus.Running })
                             downloadsService.PauseDownload(downloadRef.Value.Download);
@@ -181,7 +170,7 @@ public class DownloadsPageViewModel : APageViewModel<IDownloadsPageViewModel>, I
                 initialCanExecute: false,
                 configureAwait: false
             ).AddTo(disposables);
-            
+
             ResumeSelectedCommand = SelectionHasPausedItems.ToReactiveCommand<Unit>(
                 executeAsync: (_, _) =>
                 {
@@ -189,7 +178,7 @@ public class DownloadsPageViewModel : APageViewModel<IDownloadsPageViewModel>, I
                     {
                         var downloadRef = model.GetOptional<DownloadRef>(DownloadColumns.DownloadRefComponentKey);
                         var statusComponent = model.GetOptional<DownloadComponents.StatusComponent>(DownloadColumns.Status.ComponentKey);
-                        
+
                         // Only resume downloads that are currently paused
                         if (downloadRef.HasValue && statusComponent.HasValue && statusComponent.Value.Status.Value == JobStatus.Paused)
                             downloadsService.ResumeDownload(downloadRef.Value.Download);
@@ -209,7 +198,7 @@ public class DownloadsPageViewModel : APageViewModel<IDownloadsPageViewModel>, I
                     {
                         var downloadRef = model.GetOptional<DownloadRef>(DownloadColumns.DownloadRefComponentKey);
                         var statusComponent = model.GetOptional<DownloadComponents.StatusComponent>(DownloadColumns.Status.ComponentKey);
-                        
+
                         // Only cancel downloads that are currently active (running or paused)
                         if (downloadRef.HasValue && statusComponent.HasValue && statusComponent.Value.Status.Value.IsActive())
                             downloadsService.CancelDownload(downloadRef.Value.Download);

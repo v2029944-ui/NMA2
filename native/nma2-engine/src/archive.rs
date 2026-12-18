@@ -206,7 +206,7 @@ impl Scanner<'_> {
             })?;
             self.reserve(entry.size())?;
             let link = entry.is_symlink() || entry.unix_mode().is_some_and(is_special);
-            let name = entry.name().to_owned();
+            let name = entry.name().map_err(|_| "invalidZip")?.into_owned();
             self.accept(&name, entry.size(), entry.is_dir(), link, &mut entry)?;
         }
         Ok(())

@@ -1,14 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
 <root>
-    <resheader name="resmimetype">
-        <value>text/microsoft-resx</value>
-    </resheader>
-    <resheader name="version">
-        <value>1.3</value>
-    </resheader>
-    <resheader name="reader">
-        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-    </resheader>
-    <resheader name="writer">
-        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-    </resheader>
+    <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+    <resheader name="version"><value>2.0</value></resheader>
+    <data name="AdvancedInstaller_Manual_Mod" xml:space="preserve"><value>Мод для ручного встановлення</value></data>
+    <data name="AllFoldersAreaHeaderText_ALL_FOLDERS" xml:space="preserve"><value>УСІ ПАПКИ</value></data>
+    <data name="AllFoldersAreaSubHeaderText_Select_from_full" xml:space="preserve"><value>Вибрати з усієї структури папок</value></data>
+    <data name="CancelCreateFolderButton_Cancel" xml:space="preserve"><value>Скасувати</value></data>
+    <data name="CreateFolderButton_Create_new_folder" xml:space="preserve"><value>Створити папку</value></data>
+    <data name="DeleteCreatedFolderButton_Delete" xml:space="preserve"><value>Видалити</value></data>
+    <data name="EmptyPreviewText_Select_files_to_install" xml:space="preserve"><value>Виберіть ліворуч файли з архіву мода для встановлення.</value></data>
+    <data name="ExtraDescriptionTextBlock_If_you_are_confident" xml:space="preserve"><value>Якщо ви впевнені в безпечності мода й знаєте, куди встановити файли, спробуйте розширене ручне встановлення.</value></data>
+    <data name="FileTree_ALL_MOD_FILES" xml:space="preserve"><value>Усі файли мода</value></data>
+    <data name="Footer_CANCEL" xml:space="preserve"><value>Скасувати</value></data>
+    <data name="Footer_INSTALL" xml:space="preserve"><value>Встановити</value></data>
+    <data name="InstallerNameText" xml:space="preserve"><value>Розширене ручне встановлення модів</value></data>
+    <data name="ModContentSubHeading_Files_with_no" xml:space="preserve"><value>Файли, для яких не вибрано місця, не буде встановлено.</value></data>
+    <data name="ModContentTitle_MOD_CONTENT" xml:space="preserve"><value>ВМІСТ МОДА</value></data>
+    <data name="NewFilePill_NEW" xml:space="preserve"><value>НОВЕ</value></data>
+    <data name="OverlayHeaderText_Advanced_Installer" xml:space="preserve"><value>Розширений інсталятор</value></data>
+    <data name="Pill_DUPE_FOLDER" xml:space="preserve"><value>ДУБЛІКАТ ПАПКИ</value></data>
+    <data name="Pill_FOLDER_MERGED" xml:space="preserve"><value>ПАПКИ ОБ’ЄДНАНО</value></data>
+    <data name="PreviewHeader_INSTALL_LOCATION_PREVIEW" xml:space="preserve"><value>ПОПЕРЕДНІЙ ПЕРЕГЛЯД МІСЦЯ ВСТАНОВЛЕННЯ</value></data>
+    <data name="PreviewSubHeading_Files_labelled_as_new" xml:space="preserve"><value>Файли й папки з позначкою «Нове» буде встановлено або додано.</value></data>
+    <data name="SaveCreatedFolderButton_Save" xml:space="preserve"><value>Зберегти</value></data>
+    <data name="SelectButton_Select" xml:space="preserve"><value>Вибрати</value></data>
+    <data name="SelectLocationButton_Select_location" xml:space="preserve"><value>Вибрати розташування</value></data>
+    <data name="SelectLocationHeaderText_SELECT_INSTALL_LOCATION" xml:space="preserve"><value>ВИБЕРІТЬ МІСЦЕ ВСТАНОВЛЕННЯ</value></data>
+    <data name="SelectLocationSubHeadingText_Select_where_to" xml:space="preserve"><value>Виберіть, куди встановити файл чи папку мода.</value></data>
+    <data name="SelectLocationViewModel_SuggestedLocationsSubtitle" xml:space="preserve"><value>Моди для {0} зазвичай встановлюють у такі папки гри.</value></data>
+    <data name="SubHeadingText_Please_select_files" xml:space="preserve"><value>Виберіть файли для встановлення й місце призначення.</value></data>
+    <data name="SuggestedHeaderText_SUGGESTED" xml:space="preserve"><value>РЕКОМЕНДОВАНО</value></data>
+    <data name="TreeEntryView_FileNameTextBlock_All_mod_files" xml:space="preserve"><value>Усі файли мода</value></data>
+    <data name="TreeEntryView_IncludeTransitionButtonTextBlock_Include" xml:space="preserve"><value>Включити</value></data>
+    <data name="TreeEntryView_IncludeTransitionButtonTextBlock_Include_folder" xml:space="preserve"><value>Включити папку</value></data>
+    <data name="TreeEntryView_IncludeTransitionButtonTextBlock_Include_with_folder" xml:space="preserve"><value>Включити разом із папкою</value></data>
+    <data name="TreeEntryView_IncludedRemoveButtonTextBlock_Included" xml:space="preserve"><value>Включено</value></data>
+    <data name="TreeEntryView_IncludedRemoveButtonTextBlock_Included_folder" xml:space="preserve"><value>Включена папка</value></data>
+    <data name="TreeEntryView_IncludedRemoveButtonTextBlock_Included_with_folder" xml:space="preserve"><value>Включено разом із папкою</value></data>
+    <data name="TreeEntryView_InstallRoundedButtonTextBlock_Install" xml:space="preserve"><value>Встановити</value></data>
+    <data name="TreeEntryView_InstallRoundedButtonTextBlock_Install_all" xml:space="preserve"><value>Встановити все</value></data>
+    <data name="TreeEntryView_InstallRoundedButtonTextBlock_Install_folder" xml:space="preserve"><value>Встановити папку</value></data>
+    <data name="UnsupportedDescriptionTextBlock_This_mod_is_structured" xml:space="preserve"><value>Структуру мода або типи його файлів не розпізнано. Автоматичне встановлення неможливе.</value></data>
+    <data name="UnsupportedModHeader_Unsupported_mod" xml:space="preserve"><value>Непідтримуваний мод</value></data>
+    <data name="UnsupportedOverlayFooter_ADVANCED_INSTALL" xml:space="preserve"><value>Розширене встановлення</value></data>
+    <data name="UnsupportedOverlayFooter_CLOSE" xml:space="preserve"><value>Закрити</value></data>
+    <data name="UnsupportedTitleTextBlock_This_mod_is_not_supported" xml:space="preserve"><value>Цей мод не підтримується</value></data>
 </root>

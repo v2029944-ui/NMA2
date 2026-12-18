@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <IsTestProject>true</IsTestProject>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../src/NexusMods.Features.Updates/NexusMods.Features.Updates.csproj" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+</Project>

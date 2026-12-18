@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Avalonia.ReactiveUI;
@@ -7,7 +6,7 @@ using NexusMods.Abstractions.Diagnostics;
 using NexusMods.App.UI.Extensions;
 using NexusMods.App.UI.Resources;
 using ReactiveUI;
-using Reloaded.Memory.Extensions;
+using NexusMods.Sdk.Localization;
 
 namespace NexusMods.App.UI.Pages.Diagnostics;
 
@@ -20,7 +19,28 @@ public partial class DiagnosticListView : ReactiveUserControl<IDiagnosticListVie
 
         this.WhenActivated(disposable =>
             {
-                // update headers whenever the counts change
+                this.WhenAnyValue(view => view.ViewModel!.Check, view => view.ViewModel!.HasHiddenIssues)
+                    .Subscribe(update =>
+                    {
+                        var (check, filtered) = update;
+                        HealthyStatus.IsVisible = check.IsHealthy;
+                        TabControl.IsVisible = check.Status == DiagnosticStatus.Succeeded && !check.IsHealthy;
+                        RetryCheck.IsVisible = check.Status is DiagnosticStatus.Failed or DiagnosticStatus.Cancelled;
+                        CheckNotice.IsVisible = check.Status != DiagnosticStatus.Succeeded || filtered;
+                        CheckMessage.Text = check.Status switch
+                        {
+                            DiagnosticStatus.Running => UiText.HealthRunning,
+                            DiagnosticStatus.Cancelled => UiText.HealthCancelled,
+                            DiagnosticStatus.Missing => UiText.HealthMissing,
+                            DiagnosticStatus.Failed => UiText.HealthFailed,
+                            DiagnosticStatus.Succeeded => UiText.HealthFiltered,
+                            _ => UiText.HealthPending,
+                        };
+                    })
+                    .DisposeWith(disposable);
+                RetryCheck.Click += Retry;
+                Disposable.Create(() => RetryCheck.Click -= Retry).DisposeWith(disposable);
+
                 this.WhenAnyValue(
                         view => view.ViewModel!.NumCritical,
                         view => view.ViewModel!.NumWarnings,
@@ -30,22 +50,21 @@ public partial class DiagnosticListView : ReactiveUserControl<IDiagnosticListVie
                         {
                             var (numCritical, numWarnings, numSuggestions) = counts;
                             var total = numCritical + numWarnings + numSuggestions;
-                
+
                             // set tab headers
                             AllTab.Header = string.Format(Language.DiagnosticListView_DiagnosticListView_All, total);
                             SuggestionTab.Header = string.Format(Language.DiagnosticListView_DiagnosticListView_Suggestions, numSuggestions);
                             WarningTab.Header = string.Format(Language.DiagnosticListView_DiagnosticListView_Warnings, numWarnings);
                             CriticalTab.Header = string.Format(Language.DiagnosticListView_DiagnosticListView_Critical, numCritical);
-                
-                            EmptyState.IsActive = total == 0;
+
+
                         }
                     )
                     .DisposeWith(disposable);
-                
-                // // bind all DiagnosticEntries to the AllItemsControl
+
                 this.OneWayBind(ViewModel, vm => vm.DiagnosticEntries, view => view.HealthCheckItemsControl.ItemsSource)
                     .DisposeWith(disposable);
-                
+
                 this.WhenAnyValue(view => view.TabControl.SelectedItem)
                     .Select(selectedItem =>
                     {
@@ -53,7 +72,7 @@ public partial class DiagnosticListView : ReactiveUserControl<IDiagnosticListVie
                         if (ReferenceEquals(selectedItem, SuggestionTab)) return DiagnosticFilter.Suggestions;
                         if (ReferenceEquals(selectedItem, WarningTab)) return DiagnosticFilter.Warnings;
                         if (ReferenceEquals(selectedItem, CriticalTab)) return DiagnosticFilter.Critical;
-                        throw new UnreachableException();
+                        return DiagnosticFilter.Suggestions | DiagnosticFilter.Warnings | DiagnosticFilter.Critical;
                     })
                     .Subscribe(filter =>
                     {
@@ -63,4 +82,6 @@ public partial class DiagnosticListView : ReactiveUserControl<IDiagnosticListVie
             }
         );
     }
+
+    private void Retry(object? sender, Avalonia.Interactivity.RoutedEventArgs args) => ViewModel?.Retry();
 }

@@ -12,6 +12,10 @@
     xmlns:resources="clr-namespace:NexusMods.App.UI.Resources"
     mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="450"
     x:Class="NexusMods.App.UI.Pages.LoadoutPage.CollectionLoadoutView">
+    <reactive:ReactiveUserControl.Styles>
+        <StyleInclude Source="avares://NexusMods.App.UI/Styles/Collections/CollectionDownloadPageStyles.axaml" />
+    </reactive:ReactiveUserControl.Styles>
+
 
     <Design.DataContext>
         <loadoutPage:CollectionLoadoutDesignViewModel />
@@ -99,6 +103,13 @@
                               CanUserResizeColumns="True"
                               CanUserSortColumns="True"
                               Classes="MainListsStyling" >
+                    <TreeDataGrid.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.MergedDictionaries>
+                                <ResourceInclude Source="avares://NexusMods.App.UI/Pages/LoadoutPage/LoadoutItemMenuFlyout.axaml" />
+                            </ResourceDictionary.MergedDictionaries>
+                        </ResourceDictionary>
+                    </TreeDataGrid.Resources>
                     <TreeDataGrid.Styles>
                         <Style Selector="TreeDataGridRow">
                             <Setter Property="ContextFlyout" Value="{StaticResource LoadoutItemMenuFlyout}" />

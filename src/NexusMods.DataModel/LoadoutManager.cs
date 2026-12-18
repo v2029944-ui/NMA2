@@ -190,7 +190,7 @@ internal partial class LoadoutManager : ILoadoutManager
     }
 
     private EntityId StageCopy(ITransaction tx, IDb baseDb, LoadoutId loadoutId, CancellationToken cancellationToken,
-        string? suggestedName, bool asCheckpoint)
+        string? suggestedName, bool asCheckpoint, LayoutChanges? changes = null)
     {
         var loadout = Loadout.Load(baseDb, loadoutId);
         cancellationToken.ThrowIfCancellationRequested();
@@ -234,6 +234,9 @@ internal partial class LoadoutManager : ILoadoutManager
         var ownerCollection = cache.GetAttributeId(SortOrder.OwnerCollection.Id);
         var originKey = cache.GetAttributeId(UpdateDocument.Key.Id);
         var originPayload = cache.GetAttributeId(UpdateDocument.Payload.Id);
+        var disabledId = cache.GetAttributeId(LoadoutItem.Disabled.Id);
+        var priorityId = cache.GetAttributeId(LoadoutItemGroupPriority.Priority.Id);
+        var sortIndexId = cache.GetAttributeId(SortOrderItem.SortIndex.Id);
         foreach (var (oldId, newId) in entityIdList)
         {
             // Get the original entity
@@ -244,7 +247,12 @@ internal partial class LoadoutManager : ILoadoutManager
                 cancellationToken.ThrowIfCancellationRequested();
                 if (datom.A == nameId || datom.A == shortNameId || datom.A == lastAppliedId || datom.A == kindId ||
                     datom.A == legacyParent || datom.A == ownerCollection ||
-                    datom.A == originKey || datom.A == originPayload) continue;
+                    ((datom.A == originKey || datom.A == originPayload) &&
+                     !CollectionInstallState.ShouldCopy(baseDb, oldId))) continue;
+                if (changes != null &&
+                    (datom.A == disabledId && changes.Disabled.ContainsKey(oldId) ||
+                     datom.A == priorityId && changes.Priorities.ContainsKey(oldId) ||
+                     datom.A == sortIndexId && changes.SortIndices.ContainsKey(oldId))) continue;
 
                 if (buffer.Length < datom.ValueSpan.Length)
                     buffer = GC.AllocateUninitializedArray<byte>(datom.ValueSpan.Length);
@@ -258,6 +266,16 @@ internal partial class LoadoutManager : ILoadoutManager
 
                 tx.Add(newDatom);
             }
+        }
+
+        if (changes != null)
+        {
+            foreach (var (id, disabled) in changes.Disabled)
+                if (disabled) tx.Add(entityIdList[id], LoadoutItem.Disabled, Null.Instance);
+            foreach (var (id, priority) in changes.Priorities)
+                tx.Add(entityIdList[id], LoadoutItemGroupPriority.Priority, priority);
+            foreach (var (id, index) in changes.SortIndices)
+                tx.Add(entityIdList[id], SortOrderItem.SortIndex, index);
         }
 
         // NOTE(erri120): using latest DB to prevent duplicate short names
@@ -316,7 +334,7 @@ internal partial class LoadoutManager : ILoadoutManager
         }
 
         await tx.Commit();
-        
+
         // Execute the garbage collector
         await _garbageCollectorRunner.RunWithMode(gcRunMode);
     }
@@ -342,7 +360,7 @@ internal partial class LoadoutManager : ILoadoutManager
 
         var metadataLocatorIds = installation.LocatorResult.LocatorIds;
         var locatorIds = metadataLocatorIds.Distinct().ToArray();
-        
+
         if (locatorIds.Length != metadataLocatorIds.Length)
         {
             _logger.LogWarning("Duplicate locator ids `{LocatorIds}` found in LocatorResultMetadata for {Game} when deactivating loadout", metadataLocatorIds, installation.Game.DisplayName);
@@ -431,7 +449,21 @@ internal partial class LoadoutManager : ILoadoutManager
         tx.Add(new AddPriorityTxFunc(targetLoadout, groupId));
 
         var result = await tx.Commit();
-        return LoadoutItemGroup.Load(result.Db, groupId);
+        // The installer returns the temporary ID it allocated inside this transaction.
+        // A later transaction must attach collection metadata to the committed group.
+        return LoadoutItemGroup.Load(result.Db, result[groupId.Value]);
+    }
+
+    public async ValueTask<LoadoutItemGroupId> StageInstallAsync(ITransaction transaction, LibraryItem.ReadOnly libraryItem,
+        LoadoutId loadout, LoadoutItemGroupId parent, string name, ILibraryItemInstaller? fallbackInstaller,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        cancellationToken.ThrowIfCancellationRequested();
+        var job = InstallItem(libraryItem, loadout, transaction, addPriority: false, parent: parent,
+            fallbackInstaller: fallbackInstaller, groupName: name);
+        var result = await _jobMonitor.AwaitJobAsync(job, cancellationToken).ConfigureAwait(false);
+        return result.GroupTxId;
     }
 
     public IJobTask<IInstallLoadoutItemJob, InstallLoadoutItemJobResult> InstallItem(
@@ -452,7 +484,8 @@ internal partial class LoadoutManager : ILoadoutManager
         Optional<LoadoutItemGroupId> parent = default,
         ILibraryItemInstaller? installer = null,
         ILibraryItemInstaller? fallbackInstaller = null,
-        string? previousChoices = null)
+        string? previousChoices = null,
+        string? groupName = null)
     {
         var db = _connection.Db;
         var local = LocalFile.Load(db, libraryItem.Id);
@@ -462,7 +495,7 @@ internal partial class LoadoutManager : ILoadoutManager
         var mainTransaction = inputTx is null ? _connection.BeginTransaction() : null;
         var tx = inputTx ?? mainTransaction!;
 
-        var job = InstallLoadoutItemJob.Create(_serviceProvider, libraryItem, targetLoadout, tx, groupId: parent, installer: installer, fallbackInstaller: fallbackInstaller, previousChoices: previousChoices);
+        var job = InstallLoadoutItemJob.Create(_serviceProvider, libraryItem, targetLoadout, tx, groupId: parent, installer: installer, fallbackInstaller: fallbackInstaller, previousChoices: previousChoices, groupName: groupName);
         return _jobMonitor.Begin(job, async context =>
         {
             var result = await job.StartAsync(context);
@@ -525,6 +558,7 @@ internal partial class LoadoutManager : ILoadoutManager
         var db = _connection.Db;
         using var tx = _connection.BeginTransaction();
 
+        tx.Add(new RequireRemovableCollection(collection));
         tx.Delete(collection, recursive: true);
         var groupIds = LoadoutItem.FindByParent(db, collection).OfTypeLoadoutItemGroup().Select(x => x.LoadoutItemGroupId).ToArray();
         RemoveItems(tx, groupIds);
@@ -718,7 +752,7 @@ internal partial class LoadoutManager : ILoadoutManager
         using var tx = _connection.BeginTransaction();
 
         tx.Add(new ResolveFileConflictsTxFunc(
-            loadoutId: LoadoutItemGroupPriority.Load(db,winnerIds[0]).LoadoutId,
+            loadoutId: LoadoutItemGroupPriority.Load(db, winnerIds[0]).LoadoutId,
             winnerIds: winnerIds,
             loserId: loserId
         ));

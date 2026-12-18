@@ -17,11 +17,15 @@ internal class XdgSettingsDependency : ExecutableRuntimeDependency
 
     public XdgSettingsDependency(IProcessRunner processRunner) : base(processRunner) { }
 
+    public static Command GetDefaultUrlSchemeHandlerCommand(string scheme, PipeTarget output) =>
+        Cli.Wrap("xdg-settings").WithArguments(["get", "default-url-scheme-handler", scheme])
+            .WithStandardOutputPipe(output);
+
     public Command CreateSetDefaultUrlSchemeHandlerCommand(string uriScheme, string desktopFile)
     {
         var command = Cli
             .Wrap("xdg-settings")
-            .WithArguments($"set default-url-scheme-handler {uriScheme} {desktopFile}");
+            .WithArguments(["set", "default-url-scheme-handler", uriScheme, desktopFile]);
 
         return command;
     }

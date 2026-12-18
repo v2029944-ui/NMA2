@@ -2,9 +2,18 @@
     <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
     <PropertyGroup>
-        <WarningsAsErrors>Nullable</WarningsAsErrors>
+        <WarningsAsErrors>$(WarningsAsErrors);Nullable;VSTHRD100</WarningsAsErrors>
     </PropertyGroup>
 
+    <PropertyGroup Condition="'$(Nma2Analysis)' == 'true'">
+        <AnalysisLevel>latest-all</AnalysisLevel>
+        <ErrorLog>$(MSBuildProjectDirectory)/obj/nma2-analysis.sarif,version=2.1</ErrorLog>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(Nma2Analysis)' == 'true'">
+        <PackageReference Include="Meziantou.Analyzer" PrivateAssets="all" />
+        <PackageReference Include="Roslynator.Analyzers" PrivateAssets="all" />
+    </ItemGroup>
     <ItemGroup>
+        <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" PrivateAssets="all" />
     </ItemGroup>
 </Project>

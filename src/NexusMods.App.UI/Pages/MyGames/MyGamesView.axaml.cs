@@ -25,8 +25,13 @@ public partial class MyGamesView : ReactiveUserControl<IMyGamesViewModel>
                     .Subscribe(count => AllCurrentlySupportedGames.IsVisible = count > 0)
                     .DisposeWith(d);
 
-                this.WhenAnyValue(view  => view.ViewModel!.InstalledGames.Count)
-                    .Select(installedCount  => installedCount == 0)
+                this.WhenAnyValue(view => view.ViewModel!.DetectionStatus)
+                    .Select(status => !string.IsNullOrEmpty(status))
+                    .BindToView(this, view => view.DetectionNotice.IsVisible)
+                    .DisposeWith(d);
+
+                this.WhenAnyValue(view => view.ViewModel!.InstalledGames.Count)
+                    .Select(installedCount => installedCount == 0)
                     .Subscribe(isEmpty =>
                         {
                             DetectedGamesEmptyState.IsActive = isEmpty;

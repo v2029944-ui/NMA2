@@ -1,8 +1,7 @@
 using System.Collections.Frozen;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using NexusMods.Archives.Nx.FileProviders;
-using NexusMods.Archives.Nx.Headers;
 using NexusMods.Archives.Nx.Headers.Managed;
 using NexusMods.Hashing.xxHash3;
 using NexusMods.MnemonicDB.Abstractions;
@@ -11,37 +10,47 @@ using NexusMods.Sdk.Library;
 
 namespace NexusMods.DataModel.Import;
 
-internal sealed record NmaArchive(string FileName, long Length, long Modified)
-{
-    public static NmaArchive Inspect(string path)
-    {
-        var info = new System.IO.FileInfo(path);
-        if (!info.Exists || info.Attributes.HasFlag(FileAttributes.ReparsePoint) || info.Length < 4096)
-            throw new InvalidDataException("Missing or invalid NX file");
-        return new NmaArchive(path, info.Length, info.LastWriteTimeUtc.Ticks);
-    }
-
-    public FileEntry[] Read()
-    {
-        using var stream = File.OpenRead(FileName);
-        Span<byte> signature = stackalloc byte[4];
-        stream.ReadExactly(signature);
-        if (!signature.SequenceEqual("NXUS"u8)) throw new InvalidDataException("Invalid NX signature");
-        stream.Position = 0;
-        return HeaderParser.ParseHeader(new FromStreamProvider(stream)).Entries;
-    }
-}
-
 /// <summary>External paths never become archive locations. Backup, compaction and garbage
 /// collection own only the regular NMA2 store. Links describe just the selected content.</summary>
-internal sealed class NmaArchiveLinks(IConnection connection, IFileSystem fs, ILogger logger)
+internal sealed partial class NmaArchiveLinks(IConnection connection, IFileSystem fs, ILogger logger)
 {
+    [LoggerMessage(Level = LogLevel.Debug, Message = "A linked NMA archive is unavailable ({Reason})")]
+    private static partial void LogMissing(ILogger logger, string reason);
+
     private const string Key = "nma/archives/1";
     private sealed record Link(NmaArchive Archive, ulong[] Files);
-    private sealed record Target(NmaArchive Archive, Lazy<Dictionary<Hash, FileEntry>> Entries);
+    // Old manifests predate SHA-256. New links share a single verification per archive
+    // and loaded index. Looking up a library row must not hash gigabytes on the UI thread.
+    private sealed class Target(NmaArchive archive, ulong[] files, Lazy<Dictionary<Hash, FileEntry>> entries)
+    {
+        private readonly Lock _gate = new();
+        private bool? _verified;
+
+        public NmaArchive Archive => archive;
+        public ulong[] Files => files;
+        public Lazy<Dictionary<Hash, FileEntry>> Entries => entries;
+
+        public bool IsCurrent(IFileSystem fileSystem, bool readContent)
+        {
+            if (!archive.MatchesStamp()) return false;
+            if (archive.Sha256 is null) return true;
+
+            lock (_gate)
+            {
+                if (_verified.HasValue) return _verified.Value;
+                if (!readContent) return true;
+                using var file = fileSystem.FromUnsanitizedFullPath(archive.FileName)
+                    .Open(FileMode.Open, FileAccess.Read, FileShare.Read);
+                var digest = Convert.ToHexString(SHA256.HashData(file));
+                _verified = string.Equals(digest, archive.Sha256, StringComparison.Ordinal);
+                return _verified.Value;
+            }
+        }
+    }
 
     // Delay reading both the manifest and NX headers until a local miss.
-    private volatile FrozenDictionary<Hash, Target>? _active;
+    private sealed record Index(List<Target> Archives, FrozenDictionary<Hash, Target> Files);
+    private volatile Index? _active;
     private readonly Lock _sync = new();
 
     public void Invalidate()
@@ -55,36 +64,70 @@ internal sealed class NmaArchiveLinks(IConnection connection, IFileSystem fs, IL
         return doc.Id == default(EntityId) ? [] : JsonSerializer.Deserialize<Link[]>(doc.Payload) ?? [];
     }
 
-    private FrozenDictionary<Hash, Target> Load()
+    private Index Current
+    {
+        get
+        {
+            if (_active is { } current) return current;
+            lock (_sync) return _active ??= Load();
+        }
+    }
+
+    private Index Load()
     {
         var map = new Dictionary<Hash, Target>();
+        var archives = new List<Target>();
         foreach (var link in Read(connection.Db))
         {
             var archive = link.Archive;
-            var target = new Target(archive, new Lazy<Dictionary<Hash, FileEntry>>(() =>
+            var target = new Target(archive, link.Files, new Lazy<Dictionary<Hash, FileEntry>>(() =>
             {
                 var entries = new Dictionary<Hash, FileEntry>();
-                foreach (var entry in archive.Read()) entries[Hash.From(entry.Hash)] = entry;
+                foreach (var entry in archive.Read(fs)) entries[Hash.From(entry.Hash)] = entry;
                 return entries;
             }));
+            archives.Add(target);
             foreach (var file in link.Files) map[Hash.From(file)] = target;
         }
-        return map.ToFrozenDictionary();
+        return new Index(archives, map.ToFrozenDictionary());
     }
 
-    public bool TryGet(Hash hash, out AbsolutePath path, out FileEntry entry)
+    public IEnumerable<Hash> Unavailable(CancellationToken token)
+    {
+        // One filesystem probe per linked NX archive, not per leaf or per catalog row.
+        foreach (var link in Current.Archives)
+        {
+            token.ThrowIfCancellationRequested();
+            try
+            {
+                if (link.IsCurrent(fs, readContent: false)) continue;
+            }
+            catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                if (logger.IsEnabled(LogLevel.Debug))
+                {
+                    var reason = error.GetType().Name;
+                    LogMissing(logger, reason);
+                }
+            }
+            foreach (var value in link.Files)
+            {
+                token.ThrowIfCancellationRequested();
+                yield return Hash.From(value);
+            }
+        }
+    }
+
+    public bool TryGet(Hash hash, out AbsolutePath path, out FileEntry entry, bool readContent = true)
     {
         path = default;
         entry = default;
-        var map = _active;
-        if (map == null)
-            lock (_sync) map = _active ??= Load();
-        if (!map.TryGetValue(hash, out var target)) return false;
+        if (!Current.Files.TryGetValue(hash, out var target)) return false;
         try
         {
             // The original app may have compacted or removed an archive since preview.
             // Offsets from an earlier header must never be used for a replacement file.
-            if (NmaArchive.Inspect(target.Archive.FileName) != target.Archive ||
+            if (!target.IsCurrent(fs, readContent) ||
                 !target.Entries.Value.TryGetValue(hash, out entry)) return false;
             path = fs.FromUnsanitizedFullPath(target.Archive.FileName);
             return true;

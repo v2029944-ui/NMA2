@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../src/NexusMods.Abstractions.Games/NexusMods.Abstractions.Games.csproj" />
+        <ProjectReference Include="../NexusMods.StandardGameLocators.TestHelpers/NexusMods.StandardGameLocators.TestHelpers.csproj" />
+    </ItemGroup>
+</Project>

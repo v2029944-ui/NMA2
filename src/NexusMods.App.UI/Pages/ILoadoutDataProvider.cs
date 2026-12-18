@@ -6,6 +6,7 @@ using NexusMods.Abstractions.Collections;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Extensions;
 using NexusMods.App.UI.Controls;
+using NexusMods.App.UI.Workbench;
 using NexusMods.App.UI.Extensions;
 using NexusMods.App.UI.Pages.LoadoutPage;
 using NexusMods.MnemonicDB.Abstractions;
@@ -90,7 +91,7 @@ public static class LoadoutDataProviderHelper
         var itemModel = new CompositeItemModel<EntityId>(loadoutItem.Id);
 
         itemModel.Add(SharedColumns.Name.NameComponentKey, new NameComponent(value: loadoutItem.Name));
-        itemModel.Add(SharedColumns.InstalledDate.ComponentKey, new DateComponent(value: loadoutItem.GetCreatedAt()));
+        itemModel.AddOwned(SharedColumns.InstalledDate.ComponentKey, loadoutItem.RowCreatedAt(), static date => new DateComponent(date));
         itemModel.Add(LoadoutColumns.EnabledState.LoadoutItemIdsComponentKey, new LoadoutComponents.LoadoutItemIds(itemId: loadoutItem));
         itemModel.Add(LoadoutColumns.EnabledState.ViewModFilesComponentKey, new SharedComponents.ViewModFilesAction(isEnabled: true));
 
@@ -132,7 +133,7 @@ public static class LoadoutDataProviderHelper
         var isParentCollectionDisabledObservable = linkedItemsObservable
             .TransformOnObservable(item =>
                 {
-                    if (!item.Parent.TryGetAsCollectionGroup(out var collectionGroup)) 
+                    if (!item.Parent.TryGetAsCollectionGroup(out var collectionGroup))
                         return System.Reactive.Linq.Observable.Return(false);
                     return LoadoutItem.Observe(connection, collectionGroup)
                         .Select(static parentItem => parentItem.IsDisabled);
@@ -164,14 +165,14 @@ public static class LoadoutDataProviderHelper
                     valueObservable: isEnabledObservable
         )));
     }
-    
+
     public static void AddViewModPageActionComponent(
         CompositeItemModel<EntityId> itemModel,
         bool isEnabled = true)
     {
         itemModel.Add(LoadoutColumns.EnabledState.ViewModPageComponentKey, new SharedComponents.ViewModPageAction(isEnabled));
     }
-    
+
     public static void AddDateComponent(
         CompositeItemModel<EntityId> parentItemModel,
         DateTimeOffset initialValue,
@@ -179,7 +180,7 @@ public static class LoadoutDataProviderHelper
     {
         var dateObservable = linkedItemsObservable
             .QueryWhenChanged(query => query.Items
-                .Select(static item => item.GetCreatedAt())
+                .Select(static item => item.RowCreatedAt())
                 .OptionalMinBy(item => item)
                 .ValueOr(DateTimeOffset.MinValue)
             );
@@ -189,9 +190,9 @@ public static class LoadoutDataProviderHelper
             valueObservable: dateObservable
         ));
     }
-    
+
     public static void AddViewModFilesActionComponent(
-        CompositeItemModel<EntityId> itemModel,  
+        CompositeItemModel<EntityId> itemModel,
         IObservable<IChangeSet<LoadoutItem.ReadOnly, EntityId>> linkedItemsObservable)
     {
         // Always show, will open the first mod page if multiple
@@ -203,18 +204,19 @@ public static class LoadoutDataProviderHelper
         var canDelete = !IsLocked(loadoutItem);
         itemModel.Add(LoadoutColumns.EnabledState.UninstallItemComponentKey, new SharedComponents.UninstallItemAction(isEnabled: canDelete));
     }
-    
+
     public static void AddUninstallItemComponent(CompositeItemModel<EntityId> itemModel, IObservable<IChangeSet<LoadoutItem.ReadOnly, EntityId>> linkedItemsObservable)
     {
-       var canUninstallObservable = linkedItemsObservable
-           .TransformImmutable(static item => IsLocked(item))
-           // Show uninstall if at least one item is not locked
-           .QueryWhenChanged(static query => !query.Items.All(isLocked => isLocked))
-           .ToObservable();
+        ArgumentNullException.ThrowIfNull(itemModel);
+        ArgumentNullException.ThrowIfNull(linkedItemsObservable);
+        var canUninstallObservable = linkedItemsObservable
+            .TransformImmutable(static item => IsLocked(item))
+            // Show uninstall if at least one item is not locked
+            .QueryWhenChanged(static query => !query.Items.All(isLocked => isLocked))
+            .ToObservable();
 
-       itemModel.Add(LoadoutColumns.EnabledState.UninstallItemComponentKey,
-           new SharedComponents.UninstallItemAction(canUninstallObservable)
-       );
+        itemModel.AddOwned(LoadoutColumns.EnabledState.UninstallItemComponentKey, canUninstallObservable,
+            static source => new SharedComponents.UninstallItemAction(source));
     }
 
     public static void AddCollections(
@@ -241,7 +243,7 @@ public static class LoadoutDataProviderHelper
             valueObservable: collectionsObservable
         ));
     }
-    
+
     public static void AddLockedEnabledStates(
         CompositeItemModel<EntityId> parentItemModel,
         IObservable<IChangeSet<LoadoutItem.ReadOnly, EntityId>> linkedItemsObservable)
@@ -257,7 +259,7 @@ public static class LoadoutDataProviderHelper
             componentFactory: () => new LoadoutComponents.LockedEnabledState()
         );
     }
-    
+
     public static void AddMixLockedAndParentDisabled(
         IConnection connection,
         CompositeItemModel<EntityId> parentItemModel,
@@ -269,7 +271,7 @@ public static class LoadoutDataProviderHelper
                     var isLocked = IsLocked(item);
                     if (!item.Parent.TryGetAsCollectionGroup(out var collectionGroup))
                         return System.Reactive.Linq.Observable.Return((IsLocked: isLocked, IsParentDisabled: false));
-                    
+
                     return LoadoutItem.Observe(connection, collectionGroup)
                         .Select(parentItem => (IsLocked: isLocked, IsParentDisabled: parentItem.IsDisabled));
                 }
@@ -329,7 +331,7 @@ public static class LoadoutDataProviderHelper
             )
         ));
     }
-    
+
     public static void AddLoadoutItemIds(
         CompositeItemModel<EntityId> parentItemModel,
         IObservable<IChangeSet<LoadoutItem.ReadOnly, EntityId>> linkedItemsObservable)
@@ -350,7 +352,7 @@ public static class LoadoutDataProviderHelper
         {
             var item = LoadoutItem.Load(connection.Db, datom.E);
             if (!item.LoadoutId.Equals(loadoutFilter.LoadoutId)) return false;
-            if (filterByCollection) 
+            if (filterByCollection)
                 return item.IsChildOf(loadoutFilter.CollectionGroupId.Value);
             return true;
         });

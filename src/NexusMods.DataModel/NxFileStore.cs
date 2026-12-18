@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
+using System.Security.Cryptography;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using NexusMods.DataModel.Import;
@@ -38,7 +39,7 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
     private FrozenDictionary<AbsolutePath, ArchiveContents> _archives = FrozenDictionary<AbsolutePath, ArchiveContents>.Empty;
 
     private record ArchiveContents(AbsolutePath ArchivePath, Size Size, DateTimeOffset LastModified, FrozenDictionary<Hash, FileEntry> Entries);
-    
+
     /// <summary>
     /// This is the hash of an empty byte sequence. Useful for determining if we're being asked
     /// to read an empty file (which is never going to be archived). 
@@ -67,7 +68,7 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
         _links = new NmaArchiveLinks(conn, fileSystem, logger);
         ReloadCaches();
     }
-    
+
     /// <inheritdoc />
     public void ReloadCaches()
     {
@@ -81,7 +82,7 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
                     var info = file.FileInfo;
                     if (oldFrozenArchives.TryGetValue(file, out var oldArchive) && oldArchive.LastModified == info.LastWriteTimeUtc && oldArchive.Size == info.Size)
                         return oldArchive;
-                
+
                     using var stream = file.Read();
                     var provider = new FromStreamProvider(stream);
                     var header = HeaderParser.ParseHeader(provider);
@@ -91,9 +92,9 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
                     return new ArchiveContents(file, info.Size, info.LastWriteTimeUtc, entries.ToFrozenDictionary());
                 }
             ).ToDictionary(static x => x.ArchivePath);
-        
+
         var index = new Dictionary<Hash, ArchiveContents>();
-        
+
         foreach (var archive in archives.Values)
         {
             // Using the indexer (instead of .Add) so we don't throw an error on duplicates. Duplicates may be removed later by the
@@ -122,25 +123,25 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
 
         var info = archivePath.FileInfo;
         var newArchive = new ArchiveContents(archivePath, info.Size, info.LastWriteTimeUtc, entries);
-        
+
         // Use compare-and-swap with retry to handle concurrent updates
         while (true)
         {
             // Capture current state
             var currentArchives = _archives;
             var currentIndex = _archivesByEntry;
-            
+
             // Create new dictionaries with the additional archive
             var newArchives = currentArchives.ToDictionary();
             newArchives[archivePath] = newArchive;
-            
+
             var newIndex = currentIndex.ToDictionary();
             foreach (var entry in newArchive.Entries)
                 newIndex[entry.Key] = newArchive;
-            
+
             var newArchivesFrozen = newArchives.ToFrozenDictionary();
             var newIndexFrozen = newIndex.ToFrozenDictionary();
-            
+
             // Atomic compare-and-swap: only update if the references haven't changed
             // In case of a partial update succeeding, retrying should be fine as the operation is idempotent
             if (ReferenceEquals(Interlocked.CompareExchange(ref _archives, newArchivesFrozen, currentArchives), currentArchives) &&
@@ -171,6 +172,12 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
 
     /// <inheritdoc />
     public ValueTask<bool> HaveFile(Hash hash) => ValueTask.FromResult(Exists(hash));
+
+    public IEnumerable<Hash> UnavailableExternalContent(CancellationToken token)
+    {
+        var local = _archivesByEntry;
+        return _links.Unavailable(token).Where(hash => !local.ContainsKey(hash));
+    }
 
     internal void RefreshLinks() => _links.Invalidate();
 
@@ -259,18 +266,18 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
             var containingDir = file.Dest.Parent;
             if (createdDirectories.TryAdd(containingDir, 0))
                 containingDir.CreateDirectory();
-            
+
 #if DEBUG
             Debug.Assert(destPaths.TryAdd(file.Dest, 0), $"Duplicate destination path: {file.Dest}. Should not happen.");
 #endif
-            
+
             // Create empty files as empty
             if (file.Hash == EmptyFile)
             {
                 var parent = file.Dest.Parent;
                 if (!parent.DirectoryExists())
                     parent.CreateDirectory();
-                
+
                 file.Dest.Create().Dispose();
                 return;
             }
@@ -339,7 +346,7 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
 #if DEBUG
         var processedHashes = new ConcurrentDictionary<Hash, byte>();
 #endif
-        
+
         Parallel.ForEach(filesArr, hash =>
         {
             if (hash == EmptyFile)
@@ -424,10 +431,13 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
         }
     }
 
-    internal static async Task VerifyArchive(AbsolutePath path, IEnumerable<FileEntry> entries,
+    internal static async Task<string> VerifyArchiveAsync(AbsolutePath path, IEnumerable<FileEntry> entries,
         Action<Hash> verified, CancellationToken token)
     {
-        await using var file = path.Read();
+        var file = path.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
+        await using var lifetime = file.ConfigureAwait(false);
+        var digest = await SHA256.HashDataAsync(file, token).ConfigureAwait(false);
+        file.Position = 0;
         var header = HeaderParser.ParseHeader(new FromStreamProvider(file));
         foreach (var entry in entries.OrderBy(e => e.FirstBlockIndex))
         {
@@ -438,6 +448,7 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
             if (actual != Hash.From(entry.Hash)) throw new InvalidDataException("The NMA content hash did not match");
             verified(actual);
         }
+        return Convert.ToHexString(digest);
     }
 
     public Task<byte[]> Load(Hash hash, CancellationToken token = default)
@@ -462,10 +473,10 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
 
         return Task.FromResult(output.Data);
     }
-    
+
     /// <inheritdoc />
     public AsyncFriendlyReaderWriterLock.WriteLockDisposable WriteLock() => _lock.WriteLock();
-    
+
 
     private sealed class ChunkedArchiveStream : IChunkedStreamSource, IDisposable
     {
@@ -665,7 +676,7 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
     {
         archivePath = default(AbsolutePath);
         fileEntry = default(FileEntry);
-        
+
         if (!_archivesByEntry.TryGetValue(hash, out var archive))
             return _links.TryGet(hash, out archivePath, out fileEntry);
         archivePath = archive.ArchivePath;
@@ -674,21 +685,21 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
         return true;
     }
 
-#region IReadOnlyStreamSource
+    #region IReadOnlyStreamSource
     public async ValueTask<Stream?> OpenAsync(Hash hash, CancellationToken cancellationToken = default)
     {
         if (!(await HaveFile(hash)))
             return null;
-        
+
         return await GetFileStream(hash, cancellationToken);
     }
 
     public bool Exists(Hash hash)
     {
-        return _archivesByEntry.ContainsKey(hash) || _links.TryGet(hash, out _, out _);
+        return _archivesByEntry.ContainsKey(hash) || _links.TryGet(hash, out _, out _, readContent: false);
     }
 
     public SourcePriority Priority => SourcePriority.Backup;
-#endregion
-    
+    #endregion
+
 }

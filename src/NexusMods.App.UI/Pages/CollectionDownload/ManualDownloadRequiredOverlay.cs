@@ -1,7 +1,5 @@
 using NexusMods.Sdk.Localization;
 using Avalonia.Platform.Storage;
-using Humanizer;
-using Humanizer.Bytes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NexusMods.Sdk.Games;
@@ -42,7 +40,7 @@ public class ManualDownloadRequiredOverlayDesignViewModel : AOverlayViewModel<IM
 {
     public string DownloadName => UiText.ModName;
     public string ExpectedHash => "123abc";
-    public string ExpectedSize => "112 MB";
+    public string ExpectedSize => LocalizedSize.Format(112 * 1024 * 1024);
     public bool HasInstructions => true;
     public string Instructions => "Click the 3rd link down under the heading “Latest downloads”. Ignore the advert above it. Make sure the file size matches 112mb.";
     public bool IsCheckingFile => true;
@@ -69,7 +67,7 @@ public class ManualDownloadRequiredOverlayViewModel : AOverlayViewModel<IManualD
 
         DownloadName = downloadEntity.AsCollectionDownload().Name;
         ExpectedHash = downloadEntity.Md5.ToString();
-        ExpectedSize = ByteSize.FromBytes(downloadEntity.Size.Value).Humanize();
+        ExpectedSize = LocalizedSize.Format(downloadEntity.Size.Value);
 
         HasInstructions = downloadEntity.AsCollectionDownload().Instructions.HasValue;
         Instructions = downloadEntity.AsCollectionDownload().Instructions.ValueOr(string.Empty);

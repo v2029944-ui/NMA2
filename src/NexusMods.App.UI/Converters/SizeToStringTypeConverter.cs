@@ -1,5 +1,4 @@
-using Humanizer;
-using Humanizer.Bytes;
+using NexusMods.Sdk.Localization;
 using NexusMods.Paths;
 using ReactiveUI;
 
@@ -26,12 +25,11 @@ public class SizeToStringTypeConverter : IBindingTypeConverter
     {
         if (toType == typeof(string) && from is Size fromSize)
         {
-            var byteSize = ByteSize.FromBytes(fromSize.Value);
-            result = byteSize.Gigabytes < 1 ? byteSize.Humanize("0") : byteSize.Humanize("0.0");
+            result = LocalizedSize.Compact(fromSize.Value);
 
             return true;
         }
-        
+
         result = null!;
         return false;
     }

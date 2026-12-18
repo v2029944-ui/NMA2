@@ -1,0 +1,76 @@
+<tools:ToolPanel
+    x:Class="NexusMods.App.UI.Pages.ModTools.CheckpointPanel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
+    xmlns:windows="clr-namespace:NexusMods.App.UI.Windows"
+    xmlns:tools="clr-namespace:NexusMods.App.UI.Pages.ModTools"
+    xmlns:w="clr-namespace:NexusMods.App.UI.Workbench"
+    xmlns:updates="clr-namespace:NexusMods.App.UI.Workbench;assembly=NexusMods.Features.Updates"
+    xmlns:pageHeader="clr-namespace:NexusMods.App.UI.Controls.PageHeader">
+    <Grid>
+        <Grid x:Name="PointsView" RowDefinitions="Auto,*,Auto">
+            <Border x:Name="CreatePointBar" Classes="card" Padding="18">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBox x:Name="PointName" Watermark="{x:Static loc:UiText.PointName}" MaxLength="80" VerticalAlignment="Center" AutomationProperties.Name="{x:Static loc:UiText.PointName}"/>
+                    <Button x:Name="CreatePointButton" HorizontalAlignment="Right" Classes="primary" Content="{x:Static loc:UiText.CreatePoint}" Grid.Column="1" Click="CreatePoint"/>
+                </Grid>
+            </Border>
+            <Border Grid.Row="1" Classes="card" Margin="0,14,0,0" Padding="14">
+                <Grid RowDefinitions="*,Auto">
+                    <Grid ColumnDefinitions="4*,6*" x:Name="PointLayout" ColumnSpacing="16">
+                        <ListBox x:Name="PointList" SelectionChanged="PointChanged" AutomationProperties.Name="{x:Static loc:UiText.Checkpoints}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="updates:ProfileOption">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock FontSize="15" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock FontSize="13" Text="{Binding Subtitle}" Foreground="#AAA9BB" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="#393946" Padding="16,0,0,0">
+                            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Classes="head" Text="{x:Static loc:UiText.ComparePoint}" TextTrimming="CharacterEllipsis"
+                                               ToolTip.Tip="{x:Static loc:UiText.ComparePointInfo}"/>
+                                    <CheckBox x:Name="PointOnlyChanges" Grid.Column="1" Content="{x:Static loc:UiText.PointOnlyChanges}"
+                                              IsCheckedChanged="FilterComparison" FontSize="12" MinHeight="26"/>
+                                </Grid>
+                                <TextBlock Grid.Row="1" x:Name="PointSummary" Classes="hint" ToolTip.Tip="{x:Static loc:UiText.ComparePointInfo}"/>
+                                <ListBox Grid.Row="2" x:Name="PointGroups" AutomationProperties.Name="{x:Static loc:UiText.ComparePoint}" SelectionMode="Single">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="updates:GroupDifference">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,2">
+                                                <Ellipse Width="7" Height="7" Fill="#F8BF7A" VerticalAlignment="Center" IsVisible="{Binding Changed}"/>
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock FontSize="13" Text="{Binding Description}" Foreground="#C3C3D0" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock Grid.Row="2" x:Name="PointGroupEmpty" Classes="hint" Margin="10" TextAlignment="Center" HorizontalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <TextBlock Classes="hint" x:Name="PointsEmpty" Text="{x:Static loc:UiText.PointEmpty}" TextAlignment="Center" HorizontalAlignment="Center"/>
+                    <StackPanel Grid.Row="1" x:Name="PointActions" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <Button x:Name="DeletePointButton" Classes="ghost" Content="{x:Static loc:UiText.Delete}" Click="AskDelete"/>
+                        <Button x:Name="RestorePointButton" Classes="primary" Content="{x:Static loc:UiText.PointRestore}" Click="AskRestore"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <StackPanel Grid.Row="2" Margin="0,12,0,0" Spacing="6">
+                <WrapPanel x:Name="ProfileFiles" ToolTip.Tip="{x:Static loc:UiText.LayoutHelp}">
+                    <Button x:Name="ImportProfileButton" Classes="ghost" Click="ImportProfile"
+                            Content="{x:Static loc:UiText.ImportLayout}" Margin="0,2,8,2"/>
+                    <Button x:Name="ExportProfileButton" Classes="ghost" Click="ExportProfile"
+                            Content="{x:Static loc:UiText.ExportLayout}" Margin="0,2,0,2"/>
+                </WrapPanel>
+                <TextBlock Text="{x:Static loc:UiText.PointNote}" Classes="hint"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</tools:ToolPanel>

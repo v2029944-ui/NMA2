@@ -6,9 +6,15 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $licenses = Join-Path $Destination 'licenses'
 [IO.Directory]::CreateDirectory($licenses) | Out-Null
+$linux = $HostTriple -ceq 'x86_64-unknown-linux-gnu'
+$osName = if ($linux) { 'Linux' } else { 'Windows' }
+$runtime = if ($linux) { 'linux-x64' } else { 'win-x64' }
+$props = [xml][IO.File]::ReadAllText((Join-Path $root 'Directory.Build.props'))
+$version = $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+$smapi = $props.SelectSingleNode('/Project/PropertyGroup/Nma2SmapiRevision').InnerText
 $notices = [Collections.Generic.List[string]]::new()
 $notices.AddRange([string[]]@(
-    'NMA2 0.5.2 | Windows x64',
+    "NMA2 $version | $osName x64",
     'Independent modification of Nexus Mods App, licensed under GPL-3.0. See LICENSE.md.',
     'Upstream https://github.com/Nexus-Mods/NexusMods.App/tree/48284f38c2d91e53904b41093090fbaa8b5113ed',
     'Skyrim SE thumbnail | Adapted from Skyrim logo.png (Bethesda Software, uploaded by Endry ondrop).',
@@ -16,8 +22,8 @@ $notices.AddRange([string[]]@(
     'White silhouette redrawn on a black background with extra padding. Icon adaptation under CC BY-SA 4.0.',
     'https://creativecommons.org/licenses/by-sa/4.0/ | Game trademarks belong to their respective owners.',
     'SMAPI Toolkit, Pathoschild and contributors, LGPL-3.0. See licenses/SMAPI.txt.',
-    'SMAPI source https://github.com/Pathoschild/SMAPI/tree/fd73446090cd71f4948f34ba8c428e45aa0a3ebf',
-    '7-Zip 26.06 by Igor Pavlov. See runtimes/win-x64/native/License.txt.',
+    "SMAPI source https://github.com/Pathoschild/SMAPI/tree/$smapi",
+    "7-Zip 26.06 by Igor Pavlov. See runtimes/$runtime/native/License.txt.",
     '7-Zip source https://github.com/ip7z/7zip/releases/tag/26.06',
     '',
     'The following inventory uses package authors, copyrights, license expressions,',
@@ -27,6 +33,11 @@ $notices.AddRange([string[]]@(
     'NuGet and .NET runtime'
 ))
 Copy-Item -LiteralPath "$root/extern/SMAPI/LICENSE.txt" -Destination "$licenses/SMAPI.txt"
+if ($linux) {
+    $notices.Add('AppImage runtime (AppImage only). See licenses/AppImage-LICENSE.txt.')
+    $notices.Add('Source https://github.com/AppImage/type2-runtime/tree/20251108')
+    Copy-Item -LiteralPath "$root/docs/nma2/AppImage-LICENSE.txt" -Destination $licenses
+}
 
 function Copy-NoticeFiles([string] $Folder, [string] $Tag, [string] $ExplicitFile) {
     $items = @(Get-ChildItem -LiteralPath $Folder -File | Where-Object {

@@ -30,21 +30,21 @@ public partial class DebugControlsPageView : ReactiveUserControl<IDebugControlsP
 
     // helper methods to show modal and modeless dialogs
 
-    private async void ShowModal(IDialog dialog)
+    private void ShowModal(IDialog dialog) => UiOperation.Run(this, async () =>
     {
         if (ViewModel is null) return;
 
         var result = await ViewModel.WindowManager.ShowDialog(dialog, DialogWindowType.Modal);
         Console.WriteLine($@"result: {result}");
-    }
+    });
 
-    private async void ShowModeless(IDialog dialog)
+    private void ShowModeless(IDialog dialog) => UiOperation.Run(this, async () =>
     {
         if (ViewModel is null) return;
 
         var result = await ViewModel.WindowManager.ShowDialog(dialog, DialogWindowType.Modeless);
         Console.WriteLine($@"result: {result}");
-    }
+    });
 
     // event handlers for button clicks
 
@@ -102,7 +102,7 @@ public partial class DebugControlsPageView : ReactiveUserControl<IDebugControlsP
         );
     }
 
-    private async void ShowModalInput_OnClick(object? sender, RoutedEventArgs e)
+    private void ShowModalInput_OnClick(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
     {
         ShowModal(
             DialogFactory.CreateStandardDialog(
@@ -123,13 +123,13 @@ public partial class DebugControlsPageView : ReactiveUserControl<IDebugControlsP
                     ),
                 ]
             ));
-    }
+    });
 
-    private async void ShowModalPremium_OnClick(object? sender, RoutedEventArgs e)
+    private void ShowModalPremium_OnClick(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
     {
         await PremiumDialog.ShowUpdatePremiumDialog(
             ViewModel!.WindowManager,
             ViewModel.ServiceProvider.GetRequiredService<IOSInterop>()
         );
-    }
+    });
 }

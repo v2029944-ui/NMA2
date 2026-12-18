@@ -1,4 +1,5 @@
 using DynamicData;
+using NexusMods.Sdk;
 using NexusMods.HyperDuck;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Loadouts;
@@ -23,7 +24,7 @@ public class LoadoutQueries2
                 loadouts.TrackedEntitiesForLoadout({connection}, {id}) ents
                 LEFT JOIN mdb_Datoms() d ON d.E = ents.Id
                 """)
-            .Observe(x => x.LoadoutId)
+            .ObserveWhileSubscribed(x => x.LoadoutId)
             .QueryWhenChanged(_ => Loadout.Load(connection.Db, id));
     }
 }

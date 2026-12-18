@@ -20,27 +20,28 @@ public class NexusModsCollectionDownloadJob : IJobDefinitionWithStart<NexusModsC
     /// The download destination.
     /// </summary>
     public required AbsolutePath Destination { get; set; }
+    private CancellationToken RequestCancellation { get; init; }
 
     /// <summary>
     /// The collection slug
     /// </summary>
     public required CollectionSlug Slug { get; set; }
-    
+
     /// <summary>
     /// The revision number of the collection.
     /// </summary>
     public required RevisionNumber Revision { get; set; }
-    
+
     /// <summary>
     /// Database connection.
     /// </summary>
     public required IConnection Connection { get; init; }
-    
+
     /// <summary>
     /// The HTTP download job.
     /// </summary>
     public IJobTask<HttpDownloadJob, AbsolutePath>? DownloadJob { get; set; }
-    
+
     /// <summary>
     /// Nexus Mods API client.
     /// </summary>
@@ -56,17 +57,20 @@ public class NexusModsCollectionDownloadJob : IJobDefinitionWithStart<NexusModsC
     /// Service provider.
     /// </summary>
     public required IServiceProvider ServiceProvider { get; set; }
-    
-    
+
+
     /// <summary>
     /// Creates a new <see cref="NexusModsCollectionDownloadJob"/> that downloads a collection file
     /// </summary>
-    public static IJobTask<NexusModsCollectionDownloadJob, AbsolutePath> Create(IServiceProvider provider, CollectionSlug slug, RevisionNumber number, AbsolutePath destination)
+    public static IJobTask<NexusModsCollectionDownloadJob, AbsolutePath> Create(IServiceProvider provider, CollectionSlug slug, RevisionNumber number, AbsolutePath destination,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var monitor = provider.GetRequiredService<IJobMonitor>();
         var job = new NexusModsCollectionDownloadJob
         {
             Slug = slug,
+            RequestCancellation = cancellationToken,
             Revision = number,
             Connection = provider.GetRequiredService<IConnection>(),
             Library = provider.GetRequiredService<NexusModsLibrary>(),
@@ -92,8 +96,15 @@ public class NexusModsCollectionDownloadJob : IJobDefinitionWithStart<NexusModsC
     /// <inheritdoc />
     public async ValueTask<AbsolutePath> StartAsync(IJobContext<NexusModsCollectionDownloadJob> context)
     {
-        var downloadLinks = await ApiClient.CollectionDownloadLinksAsync(Slug, Revision, true, context.CancellationToken);
-        DownloadJob = HttpDownloadJob.Create(ServiceProvider, downloadLinks.Data.DownloadLinks.First().Uri, downloadLinks.Data.DownloadLinks.First().Uri, Destination);
-        return await DownloadJob;
+        ArgumentNullException.ThrowIfNull(context);
+        using var request = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, RequestCancellation);
+        var token = request.Token;
+        var links = await ApiClient.CollectionDownloadLinksAsync(Slug, Revision, true, token).ConfigureAwait(false);
+        var uri = links.Data.DownloadLinks.Select(static link => link.Uri).FirstOrDefault()
+            ?? throw new InvalidDataException("No download link for this collection revision");
+        token.ThrowIfCancellationRequested();
+        var monitor = ServiceProvider.GetRequiredService<IJobMonitor>();
+        DownloadJob = HttpDownloadJob.Create(ServiceProvider, uri, uri, Destination);
+        return await monitor.AwaitJobAsync(DownloadJob, token).ConfigureAwait(false);
     }
 }

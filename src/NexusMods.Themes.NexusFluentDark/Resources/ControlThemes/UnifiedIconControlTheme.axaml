@@ -81,5 +81,599 @@
                                   MaxWidth="{TemplateBinding MaxWidth}" />
             </ControlTemplate>
         </Setter>
+
+        <Style Selector="^.Suggestion">
+            <Setter Property="Foreground" Value="{StaticResource InfoStrongBrush}" />
+        </Style>
+        <Style Selector="^.Warning">
+            <Setter Property="Foreground" Value="{StaticResource WarningStrongBrush}" />
+        </Style>
+        <Style Selector="^.Critical">
+            <Setter Property="Foreground" Value="{StaticResource DangerStrongBrush}" />
+        </Style>
+        <Style Selector="^.Success">
+            <Setter Property="Foreground" Value="{StaticResource SuccessStrongBrush}" />
+        </Style>
+
+        <!-- Icon Selection -->
+
+
+
+        <!-- NOTE: Material icon names are not standardized well, use this site to look them up:  -->
+        <!-- https://pictogrammers.com/library/mdi/ -->
+
+        <Style Selector="^.Alert">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Warning}" />
+        </Style>
+
+        <Style Selector="^.AlertOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.WarningAmber}" />
+        </Style>
+
+        <Style Selector="^.Bell">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.NotificationImportant}" />
+        </Style>
+
+        <Style Selector="^.CheckUnderline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.DownloadDone}" />
+        </Style>
+
+        <Style Selector="^.ClearAll">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ClearAll}" />
+        </Style>
+
+        <Style Selector="^.Cog">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Cog}" />
+        </Style>
+        <Style Selector="^.CogOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.CogOutline}" />
+        </Style>
+        <Style Selector="^.Download">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Download}" />
+        </Style>
+
+        <Style Selector="^.HelpCircle">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Help}" />
+        </Style>
+
+        <Style Selector="^.Help">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.HelpOutline}" />
+        </Style>
+
+        <Style Selector="^.History">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.History}" />
+        </Style>
+
+        <Style Selector="^.Play">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PlayArrow}" />
+        </Style>
+
+        <Style Selector="^.PlusCircleOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.AddCircleOutline}" />
+        </Style>
+
+        <Style Selector="^.Block">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Block}" />
+        </Style>
+
+        <Style Selector="^.ProgressDownload">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Downloading}" />
+        </Style>
+
+        <Style Selector="^.Pause">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Pause}" />
+        </Style>
+
+        <Style Selector="^.PauseCircleOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PauseCircleOutline}" />
+        </Style>
+
+        <Style Selector="^.PauseCircleFilled">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PauseCircleFilled}" />
+        </Style>
+
+        <Style Selector="^.RemoveCircleOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.RemoveCircleOutline}" />
+        </Style>
+
+        <Style Selector="^.Star">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Star}" />
+        </Style>
+
+        <Style Selector="^.TrashCanOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.DeleteOutline}" />
+        </Style>
+
+        <Style Selector="^.PlayCircleOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PlayCircleOutline}" />
+        </Style>
+
+        <Style Selector="^.PlayCircleFilled">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PlayCircleFilled}" />
+        </Style>
+
+        <Style Selector="^.Image">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Image}" />
+        </Style>
+
+        <Style Selector="^.ImageOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ImageOutline}" />
+        </Style>
+
+        <Style Selector="^.Description">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Description}" />
+        </Style>
+
+        <Style Selector="^.Tune">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Tune}" />
+        </Style>
+
+        <Style Selector="^.ArrowLeft">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ArrowBack}" />
+        </Style>
+
+        <Style Selector="^.ArrowRight">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ArrowForward}" />
+        </Style>
+
+        <Style Selector="^.ArrowDown">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ArrowDown}" />
+        </Style>
+
+        <Style Selector="^.ArrowUp">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ArrowUp}" />
+        </Style>
+
+        <Style Selector="^.Plus">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Add}" />
+        </Style>
+
+        <Style Selector="^.MenuDown">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ArrowDropDown}" />
+        </Style>
+
+        <Style Selector="^.MenuUp">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ArrowDropUp}" />
+        </Style>
+
+        <Style Selector="^.Close">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Close}" />
+        </Style>
+
+        <Style Selector="^.OpenInNew">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.OpenInNew}" />
+        </Style>
+
+        <Style Selector="^.Tab">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Tab}" />
+        </Style>
+
+        <Style Selector="^.ChevronLeft">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ChevronLeft}" />
+        </Style>
+
+        <Style Selector="^.ChevronRight">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ChevronRight}" />
+        </Style>
+
+        <Style Selector="^.FolderOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Folder}" />
+        </Style>
+
+        <Style Selector="^.FolderOpenOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.FolderOpen}" />
+        </Style>
+
+        <Style Selector="^.FolderEditOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.FolderEditOutline}" />
+        </Style>
+
+        <Style Selector="^.File">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.File}" />
+        </Style>
+
+        <Style Selector="^.Check">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Check}" />
+        </Style>
+
+        <Style Selector="^.CheckBold">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.CheckBold}" />
+        </Style>
+
+        <Style Selector="^.DeleteOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.DeleteOutline}" />
+        </Style>
+
+        <Style Selector="^.DragHorizontal">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.DragHandleHorizontal}" />
+        </Style>
+
+        <Style Selector="^.DragVertical">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.DragHandleVertical}" />
+        </Style>
+
+        <Style Selector="^.Search">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Search}" />
+        </Style>
+
+        <Style Selector="^.Home">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Home}" />
+        </Style>
+
+        <Style Selector="^.Game">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Game}" />
+        </Style>
+
+        <Style Selector="^.Save">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Save}" />
+        </Style>
+
+        <Style Selector="^.Copy">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Copy}" />
+        </Style>
+
+        <Style Selector="^.Paste">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Paste}" />
+        </Style>
+
+        <Style Selector="^.Undo">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Undo}" />
+        </Style>
+
+        <Style Selector="^.Redo">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Redo}" />
+        </Style>
+
+        <Style Selector="^.AddCircle">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.AddCircle}" />
+        </Style>
+
+        <Style Selector="^.AlertCircle">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Error}" />
+        </Style>
+
+        <Style Selector="^.AlertOctagon">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Alert}" />
+        </Style>
+
+        <Style Selector="^.FileDocumentOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.FileDocumentOutline}" />
+        </Style>
+
+        <Style Selector="^.MusicNote">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.MusicNote}" />
+        </Style>
+
+        <Style Selector="^.VideoOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Video}" />
+        </Style>
+
+        <Style Selector="^.Refresh">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Refresh}" />
+        </Style>
+
+        <Style Selector="^.Collections">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Collections}" />
+        </Style>
+
+        <Style Selector="^.Add">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Add}" />
+        </Style>
+
+        <Style Selector="^.DeleteForever">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.DeleteForever}" />
+        </Style>
+
+        <Style Selector="^.Mods">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Mods}" />
+        </Style>
+
+        <Style Selector="^.ModLibrary">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ModLibrary}" />
+        </Style>
+
+        <Style Selector="^.ListFilled">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ListFilled}" />
+        </Style>
+
+        <Style Selector="^.FileEdit">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.FileEdit}" />
+        </Style>
+
+        <Style Selector="^.Code">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Code}" />
+        </Style>
+
+        <Style Selector="^.Discord">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Discord}" />
+        </Style>
+
+        <Style Selector="^.Forum">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Forum}" />
+        </Style>
+
+        <Style Selector="^.Sync">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Sync}" />
+        </Style>
+
+        <Style Selector="^.Visibility">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Visibility}" />
+        </Style>
+
+        <Style Selector="^.VisibilityOff">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.VisibilityOff}" />
+        </Style>
+
+        <Style Selector="^.PlaylistAdd">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PlaylistAdd}" />
+        </Style>
+
+        <Style Selector="^.PlaylistRemove">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PlaylistRemove}" />
+        </Style>
+
+        <Style Selector="^.HardDrive">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.HardDrive}" />
+        </Style>
+
+        <Style Selector="^.Nexus">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Nexus}" />
+        </Style>
+
+        <Style Selector="^.ColorLens">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ColorLens}" />
+        </Style>
+
+        <Style Selector="^.CheckBox">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.CheckBox}" />
+        </Style>
+
+        <Style Selector="^.ViewCarousel">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ViewCarousel}" />
+        </Style>
+
+        <Style Selector="^.Lightbulb">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Lightbulb}" />
+        </Style>
+
+        <Style Selector="^.Steam">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Steam}" />
+        </Style>
+
+        <Style Selector="^.EA">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.EA}" />
+        </Style>
+
+        <Style Selector="^.Epic">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Epic}" />
+        </Style>
+
+        <Style Selector="^.GOG">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.GOG}" />
+        </Style>
+
+        <Style Selector="^.Xbox">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Xbox}" />
+        </Style>
+
+        <Style Selector="^.Ubisoft">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Ubisoft}" />
+        </Style>
+
+        <Style Selector="^.ThumbUp">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ThumbUp}" />
+        </Style>
+        <Style Selector="^.ThumbsUpDown">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ThumbsUpDown}" />
+        </Style>
+        <Style Selector="^.ThumbsUpDownOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ThumbsUpDownOutline}" />
+        </Style>
+        <Style Selector="^.Database">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Database}" />
+        </Style>
+
+        <Style Selector="^.Size">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Size}" />
+        </Style>
+
+        <Style Selector="^.Info">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Info}" />
+        </Style>
+        <Style Selector="^.CheckCircle">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.CheckCircle}" />
+        </Style>
+        <Style Selector="^.CheckCircleOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.CheckCircleOutline}" />
+        </Style>
+        <Style Selector="^.Trophy">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Trophy}" />
+        </Style>
+        <Style Selector="^.ArrowUpThick">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ArrowUpThick}" />
+        </Style>
+        <Style Selector="^.ArrowDownThick">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ArrowDownThick}" />
+        </Style>
+        <Style Selector="^.Sort">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Sort}" />
+        </Style>
+        <Style Selector="^.SortAscending">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.SortAscending}" />
+        </Style>
+        <Style Selector="^.SortDescending">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.SortDescending}" />
+        </Style>
+        <Style Selector="^.PictogramGame3D">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PictogramGame3D}" />
+        </Style>
+        <Style Selector="^.PictogramBox2">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PictogramBox2}" />
+        </Style>
+        <Style Selector="^.GamepadOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.GamepadOutline}" />
+        </Style>
+        <Style Selector="^.Package">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Package}" />
+        </Style>
+        <Style Selector="^.PictogramHealth">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PictogramHealth}" />
+        </Style>
+        <Style Selector="^.PictogramSettings">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PictogramSettings}" />
+        </Style>
+        <Style Selector="^.Cardiology">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Cardiology}" />
+        </Style>
+        <Style Selector="^.LibraryOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.LibraryOutline}" />
+        </Style>
+        <Style Selector="^.Swap">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Swap}" />
+        </Style>
+        <Style Selector="^.CollectionsOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.CollectionsOutline}" />
+        </Style>
+        <Style Selector="^.ModsOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ModsOutline}" />
+        </Style>
+        <Style Selector="^.InfoFilled">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.InfoFilled}" />
+        </Style>
+        <Style Selector="^.NexusColor">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.NexusColor}" />
+        </Style>
+        <Style Selector="^.Account">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Account}" />
+        </Style>
+        <Style Selector="^.FormatListBullet">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.FormatListBullet}" />
+        </Style>
+        <Style Selector="^.FormatListCheckbox">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.FormatListCheckbox}" />
+        </Style>
+        <Style Selector="^.FormatListNumbered">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.FormatListNumbered}" />
+        </Style>
+        <Style Selector="^.DotsGrid">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.DotsGrid}" />
+        </Style>
+        <Style Selector="^.FormatAlignJustify">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.FormatAlignJustify}" />
+        </Style>
+        <Style Selector="^.PanelAllFull">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PanelAllFull}" />
+        </Style>
+        <Style Selector="^.PictogramCelebrate">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PictogramCelebrate}" />
+        </Style>
+        <Style Selector="^.MoreVertical">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.MoreVertical}" />
+        </Style>
+        <Style Selector="^.ListBoxOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ListBoxOutline}" />
+        </Style>
+        <Style Selector="^.PartyPopper">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PartyPopper}" />
+        </Style>
+        <Style Selector="^.AccountCog">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.AccountCog}" />
+        </Style>
+        <Style Selector="^.Logout">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Logout}" />
+        </Style>
+        <Style Selector="^.GitHub">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.GitHub}" />
+        </Style>
+        <Style Selector="^.Broadcast">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Broadcast}" />
+        </Style>
+        <Style Selector="^.Premium">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Premium}" />
+        </Style>
+        <Style Selector="^.FolderEyeOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.FolderEyeOutline}" />
+        </Style>
+        <Style Selector="^.ThumbUpOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ThumbUpOutline}" />
+        </Style>
+        <Style Selector="^.Update">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Update}" />
+        </Style>
+        <Style Selector="^.FolderUploadOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.FolderUploadOutline}" />
+        </Style>
+        <Style Selector="^.Upload">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Upload}" />
+        </Style>
+        <Style Selector="^.Pencil">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Pencil}" />
+        </Style>
+        <Style Selector="^.TrayArrowDown">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.TrayArrowDown}" />
+        </Style>
+
+        <Style Selector="^.ToggleSwitchOn">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ToggleOn}" />
+        </Style>
+
+        <Style Selector="^.ToggleSwitchOff">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ToggleOff}" />
+        </Style>
+
+        <Style Selector="^.ToggleSwitchIndeterminate">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ToggleIndeterminate}" />
+        </Style>
+        <Style Selector="^.TrophyOutline">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.TrophyOutline}" />
+        </Style>
+        <Style Selector="^.DragVerticalDots">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.DragVerticalDots}" />
+        </Style>
+        <Style Selector="^.WindowMaximize">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.WindowMaximize}" />
+        </Style>
+        <Style Selector="^.WindowMinimize">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.WindowMinimize}" />
+        </Style>
+        <Style Selector="^.WindowRestore">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.WindowRestore}" />
+        </Style>
+        <Style Selector="^.PictogramCollection3D">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PictogramCollection3D}" />
+        </Style>
+        <Style Selector="^.PictogramPlaylistAdd">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PictogramPlaylistAdd}" />
+        </Style>
+        <Style Selector="^.PictogramLibrary">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PictogramLibrary}" />
+        </Style>
+        <Style Selector="^.PictogramUpload">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PictogramUpload}" />
+        </Style>
+        <Style Selector="^.ExportVariant">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.ExportVariant}" />
+        </Style>
+        <Style Selector="^.Link">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.Link}" />
+        </Style>
+        <Style Selector="^.PictogramPremium">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PictogramPremium}" />
+        </Style>
+            <Style Selector="^.PictogramSuccess">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PictogramSuccess}" />
+        </Style>
+        <Style Selector="^.VisibilityListed">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.VisibilityListed}" />
+        </Style>
+        <Style Selector="^.VisibilityUnlisted">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.VisibilityUnlisted}" />
+        </Style>
+        <Style Selector="^.PictogramDownload">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.PictogramDownload}" />
+        </Style>
+        <Style Selector="^.NotificationClearAll">
+            <Setter Property="Value" Value="{x:Static icons:IconValues.NotificationClearAll}" />
+        </Style>
     </ControlTheme>
 </ResourceDictionary>

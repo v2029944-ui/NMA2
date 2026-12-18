@@ -1,5 +1,5 @@
 ﻿<reactiveUi:ReactiveUserControl x:TypeArguments="items:IApplyControlViewModel" xmlns="https://github.com/avaloniaui"
-                                xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk"
+                                xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -41,7 +41,7 @@
                         Orientation="Horizontal"
                         Spacing="8"
                         Margin="0,0,0,6">
-                <spinner:Spinner Width="12"
+                <spinner:Spinner x:Name="ProcessingSpinner" Width="12"
                          Height="24"
                          Foreground="{StaticResource NeutralStrongBrush}"/>
                 <TextBlock Text="{x:Static loc:UiText.Processing}"
@@ -67,7 +67,7 @@
 
             <!-- Progress bar -->
             <ProgressBar x:Name="ProgressBarControl"
-                         IsIndeterminate="True"
+                         IsVisible="False"
                          ShowProgressText="True"
                          ProgressTextFormat="Applying..."
                          Minimum="0"

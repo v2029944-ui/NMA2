@@ -1,0 +1,339 @@
+<tools:ArchiveInputPanel
+    x:Class="NexusMods.App.UI.Pages.ModTools.VersionPanel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
+    xmlns:windows="clr-namespace:NexusMods.App.UI.Windows"
+    xmlns:tools="clr-namespace:NexusMods.App.UI.Pages.ModTools"
+    xmlns:w="clr-namespace:NexusMods.App.UI.Workbench"
+    xmlns:updates="clr-namespace:NexusMods.App.UI.Workbench;assembly=NexusMods.Features.Updates"
+    xmlns:pageHeader="clr-namespace:NexusMods.App.UI.Controls.PageHeader">
+    <Grid x:Name="PageLayers">
+        <Grid x:Name="VersionsView" RowDefinitions="Auto,Auto,*" IsVisible="False">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                <TextBox x:Name="VersionSearch" TextChanged="VersionSearchChanged" Watermark="{x:Static loc:UiText.VSearch}"
+                         AutomationProperties.Name="{x:Static loc:UiText.VSearch}" VerticalContentAlignment="Center" MaxLength="160">
+                    <TextBox.InnerLeftContent>
+                        <Path Stroke="#AAA7BA" StrokeThickness="1.6" Data="M11 11L16 16 M13 7A6 6 0 1 1 1 7A6 6 0 1 1 13 7" Margin="11,0,0,0" VerticalAlignment="Center"/>
+                    </TextBox.InnerLeftContent>
+                </TextBox>
+                <Button x:Name="HistoryButton" Classes="utility" Click="OpenHistory" Grid.Column="1"
+                        AutomationProperties.Name="{x:Static loc:UiText.RHistory}" ToolTip.Tip="{x:Static loc:UiText.RHistory}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Stroke="#CFC7E9" StrokeThickness="1.5" Data="M1 7A7 7 0 1 1 2 12M1 2V7H6M8 4V8L11 10" VerticalAlignment="Center"/>
+                        <TextBlock Classes="utilityText" Text="{x:Static loc:UiText.RHistory}" FontSize="13"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="TransfersButton" Classes="utility" Click="OpenTransfers" Grid.Column="2"
+                        AutomationProperties.Name="{x:Static loc:UiText.RQueue}" ToolTip.Tip="{x:Static loc:UiText.RQueue}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Stroke="#CFC7E9" StrokeThickness="1.5" Data="M0 1H10M0 6H7M0 11H5M12 4V15M8 11L12 15L16 11" VerticalAlignment="Center"/>
+                        <TextBlock Classes="utilityText" Text="{x:Static loc:UiText.RQueue}" FontSize="13"/>
+                        <TextBlock x:Name="TransferCount" IsVisible="False" FontSize="13" FontWeight="SemiBold" Foreground="#8BEBCA"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="AddVersionsButton" Grid.Column="3" Click="Pick" Classes="primary" ToolTip.Tip="Ctrl+O">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                        <Path Stroke="#261946" StrokeThickness="1.8" Data="M7 0V14M0 7H14" VerticalAlignment="Center"/>
+                        <TextBlock Text="{x:Static loc:UiText.VAdd}" Foreground="#20153A" FontWeight="SemiBold" FontSize="13"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <Grid Grid.Row="1" Margin="0,14,0,13" ColumnDefinitions="*,Auto">
+                <StackPanel x:Name="VersionFilters" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
+                    <Button x:Name="VAll" Tag="all" Classes="filter active" Click="SetVersionFilter"/>
+                    <Button x:Name="VUpdates" Tag="updates" Classes="filter" Click="SetVersionFilter"/>
+                    <Button x:Name="VOlder" Tag="older" Classes="filter" Click="SetVersionFilter"/>
+                    <Button x:Name="VPinned" Tag="pinned" Classes="filter" Click="SetVersionFilter" IsVisible="False"
+                            AutomationProperties.Name="{x:Static loc:UiText.RPinned}" ToolTip.Tip="{x:Static loc:UiText.RPinned}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path Stroke="#CCB4FF" StrokeThickness="1.4" Data="M3 1H11M4 1V6L1 9H13L10 6V1M7 9V14" VerticalAlignment="Center"/>
+                            <TextBlock Classes="utilityText" Text="{x:Static loc:UiText.RPinned}" FontSize="12"/>
+                            <TextBlock x:Name="PinnedCount" FontSize="12"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                    <Button x:Name="CleanVersionsButton" Click="AskCleanup" Classes="small" Background="#312632" ToolTip.Tip="{x:Static loc:UiText.VDeleteDesc}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Path Stroke="#F5ACC0" StrokeThickness="1.4" Data="M0 3H15M5 3V1H10V3M2 3L3 15H12L13 3M6 6V12M9 6V12" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="CleanVersionsLabel" Foreground="#F7BDD0" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="UpdateAllButton" Click="RequestAllUpdates" Classes="primary small" ToolTip.Tip="{x:Static loc:UiText.VUpdateAllHelp}">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Path Stroke="#231543" StrokeThickness="1.5" Data="M1 7A6 6 0 0 1 12 4L13 6M13 1V6H8M13 9A6 6 0 0 1 2 12L1 10M1 15V10H6" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="UpdateAllLabel" Foreground="#231543" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+            <Border Grid.Row="2" Classes="card" ClipToBounds="True">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Background="#21222D" Padding="15,11,17,10" x:Name="VersionHeaders" CornerRadius="13,13,0,0">
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,35">
+                            <TextBlock Text="{x:Static loc:UiText.VMod}" Classes="colTitle"/>
+                            <TextBlock Grid.Column="1" Text="{x:Static loc:UiText.Version}" Classes="colTitle numberColumn"/>
+                            <TextBlock Grid.Column="2" Text="{x:Static loc:UiText.VSize}" Width="94" Classes="colTitle versionSize"/>
+                            <TextBlock Grid.Column="3" Text="{x:Static loc:UiText.VAdded}" Width="103" Classes="colTitle versionDate"/>
+                            <TextBlock Grid.Column="4" Text="{x:Static loc:UiText.VState}" Classes="colTitle stateColumn"/>
+                            <Grid Grid.Column="5" Classes="actionColumn"/>
+                        </Grid>
+                    </Border>
+                    <ListBox Grid.Row="1" x:Name="VersionList" DoubleTapped="VersionDoubleTapped" Margin="3,2,3,3"
+                             AutomationProperties.Name="{x:Static loc:UiText.VTitle}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="w:VersionRow">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,35" Margin="2,0" MinHeight="41">
+                                    <Grid ColumnDefinitions="68,*" Margin="0,0,12,0" ColumnSpacing="12">
+                                        <Button Name="RowPreviewButton" Classes="previewTile" Height="39" Click="OpenPreview" AutomationProperties.Name="{Binding PreviewLabel}">
+                                            <Image Stretch="UniformToFill" Source="{Binding Preview}"/>
+                                            <ToolTip.Tip>
+                                                <StackPanel Spacing="5">
+                                                    <Image Width="224" Height="126" Stretch="UniformToFill" Source="{Binding Preview}"/>
+                                                    <TextBlock HorizontalAlignment="Center" FontSize="12" Text="{x:Static loc:UiText.ArtShortcut}"/>
+                                                </StackPanel>
+                                            </ToolTip.Tip>
+                                        </Button>
+                                        <StackPanel VerticalAlignment="Center" Grid.Column="1" ToolTip.Tip="{Binding Description}" Spacing="1">
+                                            <TextBlock Name="VersionName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="14" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding File}" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="#A1A5BD"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel Grid.Column="1" Classes="numberColumn" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6" ToolTip.Tip="{Binding TargetDetails}">
+                                        <TextBlock Text="{Binding Version}" MaxWidth="{Binding VersionWidth}" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="#D9D9EB" ToolTip.Tip="{Binding Version}"/>
+                                        <Path Theme="{StaticResource ModVersionArrow}" IsVisible="{Binding ShowArrow}"/>
+                                        <TextBlock Text="{Binding Target}" MaxWidth="60" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="#8DCDFF" FontWeight="SemiBold" IsVisible="{Binding ShowArrow}"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Classes="versionSize" Text="{Binding Size}" Width="94" FontSize="13" Foreground="#B7BACF"/>
+                                    <TextBlock Grid.Column="3" Classes="versionDate" Text="{Binding Date}" Width="103" FontSize="13" Foreground="#B7BACF"/>
+                                    <StackPanel Grid.Column="4" Classes="stateColumn" Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding Description}">
+                                        <Path IsVisible="{Binding Installed}" Stroke="#7EE1BA" StrokeThickness="1.65" Data="M0 5L4 9L12 0" VerticalAlignment="Center"/>
+                                        <TextBlock Foreground="{Binding Color}" Text="{Binding Status}" FontSize="13" MaxWidth="117" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="5" Classes="actionColumn" VerticalAlignment="Center">
+                                        <Button Name="UpdateVersionButton" AutomationProperties.Name="{Binding Action}" IsVisible="{Binding HasUpdate}" Click="RequestUpdate" Classes="small" Background="#293E57" ToolTip.Tip="{Binding TargetDetails}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <Path Data="M6 0V9M1 5L6 10L11 5M0 14H12" StrokeThickness="1.65" Stroke="#8FCEFF" VerticalAlignment="Center"/>
+                                                <TextBlock Classes="rowAction" Text="{Binding Action}" Foreground="#A1D6FF" FontSize="13" FontWeight="SemiBold"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Name="DeleteVersionButton" AutomationProperties.Name="{x:Static loc:UiText.VRemove}" IsVisible="{Binding CanRemove}" Click="AskCleanup" Classes="small" Background="#382A36" ToolTip.Tip="{x:Static loc:UiText.VRemove}">
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <Path Stroke="#FBADB7" StrokeThickness="1.4" Data="M0 3H15M5 3V1H10V3M2 3L3 15H12L13 3M6 6V12M9 6V12" VerticalAlignment="Center"/>
+                                                <TextBlock Classes="rowAction" Text="{x:Static loc:UiText.Delete}" FontSize="13" Foreground="#FFB5C4"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button IsVisible="{Binding ShowFileButton}" Click="ChooseUpdateFile" Classes="small ghost" ToolTip.Tip="{x:Static loc:UiText.VUpdateFromFile}" AutomationProperties.Name="{x:Static loc:UiText.VUpdateFromFile}">
+                                            <Path Stroke="#CAB6FF" StrokeThickness="1.5" Data="M8 12V0M3 5L8 0L13 5M1 11V16H15V11" VerticalAlignment="Center"/>
+                                        </Button>
+                                    </Grid>
+                                    <Button Name="RowDetailsButton" Grid.Column="6" Click="OpenModDetails" Classes="ghost"
+                                            VerticalAlignment="Center" HorizontalAlignment="Right" Padding="0" Width="31" Height="32"
+                                            AutomationProperties.Name="{Binding DetailsLabel}">
+                                        <Path Data="M1 1L7 7L1 13" Stroke="#C4C1DA" StrokeThickness="1.7" StrokeLineCap="Round" StrokeJoin="Round"/>
+                                        <ToolTip.Tip>
+                                            <StackPanel Spacing="3">
+                                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                                    <TextBlock Text="{x:Static loc:UiText.RDetails}" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="Enter" Foreground="#C4BCDC" FontSize="12"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{x:Static loc:UiText.RDetailsTip}" FontSize="12" TextWrapping="Wrap" MaxWidth="280"/>
+                                            </StackPanel>
+                                        </ToolTip.Tip>
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="430" Margin="22" Spacing="10" x:Name="VersionEmpty">
+                        <Path Data="M0 8L18 0L36 8L18 17Z M0 16L18 25L36 16 M0 24L18 33L36 24" HorizontalAlignment="Center" Stroke="#A891EF" StrokeThickness="2.2" Margin="0,0,0,6"/>
+                        <TextBlock Classes="head" x:Name="VersionEmptyTitle" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="VersionEmptyHint" Classes="hint" TextAlignment="Center" Text="{x:Static loc:UiText.VEmptyInfo}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid x:Name="VersionTools" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="15">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                <Button Classes="small" x:Name="BackToVersionsButton" Click="BackToVersions">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                        <Path Stroke="#CFC7E9" StrokeThickness="1.5" Data="M15 6H1M7 0L1 6L7 12" VerticalAlignment="Center"/>
+                        <TextBlock Text="{x:Static loc:UiText.RBack}" FontSize="13"/>
+                    </StackPanel>
+                </Button>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" x:Name="DetailActions" IsVisible="False">
+                    <Button x:Name="OpenModPageButton" Click="VisitModPage" Classes="small ghost" Content="Nexus Mods ↗" ToolTip.Tip="{x:Static loc:UiText.VDownloadWeb}"/>
+                    <Button x:Name="ChooseFileButton" Click="ChooseUpdateFile" Classes="small" Content="{x:Static loc:UiText.VChooseFile}" ToolTip.Tip="{x:Static loc:UiText.VUpdateFromFile}"/>
+                </StackPanel>
+                <Button Classes="filter" Grid.Column="2" x:Name="ToolsHistoryButton" Click="OpenHistory" Content="{x:Static loc:UiText.RHistory}"/>
+                <Button Classes="filter" Grid.Column="3" x:Name="ToolsQueueButton" Click="OpenTransfers" Content="{x:Static loc:UiText.RQueue}"/>
+            </Grid>
+            <Border Grid.Row="1" x:Name="ActivityPanel" Classes="card" IsVisible="False">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Background="#21222D" Padding="19,14,19,15" CornerRadius="13,13,0,0">
+                        <TextBlock Classes="hint" x:Name="ActivityHint"/>
+                    </Border>
+                    <TextBlock Grid.Row="1" x:Name="ActivityEmpty" Classes="hint" HorizontalAlignment="Center" FontSize="15" Margin="20"/>
+                    <ListBox Grid.Row="1" x:Name="ActivityList" Margin="6,4" IsVisible="False">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="tools:UpdateActivity">
+                                <Border BorderBrush="#333442" BorderThickness="0,0,0,1" Padding="2,3,2,12">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                                        <StackPanel Spacing="5">
+                                            <TextBlock Text="{Binding Date}" Foreground="#BBB0DA" FontSize="12"/>
+                                            <TextBlock Text="{Binding Files}" TextWrapping="Wrap" FontSize="15" LineHeight="22" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Profiles}" Classes="hint" IsVisible="{Binding HasProfiles}"/>
+                                            <TextBlock Text="{Binding Status}" Foreground="{Binding Color}" TextWrapping="Wrap" FontSize="13"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="5">
+                                            <Button Classes="small primary" x:Name="ActivityAction" Content="{Binding Action}" HorizontalAlignment="Stretch"
+                                                    IsVisible="{Binding CanAct}" Click="ActivityClicked"/>
+                                            <Button Classes="small ghost" x:Name="ActivityDiscard" Content="{x:Static loc:UiText.RDiscard}"
+                                                    IsVisible="{Binding CanDiscard}" Click="DiscardTransfer" Foreground="#F7BDD0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <ScrollViewer x:Name="ModPanel" Grid.Row="1" IsVisible="False" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="14" Margin="0,0,9,0">
+                    <Border Classes="card" Padding="16" x:Name="DetailHeader" x:DataType="w:VersionRow">
+                        <Grid ColumnDefinitions="96,*,Auto,Auto" ColumnSpacing="13">
+                            <Button x:Name="DetailPreviewButton" Classes="previewTile" Height="55" Click="OpenPreview"
+                                    ToolTip.Tip="{x:Static loc:UiText.ArtOpen}" AutomationProperties.Name="{Binding PreviewLabel}">
+                                <Image Stretch="UniformToFill" Source="{Binding Preview}"/>
+                            </Button>
+                            <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                                <TextBlock Classes="head" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="DetailVersion" ToolTip.Tip="{Binding Description}" FontWeight="SemiBold" Foreground="#8BD2FF" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Classes="hint" Text="{Binding File}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding Description}"/>
+                                <TextBlock Classes="hint" Text="{Binding Usage}" IsVisible="{Binding ShowUsage}"
+                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding Usage}"/>
+                            </StackPanel>
+                            <Button Grid.Column="2" x:Name="PinButton" Classes="small" Click="TogglePin" ToolTip.Tip="{x:Static loc:UiText.RPinTip}">
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <Path Stroke="#D4BEFF" StrokeThickness="1.5" Data="M3 1H11M4 1V6L1 9H13L10 6V1M7 9V14" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="PinLabel" FontSize="13"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="3" x:Name="DetailUpdate" Classes="small primary" Click="RequestUpdate" IsVisible="{Binding HasUpdate}" Content="{Binding Action}"/>
+                        </Grid>
+                    </Border>
+
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" RowSpacing="14" ColumnSpacing="14">
+                        <StackPanel x:Name="ModLeft" Spacing="14">
+                            <Border x:Name="ReleaseNotesCard" Classes="card" Padding="18">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Classes="head" Text="{x:Static loc:UiText.RNotes}"/>
+                                    <TextBlock Classes="hint" x:Name="NotesIntro" Text="{x:Static loc:UiText.RNotesHelp}"/>
+                                    <Button x:Name="GetNotes" Content="{x:Static loc:UiText.RNotesButton}" Classes="small" Click="LoadReleaseNotes"/>
+                                    <SelectableTextBlock x:Name="NotesText" IsVisible="False" TextWrapping="Wrap" Foreground="#D7D7E6" FontSize="13" LineHeight="20"/>
+                                    <Button x:Name="MoreNotes" Content="{x:Static loc:UiText.RReadMore}" Classes="small ghost" IsVisible="False" Click="ExpandNotes"/>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="PageCard" Classes="card" Padding="18">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Classes="head" Text="{x:Static loc:UiText.RBind}"/>
+                                    <TextBlock Classes="hint" x:Name="BindHint"/>
+                                    <StackPanel x:Name="PageForm" Spacing="10">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="7">
+                                            <TextBox x:Name="PageInput" MaxLength="500" Watermark="{x:Static loc:UiText.RPageHint}" TextChanged="ClearPageLookup" AutomationProperties.Name="{x:Static loc:UiText.RPageHint}"/>
+                                            <Button x:Name="FindPageButton" Grid.Column="1" Content="{x:Static loc:UiText.RFind}" Click="FindPage"/>
+                                        </Grid>
+                                        <StackPanel x:Name="PageResults" Spacing="10" IsVisible="False">
+                                            <TextBlock x:Name="PageSummary" TextWrapping="Wrap" Foreground="#89DDBA"/>
+                                            <ComboBox x:Name="PageFiles" HorizontalAlignment="Stretch" PlaceholderText="{x:Static loc:UiText.RFileHint}" AutomationProperties.Name="{x:Static loc:UiText.RFileHint}" SelectionChanged="PageFileChanged"/>
+                                            <Button x:Name="LinkPageButton" Classes="small primary" Content="{x:Static loc:UiText.RLink}" Click="LinkFile" IsEnabled="False"/>
+                                        </StackPanel>
+                                        <Button x:Name="UnlinkPageButton" Classes="small" Content="{x:Static loc:UiText.RUnbind}" Click="UnlinkFile"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel x:Name="ModRight" Grid.Column="1" Spacing="14">
+                            <Border Classes="card" Padding="18">
+                                <StackPanel Spacing="11">
+                                    <TextBlock Classes="head" Text="{x:Static loc:UiText.RLinks}"/>
+                                    <StackPanel x:Name="LinkedList" Spacing="8"/>
+                                    <TextBlock x:Name="LinksHint" Classes="hint"/>
+                                    <StackPanel x:Name="LinksForm" Spacing="10">
+                                        <ComboBox x:Name="LinkPeer" PlaceholderText="{x:Static loc:UiText.RPeer}" AutomationProperties.Name="{x:Static loc:UiText.RPeer}"
+                                                  HorizontalAlignment="Stretch" SelectionChanged="SelectPartner"/>
+                                        <TextBlock Classes="colTitle" Text="{x:Static loc:UiText.RKind}" Margin="0,0,0,-6"/>
+                                        <ComboBox x:Name="LinkKind" HorizontalAlignment="Stretch" SelectionChanged="UpdateRuleHint" AutomationProperties.Name="{x:Static loc:UiText.RKind}"/>
+                                        <TextBox x:Name="LinkMinimum" Watermark="{x:Static loc:UiText.RLower}" MaxLength="64" IsVisible="False" AutomationProperties.Name="{x:Static loc:UiText.RLower}"/>
+                                        <TextBlock Classes="colTitle" Text="{x:Static loc:UiText.RRule}" Margin="0,0,0,-6"/>
+                                        <ComboBox x:Name="LinkMode" HorizontalAlignment="Stretch" SelectionChanged="UpdateRuleHint" AutomationProperties.Name="{x:Static loc:UiText.RRule}"/>
+                                        <TextBlock Classes="hint" x:Name="LinkDescription"/>
+                                        <Button x:Name="SaveLinkButton" Classes="small primary" Click="SaveRelation" Content="{x:Static loc:UiText.RSaveRule}" IsEnabled="False"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <Grid x:Name="PreviewPanel" Grid.RowSpan="2" IsVisible="False" ZIndex="3"
+              KeyboardNavigation.TabNavigation="Cycle">
+            <Border Background="#D5090A10" PointerPressed="DismissPreview"/>
+            <Border x:Name="PreviewCard" Classes="card" Margin="42,32" MaxHeight="840" MaxWidth="1190" ClipToBounds="True"
+                    Focusable="True" IsTabStop="False">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto" Margin="22,12,14,12" ColumnSpacing="18">
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock x:Name="PreviewName" FontSize="19" FontWeight="SemiBold" LineHeight="26" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="PreviewFile" FontSize="13" Foreground="#AEB1C8" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <TextBlock x:Name="PreviewCount" Grid.Column="1" Foreground="#D1C9E6" FontSize="14"/>
+                        <Button x:Name="ClosePreviewButton" Grid.Column="2" Classes="ghost" Width="36" Height="36" Padding="0" Click="ClosePreview"
+                                ToolTip.Tip="{x:Static loc:UiText.ArtClose}" AutomationProperties.Name="{x:Static loc:UiText.ArtClose}">
+                            <Path Stroke="#E7E5F5" StrokeThickness="1.8" StrokeLineCap="Round" Data="M1 1L14 14M1 14L14 1"/>
+                        </Button>
+                    </Grid>
+                    <Grid Grid.Row="1" Background="#101117" ClipToBounds="True">
+                        <Image x:Name="PreviewFull" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                        <StackPanel x:Name="PreviewEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="390" Spacing="12">
+                            <Border Width="70" Height="58" Background="#29243A" CornerRadius="13" Margin="0,0,0,7">
+                                <Viewbox Width="31" Height="27">
+                                    <Path Stroke="#C9ACFF" StrokeJoin="Round" StrokeThickness="1.2"
+                                          Data="M2 1H14Q16 1 16 3V12Q16 14 14 14H2Q0 14 0 12V3Q0 1 2 1ZM0 11L5 6L10 11L13 8L16 11M12 4.5A1 1 0 1 1 10 4.5A1 1 0 1 1 12 4.5"/>
+                                </Viewbox>
+                            </Border>
+                            <TextBlock x:Name="PreviewEmptyTitle" FontWeight="SemiBold" FontSize="19" LineHeight="26" TextAlignment="Center"/>
+                            <TextBlock Text="{x:Static loc:UiText.ArtEmptyHint}" TextWrapping="Wrap" Classes="hint" TextAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0" Spacing="10">
+                                <Button x:Name="BindPreviewButton" Content="{x:Static loc:UiText.RBind}" Click="JumpToPreviewBinding"/>
+                                <Button Name="ChooseEmptyCover" Content="{x:Static loc:UiText.VCover}" Click="ChooseCover" Classes="primary"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Border x:Name="PreviewLoading" IsVisible="False" Padding="16,10" Background="#E91B1C25" CornerRadius="8" VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Text="{x:Static loc:UiText.ArtLoading}" FontSize="14"/>
+                        </Border>
+                        <Button x:Name="PreviewPrev" Classes="pictureNav" Click="PreviousPicture" Margin="14,0" HorizontalAlignment="Left"
+                                ToolTip.Tip="{x:Static loc:UiText.ArtPrevious}" AutomationProperties.Name="{x:Static loc:UiText.ArtPrevious}">
+                            <Path Data="M10 1L2 9L10 17" Stroke="White" StrokeLineCap="Round" StrokeJoin="Round" StrokeThickness="2" Margin="0,0,2,0"/>
+                        </Button>
+                        <Button x:Name="PreviewNext" Classes="pictureNav" Click="NextPicture" Margin="14,0" HorizontalAlignment="Right"
+                                ToolTip.Tip="{x:Static loc:UiText.ArtNext}" AutomationProperties.Name="{x:Static loc:UiText.ArtNext}">
+                            <Path Data="M2 1L10 9L2 17" Stroke="White" StrokeLineCap="Round" StrokeJoin="Round" StrokeThickness="2" Margin="2,0,0,0"/>
+                        </Button>
+                    </Grid>
+                    <Grid x:Name="PreviewActions" Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto" Margin="22,13,16,13" ColumnSpacing="9" MinHeight="32">
+                        <TextBlock Name="PreviewSource" Foreground="#C6C8DD" FontSize="13" TextTrimming="CharacterEllipsis"/>
+                        <Button x:Name="ResetCoverButton" Grid.Column="1" Click="ResetCover" Classes="small ghost" Content="{x:Static loc:UiText.ArtReset}"/>
+                        <Button x:Name="ChooseCoverButton" Grid.Column="2" Click="ChooseCover" Classes="small" Content="{x:Static loc:UiText.ArtChoose}"/>
+                        <Button x:Name="SetCoverButton" Grid.Column="3" Click="UsePicture" Classes="small primary" Content="{x:Static loc:UiText.ArtMakeCover}"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</tools:ArchiveInputPanel>

@@ -29,8 +29,8 @@ public partial class SettingEntryView : ReactiveUserControl<ISettingEntryViewMod
                 )
                 .BindToView(this, view => view.RequiresRestartBanner.IsVisible)
                 .DisposeWith(disposables);
-            
-            this.WhenAnyValue(x => x.ViewModel!.DescriptionMarkdownRenderer.Contents)
+
+            this.WhenAnyValue(x => x.ViewModel!.Description)
                 .Subscribe(text =>
                 {
                     // A Markdown viewer creates its own styles, scroll host and plugin pipeline.
@@ -39,7 +39,9 @@ public partial class SettingEntryView : ReactiveUserControl<ISettingEntryViewMod
                     Description.IsVisible = !formatted;
                     Description.Text = formatted ? null : text;
                     FormattedDescription.IsVisible = formatted;
-                    FormattedDescription.ViewModel = formatted ? ViewModel?.DescriptionMarkdownRenderer : null;
+                    var renderer = formatted ? ViewModel?.DescriptionMarkdownRenderer : null;
+                    if (renderer != null) renderer.Contents = text;
+                    FormattedDescription.Content = renderer;
                 })
                 .DisposeWith(disposables);
         });
@@ -57,7 +59,7 @@ public partial class SettingEntryView : ReactiveUserControl<ISettingEntryViewMod
 
         InteractionControl.ViewModel = viewModel.InteractionControlViewModel;
 
-        LinkViewModel.ViewModel = viewModel.LinkRenderer;
+        LinkViewModel.Content = viewModel.LinkRenderer;
         LinkViewModel.IsVisible = viewModel.LinkRenderer is not null;
     }
 }

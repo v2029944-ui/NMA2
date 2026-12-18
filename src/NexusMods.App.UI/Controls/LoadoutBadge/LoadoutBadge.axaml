@@ -11,6 +11,10 @@
                                 x:Class="NexusMods.App.UI.Controls.LoadoutBadge.LoadoutBadge"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Top">
+    <reactiveUi:ReactiveUserControl.Styles>
+        <StyleInclude Source="avares://NexusMods.App.UI/Styles/LoadoutBadge/LoadoutBadgeStyles.axaml" />
+    </reactiveUi:ReactiveUserControl.Styles>
+
     
     <Design.DataContext>
         <loadoutBadge:LoadoutBadgeDesignViewModel />

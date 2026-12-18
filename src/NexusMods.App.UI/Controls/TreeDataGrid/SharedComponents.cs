@@ -43,7 +43,7 @@ public static class SharedComponents
             base.Dispose(disposing);
         }
     }
-    
+
     public sealed class ViewModFilesAction : ReactiveR3Object, IItemModelComponent<ViewModFilesAction>, IComparable<ViewModFilesAction>
     {
         public ReactiveCommand<NavigationInformation, NavigationInformation> Command { get; } = new(info => info);
@@ -76,13 +76,13 @@ public static class SharedComponents
             base.Dispose(disposing);
         }
     }
-    
+
     public sealed class UninstallItemAction : ReactiveR3Object, IItemModelComponent<UninstallItemAction>, IComparable<UninstallItemAction>
     {
         public ReactiveCommand<Unit> CommandUninstallItem { get; } = new();
         public IReadOnlyBindableReactiveProperty<bool> IsEnabled { get; }
 
-        public IReadOnlyBindableReactiveProperty<string> DisplayText { get;  }
+        public IReadOnlyBindableReactiveProperty<string> DisplayText { get; }
 
         private string EnabledText => Language.Loadout_UninstallItem_Menu_Text;
 
@@ -99,12 +99,12 @@ public static class SharedComponents
             IsEnabled = new BindableReactiveProperty<bool>(isEnabled);
             DisplayText = new BindableReactiveProperty<string>(isEnabled ? EnabledText : DisabledText);
         }
-        
+
         public UninstallItemAction(Observable<bool> isEnabled)
         {
             IsEnabled = isEnabled.ToBindableReactiveProperty();
-            
-            DisplayText = isEnabled
+
+            DisplayText = IsEnabled.AsObservable()
                 .Select(enabled => enabled ? EnabledText : DisabledText)
                 .ToBindableReactiveProperty(EnabledText);
         }
@@ -116,7 +116,7 @@ public static class SharedComponents
             {
                 if (disposing)
                 {
-                    Disposable.Dispose(CommandUninstallItem, IsEnabled);
+                    Disposable.Dispose(CommandUninstallItem, DisplayText, IsEnabled);
                 }
 
                 _isDisposed = true;
@@ -137,7 +137,7 @@ public static class SharedComponents
         public IReadOnlyBindableReactiveProperty<int> SortIndex => Index.Value;
         public IReadOnlyBindableReactiveProperty<string> DisplaySortIndex => DisplaySortIndexComponent.Value;
 
-        public IndexComponent(ValueComponent<int> index, 
+        public IndexComponent(ValueComponent<int> index,
             ValueComponent<string> displaySortIndex,
             Observable<bool> canExecuteMoveUp,
             Observable<bool> canExecuteMoveDown)
@@ -166,6 +166,6 @@ public static class SharedComponents
 
             base.Dispose(disposing);
         }
-        
+
     }
 }

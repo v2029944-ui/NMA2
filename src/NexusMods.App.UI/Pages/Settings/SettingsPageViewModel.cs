@@ -29,6 +29,9 @@ public class SettingsPageViewModel : APageViewModel<ISettingsPageViewModel>, ISe
     public ReadOnlyObservableCollection<ISettingSectionViewModel> Sections { get; }
     public R3.ReactiveProperty<bool> HasAnyValueChanged { get; } = new();
 
+    public PreferencesTransfer Preferences =>
+        new(_serviceProvider.GetRequiredService<Paths.IFileSystem>(), _settingsManager, SettingEntries);
+
     private readonly IServiceProvider _serviceProvider;
     private readonly ISettingsManager _settingsManager;
 
@@ -106,9 +109,8 @@ public class SettingsPageViewModel : APageViewModel<ISettingsPageViewModel>, ISe
         Debug.Assert(containerOptions is not null);
         var control = CreateControl(containerOptions, config);
 
-        var markdownRenderer = _serviceProvider.GetRequiredService<IMarkdownRendererViewModel>();
         var linkRenderer = config.Options.HelpLink is null ? null : _serviceProvider.GetRequiredService<IMarkdownRendererViewModel>();
-        return new SettingEntryViewModel(config, control, markdownRenderer, linkRenderer);
+        return new SettingEntryViewModel(config, control, _serviceProvider.GetRequiredService<IMarkdownRendererViewModel>, linkRenderer);
     }
 
     private IInteractionControl CreateControl(IContainerOptions options, PropertyConfig config)

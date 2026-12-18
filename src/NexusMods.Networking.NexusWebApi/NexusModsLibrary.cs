@@ -260,6 +260,6 @@ public partial class NexusModsLibrary
         RevisionNumber revision,
         CancellationToken cancellationToken)
     {
-        return NexusModsCollectionDownloadJob.Create(_serviceProvider, slug, revision, destination);
+        return NexusModsCollectionDownloadJob.Create(_serviceProvider, slug, revision, destination, cancellationToken);
     }
 }

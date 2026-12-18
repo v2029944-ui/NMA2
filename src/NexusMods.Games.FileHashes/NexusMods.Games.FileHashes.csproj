@@ -19,8 +19,8 @@
       <ProjectReference Include="..\NexusMods.Networking.EpicGameStore\NexusMods.Networking.EpicGameStore.csproj" />
     </ItemGroup>
 
+    <Import Project="../../data/BuildInputs.props" />
     <PropertyGroup>
-        <HashesDatabaseInput>https://github.com/Nexus-Mods/game-hashes/releases/latest/download/game_hashes_db.zip</HashesDatabaseInput>
         <HashesDatabaseOutput>$(BaseIntermediateOutputPath)games_hashes_db.zip</HashesDatabaseOutput>
     </PropertyGroup>
 
@@ -34,6 +34,7 @@
 
     <Target Name="EmbedOutput" AfterTargets="DownloadHashesDatabase">
         <Error Condition="!Exists('$(HashesDatabaseOutput)')" Text="Failed to embed file $(HashesDatabaseOutput)" />
+        <VerifyFileHash File="$(HashesDatabaseOutput)" Algorithm="SHA256" Hash="$(HashesDatabaseSha256)" />
 
         <ItemGroup>
             <EmbeddedResource Include="$(HashesDatabaseOutput)" LogicalName="games_hashes_db.zip" />

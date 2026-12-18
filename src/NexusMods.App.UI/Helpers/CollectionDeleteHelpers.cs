@@ -1,3 +1,4 @@
+using System.Reactive.Linq;
 using Avalonia.Threading;
 using DynamicData;
 using NexusMods.Abstractions.Collections;
@@ -12,6 +13,7 @@ using NexusMods.App.UI.Windows;
 using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.Collections;
 using NexusMods.MnemonicDB.Abstractions;
+using NexusMods.Sdk.Localization;
 using NexusMods.UI.Sdk;
 using NexusMods.UI.Sdk.Dialog;
 using NexusMods.UI.Sdk.Dialog.Enums;
@@ -29,18 +31,24 @@ public static class CollectionDeleteHelpers
     /// Nexus collections (read-only) can always be deleted.
     /// </remarks>
     /// <param name="collectionId">The collection group identifier.</param>
+    /// <param name="connection">The connection containing the collection.</param>
+    /// <param name="activator">Activation of the menu item or page which owns the command.</param>
     /// <returns>An observable that indicates whether the collection can be deleted.</returns>
-    public static IObservable<bool> ObserveCanDeleteCollection(CollectionGroupId collectionId, IConnection connection)
+    public static IObservable<bool> ObserveCanDeleteCollection(
+        CollectionGroupId collectionId,
+        IConnection connection,
+        ReactiveUI.ViewModelActivator activator)
     {
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(activator);
         var group = CollectionGroup.Load(connection.Db, collectionId);
         // Read-only collections can always be removed
         if (group.IsReadOnly)
             return System.Reactive.Linq.Observable.Return(true);
-        
+
         var loadoutId = group.AsLoadoutItemGroup().AsLoadoutItem().LoadoutId;
-        
-        // Editable collection can only be deleted if they are not the last one
-        return CollectionGroup
+
+        var permission = CollectionGroup
             .ObserveAll(connection)
             .FilterImmutable(g => g.AsLoadoutItemGroup().AsLoadoutItem().LoadoutId == loadoutId && !g.IsReadOnly)
             .QueryWhenChanged(query => query.Count)
@@ -48,6 +56,14 @@ public static class CollectionDeleteHelpers
             .Select(count => count > 1)
             .ObserveOnUIThreadDispatcher()
             .AsSystemObservable();
+
+        // Both command types subscribe at construction. Release the database observer when
+        // the owner detaches, then request a fresh count when it becomes active again.
+        return activator.Activated.Select(_ => permission)
+            .Merge(activator.Deactivated.Select(_ => System.Reactive.Linq.Observable.Return(false)))
+            .Switch()
+            .StartWith(false)
+            .DistinctUntilChanged();
     }
 
     /// <summary>
@@ -58,45 +74,57 @@ public static class CollectionDeleteHelpers
     /// as well as showing a toast notification after deletion.
     /// </remarks>
     /// <param name="collectionId">The collection group identifier.</param>
-    /// <returns>A task representing the asynchronous operation.</returns>
-    public static async Task DeleteCollectionAsync(
-        CollectionGroupId collectionId, 
+    /// <returns>True if the collection was removed.</returns>
+    public static async Task<bool> DeleteCollectionAsync(
+        CollectionGroupId collectionId,
         ILoadoutManager loadoutManager,
         IWorkspaceController workspaceController,
-        IConnection connection, 
+        IConnection connection,
         IWindowNotificationService notificationService)
     {
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(loadoutManager);
+        ArgumentNullException.ThrowIfNull(workspaceController);
+        ArgumentNullException.ThrowIfNull(notificationService);
         var group = CollectionGroup.Load(connection.Db, collectionId);
-        
-        if (group.TryGetAsNexusCollectionLoadoutGroup(out var nexusCollectionGroup))
+        try
         {
-            // Replace installed nexus collection pages with the collection download pages
-            var pageData = new PageData
-            {
-                FactoryId = CollectionDownloadPageFactory.StaticId,
-                Context = new CollectionDownloadPageContext()
-                {
-                    TargetLoadout = group.AsLoadoutItemGroup().AsLoadoutItem().LoadoutId,
-                    CollectionRevisionMetadataId = nexusCollectionGroup.RevisionId,
-                },
-            };
-            
-            await Dispatcher.UIThread.InvokeAsync(() =>
-                workspaceController.ReplacePages<CollectionLoadoutPageContext>(
-                    context => context.GroupId == CollectionGroupId.From(group.Id), pageData)
-            );
-        } 
-        else
+            if (!group.IsValid()) throw new CollectionRemovalException();
+            await loadoutManager.RemoveCollection(collectionId).ConfigureAwait(false);
+        }
+        catch (CollectionRemovalException)
         {
-            // Replace editable collection pages with new tab pages
             await Dispatcher.UIThread.InvokeAsync(() =>
-                workspaceController.ReplacePages<LoadoutPageContext>(
-                    context => context.GroupScope == CollectionGroupId.From(group.Id))
-            );
+                notificationService.ShowToast(UiText.CollectionDeleteBlocked, ToastNotificationVariant.Failure));
+            return false;
         }
 
-        await loadoutManager.RemoveCollection(collectionId);
-        notificationService.ShowToast(Language.ToastNotification_Collection_removed);
+        // Use the original snapshot for navigation only after the removal has committed.
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (group.TryGetAsNexusCollectionLoadoutGroup(out var nexusCollectionGroup))
+            {
+                var pageData = new PageData
+                {
+                    FactoryId = CollectionDownloadPageFactory.StaticId,
+                    Context = new CollectionDownloadPageContext
+                    {
+                        TargetLoadout = group.AsLoadoutItemGroup().AsLoadoutItem().LoadoutId,
+                        CollectionRevisionMetadataId = nexusCollectionGroup.RevisionId,
+                    },
+                };
+                workspaceController.ReplacePages<CollectionLoadoutPageContext>(
+                    context => context.GroupId == collectionId, pageData);
+            }
+            else
+            {
+                workspaceController.ReplacePages<LoadoutPageContext>(
+                    context => context.GroupScope == collectionId);
+            }
+
+            notificationService.ShowToast(Language.ToastNotification_Collection_removed);
+        });
+        return true;
     }
 
     /// <summary>
@@ -106,7 +134,7 @@ public static class CollectionDeleteHelpers
     /// <param name="windowManager">The window manager to show the dialog.</param>
     /// <returns>True if the user confirms deletion; otherwise, false.</returns>
     public static async Task<bool> ShowDeleteConfirmationDialogAsync(
-        string collectionName, 
+        string collectionName,
         IWindowManager windowManager)
     {
         var dialog = DialogFactory.CreateStandardDialog(

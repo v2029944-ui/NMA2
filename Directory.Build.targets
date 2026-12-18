@@ -1,9 +1,66 @@
 <Project>
+  <!-- Source archives have no Git worktree. Provide the same roots to Roslyn
+       and Source Link without probing a potential enclosing repository. -->
+  <ItemGroup Condition="'$(Nma2ArchiveRepository)' != ''">
+    <SourceRoot Include="$(MSBuildThisFileDirectory)"
+                SourceControl="git" RevisionId="$(SourceRevisionId)">
+      <RepositoryUrl Condition="'$(SourceRevisionId)' != ''">$(Nma2ArchiveRepository)</RepositoryUrl>
+    </SourceRoot>
+    <SourceRoot Include="$(MSBuildThisFileDirectory)extern/SMAPI/"
+                SourceControl="git" RepositoryUrl="https://github.com/Pathoschild/SMAPI.git"
+                RevisionId="$(Nma2SmapiRevision)"
+                ContainingRoot="$(MSBuildThisFileDirectory)" NestedRoot="extern/SMAPI/" />
+  </ItemGroup>
+
   <!-- Weave is a private dependency of MnemonicDB's generator. Do not run its
        unrelated template generator in consumers without any Weave templates. -->
   <Target Name="SkipUnusedWeaveGenerator" BeforeTargets="CoreCompile" Condition="'@(WeaveTemplate)' == ''">
     <ItemGroup>
       <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'Weave'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Keep the SQL generator's inputs relative in distributions. Its output
+       is still compiled and embedded in the portable symbols. -->
+  <Target Name="Nma2CompileQueries" BeforeTargets="CoreCompile"
+          Condition="'$(Nma2SymbolTool)' != '' and '$(Configuration)' == 'Release' and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_Nma2Query Include="@(AdditionalFiles)" Condition="'%(AdditionalFiles.Extension)' == '.sql'" />
+    </ItemGroup>
+    <WriteLinesToFile Condition="'@(_Nma2Query)' != ''" File="$(IntermediateOutputPath)nma2.queries"
+                      Lines="@(_Nma2Query)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Exec Condition="'@(_Nma2Query)' != ''"
+          Command="dotnet &quot;$(Nma2SymbolTool)&quot; --sql &quot;$(IntermediateOutputPath)nma2.queries&quot; &quot;$(IntermediateOutputPath)queries&quot;" />
+    <ItemGroup Condition="'@(_Nma2Query)' != ''">
+      <AdditionalFiles Remove="@(_Nma2Query)" />
+      <_Nma2QuerySource Include="@(_Nma2Query->'$(IntermediateOutputPath)queries/%(Identity).g.cs')" />
+      <Compile Include="@(_Nma2QuerySource)" />
+      <EmbeddedFiles Include="@(_Nma2QuerySource)" />
+      <FileWrites Include="$(IntermediateOutputPath)nma2.queries;@(_Nma2QuerySource)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Roslyn already maps C# paths. XAML and Fody subsequently write their
+       own debug records. Isolate their portable output from the compiler cache. -->
+  <Target Name="Nma2CreatePortableSymbols"
+          Inputs="@(IntermediateAssembly);@(_DebugSymbolsIntermediatePath);$(Nma2SymbolTool)"
+          Outputs="$(IntermediateOutputPath)portable/$(TargetFileName);$(IntermediateOutputPath)portable/$(TargetName).pdb">
+    <WriteLinesToFile File="$(IntermediateOutputPath)nma2.references" Lines="@(ReferencePath->'%(FullPath)')"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Exec Command="dotnet &quot;$(Nma2SymbolTool)&quot; &quot;$(MSBuildThisFileDirectory).&quot; &quot;@(IntermediateAssembly)&quot; &quot;$(IntermediateOutputPath)nma2.references&quot;" />
+  </Target>
+
+  <Target Name="Nma2UsePortableSymbols" BeforeTargets="CopyFilesToOutputDirectory"
+          DependsOnTargets="Nma2CreatePortableSymbols"
+          Condition="'$(Nma2SymbolTool)' != '' and '$(Configuration)' == 'Release' and
+                     '$(IsTestProject)' != 'true' and '$(DesignTimeBuild)' != 'true' and
+                     ('@(AvaloniaXaml)@(AvaloniaResource)' != '' or Exists('$(ProjectWeaverXml)'))">
+    <ItemGroup>
+      <IntermediateAssembly Remove="@(IntermediateAssembly)" />
+      <IntermediateAssembly Include="$(IntermediateOutputPath)portable/$(TargetFileName)" />
+      <_DebugSymbolsIntermediatePath Remove="@(_DebugSymbolsIntermediatePath)" />
+      <_DebugSymbolsIntermediatePath Include="$(IntermediateOutputPath)portable/$(TargetName).pdb" />
+      <FileWrites Include="@(IntermediateAssembly);@(_DebugSymbolsIntermediatePath);$(IntermediateOutputPath)nma2.references" />
     </ItemGroup>
   </Target>
 </Project>

@@ -24,8 +24,8 @@
         <ProjectReference Include="..\NexusMods.Networking.ModUpdates\NexusMods.Networking.ModUpdates.csproj" />
     </ItemGroup>
 
+    <Import Project="../../data/BuildInputs.props" />
     <PropertyGroup>
-        <GamesJsonInput>https://data.nexusmods.com/file/nexus-data/games.json</GamesJsonInput>
         <GamesJsonOutput>$(BaseIntermediateOutputPath)games.json</GamesJsonOutput>
     </PropertyGroup>
 
@@ -39,6 +39,7 @@
 
     <Target Name="EmbedOutput" AfterTargets="DownloadGamesJson">
         <Error Condition="!Exists('$(GamesJsonOutput)')" Text="Failed to embed file $(GamesJsonOutput)" />
+        <VerifyFileHash File="$(GamesJsonOutput)" Algorithm="SHA256" Hash="$(GamesJsonSha256)" />
 
         <ItemGroup>
             <EmbeddedResource Include="$(GamesJsonOutput)" LogicalName="games.json" />

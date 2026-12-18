@@ -16,6 +16,25 @@ namespace NexusMods.DataModel;
 
 internal partial class LoadoutManager
 {
+    private sealed class RequireRemovableCollection(CollectionGroupId collection) : ITxFunction
+    {
+        public bool Equals(ITxFunction? other) => ReferenceEquals(this, other);
+
+        public void Apply(ITransaction tx, IDb basis)
+        {
+            // Two confirmations can be open at once. Only the transaction sees the current set.
+            var group = CollectionGroup.Load(basis, collection);
+            if (!group.IsValid()) throw new CollectionRemovalException();
+            if (group.IsReadOnly) return;
+
+            var loadout = group.AsLoadoutItemGroup().AsLoadoutItem().LoadoutId;
+            if (!CollectionGroup.All(basis).Any(other =>
+                    other.CollectionGroupId != collection && !other.IsReadOnly &&
+                    other.AsLoadoutItemGroup().AsLoadoutItem().LoadoutId == loadout))
+                throw new CollectionRemovalException();
+        }
+    }
+
     private sealed class RequireUnchangedInstallation(IDb original, LoadoutReplacement[] changes,
         CancellationToken cancellationToken) : ITxFunction
     {
@@ -126,7 +145,7 @@ internal partial class LoadoutManager
                 .ToArray();
 
             var loserIndex = _loserId.Convert(id => priorities.FindIndex(other => other.Id == id.Value));
- 
+
             // remove items
             foreach (var item in items)
             {

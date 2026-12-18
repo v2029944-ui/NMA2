@@ -1,7 +1,7 @@
-﻿<reactiveUi:ReactiveUserControl
+<reactiveUi:ReactiveUserControl
     x:TypeArguments="updater:IUpdaterViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -24,6 +24,7 @@
                     <TextBlock x:Name="HeadingText" DockPanel.Dock="Left"  />
                 </DockPanel>
                 <TextBlock x:Name="TextGenericBody" TextWrapping="WrapWithOverflow" />
+                <TextBlock x:Name="VerificationHelp" TextWrapping="WrapWithOverflow" />
                 <TextBlock x:Name="TextInstructions" TextWrapping="WrapWithOverflow" />
             </StackPanel>
         </base:MessageBoxBackground.TopContent>
@@ -51,4 +52,3 @@
         </base:MessageBoxBackground.BottomContent>
     </base:MessageBoxBackground>
 </reactiveUi:ReactiveUserControl>
-

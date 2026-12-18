@@ -27,12 +27,11 @@ using ModAndDownload = (Mod Mod, CollectionDownload.ReadOnly Download);
 /// Job for installing a collection.
 /// </summary>
 public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob, NexusCollectionLoadoutGroup.ReadOnly>
-{ 
+{
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
     public required NexusModsCollectionLibraryFile.ReadOnly SourceCollection { get; init; }
     public required CollectionRevisionMetadata.ReadOnly RevisionMetadata { get; init; }
     public required CollectionDownload.ReadOnly[] Items { get; init; }
-    public required Optional<NexusCollectionLoadoutGroup.ReadOnly> Group { get; init; }
 
     public required IServiceProvider ServiceProvider { get; init; }
     public required IFileStore FileStore { get; init; }
@@ -44,6 +43,8 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
     public required ILogger Logger { get; init; }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
 
+    private EntityId? ExpectedGroup { get; init; }
+
     /// <summary>
     /// Factory.
     /// </summary>
@@ -52,17 +53,25 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
         LoadoutId target,
         NexusModsCollectionLibraryFile.ReadOnly source,
         CollectionRevisionMetadata.ReadOnly revisionMetadata,
-        CollectionDownload.ReadOnly[] items)
+        CollectionDownload.ReadOnly[] items) =>
+        Create(provider, target, source, revisionMetadata, items, expectedGroup: null);
+
+    internal static IJobTask<InstallCollectionJob, NexusCollectionLoadoutGroup.ReadOnly> Create(
+        IServiceProvider provider,
+        LoadoutId target,
+        NexusModsCollectionLibraryFile.ReadOnly source,
+        CollectionRevisionMetadata.ReadOnly revisionMetadata,
+        CollectionDownload.ReadOnly[] items,
+        EntityId? expectedGroup)
     {
         var connection = provider.GetRequiredService<IConnection>();
-        var group = CollectionDownloader.GetCollectionGroup(revisionMetadata, target, connection.Db);
 
         var monitor = provider.GetRequiredService<IJobMonitor>();
 
         var job = new InstallCollectionJob
         {
-            Group = group,
             Items = items,
+            ExpectedGroup = expectedGroup,
             TargetLoadout = target,
             SourceCollection = source,
             RevisionMetadata = revisionMetadata,
@@ -85,34 +94,67 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
     {
         Logger.LogInformation("Starting installation of `{CollectionName}/{RevisionNumber}`", RevisionMetadata.Collection.Name, RevisionMetadata.RevisionNumber);
 
-        var g = Group.Convert(static x => x.AsCollectionGroup());
-        var items = Items
-            .Where(item => !CollectionDownloader.GetStatus(item, g, Connection.Db).IsInstalled(out _))
-            .ToArray();
+        ArgumentNullException.ThrowIfNull(context);
+        var coordinator = ServiceProvider.GetRequiredService<CollectionDownloader>();
+        var token = context.CancellationToken;
+        using var gate = await coordinator.AcquireAsync(RevisionMetadata.Collection.Slug, token).ConfigureAwait(false);
+
+        // The previous attempt may have created the group while this job was waiting.
+        var db = Connection.Db;
+        var loadout = Loadout.Load(db, TargetLoadout);
+        if (!loadout.IsValid() || loadout.InstallationInstance.Game is not IGame game ||
+            game.NexusModsGameId != RevisionMetadata.Collection.GameId)
+            throw new InvalidOperationException("The collection does not match the selected profile");
+
+        var revision = RevisionMetadata.Rebase(db);
+        var file = SourceCollection.Rebase(db);
+        if (!revision.IsValid() || !revision.Collection.IsValid() || !file.IsValid() ||
+            revision.Collection.Slug != RevisionMetadata.Collection.Slug ||
+            revision.Collection.GameId != RevisionMetadata.Collection.GameId ||
+            revision.RevisionNumber != RevisionMetadata.RevisionNumber ||
+            file.CollectionSlug != revision.Collection.Slug || file.CollectionRevisionNumber != revision.RevisionNumber ||
+            file.AsLibraryFile().Hash != SourceCollection.AsLibraryFile().Hash)
+            throw new InvalidDataException("The collection changed while the install was queued");
+
+        var current = CollectionDownloader.GetCollectionGroup(revision, TargetLoadout, db);
+        if (ExpectedGroup is { } expected && (!current.HasValue || current.Value.Id != expected))
+            throw new InvalidDataException("The collection group changed while the install was queued");
+        var parent = current.Convert(static x => x.AsCollectionGroup());
+        var requested = Items.Select(item => item.Rebase(db)).ToArray();
+        if (requested.Any(item => !item.IsValid() || item.CollectionRevision.Id != revision.Id))
+            throw new InvalidDataException("A requested file belongs to a different collection revision");
+
+        var items = requested.Where(item => !CollectionDownloader.GetStatus(item, parent, db).IsInstalled(out _)).ToArray();
+        // Keep the initial setup flag on the group itself, so a restart after the last
+        // child commit can still finish applying rules. A completed group belongs to
+        // the user: a duplicate request must not enable it or reset manual priorities.
+        var needsSetup = !current.HasValue || current.Value.IsSetupPending;
+        if (items.Length == 0 && current.HasValue && !needsSetup) return current.Value;
 
         var skipCount = Items.Length - items.Length;
         if (skipCount > 0) Logger.LogInformation("Skipping `{Count}` already installed items for `{CollectionName}/{RevisionNumber}`", skipCount, RevisionMetadata.Collection.Name, RevisionMetadata.RevisionNumber);
 
-        var isFullyDownloaded = CollectionDownloader.IsFullyDownloaded(items, db: Connection.Db);
+        var isFullyDownloaded = CollectionDownloader.IsFullyDownloaded(items, db);
         if (!isFullyDownloaded) throw new InvalidOperationException("The collection hasn't fully been downloaded!");
 
 
-        var root = await NexusModsLibrary.ParseCollectionJsonFile(SourceCollection, context.CancellationToken);
+        var root = await NexusModsLibrary.ParseCollectionJsonFile(file, token).ConfigureAwait(false);
         var modsAndDownloads = GatherDownloads(items, root);
 
         NexusCollectionLoadoutGroup.ReadOnly collectionGroup;
-        if (Group.HasValue)
+        token.ThrowIfCancellationRequested();
+        if (current.HasValue)
         {
-            collectionGroup = Group.Value;
+            collectionGroup = current.Value;
         }
         else
         {
-            using var tx = Connection.BeginTransaction() ;
+            using var tx = Connection.BeginTransaction();
             var group = new NexusCollectionLoadoutGroup.New(tx, out var id)
             {
-                CollectionId = RevisionMetadata.Collection,
-                RevisionId = RevisionMetadata,
-                LibraryFileId = SourceCollection,
+                CollectionId = revision.Collection,
+                RevisionId = revision,
+                LibraryFileId = file,
                 CollectionGroup = new CollectionGroup.New(tx, id)
                 {
                     IsReadOnly = true,
@@ -121,7 +163,7 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
                         IsGroup = true,
                         LoadoutItem = new LoadoutItem.New(tx, id)
                         {
-                            Name = RevisionMetadata.Collection.Name,
+                            Name = revision.Collection.Name,
                             LoadoutId = TargetLoadout,
                             IsDisabled = true,
                         },
@@ -129,56 +171,63 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
                 },
             };
 
-            var groupResult = await tx.Commit();
+            tx.Add(id, NexusCollectionLoadoutGroup.SetupPending, Null.Instance);
+            var groupResult = await tx.Commit().ConfigureAwait(false);
             collectionGroup = groupResult.Remap(group);
         }
 
-        var loadout = Loadout.Load(Connection.Db, TargetLoadout);
-        var game = (loadout.InstallationInstance.Game as IGame)!;
         var fallbackInstaller = FallbackCollectionDownloadInstaller.Create(ServiceProvider, loadout, game);
 
-        await Parallel.ForEachAsync(modsAndDownloads, context.CancellationToken, async (modAndDownload, _) =>
+        var monitor = ServiceProvider.GetRequiredService<IJobMonitor>();
+        await Parallel.ForEachAsync(modsAndDownloads, token, async (modAndDownload, itemToken) =>
         {
             try
             {
                 Logger.LogDebug("Installing `{DownloadName}` (index={Index}) into `{CollectionName}/{RevisionNumber}`", modAndDownload.Mod.Name, modAndDownload.Download.ArrayIndex, RevisionMetadata.Collection.Name, RevisionMetadata.RevisionNumber);
-                await InstallMod(modAndDownload, collectionGroup, fallbackInstaller, game.GetFallbackCollectionInstallDirectory(loadout.InstallationInstance));
+                itemToken.ThrowIfCancellationRequested();
+                var task = InstallMod(modAndDownload, collectionGroup, file, fallbackInstaller,
+                    game.GetFallbackCollectionInstallDirectory(loadout.InstallationInstance));
+                await monitor.AwaitJobAsync(task, itemToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (itemToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception e)
             {
                 Logger.LogError(e, "Failed to install `{DownloadName}` (index={Index}) into `{CollectionName}/{RevisionNumber}`", modAndDownload.Mod.Name, modAndDownload.Download.ArrayIndex, RevisionMetadata.Collection.Name, RevisionMetadata.RevisionNumber);
             }
-        });
+        }).ConfigureAwait(false);
 
-        var allRequiredItems = CollectionDownloader.GetItems(RevisionMetadata, CollectionDownloader.ItemType.Required);
+        token.ThrowIfCancellationRequested();
+        var allRequiredItems = CollectionDownloader.GetItems(revision, CollectionDownloader.ItemType.Required);
+        var installed = Connection.Db;
         var allRequiredItemsInstalled = allRequiredItems.All(item => CollectionDownloader
-            .GetStatus(item, collectionGroup.AsCollectionGroup(), db: Connection.Db)
+            .GetStatus(item, collectionGroup.AsCollectionGroup(), installed)
             .IsInstalled(out _));
+
+        await LoadoutManager.ApplyCollectionDownloadRules(collectionGroup).ConfigureAwait(false);
+        if (allRequiredItemsInstalled && !needsSetup) return collectionGroup.Rebase(Connection.Db);
+
+        using var finish = Connection.BeginTransaction();
+        if (allRequiredItemsInstalled)
         {
-            await LoadoutManager.ApplyCollectionDownloadRules(collectionGroup);
-
-            using var tx = Connection.BeginTransaction();
-
-            if (allRequiredItemsInstalled)
-            {
-                tx.Retract(collectionGroup.Id, LoadoutItem.Disabled, Null.Instance);
-
-            }
-            else
-            {
-                tx.Add(collectionGroup.Id, LoadoutItem.Disabled, Null.Instance);
-            }
-
-            var result = await tx.Commit();
-            collectionGroup = NexusCollectionLoadoutGroup.Load(result.Db, collectionGroup.Id);
+            finish.Retract(collectionGroup.Id, LoadoutItem.Disabled, Null.Instance);
+            finish.Retract(collectionGroup.Id, NexusCollectionLoadoutGroup.SetupPending, Null.Instance);
+        }
+        else
+        {
+            finish.Add(collectionGroup.Id, LoadoutItem.Disabled, Null.Instance);
         }
 
-        return collectionGroup;
+        var result = await finish.Commit().ConfigureAwait(false);
+        return NexusCollectionLoadoutGroup.Load(result.Db, collectionGroup.Id);
     }
 
     private IJobTask<InstallCollectionDownloadJob, LoadoutItemGroup.ReadOnly> InstallMod(
         ModAndDownload modAndDownload,
         NexusCollectionLoadoutGroup.ReadOnly collectionGroup,
+        NexusModsCollectionLibraryFile.ReadOnly file,
         ILibraryItemInstaller? fallbackInstaller,
         Optional<GamePath> fallbackCollectionInstallDirectory)
     {
@@ -191,7 +240,7 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
             CollectionMod = modAndDownload.Mod,
             Group = collectionGroup.AsCollectionGroup(),
             TargetLoadout = TargetLoadout,
-            SourceCollection = SourceCollection,
+            SourceCollection = file,
 
             ServiceProvider = ServiceProvider,
             Connection = Connection,

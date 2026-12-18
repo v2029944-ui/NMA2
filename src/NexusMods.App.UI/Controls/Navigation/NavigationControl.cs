@@ -53,10 +53,17 @@ public class NavigationControl : StandardButton
             OnClick();
         });
 
-        this.WhenAnyValue(x => x.AdditionalContextMenuItems)
-            .Subscribe(_ => UpdateContextMenu());
-
         UpdateContextMenu();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        base.OnPropertyChanged(change);
+        if (change.Property == AdditionalContextMenuItemsProperty &&
+            (change.OldValue is IReadOnlyList<IContextMenuItem> { Count: > 0 } || AdditionalContextMenuItems.Count > 0))
+            UpdateContextMenu();
     }
 
     private void UpdateContextMenu()
@@ -94,16 +101,16 @@ public class NavigationControl : StandardButton
                     Header = item.Header,
                     Command = item.Command,
                 };
-                
+
                 if (item.Icon != null)
                 {
-                    menuItem.Icon = new UnifiedIcon 
-                    { 
+                    menuItem.Icon = new UnifiedIcon
+                    {
                         Value = item.Icon,
                         Size = 16,
                     };
                 }
-                
+
                 // Apply CSS classes based on styling
                 switch (item.Styling)
                 {
@@ -119,7 +126,7 @@ public class NavigationControl : StandardButton
                         // No additional classes for default styling
                         break;
                 }
-                
+
                 contextMenu.Items.Add(menuItem);
             }
         }

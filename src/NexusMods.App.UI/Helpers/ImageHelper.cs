@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Media.Imaging;
@@ -11,11 +10,14 @@ namespace NexusMods.App.UI.Helpers;
 /// <summary>
 /// Shared utility for loading game images and creating IconValues.
 /// </summary>
-public static class ImageHelper
+public static partial class ImageHelper
 {
+    [LoggerMessage(Level = LogLevel.Error, Message = "While loading game image for {GameName}")]
+    private static partial void LogArtworkFailure(ILogger logger, Exception error, string gameName);
+
     // Bundled artwork is immutable. Profiles and tabs sharing a game can reuse the
     // same bitmap. A game leaving the registry must not be kept alive by this cache.
-    private static readonly ConditionalWeakTable<IGameData, ConcurrentDictionary<(int Width, bool Tile), Lazy<Task<Bitmap>>>> Artwork = new();
+    private static readonly ConditionalWeakTable<IGameData, Dictionary<(int Width, bool Tile), Task<Bitmap>>> Artwork = new();
 
     /// <summary>
     /// Loads a game icon as a Bitmap from the game's icon stream.
@@ -37,26 +39,41 @@ public static class ImageHelper
 
         var images = Artwork.GetOrCreateValue(game);
         var key = (width, tile);
-        var load = images.GetOrAdd(key, static (size, source) => new Lazy<Task<Bitmap>>(() => Task.Run(async () =>
+        Task<Bitmap> load;
+        lock (images)
         {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size.Width);
-            var asset = size.Tile ? source.TileImage : source.IconImage;
-            await using var stream = await asset.GetStreamAsync();
-            if (size.Tile) return Bitmap.DecodeToWidth(stream, size.Width);
-            using var original = new Bitmap(stream);
-            return ScaleIcon(original, size.Width);
-        })), game);
+            if (!images.TryGetValue(key, out load!))
+            {
+                load = Task.Run(() => DecodeAsync(game, width, tile));
+                images.Add(key, load);
+            }
+        }
 
         try
         {
-            return await load.Value.ConfigureAwait(false);
+            return await load.ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            if (images.TryRemove(new(key, load)))
-                logger.LogError(ex, "While loading game image for {GameName}", game.DisplayName);
+            lock (images)
+            {
+                if (images.GetValueOrDefault(key) != load) return null;
+                images.Remove(key);
+            }
+            if (logger.IsEnabled(LogLevel.Error)) LogArtworkFailure(logger, ex, game.DisplayName);
             return null;
         }
+    }
+
+    private static async Task<Bitmap> DecodeAsync(IGameData source, int width, bool tile)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        var asset = tile ? source.TileImage : source.IconImage;
+        var stream = await asset.GetStreamAsync().ConfigureAwait(false);
+        await using var cleanup = stream.ConfigureAwait(false);
+        if (tile) return Bitmap.DecodeToWidth(stream, width);
+        using var original = new Bitmap(stream);
+        return ScaleIcon(original, width);
     }
 
     // A single large reduction loses thin strokes on the 20–48 px game buttons.
@@ -80,7 +97,7 @@ public static class ImageHelper
     {
         if (bitmap != null)
             return new AvaloniaImage(bitmap);
-        
+
         return fallback;
     }
 }

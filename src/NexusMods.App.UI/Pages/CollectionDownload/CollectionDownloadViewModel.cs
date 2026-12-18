@@ -4,6 +4,7 @@ using Avalonia.Media.Imaging;
 using DynamicData;
 using DynamicData.Kernel;
 using Microsoft.Extensions.DependencyInjection;
+using NexusMods.Abstractions.Collections.Json;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
 using NexusMods.Abstractions.NexusWebApi;
@@ -27,6 +28,7 @@ using NexusMods.Networking.NexusWebApi;
 using NexusMods.Paths;
 using NexusMods.Sdk;
 using NexusMods.Sdk.Jobs;
+using NexusMods.Sdk.Localization;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.UI.Sdk;
 using NexusMods.UI.Sdk.Dialog;
@@ -85,11 +87,12 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
         TabTitle = _collection.Name;
         TabIcon = IconValues.CollectionsOutline;
 
-        TreeDataGridAdapter = new CollectionDownloadTreeDataGridAdapter(serviceProvider, revisionMetadata, targetLoadout);
+        var manifest = CollectionManifest.Observe(token => nexusModsLibrary.ParseCollectionJsonFile(collectionJsonFile, token));
+        TreeDataGridAdapter = new CollectionDownloadTreeDataGridAdapter(serviceProvider, revisionMetadata, targetLoadout, manifest);
         TreeDataGridAdapter.ViewHierarchical.Value = false;
 
-        RequiredDownloadsCount = CollectionDownloader.CountItems(_revision, CollectionDownloader.ItemType.Required);
-        OptionalDownloadsCount = CollectionDownloader.CountItems(_revision, CollectionDownloader.ItemType.Optional);
+        (RequiredModCount, RequiredDownloadsCount) = CollectionDownloader.GetItemCounts(_revision, CollectionDownloader.ItemType.Required);
+        (OptionalModCount, OptionalDownloadsCount) = CollectionDownloader.GetItemCounts(_revision, CollectionDownloader.ItemType.Optional);
 
 
         CommandDownloadRequiredItems = _isDownloadingRequiredItems.CombineLatest(_canDownloadRequiredItems, static (isDownloading, canDownload) => !isDownloading && canDownload)
@@ -142,39 +145,59 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
                 configureAwait: false
             );
 
-        CommandInstallOptionalItems = IsInstalling.CombineLatest(_canInstallOptionalItems, static (isInstalling, canInstall) => !isInstalling && canInstall).ToReactiveCommand<Unit>(
-            executeAsync: async (_, _) =>
-            {
-                await InstallCollectionJob.Create(
-                    serviceProvider,
-                    targetLoadout,
-                    source: libraryFile,
-                    revisionMetadata,
-                    items: CollectionDownloader.GetItems(revisionMetadata, CollectionDownloader.ItemType.Optional)
-                );
-            },
-            awaitOperation: AwaitOperation.Drop,
-            configureAwait: false
-        );
+        CommandInstallOptionalItems = IsInstalling
+            .CombineLatest(_canInstallOptionalItems, static (busy, ready) => !busy && ready)
+            .CombineLatest(_isDownloadingOptionalItems, static (ready, busy) => ready && !busy)
+            .ToReactiveCommand<Unit>(
+                executeAsync: (_, token) => InstallItemsAsync(CollectionDownloader.ItemType.Optional, false, token),
+                awaitOperation: AwaitOperation.Drop, configureAwait: true);
 
-        CommandInstallRequiredItems = IsInstalling.CombineLatest(_canInstallRequiredItems, static (isInstalling, canInstall) => !isInstalling && canInstall).ToReactiveCommand<Unit>(
-            executeAsync: async (_, _) =>
-            {
-                var items = CollectionDownloader.GetItems(revisionMetadata, CollectionDownloader.ItemType.Required);
-                var group = await InstallCollectionJob.Create(
-                    serviceProvider,
-                    targetLoadout,
-                    source: libraryFile,
-                    revisionMetadata,
-                    items: items
-                );
+        var canFetchRequired = _canDownloadRequiredItems.CombineLatest(
+            this.WhenAnyValue(vm => vm.CanDownloadAutomatically).ToObservable(),
+            static (missing, automatic) => missing && automatic);
+        CommandInstallRequiredItems = _canInstallRequiredItems
+            .CombineLatest(canFetchRequired, static (ready, fetch) => ready || fetch)
+            .CombineLatest(_isDownloadingRequiredItems, static (ready, busy) => ready && !busy)
+            .CombineLatest(IsInstalling, static (ready, busy) => ready && !busy)
+            .ToReactiveCommand<Unit>(
+                executeAsync: (_, token) => InstallItemsAsync(CollectionDownloader.ItemType.Required,
+                    CanDownloadAutomatically && CountDownloadedRequiredItems != RequiredDownloadsCount, token),
+                awaitOperation: AwaitOperation.Drop, configureAwait: true);
 
-                if (CollectionDownloader.IsFullyInstalled(items, group.AsCollectionGroup(), connection.Db))
+        async ValueTask InstallItemsAsync(CollectionDownloader.ItemType type, bool allowDownload, CancellationToken token)
+        {
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                var items = CollectionDownloader.GetItems(revisionMetadata, type);
+                if (allowDownload && loginManager.IsPremium && !CollectionDownloader.IsFullyDownloaded(items, connection.Db))
+                {
+                    await collectionDownloader.DownloadItems(revisionMetadata, type, connection.Db, token).ConfigureAwait(true);
+                }
+
+                token.ThrowIfCancellationRequested();
+                if (!CollectionDownloader.IsFullyDownloaded(items, connection.Db))
+                {
+                    _notificationService.ShowToast(UiText.CollectionMissingFiles, ToastNotificationVariant.Failure);
+                    return;
+                }
+
+                var job = InstallCollectionJob.Create(serviceProvider, targetLoadout, libraryFile, revisionMetadata, items);
+                var group = await jobMonitor.AwaitJobAsync(job, token).ConfigureAwait(true);
+                if (!CollectionDownloader.IsFullyInstalled(items, group.AsCollectionGroup(), connection.Db))
+                    _notificationService.ShowToast(UiText.CollectionIncomplete, ToastNotificationVariant.Failure);
+                else if (type == CollectionDownloader.ItemType.Required)
                     _notificationService.ShowToast(Language.ToastNotification_Collection_installed, ToastNotificationVariant.Success);
-            },
-            awaitOperation: AwaitOperation.Drop,
-            configureAwait: false
-        );
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                // Navigation or window shutdown cancelled this action.
+            }
+            catch (Exception error) when (SupportDialog.CanReport(error))
+            {
+                ReportInstallFailure(error);
+            }
+        }
 
         CommandDeleteCollectionRevision = new ReactiveCommand(
             executeAsync: async (_, _) =>
@@ -196,7 +219,7 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
 
                 await collectionDownloader.DeleteCollectionLoadoutGroup(_revision, cancellationToken: CancellationToken.None);
                 await collectionDownloader.DeleteRevision(_revision);
-                
+
                 _notificationService.ShowToast(Language.ToastNotification_Collection_deleted);
             },
             awaitOperation: AwaitOperation.Drop,
@@ -342,7 +365,7 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
                                     {
                                         IsInstalled.Value = true;
                                     }
-                                    
+
                                     CollectionStatusText = Language.CollectionDownloadViewModel_CollectionDownloadViewModel_Ready_to_play___All_required_mods_installed;
                                 }
                                 else
@@ -393,7 +416,7 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
                     onNextAsync: (message, cancellationToken) =>
                     {
                         return message.Match(
-                            f0: installMessage => InstallItem(installMessage.DownloadEntity, cancellationToken),
+                            f0: installMessage => InstallItemAsync(installMessage.DownloadEntity, cancellationToken),
                             f1: downloadNexusMods => collectionDownloader.Download(downloadNexusMods.DownloadEntity, cancellationToken),
                             f2: downloadExternal => collectionDownloader.Download(downloadExternal.DownloadEntity, cancellationToken),
                             f3: manualDownloadOpenModal => OpenManualDownloadModal(manualDownloadOpenModal.DownloadEntity)
@@ -426,9 +449,7 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
                         }
                     ).AddTo(disposables);
 
-                R3.Observable.Return(collectionJsonFile)
-                    .ObserveOnThreadPool()
-                    .SelectAwait((jsonFile, cancellationToken) => nexusModsLibrary.ParseCollectionJsonFile(jsonFile, cancellationToken))
+                manifest.ToObservable()
                     .ObserveOnUIThreadDispatcher()
                     .Subscribe((this, serviceProvider), static (collectionRoot, state) =>
                         {
@@ -468,18 +489,31 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
         return ValueTask.CompletedTask;
     }
 
-    private async ValueTask InstallItem(CollectionDownloadEntity.ReadOnly download, CancellationToken cancellationToken)
+    private async ValueTask InstallItemAsync(CollectionDownloadEntity.ReadOnly download, CancellationToken cancellationToken)
     {
-        var monitor = _serviceProvider.GetRequiredService<IJobMonitor>();
+        try
+        {
+            var monitor = _serviceProvider.GetRequiredService<IJobMonitor>();
+            var job = await InstallCollectionDownloadJob.Create(_serviceProvider, _targetLoadout, download, cancellationToken)
+                .ConfigureAwait(true);
+            cancellationToken.ThrowIfCancellationRequested();
+            var task = monitor.Begin<InstallCollectionDownloadJob, LoadoutItemGroup.ReadOnly>(job);
+            await monitor.AwaitJobAsync(task, cancellationToken).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The user left the collection page.
+        }
+        catch (Exception error) when (SupportDialog.CanReport(error))
+        {
+            ReportInstallFailure(error);
+        }
+    }
 
-        var job = await InstallCollectionDownloadJob.Create(
-            serviceProvider: _serviceProvider,
-            targetLoadout: _targetLoadout,
-            download: download,
-            cancellationToken: cancellationToken
-        );
-
-        await monitor.Begin<InstallCollectionDownloadJob, LoadoutItemGroup.ReadOnly>(job);
+    private void ReportInstallFailure(Exception error)
+    {
+        NLog.LogManager.GetLogger("NMA2.Collections").Warn(error, System.Globalization.CultureInfo.InvariantCulture, "Could not install collection");
+        _notificationService.ShowToast(UiText.CollectionInstallError, ToastNotificationVariant.Failure);
     }
 
     public BindableReactiveProperty<bool> IsInstalled { get; } = new(value: false);
@@ -516,6 +550,8 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
     [Reactive] public ModInstructions[] RequiredModsInstructions { get; set; } = [];
     [Reactive] public ModInstructions[] OptionalModsInstructions { get; set; } = [];
 
+    public int RequiredModCount { get; }
+    public int OptionalModCount { get; }
     public int RequiredDownloadsCount { get; }
     public int OptionalDownloadsCount { get; }
     [Reactive] public int CountDownloadedOptionalItems { get; private set; }
@@ -556,6 +592,7 @@ public class CollectionDownloadTreeDataGridAdapter :
     private readonly CollectionRevisionMetadata.ReadOnly _revisionMetadata;
     private readonly LoadoutId _targetLoadout;
     private readonly CollectionDataProvider _collectionDataProvider;
+    private readonly IObservable<CollectionRoot> _manifest;
 
     public R3.ReactiveProperty<CollectionDownloadsFilter> Filter { get; } = new(value: CollectionDownloadsFilter.OnlyRequired);
 
@@ -564,8 +601,10 @@ public class CollectionDownloadTreeDataGridAdapter :
     public CollectionDownloadTreeDataGridAdapter(
         IServiceProvider serviceProvider,
         CollectionRevisionMetadata.ReadOnly revisionMetadata,
-        LoadoutId targetLoadout) : base(serviceProvider)
+        LoadoutId targetLoadout,
+        IObservable<CollectionRoot> manifest) : base(serviceProvider)
     {
+        _manifest = manifest;
         _revisionMetadata = revisionMetadata;
         _targetLoadout = targetLoadout;
         _collectionDataProvider = serviceProvider.GetRequiredService<CollectionDataProvider>();
@@ -573,7 +612,7 @@ public class CollectionDownloadTreeDataGridAdapter :
 
     protected override IObservable<IChangeSet<CompositeItemModel<EntityId>, EntityId>> GetRootsObservable(bool viewHierarchical)
     {
-        return _collectionDataProvider.ObserveCollectionItems(_revisionMetadata, Filter.AsSystemObservable(), _targetLoadout);
+        return _collectionDataProvider.ObserveCollectionItems(_revisionMetadata, Filter.AsSystemObservable(), _targetLoadout, _manifest);
     }
 
     protected override void BeforeModelActivationHook(CompositeItemModel<EntityId> model)

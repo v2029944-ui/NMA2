@@ -4,6 +4,9 @@ param(
     [switch] $Test,
     [switch] $SkipWindowsProtection,
     [switch] $Offline,
+    [switch] $Coverage,
+    [string] $PackageDirectory,
+    [switch] $AllowDataUpdate,
     [string] $DataDirectory,
     [string] $DeslopPath,
     [ValidatePattern('\A[A-Za-z0-9_.-]{1,200}\z')] [string] $OAuthClientId,
@@ -22,44 +25,8 @@ function Invoke-Checked([string] $Program, [string[]] $Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Program failed with exit code $LASTEXITCODE" }
 }
 
-function Get-BuildData([string] $Project, [string] $Name, [string] $SourceUrl) {
-    $directory = Join-Path $PSScriptRoot "src/$Project/obj"
-    $file = Join-Path $directory $Name
-    [IO.Directory]::CreateDirectory($directory) | Out-Null
-    if ($DataDirectory) {
-        $source = Join-Path $DataDirectory $Name
-        if (![IO.File]::Exists($source)) { throw "Missing input $source" }
-        if ([IO.Path]::GetFullPath($source) -ne $file) { Copy-Item -LiteralPath $source -Destination $file }
-    }
-    if (![IO.File]::Exists($file)) {
-        if ($Offline) { throw "Missing $Name. Supply a copy with -DataDirectory." }
-        $download = "$file.$([guid]::NewGuid().ToString('N')).tmp"
-        try {
-            Invoke-WebRequest -Uri $SourceUrl -OutFile $download -MaximumRetryCount 2 -TimeoutSec 240
-            [IO.File]::Move($download, $file)
-        } finally {
-            if ([IO.File]::Exists($download)) { [IO.File]::Delete($download) }
-        }
-    }
-
-    if ($Name -eq 'games.json') {
-        $json = [Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText($file))
-        try {
-            if (!$json.RootElement.GetArrayLength()) { throw "Empty $Name" }
-        } finally { $json.Dispose() }
-    } else {
-        $database = [IO.Compression.ZipFile]::OpenRead($file)
-        try {
-            if (!$database.GetEntry('CURRENT') -or !($database.Entries.Name -like '*.sst')) {
-                throw "Invalid game file database in $Name"
-            }
-        } finally { $database.Dispose() }
-    }
-    return "$((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash)  $Name"
-}
-
-function Restore-Project([string] $Project) {
-    $options = @('restore', $Project, '-r', 'win-x64', '-p:SelfContained=true', '-p:Configuration=Release',
+function Restore-Project([string] $Project, [string] $SelfContained = 'true') {
+    $options = @('restore', $Project, '-r', 'win-x64', "-p:SelfContained=$SelfContained", '-p:Configuration=Release',
         '-v:quiet', "-m:$Jobs", '--source', $nugetSource)
     Invoke-Checked 'dotnet' $options
 }
@@ -69,6 +36,7 @@ function Test-Project([string] $Project, [string] $Filter, [string] $Suffix = ""
     Restore-Project $Project
     $options = @('test', $Project, '--filter', $Filter, '--results-directory', $testResults,
         '--logger', "trx;LogFileName=$suite.trx") + $common
+    if ($Coverage) { $options += @('--collect', 'XPlat Code Coverage', '--settings', 'scripts/coverage.runsettings') }
     Invoke-Checked 'dotnet' $options
     $trx = [xml][IO.File]::ReadAllText((Join-Path $testResults "$suite.trx"))
     $total = $trx.TestRun.ResultSummary.Counters
@@ -78,7 +46,26 @@ function Test-Project([string] $Project, [string] $Filter, [string] $Suffix = ""
 }
 
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory, $PWD.Path)
+if ($Coverage -and !$Test) { throw '-Coverage requires -Test.' }
+if ($PackageDirectory) {
+    $PackageDirectory = [IO.Path]::GetFullPath($PackageDirectory, $PWD.Path)
+    foreach ($folder in @("$OutputDirectory-framework-dependent", $PackageDirectory)) {
+        if ((Test-Path -LiteralPath $folder) -and (Get-ChildItem -LiteralPath $folder -Force)) {
+            throw "Choose an empty output directory ($folder)"
+        }
+    }
+}
+$version = ([xml][IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Directory.Build.props'))).SelectSingleNode('/Project/PropertyGroup/Version').InnerText
 if ($DataDirectory) { $DataDirectory = (Resolve-Path -LiteralPath $DataDirectory).Path }
+. (Join-Path $PSScriptRoot 'scripts/BuildInputs.ps1')
+$pinFile = Join-Path $PSScriptRoot 'data/BuildInputs.props'
+$data = ([xml][IO.File]::ReadAllText($pinFile)).Project.PropertyGroup
+if ($AllowDataUpdate) {
+    if ($Test -or $env:GITHUB_ACTIONS -eq 'true') { throw 'Update data pins separately from tests and CI.' }
+    Update-Nma2DataPins $DataDirectory $pinFile
+    return
+}
+
 if ((Test-Path -LiteralPath $OutputDirectory) -and
     (!(Test-Path -LiteralPath $OutputDirectory -PathType Container) -or
      (Get-ChildItem -Force -LiteralPath $OutputDirectory | Select-Object -First 1))) {
@@ -116,6 +103,13 @@ try {
     elseif ($hostTriple -eq 'x86_64-pc-windows-gnu') {
         $rustOptions = @('-C', 'linker=rust-lld', '-C', 'linker-flavor=ld.lld', '-C', 'link-self-contained=yes')
     }
+    # Raw import libraries need dlltool even when rust-lld is the linker.
+    if ($hostTriple -eq 'x86_64-pc-windows-gnu' -and !($rustOptions -like '*dlltool=*')) {
+        $tool = Get-Command -Name 'dlltool.exe','llvm-dlltool.exe','x86_64-w64-mingw32-dlltool.exe' -CommandType Application -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        if (!$tool) { throw 'For Windows GNU, add LLVM dlltool or MinGW-w64 binutils (dlltool and as) to PATH.' }
+        $rustOptions += @('-C', "dlltool=$($tool.Source)")
+    }
     $rustOptions += @("--remap-path-prefix=$PSScriptRoot=/nma2", "--remap-path-prefix=$cargoHome=/cargo")
     $env:CARGO_ENCODED_RUSTFLAGS = $rustOptions -join [char]31
     $nugetSource = 'https://api.nuget.org/v3/index.json'
@@ -147,12 +141,39 @@ try {
         $SourceRevision = & git rev-parse HEAD
         if ($LASTEXITCODE) { throw 'Could not determine source revision.' }
     }
+    $epoch = $env:SOURCE_DATE_EPOCH
+    if (!$epoch -and (Test-Path -LiteralPath .git)) {
+        $epoch = & git show -s --format=%ct HEAD
+        if ($LASTEXITCODE) { throw 'Cannot determine commit timestamp.' }
+    }
+    if (!$epoch) {
+        if ($PackageDirectory) { throw 'Set SOURCE_DATE_EPOCH when packaging a source archive without Git metadata.' }
+        $epoch = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    }
+    if ("$epoch" -cnotmatch '^[1-9][0-9]{0,11}$') { throw 'Invalid SOURCE_DATE_EPOCH.' }
+    $timestamp = [DateTimeOffset]::FromUnixTimeSeconds([long]$epoch).UtcDateTime.ToString('o')
+    $common += "-p:Nma2BuildTimestamp=$timestamp"
+    $workTree = ''
+    if (Test-Path -LiteralPath .git) {
+        $changes = & git status --porcelain --untracked-files=normal
+        if ($LASTEXITCODE) { throw 'Cannot determine source tree status.' }
+        if ($changes) { $workTree = ' + local changes' }
+    }
+    if ($env:GITHUB_REF_TYPE -eq 'tag' -and ($workTree -or $env:GITHUB_REF_NAME -ne "v$version")) {
+        throw 'Release tags require a clean tree and a matching version.'
+    }
     if ($SourceRevision) { $common += "-p:SourceRevisionId=$SourceRevision" }
+    if (!(Test-Path -LiteralPath .git)) {
+        $metadata = [xml][IO.File]::ReadAllText((Join-Path $PSScriptRoot 'NuGet.Build.props'))
+        $repository = $metadata.SelectSingleNode('/Project/PropertyGroup/RepositoryUrl').InnerText
+        $common += @('-p:EnableSourceControlManagerQueries=false', "-p:Nma2ArchiveRepository=$repository")
+    }
 
     & ./scripts/Test-Nma2Resources.ps1
+    & ./scripts/Test-Nma2Translations.ps1
     $inputs = @(
-        Get-BuildData 'NexusMods.Networking.NexusWebApi' 'games.json' 'https://data.nexusmods.com/file/nexus-data/games.json'
-        Get-BuildData 'NexusMods.Games.FileHashes' 'games_hashes_db.zip' 'https://github.com/Nexus-Mods/game-hashes/releases/latest/download/game_hashes_db.zip'
+        Get-Nma2BuildData 'NexusMods.Networking.NexusWebApi' 'games.json' $data.GamesJsonInput $data.GamesJsonSha256 $DataDirectory $Offline.IsPresent
+        Get-Nma2BuildData 'NexusMods.Games.FileHashes' 'games_hashes_db.zip' $data.HashesDatabaseInput $data.HashesDatabaseSha256 $DataDirectory $Offline.IsPresent
     )
     if ($Test) {
         Invoke-Checked 'cargo' @('fmt','--manifest-path',$manifest,'--all','--','--check')
@@ -161,28 +182,33 @@ try {
     }
     Invoke-Checked 'cargo' (@('build','--release') + $cargoArgs)
 
+    Invoke-Checked 'dotnet' @('build', 'tools/Nma2.Symbols/Nma2.Symbols.csproj', '-c', 'Release',
+        '--source', $nugetSource, '-p:PublishReadyToRun=false', "-m:$Jobs", '-v:quiet')
+    $common += "-p:Nma2SymbolTool=$PSScriptRoot/tools/Nma2.Symbols/bin/Release/net10.0/Nma2.Symbols.dll"
     $application = 'src/NexusMods.App/NexusMods.App.csproj'
     if ($Test) {
         $testResults = Join-Path $PSScriptRoot "artifacts/tests/$([guid]::NewGuid().ToString('N').Substring(0,12))"
         $env:VSTEST_ARTIFACTS_DIRECTORY = $testResults
-        Test-Project 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' 'FullyQualifiedName~NmaWindowTests|FullyQualifiedName~ArchiveReviewTests|FullyQualifiedName~ManagerUsabilityTests|FullyQualifiedName~GameSupportTests'
-        Test-Project 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' 'FullyQualifiedName~NmaImport' '-NmaImport'
+        Test-Project 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' 'FullyQualifiedName~SelfTestStartupTests|FullyQualifiedName~NmaWindowTests|FullyQualifiedName~ArchiveReviewTests|FullyQualifiedName~ManagerUsabilityTests|FullyQualifiedName~GameSupportTests|FullyQualifiedName~GameDiscoveryTests|FullyQualifiedName~GameManifestTests|FullyQualifiedName~DiagnosticViewportTests|FullyQualifiedName~SettingsViewportTests|FullyQualifiedName~PreferencesTransferTests|FullyQualifiedName~QueryShutdownTests|FullyQualifiedName~DiagnosticPageTests|FullyQualifiedName~ProviderLifecycleTests|FullyQualifiedName~InitialInstallTests|FullyQualifiedName~LibraryMenuTests|FullyQualifiedName~PictogramTests|FullyQualifiedName~ButtonTemplateTests|FullyQualifiedName~NavigationViewTests|FullyQualifiedName~ColumnCellTests|FullyQualifiedName~TreeGridLifetimeTests|FullyQualifiedName~ActiveGridTests|FullyQualifiedName~CollectionActivationTests|FullyQualifiedName~CollectionContentsTests|FullyQualifiedName~CollectionVersionTests|FullyQualifiedName~CollectionManifestTests|FullyQualifiedName~ThemeScopeTests|FullyQualifiedName~ScopedViewStylesTests|FullyQualifiedName~RowToggleTests|FullyQualifiedName~CollectionMenuLifetimeTests|FullyQualifiedName~CollectionRemovalTests|FullyQualifiedName~CollectionRemovalUiTests|FullyQualifiedName~LiveQueryLifetimeTests|FullyQualifiedName~WorkspaceOrientationTests|FullyQualifiedName~RowStyleTests|FullyQualifiedName~CollectionRepeatTests|FullyQualifiedName~InstallerIdentityTests|FullyQualifiedName~CollectionPageTests|FullyQualifiedName~CollectionMemberTests|FullyQualifiedName~OptionalInstallTests|FullyQualifiedName~CollectionSnapshotTests|FullyQualifiedName~CollectionPatchTests|FullyQualifiedName~VersionIndexTests|FullyQualifiedName~VersionRenameTests|FullyQualifiedName~LiveVersionTests|FullyQualifiedName~LiveOfferTests|FullyQualifiedName~HintActivationTests|FullyQualifiedName~HintReuseTests|FullyQualifiedName~HintSortTests|FullyQualifiedName~LanguageSettingsTests|FullyQualifiedName~LocalizationCatalogTests|FullyQualifiedName~LocalizedSizeTests|FullyQualifiedName~ReleaseNotesTests|FullyQualifiedName~ResourceAccessorTests|FullyQualifiedName~KeyboardHelpTests|FullyQualifiedName~TitleStyleTests|FullyQualifiedName~PageReplacementTests|FullyQualifiedName~TreeBranchTests|FullyQualifiedName~RowDateTests|FullyQualifiedName~CreationTimeTests|FullyQualifiedName~TableInputTests|FullyQualifiedName~TableAppendTests|FullyQualifiedName~LoadoutToggleTests|FullyQualifiedName~RowLifetimeTests|FullyQualifiedName~ApplicationReleaseTests|FullyQualifiedName~ReleaseVariantTests|FullyQualifiedName~NxmPreferencesTests|FullyQualifiedName~UpdateCheckerTests|FullyQualifiedName~SupportExportTests|FullyQualifiedName~SupportReportTests|FullyQualifiedName~UiOperationTests|FullyQualifiedName~ReviewWorkerTests|FullyQualifiedName~ArtworkCacheTests|FullyQualifiedName~ArtworkRevisionTests|FullyQualifiedName~LocalThumbnailTests'
+        Test-Project 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' 'FullyQualifiedName~NmaImport|FullyQualifiedName~ImportSelectionTests|FullyQualifiedName~ImportSearchTests|FullyQualifiedName~LinkedVersionTests' '-NmaImport'
+        Test-Project 'tests/NexusMods.Features.Updates.Tests/NexusMods.Features.Updates.Tests.csproj' 'FullyQualifiedName~NexusMods.Features.Updates.Tests'
         $uiTests = 'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj'
-        Test-Project $uiTests 'FullyQualifiedName~VersionCatalogTests|FullyQualifiedName~ModArtworkTests|FullyQualifiedName~UpdateBatchTests|FullyQualifiedName~UpdateHistoryTests|FullyQualifiedName~FomodChoiceTests|FullyQualifiedName~UpdatePersistenceTests|FullyQualifiedName~UpdateQueueTests|FullyQualifiedName~NexusUpdateFlowTests' '-Versions'
+        Test-Project $uiTests 'FullyQualifiedName~MetadataStartupTests' '-Startup'
+        Test-Project $uiTests 'FullyQualifiedName~VersionCatalogTests|FullyQualifiedName~ModArtworkTests|FullyQualifiedName~UpdateBatchTests|FullyQualifiedName~UpdateHistoryTests|FullyQualifiedName~FomodChoiceTests|FullyQualifiedName~UpdatePersistenceTests|FullyQualifiedName~UpdateQueueTests|FullyQualifiedName~NexusUpdateFlowTests|FullyQualifiedName~ConfirmationTests|FullyQualifiedName~UpdateRevalidationTests|FullyQualifiedName~CleanupRevalidationTests|FullyQualifiedName~UnrelatedCleanupTests|FullyQualifiedName~SyncTreeSnapshotTests|FullyQualifiedName~HashSnapshotTests|FullyQualifiedName~JobObservationTests|FullyQualifiedName~DownloadRecoveryTests|FullyQualifiedName~ReleaseJourneyTests|FullyQualifiedName~CrossSessionTests|FullyQualifiedName~CatalogLifetimeTests|FullyQualifiedName~ProfileTransferTests|FullyQualifiedName~ProfileTransferWindowTests|FullyQualifiedName~MetadataCacheTests|FullyQualifiedName~InferredVersionTests' '-Versions'
         $accounts = 'FullyQualifiedName~NexusAccountTests'
         if ($SkipWindowsProtection) {
             Write-Warning 'Run SavedCredentialsRoundTripOnlyThroughWindowsProtection separately in a user session with DPAPI.'
             $accounts += '&FullyQualifiedName!~SavedCredentialsRoundTripOnlyThroughWindowsProtection'
         }
         Test-Project $uiTests $accounts '-Accounts'
-        Test-Project 'tests/Networking/NexusMods.Networking.NexusWebApi.Tests/NexusMods.Networking.NexusWebApi.Tests.csproj' 'FullyQualifiedName~OAuthTests|FullyQualifiedName~NXMModUrlTests|FullyQualifiedName~IgnoreModUpdateFilterTests|FullyQualifiedName~FileUidTests|FullyQualifiedName~ModUidTests|FullyQualifiedName~LocalMappingCacheTests'
-        Test-Project 'tests/NexusMods.DataModel.Tests/NexusMods.DataModel.Tests.csproj' 'FullyQualifiedName~LocalGameBaselineTests|FullyQualifiedName~CheckpointTests'
+        Test-Project 'tests/Networking/NexusMods.Networking.NexusWebApi.Tests/NexusMods.Networking.NexusWebApi.Tests.csproj' 'FullyQualifiedName~AccountStorageTests|FullyQualifiedName~OAuthTests|FullyQualifiedName~NXMModUrlTests|FullyQualifiedName~IgnoreModUpdateFilterTests|FullyQualifiedName~FileUidTests|FullyQualifiedName~ModUidTests|FullyQualifiedName~LocalMappingCacheTests'
+        Test-Project 'tests/NexusMods.DataModel.Tests/NexusMods.DataModel.Tests.csproj' 'FullyQualifiedName~LocalGameBaselineTests|FullyQualifiedName~CheckpointTests|FullyQualifiedName~DiagnosticMonitorTests|FullyQualifiedName~NmaSourceLayoutTests'
         Test-Project 'tests/NexusMods.DataModel.SchemaVersions.Tests/NexusMods.DataModel.SchemaVersions.Tests.csproj' 'FullyQualifiedName~NexusMods.DataModel.SchemaVersions.Tests'
         Test-Project 'tests/NexusMods.DataModel.Synchronizer.Tests/NexusMods.DataModel.Synchronizer.Tests.csproj' 'FullyQualifiedName~NexusMods.DataModel.Synchronizer.Tests'
         Test-Project 'tests/Games/NexusMods.Games.Larian.Tests/NexusMods.Games.Larian.Tests.csproj' 'FullyQualifiedName~NexusMods.Games.Larian.Tests'
         Test-Project 'tests/Games/NexusMods.Games.RedEngine.Tests/NexusMods.Games.RedEngine.Tests.csproj' 'FullyQualifiedName~NexusMods.Games.RedEngine.Tests'
         Test-Project 'tests/Games/NexusMods.Games.StardewValley.Tests/NexusMods.Games.StardewValley.Tests.csproj' 'FullyQualifiedName~LocalArchiveTests|FullyQualifiedName~StardewValleySynchronizerTests'
-        Test-Project 'tests/Networking/NexusMods.Networking.HttpDownloader.Tests/NexusMods.Networking.HttpDownloader.Tests.csproj' 'FullyQualifiedName~DownloadIntegrityTests'
+        Test-Project 'tests/Networking/NexusMods.Networking.HttpDownloader.Tests/NexusMods.Networking.HttpDownloader.Tests.csproj' 'FullyQualifiedName~DownloadIntegrityTests|FullyQualifiedName~CheckpointStorageTests'
         Test-Project 'tests/Networking/NexusMods.Networking.ModUpdates.Tests/NexusMods.Networking.ModUpdates.Tests.csproj' 'FullyQualifiedName~GetNewerFilesSelectorTests|FullyQualifiedName~FuzzySearchTests|FullyQualifiedName~NativeUpdateMatcherTests'
         $backend = 'tests/NexusMods.Backend.Tests/NexusMods.Backend.Tests.csproj'
         Restore-Project $backend
@@ -195,24 +221,51 @@ try {
         } finally { Pop-Location }
     }
 
+    if ($Coverage) {
+        $reports = @(Get-ChildItem -LiteralPath $testResults -Recurse -File -Filter 'coverage.cobertura.xml')
+        $runs = @(Get-ChildItem -LiteralPath $testResults -File -Filter '*.trx')
+        if (!$runs.Count -or $reports.Count -lt $runs.Count) { throw "Incomplete coverage in $testResults" }
+        Set-Content -LiteralPath (Join-Path $PSScriptRoot 'artifacts/tests/latest-coverage.txt') -Value (Split-Path $testResults -Leaf)
+        Write-Host "Coverage results in $testResults"
+    }
     Restore-Project $application
-    # Avoid embedding the developer's local source path in shipped assemblies.
-    $pathMap = "$PSScriptRoot=/_/nma2"
-    $publish = @('publish',$application,'-o',$OutputDirectory,'-p:CopyOutputSymbolsToPublishDirectory=false',
-        '-p:DebugType=None', '-p:PublishDocumentationFiles=false', "-p:PathMap=$pathMap") + $common
-    Invoke-Checked 'dotnet' $publish
-    foreach ($file in @('LICENSE.md','docs/nma2/README-ru.txt','docs/nma2/OAuth-ru.txt','src/NexusMods.App.UI/Assets/NMA2.svg','scripts/NMA2-Portable.cmd')) {
-        Copy-Item -LiteralPath $file -Destination $OutputDirectory
+    $publish = @('publish',$application,'-p:CopyOutputSymbolsToPublishDirectory=false',
+        '-p:DebugType=portable','-p:DebugSymbols=true','-p:ContinuousIntegrationBuild=true',
+        '-p:Deterministic=true','-p:PublishDocumentationFiles=false','-p:Nma2Distribution=Archive')
+    function Publish-Nma2([string] $Destination, [string[]] $Options) {
+        Invoke-Checked 'dotnet' ($publish + @('-o', $Destination) + $Options)
+        foreach ($file in @('LICENSE.md','NOTICE','docs/nma2/README-ru.txt','docs/nma2/OAuth-ru.txt','src/NexusMods.App.UI/Assets/NMA2.svg','scripts/NMA2-Portable.cmd')) {
+            Copy-Item -LiteralPath $file -Destination $Destination
+        }
+        if ($OAuthClientId) {
+            # Explicit public registration only. Never copy per-user account files into a release.
+            [IO.File]::WriteAllText((Join-Path $Destination 'NMA2.oauth-client.txt'), $OAuthClientId)
+        }
+        & ./scripts/Write-Nma2Notices.ps1 -Destination $Destination -HostTriple $hostTriple
+        @("NMA2 $version win-x64", "Source $SourceRevision$workTree", "SOURCE_DATE_EPOCH $epoch", ".NET SDK $sdk", "$rust ($hostTriple)",
+            '', 'SHA-256 of the embedded data files') + $inputs | Set-Content -LiteralPath (Join-Path $Destination 'BUILD-DATA.txt') -Encoding utf8
     }
-    if ($OAuthClientId) {
-        # Explicit public registration only. Never copy per-user account files into a release.
-        [IO.File]::WriteAllText((Join-Path $OutputDirectory 'NMA2.oauth-client.txt'), $OAuthClientId)
-    }
-    & ./scripts/Write-Nma2Notices.ps1 -Destination $OutputDirectory -HostTriple $hostTriple
-    @("NMA2 0.5.2 win-x64", "Source $SourceRevision", ".NET SDK $sdk", "$rust ($hostTriple)",
-        '', 'SHA-256 of the embedded data files') + $inputs | Set-Content -LiteralPath (Join-Path $OutputDirectory 'BUILD-DATA.txt') -Encoding utf8
+
+    Publish-Nma2 $OutputDirectory $common
     & ./scripts/Test-Nma2Package.ps1 -Directory $OutputDirectory -CheckEngine:$Test
     Write-Host "Ready in $OutputDirectory"
+    if ($PackageDirectory) {
+        $light = "$OutputDirectory-framework-dependent"
+        # The .NET 10 SDK requires a self-contained host for single-file compression.
+        # Preserve loose native assets in both builds and compress the ZIP instead.
+        $options = $common -replace '^-p:SelfContained=true$', '-p:SelfContained=false'
+        Restore-Project $application -SelfContained 'false'
+        Publish-Nma2 $light $options
+        $packages = @{
+            Full = $OutputDirectory
+            Light = $light
+            Version = $version
+            Distribution = $PackageDirectory
+        }
+        if ($SourceRevision) { $packages.SourceRevision = $SourceRevision }
+        & ./scripts/New-Nma2Packages.ps1 @packages
+        Write-Host "Packages in $PackageDirectory"
+    }
 } finally {
     Pop-Location
     foreach ($key in $previous.Keys) { [Environment]::SetEnvironmentVariable($key, $previous[$key]) }

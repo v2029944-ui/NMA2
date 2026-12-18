@@ -81,6 +81,42 @@ public class App : Application
                     reactiveWindow.Close();
                 }, DispatcherPriority.Background);
             }
+            else
+            {
+                var closing = false;
+                void OnDispatcherFailure(object? sender, DispatcherUnhandledExceptionEventArgs e)
+                {
+                    if (!reactiveWindow.IsVisible || !SupportDialog.CanReport(e.Exception)) return;
+                    e.Handled = true;
+                    if (closing)
+                    {
+                        desktop.Shutdown(1);
+                        return;
+                    }
+                    closing = true;
+                    ApplicationLog.LogDispatcherFailure(logger, e.Exception);
+                    _ = ReportAndExitAsync(e.Exception);
+                }
+
+                async Task ReportAndExitAsync(Exception failure)
+                {
+                    try
+                    {
+                        await SupportDialog.ShowFailureAsync(reactiveWindow, _provider, failure, fatal: true).ConfigureAwait(true);
+                    }
+                    catch (Exception secondary) when (SupportDialog.CanReport(secondary))
+                    {
+                        ApplicationLog.LogDialogFailure(logger, secondary);
+                    }
+                    finally
+                    {
+                        desktop.Shutdown(1);
+                    }
+                }
+
+                Dispatcher.UIThread.UnhandledException += OnDispatcherFailure;
+                desktop.Exit += (_, _) => Dispatcher.UIThread.UnhandledException -= OnDispatcherFailure;
+            }
         }
 
         base.OnFrameworkInitializationCompleted();

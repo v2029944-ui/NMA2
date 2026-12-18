@@ -60,7 +60,7 @@ public static class Services
                 var settings = settingsManager.Get<DataModelSettings>();
                 if (settings.UseInMemoryDataModel)
                     return DatomStoreSettings.InMemory;
-                
+
                 var path = settings.MnemonicDBPath.ToPath(fileSystem);
                 if (!path.DirectoryExists())
                     path.CreateDirectory();
@@ -70,7 +70,7 @@ public static class Services
                 };
             }
         );
-        
+
         coll.AddSingleton<IStoreBackend>(_ => new Backend());
 
         coll.AddSingleton<JsonConverter, AbsolutePathConverter>();
@@ -84,12 +84,12 @@ public static class Services
         // File Store
         coll.AddAllSingleton<IFileStore, NxFileStore>();
         coll.AddSingleton<INmaImportService, NmaImportService>();
-        
+
         // Readonly stream source
         coll.AddSingleton<IReadOnlyStreamSource>(s => s.GetRequiredService<NxFileStore>());
         coll.AddSingleton<IReadOnlyStreamSource, GameFileStreamSource>();
         coll.AddSingleton<IStreamSourceDispatcher, StreamSourceDispatcher>();
-        
+
         coll.AddAllSingleton<IToolManager, ToolManager>();
 
         // Disk State and Synchronizer
@@ -99,21 +99,23 @@ public static class Services
 
         coll.AddSingleton<ITypeFinder>(_ => new AssemblyTypeFinder(typeof(Services).Assembly));
         coll.AddAllSingleton<ISorter, Sorter>();
-        
+
         // Diagnostics
         coll.AddAllSingleton<IDiagnosticManager, DiagnosticManager>();
         coll.AddSettings<DiagnosticSettings>();
-        
+
         // GC
         coll.AddAllSingleton<IGarbageCollectorRunner, GarbageCollectorRunner>();
-        
-        
+
+
         coll.AddPersistedDbResourceModel();
-        
+
         // Undo
         coll.AddSingleton<UndoService>();
 
-        coll.AddSingleton<ILoadoutManager, LoadoutManager>();
+        coll.AddSingleton<LoadoutManager>();
+        coll.AddSingleton<ILoadoutManager>(sp => sp.GetRequiredService<LoadoutManager>());
+        coll.AddSingleton<IPortableProfiles>(sp => sp.GetRequiredService<LoadoutManager>());
 
         // Verbs
         coll.AddLoadoutManagementVerbs()

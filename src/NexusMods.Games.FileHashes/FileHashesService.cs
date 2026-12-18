@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text.Json;
 using DynamicData.Kernel;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,7 +32,7 @@ namespace NexusMods.Games.FileHashes;
 internal sealed class FileHashesService : IFileHashesService, IDisposable, IHostedService
 {
     private const string DefaultLanguage = "en-US";
-    
+
     private readonly ScopedAsyncLock _lock = new();
     private readonly FileHashesServiceSettings _settings;
     private readonly IFileSystem _fileSystem;
@@ -101,6 +103,13 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
 
     private record struct DatabaseInfo(AbsolutePath Path, DateTimeOffset CreationTime);
 
+    // Native RocksDB still opens MANIFEST files through MAX_PATH on Windows.
+    // Keep the directory name short, but continue to read existing GUID-based caches.
+    private const int CacheIdLength = 24;
+
+    private static bool IsCacheId(string id) =>
+        (id.Length == CacheIdLength && id.All(char.IsAsciiHexDigit)) || Guid.TryParseExact(id, "D", out _);
+
     private IEnumerable<DatabaseInfo> ExistingDBs()
     {
         return _hashDatabaseLocation
@@ -108,10 +117,11 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
             .Where(d => !d.FileName.EndsWith("_tmp"))
             .Select(path =>
             {
-                // Format is "{guid}_{timestamp}"
                 var parts = path.FileName.Split('_');
-                if (parts.Length != 2 || !Guid.TryParseExact(parts[0], "D", out _) || !long.TryParse(parts[1], out var timestamp) || timestamp is < 0 or > 253402300799L) return Optional<DatabaseInfo>.None;
-                return new DatabaseInfo(Path: path, CreationTime: DateTimeOffset.FromUnixTimeSeconds((long)timestamp));
+                if (parts.Length != 2 || !IsCacheId(parts[0]) ||
+                    !long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var timestamp) ||
+                    timestamp > 253402300799L) return Optional<DatabaseInfo>.None;
+                return new DatabaseInfo(Path: path, CreationTime: DateTimeOffset.FromUnixTimeSeconds(timestamp));
             })
             .Where(static optional => optional.HasValue)
             .Select(static optional => optional.Value)
@@ -289,7 +299,7 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
         DateTimeOffset databaseCreationTime,
         CancellationToken cancellationToken)
     {
-        var name = $"{Guid.NewGuid()}_{databaseCreationTime.ToUnixTimeSeconds()}";
+        var name = string.Create(CultureInfo.InvariantCulture, $"{RandomNumberGenerator.GetHexString(CacheIdLength)}_{databaseCreationTime.ToUnixTimeSeconds()}");
 
         await using var archivePath = new TemporaryPath(_fileSystem, _hashDatabaseLocation / $"{name}.zip");
         await using (var fileStream = archivePath.Path.Create())
@@ -345,7 +355,7 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
             HashSet<GogBuild.ReadOnly> gogBuilds = [];
             HashSet<ProductId> gogProducts = [];
             Dictionary<EntityId, GogManifest.ReadOnly> gogManifests = [];
-            
+
             // So first we find all the valid build Ids, and then assume that everything else is a product Id
             foreach (var id in locatorIds)
             {
@@ -359,11 +369,11 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
                     gogBuilds.Add(firstBuild);
                     continue;
                 }
-                
+
                 var productId = ProductId.From(parsedId);
                 gogProducts.Add(productId);
             }
-            
+
             // Now we emit all the files from the build products, and then also from any secondary products
             foreach (var build in gogBuilds)
             {
@@ -372,7 +382,7 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
                     // We only care about the productId of the build, and the productIds of the secondary products
                     if (!(depot.ProductId == build.ProductId || gogProducts.Contains(depot.ProductId)))
                         continue;
-                    
+
                     // If there is a language setting for the files, they have to be the same as the default language
                     if (!(depot.Languages.Count == 0 || depot.Languages.Contains(DefaultLanguage)))
                         continue;
@@ -381,7 +391,7 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
                 }
             }
 
-            foreach (var (_ , manifest) in gogManifests)
+            foreach (var (_, manifest) in gogManifests)
             {
                 foreach (var file in manifest.Files)
                 {
@@ -394,7 +404,7 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
                     };
                 }
             }
-            
+
         }
         else if (gameStore == GameStore.Steam)
         {
@@ -402,7 +412,7 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
             {
                 if (!ulong.TryParse(id.Value, out var parsedId))
                     continue;
-                
+
                 var manifestId = ManifestId.From(parsedId);
 
                 if (!SteamManifest.FindByManifestId(Current, manifestId).TryGetFirst(out var firstManifest))
@@ -425,13 +435,13 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
             foreach (var manifestId in locatorIds)
             {
                 var egManifestId = ManifestHash.FromUnsanitized(manifestId.Value);
-                
+
                 if (!EpicGameStoreBuild.FindByManifestHash(Current, egManifestId).TryGetFirst(out var firstManifest))
                 {
                     _logger.LogWarning("No EGS manifest found for {ManifestId}", egManifestId.Value);
                     continue;
                 }
-                
+
                 foreach (var file in firstManifest.Files)
                 {
                     yield return new GameFileRecord
@@ -513,7 +523,7 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
         else if (gameStore == GameStore.Steam)
         {
             List<SteamManifest.ReadOnly> steamManifests = [];
-            
+
             foreach (var steamId in locatorIds)
             {
                 if (!ulong.TryParse(steamId.Value, out var parsedId))
@@ -531,7 +541,7 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
                 _logger.LogDebug("No Steam manifests found for locator metadata");
                 return false;
             }
-            
+
             var wasFound = VersionDefinition.All(_currentDb!.Db)
                 .Select(version =>
                 {
@@ -554,7 +564,7 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
             var versionsByManifestHash = VersionDefinition.All(_currentDb!.Db)
                 .SelectMany(version =>
                     {
-                        if (VersionDefinition.EpicGameStoreBuildsIds.IsIn(version)) 
+                        if (VersionDefinition.EpicGameStoreBuildsIds.IsIn(version))
                             return version.EpicGameStoreBuilds.Select(build => (Version: version, Build: build));
                         return [];
                     }
@@ -606,7 +616,7 @@ internal sealed class FileHashesService : IFileHashesService, IDisposable, IHost
         {
             return versionDefinition.SteamManifests.Select(manifest => LocatorId.From(manifest.ManifestId.ToString())).ToArray();
         }
-        
+
         if (gameStore == GameStore.EGS)
         {
             return versionDefinition.EpicGameStoreBuilds.Select(build => LocatorId.From(build.ManifestHash.Value)).ToArray();

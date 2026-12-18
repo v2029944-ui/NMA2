@@ -59,9 +59,12 @@ public interface ICollectionDownloadViewModel : IPageViewModelInterface
     /// </summary>
     Bitmap? AuthorAvatar { get; }
 
-    /// <summary>
-    /// Download count.
-    /// </summary>
+    /// <summary>All mods in the manifest, including files already bundled with the collection.</summary>
+    int ModCount => RequiredModCount + OptionalModCount;
+    int RequiredModCount => RequiredDownloadsCount;
+    int OptionalModCount => OptionalDownloadsCount;
+
+    /// <summary>Only the files distributed separately from the collection archive.</summary>
     int DownloadCount => RequiredDownloadsCount + OptionalDownloadsCount;
 
     /// <summary>

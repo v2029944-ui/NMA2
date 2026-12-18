@@ -23,6 +23,7 @@ public sealed class NexusSession : BaseHttpMessageFactory, IAuthenticatingMessag
     private readonly SemaphoreSlim _gate = new(1, 1);
     private volatile AccountSecret? _active;
     private bool _loaded;
+    internal bool CanPersist => _store.CanPersist;
     internal bool Saved { get; private set; }
     internal bool StorageError { get; private set; }
     internal NexusLoginKind Kind => _active is { } current
@@ -69,8 +70,10 @@ public sealed class NexusSession : BaseHttpMessageFactory, IAuthenticatingMessag
         {
             var info = await ReadProfile(candidate, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
-            if (save) _store.Save(candidate);
-            else _store.Forget();
+            // A desktop keyring may need the user to unlock it. Keep the session gate,
+            // but never hold the Avalonia dispatcher during storage I/O.
+            if (save) await Task.Run(() => _store.Save(candidate), token).ConfigureAwait(false);
+            else await Task.Run(_store.Forget, token).ConfigureAwait(false);
             _active = candidate;
             Saved = save;
             StorageError = false;
@@ -89,7 +92,7 @@ public sealed class NexusSession : BaseHttpMessageFactory, IAuthenticatingMessag
             _loaded = true;
             Saved = false;
             StorageError = true;
-            _store.Forget();
+            await Task.Run(_store.Forget).ConfigureAwait(false);
             StorageError = false;
         }
         finally { _gate.Release(); }
@@ -107,12 +110,12 @@ public sealed class NexusSession : BaseHttpMessageFactory, IAuthenticatingMessag
             {
                 try
                 {
-                    _active = _store.Read();
+                    _active = await Task.Run(_store.Read, token).ConfigureAwait(false);
                     Saved = _active != null;
                     StorageError = false;
                     _loaded = true;
                 }
-                catch (Exception e) when (e is not OutOfMemoryException)
+                catch (Exception e) when (e is not (OutOfMemoryException or OperationCanceledException))
                 {
                     StorageError = true;
                     return null;
@@ -127,7 +130,7 @@ public sealed class NexusSession : BaseHttpMessageFactory, IAuthenticatingMessag
             var reply = await _oauth.RefreshToken(current.Refresh!, token).ConfigureAwait(false)
                 ?? throw new InvalidDataException("Empty OAuth response");
             var updated = Browser(reply, current.Client, current.Refresh);
-            if (Saved) _store.Save(updated);
+            if (Saved) await Task.Run(() => _store.Save(updated), CancellationToken.None).ConfigureAwait(false);
             _active = updated;
             return updated;
         }

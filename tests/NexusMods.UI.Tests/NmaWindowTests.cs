@@ -43,6 +43,7 @@ using NSubstitute;
 
 namespace NexusMods.UI.Tests;
 
+[Collection("NMA2 batch database")]
 public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
 {
     private static async Task SettleNavigation() =>
@@ -823,6 +824,11 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             Click("VOlder");
             var search = View<TextBox>("VersionSearch");
             search.Text = "дождя";
+            // A click can be dispatched before Avalonia delivers TextChanged.
+            Click("CleanVersionsButton");
+            View<Border>("ConfirmPanel").IsVisible.Should().BeTrue();
+            View<TextBlock>("ConfirmInfo").Text.Should().Contain("После дождя v2.0.0.zip").And.NotContain("Северное сияние");
+            Click("ConfirmCancel");
             await Frame(window, "versions-older");
             Rows().Should().ContainSingle().Which.Version.Should().Be("2.0.0");
             Action("DeleteVersionButton");
@@ -882,6 +888,13 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
             window.Width = 1280;
             window.Height = 780;
             View<Button>("UpdateAllButton").IsEffectivelyVisible.Should().BeTrue();
+            var batchSearch = View<TextBox>("VersionSearch");
+            batchSearch.Text = "NeonXL";
+            Click("UpdateAllButton");
+            View<Border>("ConfirmPanel").IsVisible.Should().BeTrue();
+            View<TextBlock>("ConfirmInfo").Text.Should().Contain("NeonXL").And.NotContain("Вечернее небо");
+            Click("ConfirmCancel");
+            batchSearch.Text = "";
             Click("UpdateAllButton");
             RemovePrevious().IsChecked.Should().BeTrue();
             View<TextBlock>("ConfirmInfo").Text.Should().Contain(copy.Name).And.Contain(source.Name)

@@ -1,3 +1,6 @@
+#if NMA2_GAME_MANIFEST
+extern alias Nma2Community;
+#endif
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -126,7 +129,7 @@ public static class Services
 
         return services;
     }
-    
+
     private static IServiceCollection AddSupportedGames(this IServiceCollection services)
     {
         Games.RedEngine.Services.AddRedEngineGames(services);
@@ -134,6 +137,9 @@ public static class Services
         Games.Larian.BaldursGate3.Services.AddBaldursGate3(services);
         Games.CreationEngine.Services.AddCreationEngine(services);
         Games.MountAndBlade2Bannerlord.Services.AddMountAndBlade2Bannerlord(services);
+#if NMA2_GAME_MANIFEST
+        services.AddGameManifest<Nma2Community::Nma2.Community.GameManifest>();
+#endif
         return services;
     }
 }

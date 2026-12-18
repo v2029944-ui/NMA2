@@ -4,6 +4,8 @@ using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.ReactiveUI;
+using Avalonia.Rendering;
+using Avalonia.VisualTree;
 using DynamicData;
 using DynamicData.Binding;
 using JetBrains.Annotations;
@@ -24,17 +26,17 @@ public partial class WorkspaceView : ReactiveUserControl<IWorkspaceViewModel>
             Debug.Assert(WorkspaceCanvas.Children.Count == 0);
             var serialDisposable = new SerialDisposable();
             serialDisposable.DisposeWith(disposables);
+            Disposable.Create(WorkspaceCanvas.Children.Clear).DisposeWith(disposables);
 
             this.WhenAnyValue(view => view.ViewModel)
                 .SubscribeWithErrorLogging(vm =>
                 {
+                    serialDisposable.Disposable = null;
                     WorkspaceCanvas.Children.Clear();
 
-                    if (vm is null)
-                    {
-                        serialDisposable.Disposable = null;
-                        return;
-                    }
+                    // Changing workspace during window teardown can publish a new view model
+                    // after the parent detached but before Avalonia visits the canvas.
+                    if (vm is null || this.FindAncestorOfType<IRenderRoot>() is null) return;
 
                     vm.Arrange(_lastSize);
 
@@ -62,6 +64,7 @@ public partial class WorkspaceView : ReactiveUserControl<IWorkspaceViewModel>
                     serialDisposable.Disposable = panelsObservable
                         .Merge(resizersObservable)
                         .RemoveIndex()
+                        .TakeWhile(_ => this.FindAncestorOfType<IRenderRoot>() is not null)
                         .Adapt(new ListAdapter<Control>(WorkspaceCanvas.Children))
                         .SubscribeWithErrorLogging();
                 })

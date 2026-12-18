@@ -5,7 +5,7 @@ using NexusMods.Sdk.EventBus;
 using NexusMods.Abstractions.GOG;
 using NexusMods.Abstractions.Library;
 using NexusMods.Abstractions.Loadouts;
-using NexusMods.Abstractions.NexusModsLibrary;
+using NexusMods.Collections;
 using NexusMods.Abstractions.NexusWebApi;
 using NexusMods.Abstractions.NexusWebApi.Types;
 using NexusMods.MnemonicDB.Abstractions;
@@ -43,7 +43,7 @@ public class NxmIpcProtocolHandler : IIpcProtocolHandler
     /// </summary>
     public NxmIpcProtocolHandler(
         IServiceProvider serviceProvider,
-        ILogger<NxmIpcProtocolHandler> logger, 
+        ILogger<NxmIpcProtocolHandler> logger,
         OAuth oauth,
         IClient client,
         IGameDomainToGameIdMappingCache cache,
@@ -104,11 +104,8 @@ public class NxmIpcProtocolHandler : IIpcProtocolHandler
             _eventBus.Send(new CliMessages.CollectionAddFailed(new FailureReason.NotLoggedIn()));
             return;
         }
-        
+
         var domain = GameDomain.From(collectionUrl.Game);
-        var nexusModsLibrary = _serviceProvider.GetRequiredService<NexusModsLibrary>();
-        var library = _serviceProvider.GetRequiredService<ILibraryService>();
-        var connection = _serviceProvider.GetRequiredService<IConnection>();
 
         var game = GetManagedGameFor(domain);
         if (game is null)
@@ -117,35 +114,20 @@ public class NxmIpcProtocolHandler : IIpcProtocolHandler
             _eventBus.Send(new CliMessages.CollectionAddFailed(new FailureReason.GameNotManaged(collectionUrl.Game)));
             return;
         }
-                    
-        var temporaryFileManager = _serviceProvider.GetRequiredService<TemporaryFileManager>();
+
+        var downloader = _serviceProvider.GetRequiredService<CollectionDownloader>();
         _eventBus.Send(new CliMessages.CollectionAddStarted());
 
         try
         {
-            await using var destination = temporaryFileManager.CreateFile();
-
-            var slug = collectionUrl.Collection.Slug;
-            var revision = collectionUrl.Revision;
-
-            var db = connection.Db;
-            var list = db.Datoms(
-                (NexusModsCollectionLibraryFile.CollectionSlug, slug),
-                (NexusModsCollectionLibraryFile.CollectionRevisionNumber, revision)
-            );
-
-            if (!list.Select(id => NexusModsCollectionLibraryFile.Load(db, id)).TryGetFirst(x => x.IsValid(), out var collectionFile))
-            {
-                var downloadJob = nexusModsLibrary.CreateCollectionDownloadJob(destination, collectionUrl.Collection.Slug, collectionUrl.Revision, CancellationToken.None);
-                var libraryFile = await library.AddDownload(downloadJob);
-
-                if (!libraryFile.TryGetAsNexusModsCollectionLibraryFile(out collectionFile))
-                    throw new InvalidOperationException("The library file is not a NexusModsCollectionLibraryFile");
-            }
-
-            var collectionRevision = await nexusModsLibrary.GetOrAddCollectionRevision(collectionFile, collectionUrl.Collection.Slug, collectionUrl.Revision, CancellationToken.None);
-
-            _eventBus.Send(new CliMessages.CollectionAddSucceeded(collectionRevision));
+            var revision = await downloader.GetOrAddRevision(collectionUrl.Collection.Slug, collectionUrl.Revision, cancel)
+                .ConfigureAwait(false);
+            cancel.ThrowIfCancellationRequested();
+            _eventBus.Send(new CliMessages.CollectionAddSucceeded(revision));
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception e)
         {
@@ -164,7 +146,7 @@ public class NxmIpcProtocolHandler : IIpcProtocolHandler
             _eventBus.Send(new CliMessages.ModDownloadFailed(new FailureReason.NotLoggedIn()));
             return;
         }
-        
+
         var nexusModsLibrary = _serviceProvider.GetRequiredService<NexusModsLibrary>();
 
         var (alreadyDownloaded, items) = await nexusModsLibrary.IsAlreadyDownloaded(modUrl, cancellationToken: cancel);
@@ -174,7 +156,7 @@ public class NxmIpcProtocolHandler : IIpcProtocolHandler
             _eventBus.Send(new CliMessages.ModDownloadFailed(new FailureReason.AlreadyExists(items.First().AsLibraryItem().Name)));
             return;
         }
-        
+
         var domain = GameDomain.From(modUrl.Game);
         var game = GetManagedGameFor(domain);
         if (game is null)
@@ -188,7 +170,7 @@ public class NxmIpcProtocolHandler : IIpcProtocolHandler
         var temporaryFileManager = _serviceProvider.GetRequiredService<TemporaryFileManager>();
 
         _eventBus.Send(new CliMessages.ModDownloadStarted());
-        
+
         LibraryFile.ReadOnly? libraryFile = null;
         try
         {
@@ -196,7 +178,7 @@ public class NxmIpcProtocolHandler : IIpcProtocolHandler
             var downloadJob = await nexusModsLibrary.CreateDownloadJob(destination, modUrl, cancellationToken: cancel);
 
             libraryFile = await library.AddDownload(downloadJob);
-            
+
             _eventBus.Send(new CliMessages.ModDownloadSucceeded(libraryFile.Value.AsLibraryItem()));
         }
         catch (TaskCanceledException)
@@ -212,8 +194,8 @@ public class NxmIpcProtocolHandler : IIpcProtocolHandler
             throw;
         }
     }
-    
-    
+
+
     private GameInstallation? GetManagedGameFor(GameDomain domain)
     {
         var gameRegistry = _serviceProvider.GetRequiredService<IGameRegistry>();

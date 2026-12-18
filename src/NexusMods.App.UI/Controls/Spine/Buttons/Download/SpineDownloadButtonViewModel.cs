@@ -29,26 +29,24 @@ public class SpineDownloadButtonViewModel : AViewModel<ISpineDownloadButtonViewM
                 .OnUI()
                 .Subscribe(rate => { Progress = rate.Value > 0 ? rate : Optional<Percent>.None; })
                 .DisposeWith(disposables);
-            
+
             jobMonitor.ObserveActiveJobs<IHttpDownloadJob>()
                 .SumRateOfProgress()
                 .OnUI()
-                // Convert from bytes to MB/s
-                // TODO: use Humanizer
-                .Subscribe(rate => Number = rate / 1024 / 1024)
+                .Subscribe(rate => Number = rate / (1024d * 1024d))
                 .DisposeWith(disposables);
-            
+
         });
     }
 
     [Reactive] public double Number { get; set; }
 
-    [Reactive] public string Units { get; set; } = UiText.SpeedUnits;
+    [Reactive] public string Units { get; set; } = LocalizedSize.PerSecond(UiText.Mib);
 
     [Reactive] public Optional<Percent> Progress { get; set; }
 
-    [Reactive] public ReactiveCommand<Unit,Unit> Click { get; set; } = Initializers.EmptyReactiveCommand;
-    
+    [Reactive] public ReactiveCommand<Unit, Unit> Click { get; set; } = Initializers.EmptyReactiveCommand;
+
     public IWorkspaceContext? WorkspaceContext { get; set; }
 
     [Reactive] public bool IsActive { get; set; }

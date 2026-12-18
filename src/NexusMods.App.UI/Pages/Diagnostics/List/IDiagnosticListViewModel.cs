@@ -13,6 +13,9 @@ namespace NexusMods.App.UI.Pages.Diagnostics;
 public interface IDiagnosticListViewModel : IPageViewModelInterface
 {
     public LoadoutId LoadoutId { get; set; }
+    public DiagnosticCheck Check { get; }
+    public bool HasHiddenIssues { get; }
+    public void Retry();
 
     public IDiagnosticEntryViewModel[] DiagnosticEntries { get; }
 

@@ -27,7 +27,8 @@ public class HealthCheckLeftMenuItemViewModel : LeftMenuItemViewModel
     {
         var healthCheckCountsObservable = diagnosticManager
             .CountDiagnostics(loadoutId)
-            .CombineLatest(settingsManager.GetChanges<DiagnosticSettings>(prependCurrent: true).AsSystemObservable())
+            .CombineLatest(System.Reactive.Linq.Observable.Defer(() =>
+                settingsManager.GetChanges<DiagnosticSettings>(prependCurrent: true).AsSystemObservable()))
             .OnUI()
             .Do(update =>
                 {

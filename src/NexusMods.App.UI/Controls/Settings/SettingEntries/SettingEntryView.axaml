@@ -5,9 +5,15 @@
                                 xmlns:reactiveUi="http://reactiveui.net"
                                 xmlns:settingEntries="clr-namespace:NexusMods.App.UI.Controls.Settings.SettingEntries"
                                 xmlns:icons="clr-namespace:NexusMods.UI.Sdk.Icons;assembly=NexusMods.UI.Sdk"
-                                xmlns:resources="clr-namespace:NexusMods.App.UI.Resources"
+                                xmlns:markdown="clr-namespace:NexusMods.App.UI.Controls.MarkdownRenderer"
                                 mc:Ignorable="d" d:DesignWidth="1232" 
                                 x:Class="NexusMods.App.UI.Controls.Settings.SettingEntries.SettingEntryView">
+
+    <reactiveUi:ReactiveUserControl.DataTemplates>
+        <DataTemplate DataType="{x:Type markdown:IMarkdownRendererViewModel}">
+            <markdown:MarkdownRendererView />
+        </DataTemplate>
+    </reactiveUi:ReactiveUserControl.DataTemplates>
 
     <Border Padding="16,12"
             Background="{StaticResource SurfaceMidBrush}"
@@ -25,9 +31,9 @@
                     <TextBlock x:Name="Description" Margin="0,4,0,0" TextWrapping="Wrap"
                                FontFamily="{StaticResource FontBodyRegular}" Foreground="{StaticResource NeutralModerateBrush}"
                                FontSize="12" LineHeight="17"/>
-                    <reactiveUi:ViewModelViewHost x:Name="FormattedDescription" IsVisible="False" Margin="0,4,0,0"/>
+                    <ContentPresenter x:Name="FormattedDescription" IsVisible="False" Margin="0,4,0,0"/>
                     
-                    <reactiveUi:ViewModelViewHost x:Name="LinkViewModel" IsVisible="True" Margin="0,8,0,0" />
+                    <ContentPresenter x:Name="LinkViewModel" IsVisible="True" Margin="0,8,0,0" />
                 </StackPanel>
 
                 <Border Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Top">
@@ -45,16 +51,15 @@
                                      Opacity="{StaticResource OpacityWeak}" />
                 </Border.Background>
 
-                <StackPanel Orientation="Horizontal" 
-                            Spacing="{StaticResource Spacing-2}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Spacing-2}">
                     <icons:UnifiedIcon 
                         Value="{x:Static icons:IconValues.WarningAmber}"
                         Foreground="{StaticResource WarningStrongBrush}"
                         Size="16"/>
-                    <TextBlock x:Name="RequiresRestartMessage"
+                    <TextBlock x:Name="RequiresRestartMessage" Grid.Column="1" TextWrapping="Wrap"
                                Theme="{StaticResource BodySMSemiTheme}"
                                Foreground="{StaticResource WarningStrongBrush}"  />
-                </StackPanel>
+                </Grid>
 
             </Border>
         </Grid>

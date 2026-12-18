@@ -1,0 +1,15 @@
+<UserControl
+    x:Class="NexusMods.App.UI.Windows.SupportPanel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization">
+    <StackPanel Spacing="10">
+        <TextBlock Text="{x:Static loc:UiText.LocalDiagnosticsHint}" TextWrapping="Wrap"/>
+        <WrapPanel x:Name="Actions">
+            <Button x:Name="ExportReport" Content="{x:Static loc:UiText.ExportDiagnostics}" Click="Export" Margin="0,0,8,8"/>
+            <Button Content="{x:Static loc:UiText.CopyDiagnostics}" Click="Copy" Margin="0,0,8,8"/>
+            <Button Content="{x:Static loc:UiText.OpenLogs}" Click="Open" Margin="0,0,8,8"/>
+        </WrapPanel>
+        <TextBlock x:Name="Result" TextWrapping="Wrap" IsVisible="False"/>
+    </StackPanel>
+</UserControl>

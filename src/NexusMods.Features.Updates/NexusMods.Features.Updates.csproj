@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    </PropertyGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="NexusMods.App.UI" />
+        <InternalsVisibleTo Include="NexusMods.UI.Tests" />
+        <InternalsVisibleTo Include="NexusMods.Features.Updates.Tests" />
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+    </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+        <PackageReference Include="NuGet.Versioning" />
+        <ProjectReference Include="../NexusMods.Abstractions.Games/NexusMods.Abstractions.Games.csproj" />
+        <ProjectReference Include="../NexusMods.Abstractions.GC/NexusMods.Abstractions.GC.csproj" />
+        <ProjectReference Include="../NexusMods.Abstractions.Library/NexusMods.Abstractions.Library.csproj" />
+        <ProjectReference Include="../NexusMods.Abstractions.Loadouts/NexusMods.Abstractions.Loadouts.csproj" />
+        <ProjectReference Include="../NexusMods.Abstractions.Loadouts.Synchronizers/NexusMods.Abstractions.Loadouts.Synchronizers.csproj" />
+        <ProjectReference Include="../NexusMods.Abstractions.NexusModsLibrary/NexusMods.Abstractions.NexusModsLibrary.csproj" />
+        <ProjectReference Include="../NexusMods.Networking.HttpDownloader/NexusMods.Networking.HttpDownloader.csproj" />
+        <ProjectReference Include="../NexusMods.Networking.ModUpdates/NexusMods.Networking.ModUpdates.csproj" />
+        <ProjectReference Include="../NexusMods.Networking.NexusWebApi/NexusMods.Networking.NexusWebApi.csproj" />
+        <ProjectReference Include="../NexusMods.Sdk/NexusMods.Sdk.csproj" />
+    </ItemGroup>
+    <ItemGroup Condition="Exists('$(Nma2Worker)')">
+        <None Include="$(Nma2Worker)" Link="$(Nma2WorkerName)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+    <ItemGroup Condition="Exists('../../data/NMA2.minisign.pub')">
+        <EmbeddedResource Include="../../data/NMA2.minisign.pub" LogicalName="NMA2.minisign.pub" />
+    </ItemGroup>
+</Project>

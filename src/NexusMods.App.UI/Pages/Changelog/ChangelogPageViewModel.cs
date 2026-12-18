@@ -1,7 +1,6 @@
 using NexusMods.Sdk.Localization;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
-using DynamicData;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.App.UI.Controls.MarkdownRenderer;
@@ -11,7 +10,6 @@ using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.UI.Sdk.Icons;
 using ReactiveUI;
 using ReactiveUI.Fody.Helpers;
-using Reloaded.Memory.Extensions;
 
 namespace NexusMods.App.UI.Pages.Changelog;
 
@@ -65,10 +63,7 @@ public class ChangelogPageViewModel : APageViewModel<IChangelogPageViewModel>, I
 
                     MarkdownRendererViewModel.Contents = contents ?? _fullChangelog!;
 
-                    var index = targetVersion is null ? 0 : parsedChangelog.Versions
-                        .Select(kv => kv.Key)
-                        .IndexOf(targetVersion) + 1;
-                    SelectedIndex = index;
+                    SelectedIndex = targetVersion is null ? 0 : parsedChangelog.IndexOfVersion(targetVersion) + 1;
                 })
                 .DisposeWith(disposables);
 
@@ -78,9 +73,9 @@ public class ChangelogPageViewModel : APageViewModel<IChangelogPageViewModel>, I
                 {
                     // "ALL" is at index 0
                     var actualIndex = index - 1;
-                    if (actualIndex < 0) return null;
+                    if (actualIndex < 0 || actualIndex >= ParsedChangelog!.Versions.Length) return null;
 
-                    return ParsedChangelog!.Versions[actualIndex].Key;
+                    return ParsedChangelog.Versions[actualIndex].Key;
                 })
                 .BindToVM(this, vm => vm.TargetVersion)
                 .DisposeWith(disposables);
@@ -113,78 +108,49 @@ public record ParsedChangelog
         return new Range(startIndex, end);
     }
 
+    internal int IndexOfVersion(Version version)
+    {
+        for (var i = 0; i < Versions.Length; i++)
+        {
+            var entry = Versions[i].Key;
+            if (entry.Major == version.Major && entry.Minor == version.Minor && entry.Build == version.Build &&
+                Math.Max(entry.Revision, 0) == Math.Max(version.Revision, 0)) return i;
+        }
+
+        return -1;
+    }
+
     public string? GetVersionSection(Version version)
     {
-        if (version.Revision is 0 or -1)
-        {
-            version = new Version(
-                version.Major,
-                version.Minor,
-                version.Build
-            );
-        }
-        else
-        {
-            version = new Version(
-                version.Major,
-                version.Minor,
-                version.Build,
-                version.Revision
-            );
-        }
-
-        foreach (var kv in Versions)
-        {
-            var (other, lineIndex) = kv;
-            if (!other.Equals(version)) continue;
-
-            var range = GetSectionRange(lineIndex);
-            var (offset, length) = range.GetOffsetAndLength(Changelog.Length);
-            return Changelog.Substring(startIndex: offset, length);
-        }
-
-        return null;
+        ArgumentNullException.ThrowIfNull(version);
+        var index = IndexOfVersion(version);
+        return index < 0 ? null : Changelog[GetSectionRange(Versions[index].Value)];
     }
 
     public static ParsedChangelog Parse(string changelog)
     {
-        var span = changelog.AsSpan();
-
-        const string linePrefix = "# ";
-        const string versionPrefix = "v";
-
+        ArgumentNullException.ThrowIfNull(changelog);
         var sectionIndices = new List<int>();
         var versions = new List<KeyValuePair<Version, int>>();
 
-        var remaining = span;
-        var lineIndex = 0;
-
-        while (true)
+        // Keep offsets into the original markdown, including its CRLF or LF endings.
+        var offset = 0;
+        while (offset < changelog.Length)
         {
-            var newLineIndex = remaining.IndexOf('\n');
-            if (newLineIndex == -1 || newLineIndex == remaining.Length - 1) break;
+            var start = offset;
+            var next = changelog.IndexOf('\n', start);
+            offset = next < 0 ? changelog.Length : next + 1;
+            var line = changelog.AsSpan(start, offset - start).TrimEnd();
+            if (!line.StartsWith("# ", StringComparison.Ordinal)) continue;
+            sectionIndices.Add(start);
 
-            var currentLineIndex = lineIndex;
-            lineIndex += newLineIndex + 1;
-
-            var currentLine = remaining.SliceFast(start: 0, length: newLineIndex);
-            remaining = remaining.SliceFast(start: newLineIndex + 1);
-
-            if (!currentLine.StartsWith(linePrefix) || currentLine.Length < linePrefix.Length) continue;
-            sectionIndices.Add(currentLineIndex);
-
-            var slice = currentLine.Slice(start: linePrefix.Length);
-
-            if (!slice.StartsWith(versionPrefix) || slice.Length < versionPrefix.Length) continue;
-            slice = slice.Slice(start: versionPrefix.Length);
-
-            var index = slice.IndexOf(' ');
-            if (index == -1) continue;
-
-            slice = slice.Slice(start: 0, length: index);
-            var version = new Version(slice.ToString());
-
-            versions.Add(new KeyValuePair<Version, int>(version, currentLineIndex));
+            var heading = line[2..].TrimStart();
+            if (heading.IsEmpty || heading[0] != 'v') continue;
+            var number = heading[1..];
+            var end = number.IndexOfAny(' ', '\t');
+            if (end >= 0) number = number[..end];
+            if (Version.TryParse(number, out var version))
+                versions.Add(new KeyValuePair<Version, int>(version, start));
         }
 
         return new ParsedChangelog

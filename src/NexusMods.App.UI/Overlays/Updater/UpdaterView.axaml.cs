@@ -1,7 +1,9 @@
-﻿using Avalonia.ReactiveUI;
+using Avalonia.ReactiveUI;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Resources;
 using NexusMods.Sdk;
+using NexusMods.Features.Updates;
+using NexusMods.Sdk.Localization;
 using ReactiveUI;
 using R3;
 
@@ -19,9 +21,10 @@ public partial class UpdaterView : ReactiveUserControl<IUpdaterViewModel>
                     .WhereNotNull()
                     .SubscribeWithErrorLogging(vm =>
                         {
-                            HeadingText.Text = string.Format(Language.Updater_UpdateAvailable, vm.LatestVersion.ToString(fieldCount: 3));
-                            TextGenericBody.Text = string.Format(Language.Updater_GenericMessage, vm.CurrentVersion.ToString(fieldCount: 3), vm.LatestVersion.ToString(fieldCount: 3));
+                            HeadingText.Text = UiMessage.Format(Language.Updater_UpdateAvailable, vm.LatestVersion.ToString(fieldCount: 3));
+                            TextGenericBody.Text = UiMessage.Format(Language.Updater_GenericMessage, vm.CurrentVersion.ToString(fieldCount: 3), vm.LatestVersion.ToString(fieldCount: 3));
 
+                            VerificationHelp.Text = ReleaseVerifier.Configured ? UiText.ManagerVerifyInfo : UiText.ManagerNoPublisher;
                             var installationMethod = vm.InstallationMethod;
 
                             if (installationMethod is InstallationMethod.PackageManager)

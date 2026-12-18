@@ -16,13 +16,7 @@ public sealed record ArchiveRow(string Name, string Description, string Tooltip)
         return new ArchiveRow(name, subtitle, $"{name}\n{subtitle}\n{mods}".TrimEnd());
     }
 
-    internal static string FormatSize(long bytes) => bytes switch
-    {
-        >= 1073741824 => $"{bytes / 1073741824d:N1} {UiText.Gib}",
-        >= 1048576 => $"{bytes / 1048576d:N1} {UiText.Mib}",
-        >= 1024 => $"{bytes / 1024d:N1} {UiText.Kib}",
-        _ => $"{bytes} {UiText.Bytes}",
-    };
+    internal static string FormatSize(long bytes) => ArchiveSize.Format(bytes);
 }
 
 public sealed record FindingRow(string Kind, string Label, string Summary, string Details, IBrush Dot)
@@ -45,6 +39,7 @@ public sealed record FindingRow(string Kind, string Label, string Summary, strin
             "uncheckedManifest" => UiText.UncheckedManifest,
             "unsafePath" => UiText.UnsafePath,
             "link" => UiText.UnsafeLink,
+            "invalidZip" => UiText.InvalidZip,
             "badData" => UiText.CorruptData,
             "repeatedName" => UiText.RepeatedName,
             "unsupported" => UiText.BadCompression,

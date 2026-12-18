@@ -251,10 +251,10 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
             CommandUploadDraftRevision = IsCollectionUploaded.ToReactiveCommand<Unit>(async (unit, cancellationToken) =>
                 {
                     _notificationService.ShowToast(Language.ToastNotification_Uploading_draft_collection_revision___);
-                    
+
                     _ = await CollectionCreator.UploadDraftRevision(serviceProvider, collectionGroupId.Value.Value, cancellationToken);
                     HasOutstandingChanges.Value = false;
-                    
+
                     _notificationService.ShowToast(Language.ToastNotification_Draft_revision_uploaded_successfully, ToastNotificationVariant.Success);
                 }, maxSequential: 1, configureAwait: false
             );
@@ -262,7 +262,7 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
             CommandUploadAndPublishRevision = IsCollectionUploaded.ToReactiveCommand<Unit>(async (unit, cancellationToken) =>
                 {
                     _notificationService.ShowToast(Language.ToastNotification_Uploading_new_collection_revision___);
-                    
+
                     _ = await CollectionCreator.UploadAndPublishRevision(serviceProvider, collectionGroupId.Value.Value, cancellationToken);
                     HasOutstandingChanges.Value = false;
 
@@ -345,7 +345,7 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                     var result = await CollectionCreator.ChangeCollectionStatus(serviceProvider, collectionGroupId.Value.Value, CollectionStatus.Value,
                         cancellationToken
                     );
-                    
+
                     if (result.TryGetData(out var data))
                     {
                         var newStatus = data switch
@@ -408,15 +408,15 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                 }
             );
 
-            var canDelete = CollectionDeleteHelpers.ObserveCanDeleteCollection(collectionGroupId.Value, _connection)
+            var canDelete = CollectionDeleteHelpers.ObserveCanDeleteCollection(collectionGroupId.Value, _connection, Activator)
                 .ToObservable();
 
             CommandDeleteGroup = canDelete.ToReactiveCommand<Unit>(async (_, _) =>
             {
                 var confirmed = await CollectionDeleteHelpers.ShowDeleteConfirmationDialogAsync(collectionGroup.Name, WindowManager);
-                if (confirmed)
+                if (confirmed && await CollectionDeleteHelpers.DeleteCollectionAsync(
+                        collectionGroupId.Value, _loadoutManager, GetWorkspaceController(), _connection, _notificationService).ConfigureAwait(true))
                 {
-                    await CollectionDeleteHelpers.DeleteCollectionAsync(collectionGroupId.Value, _loadoutManager, GetWorkspaceController(), _connection, _notificationService);
                     CommandOpenLibraryPage?.Execute(NavigationInformation.From(OpenPageBehaviorType.ReplaceTab));
                 }
             });
@@ -481,7 +481,7 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                 {
                     var group = viewModFilesArgumentsSubject.Value;
                     if (!group.HasValue) return;
-                    
+
                     OpenViewModFilesPage(group.Value, info, GetWorkspaceController(), _connection);
                 },
                 false
@@ -512,7 +512,7 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                         .ToArray();
 
                     if (ids.Length == 0) return;
-                    
+
                     var result = await ShowUninstallModsConformationDialog(ids, windowManager, _connection);
                     if (result.ButtonId != ButtonDefinitionId.Accept) return;
 
@@ -531,31 +531,31 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                 Adapter.MessageSubject.SubscribeAwait(async (message, cancellationToken) =>
                     {
                         await message.Match<Task>(
-                            toggleEnableStateMessage => 
+                            toggleEnableStateMessage =>
                                 HandleToggleItemEnabledState(toggleEnableStateMessage.Ids, _connection),
                             openCollectionMessage =>
                             {
-                                HandleOpenItemCollectionPage(openCollectionMessage.Ids, 
-                                    openCollectionMessage.NavigationInformation, 
+                                HandleOpenItemCollectionPage(openCollectionMessage.Ids,
+                                    openCollectionMessage.NavigationInformation,
                                     loadoutId, GetWorkspaceController(), _connection);
                                 return Task.CompletedTask;
                             },
                             viewModPageMessage =>
                             {
-                                HandleOpenModPageFor(viewModPageMessage.Ids, _connection, 
-                                    _serviceProvider.GetRequiredService<IOSInterop>(), 
+                                HandleOpenModPageFor(viewModPageMessage.Ids, _connection,
+                                    _serviceProvider.GetRequiredService<IOSInterop>(),
                                     cancellationToken);
                                 return Task.CompletedTask;
                             },
                             viewModFilesMessage =>
                             {
-                                HandleViewModFiles(viewModFilesMessage.Ids, 
-                                    viewModFilesMessage.NavigationInformation, 
+                                HandleViewModFiles(viewModFilesMessage.Ids,
+                                    viewModFilesMessage.NavigationInformation,
                                     _connection, GetWorkspaceController());
                                 return Task.CompletedTask;
                             },
                             uninstallItemMessage => HandleUninstallItem(uninstallItemMessage.Ids, windowManager, _connection)
-                        );
+                        ).ConfigureAwait(true);
                     }, awaitOperation: AwaitOperation.Parallel, configureAwait: false
                 ).AddTo(disposables);
 
@@ -568,7 +568,8 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                         .Count()
                     )
                     .ObserveOnUIThreadDispatcher()
-                    .Subscribe(this, (count, self) => self.SelectionCount.Value = count);
+                    .Subscribe(this, static (count, self) => self.SelectionCount.Value = count)
+                    .AddTo(disposables);
 
                 // Compute the target group for the ViewFilesCommand
                 Adapter.SelectedModels
@@ -664,7 +665,7 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
     {
         if (ids.Length == 0) return;
         var loadoutItemId = ids.First();
-        
+
         LibraryLinkedLoadoutItem.TryGet(connection.Db, loadoutItemId.Value, out var linkedItem);
         if (linkedItem is null) return;
         var libraryItem = linkedItem.Value.LibraryItemId;
@@ -771,12 +772,12 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
         var behavior = workspaceController.GetOpenPageBehavior(pageData, navInfo);
         workspaceController.OpenPage(workspaceController.ActiveWorkspaceId, pageData, behavior);
     }
-    
+
     public static void HandleViewModFiles(LoadoutItemId[] ids, NavigationInformation navInfo, IConnection connection, IWorkspaceController workspaceController)
     {
         if (ids.Length == 0) return;
         var loadoutItemId = ids.First();
-        
+
         var group = LoadoutItemGroup.Load(connection.Db, loadoutItemId);
 
         OpenViewModFilesPage(group, navInfo, workspaceController, connection);
@@ -797,7 +798,7 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                 IsReadOnly = isReadonly,
             },
         };
-       
+
         var behavior = workspaceController.GetOpenPageBehavior(pageData, navInfo);
         workspaceController.OpenPage(workspaceController.ActiveWorkspaceId, pageData, behavior);
     }
@@ -805,25 +806,25 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
     public static async Task HandleUninstallItem(LoadoutItemId[] ids, IWindowManager windowManager, IConnection connection)
     {
         if (ids.Length == 0) return;
-        
+
         var removableIds = ids
             .ToHashSet()
             .Where(id => !IsRequired(id, connection))
             .Select(x => (LoadoutItemGroupId)x.Value)
             .ToArray();
-        
+
         if (removableIds.Length == 0) return;
-        
+
         var result = await ShowUninstallModsConformationDialog(removableIds, windowManager, connection);
 
         if (result.ButtonId != ButtonDefinitionId.Accept) return;
-        
+
 
         using var tx = connection.BeginTransaction();
-        
+
         foreach (var itemId in removableIds)
             tx.Delete(itemId, recursive: true);
-        
+
         await tx.Commit();
     }
 

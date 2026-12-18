@@ -2,6 +2,7 @@ using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
 using NexusMods.MnemonicDB.Abstractions.Attributes;
+using NexusMods.MnemonicDB.Abstractions.ElementComparers;
 using NexusMods.MnemonicDB.Abstractions.Models;
 
 namespace NexusMods.Abstractions.Collections;
@@ -29,8 +30,14 @@ public partial class NexusCollectionLoadoutGroup : IModelDefinition
     /// </summary>
     public static readonly ReferenceAttribute<NexusModsCollectionLibraryFile> LibraryFile = new(Namespace, nameof(LibraryFile));
 
+    /// <summary>Removed when the initial installation and its load order have both completed.</summary>
+    public static PendingCollectionStep<Null> SetupPending { get; } = new("collection.setup.v1", static _ => "{}");
+
     public partial struct ReadOnly
     {
+        /// <summary>Initial installation still needs to apply the collection rules.</summary>
+        public bool IsSetupPending => this.Contains(SetupPending);
+
         public IEnumerable<NexusCollectionItemLoadoutGroup.ReadOnly> GetCollectionItems()
         {
             return Db

@@ -13,27 +13,21 @@ namespace NexusMods.App.UI;
 ///     there is already a game running; however the necessary calculation for this
 ///     can be prohibitively expensive. Therefore we re-use the logic inside this class.
 /// </remarks>
-public class GameRunningTracker
+public sealed class GameRunningTracker : IDisposable
 {
+    private readonly IObservableCache<IJob, JobId> _running;
     private readonly IObservable<bool> _observable;
-    
+
     /// <summary>
-    /// Retrieves the current state of the game running tracker,
-    /// with the current state being immediately emitted as the first item.
+    /// Each subscriber receives the current state, including changes while no buttons were visible.
     /// </summary>
     public IObservable<bool> GetWithCurrentStateAsStarting() => _observable;
 
     public GameRunningTracker(IJobMonitor monitor)
     {
-        // Note(sewer): Yes, this technically can lead to a race condition;
-        // however it's not possible to start a game before activating GameRunningTracker 
-        // singleton for an end user.
-        var numRunning = monitor.Jobs.Count(x => x is { Definition: IRunGameTool } && x.Status.IsActive());
-        _observable = monitor.GetObservableChangeSet<IRunGameTool>()
-            .TransformOnObservable(job => job.ObservableStatus)
-            .QueryWhenChanged(query => query.Items.Any(x => x.IsActive()))
-            .StartWith(numRunning > 0)
-            .Replay(1)
-            .RefCount();
+        _running = monitor.ObserveActiveJobs<IRunGameTool>().AsObservableCache(applyLocking: true);
+        _observable = _running.CountChanged.Select(static count => count > 0).DistinctUntilChanged();
     }
+
+    public void Dispose() => _running.Dispose();
 }

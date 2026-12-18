@@ -62,9 +62,9 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
     public ReactiveCommand<Unit> InstallSelectedItemsWithAdvancedInstallerCommand { get; }
 
     public ReactiveCommand<Unit> UpdateSelectedItemsCommand { get; }
-    
+
     public ReactiveCommand<Unit> RemoveSelectedItemsCommand { get; }
-    
+
     public ReactiveCommand<Unit> DeselectItemsCommand { get; }
 
     public ReactiveCommand<Unit> OpenFilePickerCommand { get; }
@@ -73,9 +73,9 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
     public ReactiveCommand<Unit> OpenNexusModsCollectionsCommand { get; }
 
     [Reactive] public int SelectionCount { get; private set; }
-    
+
     [Reactive] public int UpdatableSelectionCount { get; private set; }
-    
+
     [Reactive] public bool HasMultipleUpdates { get; private set; }
 
     [Reactive] public bool IsUpdatingAll { get; private set; }
@@ -119,14 +119,14 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
 
         var loadout = Loadout.Load(_connection.Db, loadoutId);
         var libraryFilter = new LibraryFilter(loadout, loadout.InstallationInstance.Game);
-        
+
         Adapter = new LibraryTreeDataGridAdapter(serviceProvider, libraryFilter);
 
         _advancedInstaller = serviceProvider.GetRequiredKeyedService<ILibraryItemInstaller>("AdvancedManualInstaller_Direct");
 
         TabTitle = Language.LibraryPageTitle;
         TabIcon = IconValues.LibraryOutline;
-        
+
         _loadout = Loadout.Load(_connection.Db, loadoutId.Value);
         var game = _loadout.InstallationInstance.Game;
 
@@ -152,7 +152,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
         var hasSelection = Adapter.SelectedModels
             .ObserveCountChanged()
             .Select(count => count > 0);
-        
+
         InstallSelectedItemsCommand = hasSelection.ToReactiveCommand<Unit>(
             executeAsync: (_, cancellationToken) => InstallSelectedItems(useAdvancedInstaller: false, cancellationToken),
             awaitOperation: AwaitOperation.Parallel,
@@ -248,7 +248,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
             ).AddTo(disposables);
 
             LoadoutQueries2.MutableCollections(_connection, _loadout.LoadoutId)
-                .Observe(r => r.GroupId)
+                .ObserveWhileSubscribed(r => r.GroupId)
                 .Transform(r => new InstallationTarget(r.GroupId, r.Name))
                 .SortBy(target => target.Id.Value.Value)
                 .DistinctUntilChanged()
@@ -271,12 +271,12 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
                 .Bind(out _collections)
                 .Subscribe()
                 .AddTo(disposables);
-            
+
             // Update the selection count based on the selected models
             Adapter.SelectedModels
                 .ObserveChanged()
                 .ObserveOnUIThreadDispatcher()
-                .Subscribe(_ => 
+                .Subscribe(_ =>
                 {
                     SelectionCount = GetSelectedIds().Length;
                     UpdatableSelectionCount = GetSelectedModelsWithUpdates().Count();
@@ -329,12 +329,12 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
             libraryItemId => OpenModPage(new NexusModsLibraryItem.ReadOnly(_connection.Db, libraryItemId).ModPageMetadataId)
         );
     }
-    
+
     private async ValueTask HandleDeleteItemMessage(DeleteItemMessage deleteItemMessage, CancellationToken cancellationToken)
     {
         var ids = deleteItemMessage.Ids;
         if (ids.Length == 0) return;
-        
+
         var toRemove = ids.Select(id => LibraryItem.Load(_connection.Db, id)).ToArray();
         if (toRemove.SelectMany(_libraryService.LoadoutsWithLibraryItem).Any(x => x.loadout.LoadoutKind == LoadoutKind.Checkpoint))
         {
@@ -345,7 +345,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
 
         _notificationService.ShowToast(Language.ToastNotification_Items_deleted);
     }
-    
+
     private async ValueTask HandleHideUpdatesMessage(HideUpdatesMessage hideUpdatesMessage, CancellationToken cancellationToken)
     {
         var modUpdateFilterService = _serviceProvider.GetRequiredService<IModUpdateFilterService>();
@@ -355,7 +355,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
             {
                 // Handle hiding/showing updates for a mod page
                 // First get all library items we have that come from the mod page.
-                var allLibraryFilesForThisMod =  NexusModsLibraryItem.All(_connection.Db)
+                var allLibraryFilesForThisMod = NexusModsLibraryItem.All(_connection.Db)
                     .Where(x => x.ModPageMetadataId == modPageId)
                     .Select(x => x.FileMetadata)
                     .ToArray();
@@ -407,7 +407,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
                 else
                     await modUpdateFilterService.HideFilesAsync(allVersions.Select(x => x.Uid));
             }
-        );
+        ).ConfigureAwait(true);
     }
 
     private ValueTask OpenModPage(NexusModsModPageMetadataId modPageMetadataId)
@@ -433,7 +433,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
             body: (i, innerCancellationToken) => InstallLibraryItem(items[i], _loadout, targetLoadoutGroup, innerCancellationToken, useAdvancedInstaller),
             cancellationToken: cancellationToken
         );
-        
+
         var targetCollection = LoadoutItem.Load(db, targetLoadoutGroup);
     }
 
@@ -446,7 +446,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
 
         return ids;
     }
-    
+
     private static IEnumerable<LibraryItemId> GetLibraryItemIds(CompositeItemModel<EntityId> itemModel)
     {
         return itemModel.Get<LibraryComponents.LibraryItemIds>(LibraryColumns.Actions.LibraryItemIdsComponentKey).ItemIds;
@@ -479,7 +479,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
         try
         {
             await _loadoutManager.InstallItem(libraryItem, loadout, parent: targetLoadoutGroup, installer: useAdvancedInstaller ? _advancedInstaller : null);
-            var targetCollection  = LoadoutItem.Load(_connection.Db, targetLoadoutGroup);
+            var targetCollection = LoadoutItem.Load(_connection.Db, targetLoadoutGroup);
         }
         catch (OperationCanceledException)
         {
@@ -499,7 +499,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
             return;
         }
         await LibraryItemRemover.RemoveAsync(_connection, _serviceProvider.GetRequiredService<IOverlayController>(), _libraryService, toRemove);
-        
+
         _notificationService.ShowToast(Language.ToastNotification_Items_deleted);
     }
 
@@ -572,7 +572,7 @@ public class LibraryTreeDataGridAdapter :
 
     public Subject<OneOf<InstallMessage, UpdateMessage, ViewChangelogMessage, ViewModPageMessage, HideUpdatesMessage, DeleteItemMessage>> MessageSubject { get; } = new();
 
-    public LibraryTreeDataGridAdapter(IServiceProvider serviceProvider, LibraryFilter libraryFilter) : base(serviceProvider)
+    public LibraryTreeDataGridAdapter(IServiceProvider serviceProvider, LibraryFilter libraryFilter) : base(serviceProvider, yieldToInput: true)
     {
         _libraryFilter = libraryFilter;
         _libraryDataProviders = serviceProvider.GetServices<ILibraryDataProvider>().ToArray();
@@ -584,10 +584,16 @@ public class LibraryTreeDataGridAdapter :
         return _libraryDataProviders.Select(x => x.ObserveLibraryItems(_libraryFilter)).MergeChangeSets();
     }
 
-    protected override void BeforeModelActivationHook(CompositeItemModel<EntityId> model)
+    protected override void BindRowCommands(CompositeItemModel<EntityId> model)
     {
-        base.BeforeModelActivationHook(model);
+        ArgumentNullException.ThrowIfNull(model);
+        BindInstallationCommands(model);
+        BindDetailsCommands(model);
+        BindRemovalCommands(model);
+    }
 
+    private void BindInstallationCommands(CompositeItemModel<EntityId> model)
+    {
         model.SubscribeToComponentAndTrack<LibraryComponents.InstallAction, LibraryTreeDataGridAdapter>(
             key: LibraryColumns.Actions.InstallComponentKey,
             state: this,
@@ -613,20 +619,24 @@ public class LibraryTreeDataGridAdapter :
             })
         );
 
-        static OneOf<NexusModsModPageMetadataId, NexusModsLibraryItemId> GetModPageIdOneOfType(IDb db, EntityId entityId)
-        {
-            var modPageMetadata = NexusModsModPageMetadata.Load(db, entityId);
-            if (modPageMetadata.IsValid())
-                return OneOf<NexusModsModPageMetadataId, NexusModsLibraryItemId>.FromT0(modPageMetadata.Id);
-                
-            // Try to load as NexusModsLibraryItem
-            var libraryItem = NexusModsLibraryItem.Load(db, entityId);
-            if (libraryItem.IsValid())
-                return OneOf<NexusModsModPageMetadataId, NexusModsLibraryItemId>.FromT1(libraryItem.Id);
-            
-            throw new Exception("Unknown type of entity for ViewChangelogAction: " + entityId);
-        }
+    }
 
+    private static OneOf<NexusModsModPageMetadataId, NexusModsLibraryItemId> GetModPageIdOneOfType(IDb db, EntityId entityId)
+    {
+        var modPageMetadata = NexusModsModPageMetadata.Load(db, entityId);
+        if (modPageMetadata.IsValid())
+            return OneOf<NexusModsModPageMetadataId, NexusModsLibraryItemId>.FromT0(modPageMetadata.Id);
+
+        // Try to load as NexusModsLibraryItem
+        var libraryItem = NexusModsLibraryItem.Load(db, entityId);
+        if (libraryItem.IsValid())
+            return OneOf<NexusModsModPageMetadataId, NexusModsLibraryItemId>.FromT1(libraryItem.Id);
+
+        throw new InvalidOperationException($"Unknown library entry {entityId} for mod details.");
+    }
+
+    private void BindDetailsCommands(CompositeItemModel<EntityId> model)
+    {
         model.SubscribeToComponentAndTrack<LibraryComponents.ViewChangelogAction, LibraryTreeDataGridAdapter>(
             key: LibraryColumns.Actions.ViewChangelogComponentKey,
             state: this,
@@ -634,7 +644,7 @@ public class LibraryTreeDataGridAdapter :
             {
                 var (self, model, _) = state;
                 var entityId = model.Key;
-                
+
                 self.MessageSubject.OnNext(new ViewChangelogMessage(GetModPageIdOneOfType(self._connection.Db, entityId)));
             })
         );
@@ -650,7 +660,11 @@ public class LibraryTreeDataGridAdapter :
                 self.MessageSubject.OnNext(new ViewModPageMessage(GetModPageIdOneOfType(self._connection.Db, entityId)));
             })
         );
-        
+
+    }
+
+    private void BindRemovalCommands(CompositeItemModel<EntityId> model)
+    {
         model.SubscribeToComponentAndTrack<LibraryComponents.DeleteItemAction, LibraryTreeDataGridAdapter>(
             key: LibraryColumns.Actions.DeleteItemComponentKey,
             state: this,
@@ -675,7 +689,7 @@ public class LibraryTreeDataGridAdapter :
             })
         );
     }
-    
+
     private static IEnumerable<LibraryItemId> GetLibraryItemIds(CompositeItemModel<EntityId> itemModel)
     {
         return itemModel.Get<LibraryComponents.LibraryItemIds>(LibraryColumns.Actions.LibraryItemIdsComponentKey).ItemIds;

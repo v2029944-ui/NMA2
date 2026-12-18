@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
+    </PropertyGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="NexusMods.Sdk" />
+        <InternalsVisibleTo Include="NexusMods.App.UI" />
+        <Catalog Include="Resources/UiText*.resx" />
+    </ItemGroup>
+
+    <!-- The former Language class used dotted names and underscores. Keep those names in the same
+         compiled catalog, without maintaining a second translated copy. -->
+    <Target Name="ExpandLegacyResourceKeys" BeforeTargets="AssignTargetPaths"
+            Inputs="LegacyKeys.xslt;@(Catalog)"
+            Outputs="@(Catalog->'$(IntermediateOutputPath)Catalog/%(Filename).resx')">
+        <MakeDir Directories="$(IntermediateOutputPath)Catalog" />
+        <XslTransformation XslInputPath="LegacyKeys.xslt" XmlInputPaths="@(Catalog)"
+                           OutputPaths="@(Catalog->'$(IntermediateOutputPath)Catalog/%(Filename).resx')" />
+    </Target>
+    <Target Name="IncludeCatalog" BeforeTargets="AssignTargetPaths" DependsOnTargets="ExpandLegacyResourceKeys">
+        <ItemGroup>
+            <EmbeddedResource Include="@(Catalog->'$(IntermediateOutputPath)Catalog/%(Filename).resx')">
+                <Link>Resources/%(Filename).resx</Link>
+                <LogicalName>NexusMods.Localization.Resources.%(Filename).resources</LogicalName>
+            </EmbeddedResource>
+            <FileWrites Include="@(Catalog->'$(IntermediateOutputPath)Catalog/%(Filename).resx')" />
+        </ItemGroup>
+    </Target>
+</Project>

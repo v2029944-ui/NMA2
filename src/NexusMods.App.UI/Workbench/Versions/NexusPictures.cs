@@ -1,15 +1,25 @@
+using System.Buffers;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using NexusMods.Paths;
+using NexusMods.Sdk.IO;
 
 namespace NexusMods.App.UI.Workbench;
 
 /// <summary>Optional large images. No account headers, cookies, redirects or signed URLs on disk.</summary>
-internal sealed class NexusPictures(string directory, HttpClient? client = null)
+internal sealed class NexusPictures(AbsolutePath directory, HttpClient? client, MissingPictures missing)
 {
+    private static readonly SearchValues<char> HexDigits = SearchValues.Create("0123456789ABCDEF");
+
+    internal NexusPictures(string directory, HttpClient? client = null)
+        : this(FileSystem.Shared.FromUnsanitizedFullPath(directory), client, new MissingPictures()) { }
+
     private static readonly HttpClient Anonymous = new(new SocketsHttpHandler
     {
-        AllowAutoRedirect = false, UseCookies = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
     });
     private readonly SemaphoreSlim[] _gates = Enumerable.Range(0, 8).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
     private static readonly TimeSpan MaxAge = TimeSpan.FromDays(14);
@@ -19,10 +29,10 @@ internal sealed class NexusPictures(string directory, HttpClient? client = null)
         uri.UserInfo.Length == 0 && uri.Fragment.Length == 0 &&
         (uri.IdnHost == "nexusmods.com" || uri.IdnHost.EndsWith(".nexusmods.com", StringComparison.OrdinalIgnoreCase));
 
-    private string PathFor(Uri uri)
+    private AbsolutePath PathFor(Uri uri)
     {
         var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(uri.AbsoluteUri)));
-        return Path.Combine(directory, digest + ".png");
+        return directory.Combine(digest + ".png");
     }
 
     internal async Task<byte[]?> GetAsync(Uri address, CancellationToken token, bool cachedOnly = false)
@@ -41,15 +51,16 @@ internal sealed class NexusPictures(string directory, HttpClient? client = null)
         byte[]? cached = null;
         try
         {
-            var file = new FileInfo(path);
-            if (file.Exists && file.Length is > 0 and <= PreviewImage.MaxBytes)
+            if (path.FileExists && path.FileInfo.Size.Value is > 0 and <= PreviewImage.MaxBytes)
             {
-                cached = PreviewImage.Render(await File.ReadAllBytesAsync(path, token).ConfigureAwait(false));
-                if (cachedOnly || file.LastWriteTimeUtc > DateTime.UtcNow - MaxAge) return cached;
+                var input = path.Open(FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                await using var cleanup = input.ConfigureAwait(false);
+                cached = PreviewImage.Render(await PreviewImage.ReadAsync(input, token).ConfigureAwait(false));
+                if (cachedOnly || path.FileInfo.LastWriteTimeUtc > DateTime.UtcNow - MaxAge) return cached;
             }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { }
-        if (cachedOnly) return null;
+        if (cachedOnly || missing.Contains(path.FileName.ToString())) return cached;
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(9));
@@ -57,6 +68,11 @@ internal sealed class NexusPictures(string directory, HttpClient? client = null)
         {
             using var response = await (client ?? Anonymous)
                 .GetAsync(address, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+            if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
+            {
+                missing.Record(path.FileName.ToString());
+                return cached;
+            }
             if (response.StatusCode != HttpStatusCode.OK || response.Content.Headers.ContentLength > PreviewImage.MaxBytes)
                 return cached;
             await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
@@ -73,25 +89,19 @@ internal sealed class NexusPictures(string directory, HttpClient? client = null)
         }
     }
 
-    private async Task RememberAsync(string path, byte[] picture, CancellationToken token)
+    private async Task RememberAsync(AbsolutePath path, byte[] picture, CancellationToken token)
     {
         try
         {
-            var folder = Directory.CreateDirectory(directory);
-            var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try
-            {
-                await File.WriteAllBytesAsync(temp, picture, token).ConfigureAwait(false);
-                File.Move(temp, path, overwrite: true);
-            }
-            finally { File.Delete(temp); }
+            await LocalFiles.ReplaceAsync(path, picture, token).ConfigureAwait(false);
 
             long total = 0;
-            foreach (var file in folder.EnumerateFiles("*.png").Where(f => f.Name.Length == 68 &&
-                         f.Name.AsSpan(0, 64).IndexOfAnyExcept("0123456789ABCDEF") < 0)
-                     .OrderByDescending(f => f.LastWriteTimeUtc))
+            foreach (var file in directory.EnumerateFiles("*.png", false).Where(f => f.FileName.Length == 68 &&
+                         f.FileName.AsSpan(0, 64).IndexOfAnyExcept(HexDigits) < 0)
+                     .OrderByDescending(f => f.FileInfo.LastWriteTimeUtc))
             {
-                total += file.Length;
+                token.ThrowIfCancellationRequested();
+                total += (long)file.FileInfo.Size.Value;
                 if (total > Budget) file.Delete();
             }
         }

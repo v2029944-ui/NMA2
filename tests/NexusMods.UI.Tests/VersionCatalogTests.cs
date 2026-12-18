@@ -26,6 +26,7 @@ using NexusMods.StandardGameLocators.TestHelpers;
 
 namespace NexusMods.UI.Tests;
 
+[Collection("NMA2 batch database")]
 public class VersionCatalogTests(IServiceProvider services)
 {
     [Theory]

@@ -10,20 +10,18 @@ namespace NexusMods.App.UI.Settings;
 public record LanguageSettings : ISettings
 {
     [JsonConverter(typeof(CultureInfoConverter))]
-    public CultureInfo UICulture { get; set; } = CultureInfo.GetCultureInfo("ru-RU");
+    public CultureInfo UICulture { get; set; } = DefaultCulture(CultureInfo.InstalledUICulture);
 
     private static readonly CultureInfo[] SupportedLanguages;
 
     static LanguageSettings()
     {
-        // TODO: dynamically get allowed values
-
-        // check language tags from https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-lcid/a9eac961-e77d-41a6-90a5-ce1a8b0cdb9c
         CultureInfo[] supportedLanguages =
         [
             new("en"),      // English
             new("pl"),      // Polish
             new("de"),      // German
+            new("fr"),      // French
             new("it"),      // Italian
             new("pt-br"),   // Portuguese (Brazil)
             new("uk"),      // Ukrainian
@@ -33,6 +31,18 @@ public record LanguageSettings : ISettings
 
         Array.Sort(supportedLanguages, (a, b) => string.Compare(a.NativeName, b.NativeName, StringComparison.InvariantCulture));
         SupportedLanguages = supportedLanguages;
+    }
+
+    internal static CultureInfo DefaultCulture(CultureInfo system)
+    {
+        // Persisted settings replace this initializer. Only use a regional translation for
+        // its own locale (pt-BR, for example, is not a neutral Portuguese translation).
+        for (var culture = system; culture.Name.Length != 0; culture = culture.Parent)
+        {
+            var match = SupportedLanguages.FirstOrDefault(candidate => candidate.Equals(culture));
+            if (match != null) return match;
+        }
+        return CultureInfo.GetCultureInfo("en");
     }
 
     public static ISettingsBuilder Configure(ISettingsBuilder settingsBuilder)

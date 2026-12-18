@@ -6,9 +6,11 @@
                                 xmlns:settings="clr-namespace:NexusMods.App.UI.Pages.Settings"
                                 xmlns:icons="clr-namespace:NexusMods.UI.Sdk.Icons;assembly=NexusMods.UI.Sdk"
                                 xmlns:resources="clr-namespace:NexusMods.App.UI.Resources"
+                                xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
                                 xmlns:controls="clr-namespace:NexusMods.App.UI.Controls"
                                 xmlns:pageHeader="clr-namespace:NexusMods.App.UI.Controls.PageHeader"
-                                xmlns:ui="clr-namespace:NexusMods.UI.Sdk;assembly=NexusMods.UI.Sdk"
+                                xmlns:entries="clr-namespace:NexusMods.App.UI.Controls.Settings.SettingEntries"
+                                xmlns:sections="clr-namespace:NexusMods.App.UI.Controls.Settings.Section"
                                 mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
                                 x:Class="NexusMods.App.UI.Pages.Settings.SettingsView">
 
@@ -25,7 +27,19 @@
                 BorderThickness="0,1,0,0"
                 BorderBrush="{StaticResource StrokeTranslucentWeakBrush}"
                 Classes="Footer">
-            <StackPanel>
+            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" Margin="18,12">
+                <TextBlock x:Name="TransferStatus" Grid.ColumnSpan="2" TextWrapping="Wrap"
+                           Margin="0,0,0,8" IsVisible="False" />
+                <WrapPanel x:Name="TransferBar" Grid.Row="1" VerticalAlignment="Center"
+                           ToolTip.Tip="{x:Static loc:UiText.PreferencesDetails}">
+                    <controls:StandardButton x:Name="ImportButton" Text="{x:Static loc:UiText.ImportPreferences}"
+                                             Type="Tertiary" Fill="Weak" Size="Small" Margin="0,2,8,2"
+                                             Click="ImportPreferences" />
+                    <controls:StandardButton x:Name="ExportButton" Text="{x:Static loc:UiText.Export}"
+                                             Type="Tertiary" Fill="Weak" Size="Small" Margin="0,2,8,2"
+                                             Click="ExportPreferences" />
+                </WrapPanel>
+                <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <controls:StandardButton x:Name="CancelButton"
                                          Text="{x:Static resources:Language.DialogButton_Discard}"
                                          Type="Tertiary"
@@ -36,7 +50,8 @@
                                          Type="Primary"
                                          Fill="Strong"
                                          Size="Small" />
-            </StackPanel>
+                </StackPanel>
+            </Grid>
         </Border>
 
 
@@ -61,11 +76,14 @@
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
 
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type ui:IViewModelInterface}">
-                                    <reactiveUi:ViewModelViewHost ViewModel="{CompiledBinding .}" />
+                            <ItemsControl.DataTemplates>
+                                <DataTemplate DataType="{x:Type sections:ISettingSectionViewModel}">
+                                    <sections:SettingSectionView />
                                 </DataTemplate>
-                            </ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type entries:ISettingEntryViewModel}">
+                                    <entries:SettingEntryView />
+                                </DataTemplate>
+                            </ItemsControl.DataTemplates>
                         </ItemsControl>
                     </Grid>
                 </ScrollViewer>

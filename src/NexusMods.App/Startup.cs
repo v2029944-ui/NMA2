@@ -19,27 +19,27 @@ public class Startup
 {
     private static bool _hasBeenSetup = false;
 #pragma warning disable CS0028 // Disables warning about not being a valid entry point
-    
+
     /// <summary>
     /// Main entry point for the application, the application loop will only exit when the token is cancelled.
     /// </summary>
-    public static void Main(IServiceProvider provider, string[] args)
+    public static int Main(IServiceProvider provider, string[] args)
     {
         if (_hasBeenSetup)
             throw new InvalidOperationException("Startup has already been called!");
-        
+
         _hasBeenSetup = true;
         var logger = provider.GetRequiredService<ILogger<Startup>>();
         logger.LogInformation("Version: {Version} Commit: {CommitHash} Build Date: {BuildDate}", ApplicationConstants.Version, ApplicationConstants.CommitHash, ApplicationConstants.BuildDate);
 
         var builder = BuildAvaloniaApp(provider);
-        
+
         // NOTE(erri120): DI is lazy by default and these services
         // do additional initialization inside their constructors.
 
         try
         {
-            builder.StartWithClassicDesktopLifetime(args);
+            return builder.StartWithClassicDesktopLifetime(args);
         }
         catch (Exception e)
         {
@@ -80,7 +80,7 @@ public class Startup
 
         Locator.CurrentMutable.UnregisterCurrent(typeof(IViewLocator));
         Locator.CurrentMutable.Register(serviceProvider.GetRequiredService<InjectedViewLocator>, typeof(IViewLocator));
-        
+
         Locator.CurrentMutable.RegisterConstant<IBindingTypeConverter>(new SizeToStringTypeConverter());
 
         return app;

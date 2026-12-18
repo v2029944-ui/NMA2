@@ -2,6 +2,7 @@ mod archive;
 mod dependencies;
 mod manifest;
 mod paths;
+mod release;
 mod report;
 
 use archive::scan;
@@ -40,7 +41,7 @@ fn analyze(request: &Request, mut progress: impl FnMut(usize)) -> Report {
     report
 }
 
-fn run(input: impl Read, mut output: impl Write) -> Result<(), &'static str> {
+fn read_request<T: serde::de::DeserializeOwned>(input: impl Read) -> Result<T, &'static str> {
     let mut bytes = Vec::new();
     input
         .take(MAX_INPUT + 1)
@@ -49,7 +50,11 @@ fn run(input: impl Read, mut output: impl Write) -> Result<(), &'static str> {
     if bytes.len() > MAX_INPUT as usize {
         return Err("inputLimit");
     }
-    let request: Request = serde_json::from_slice(&bytes).map_err(|_| "json")?;
+    serde_json::from_slice(&bytes).map_err(|_| "json")
+}
+
+fn run(input: impl Read, mut output: impl Write) -> Result<(), &'static str> {
+    let request: Request = read_request(input)?;
     if request.version != PROTOCOL || !(1..=MAX_PACKAGES).contains(&request.paths.len()) {
         return Err("request");
     }
@@ -62,7 +67,13 @@ fn run(input: impl Read, mut output: impl Write) -> Result<(), &'static str> {
 
 fn main() {
     // No paths, manifests or other user data in diagnostics.
-    if let Err(code) = run(io::stdin().lock(), io::BufWriter::new(io::stdout().lock())) {
+    let input = io::stdin().lock();
+    let result = match std::env::args_os().nth(1) {
+        Some(arg) if arg == "--verify-release" => release::verify(input),
+        Some(_) => Err("command"),
+        None => run(input, io::BufWriter::new(io::stdout().lock())),
+    };
+    if let Err(code) = result {
         eprintln!("nma2-engine: {code}");
         std::process::exit(2);
     }

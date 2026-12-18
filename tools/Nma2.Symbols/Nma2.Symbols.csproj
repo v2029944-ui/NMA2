@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    </PropertyGroup>
+    <ItemGroup>
+        <Reference Include="Microsoft.CodeAnalysis" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
+        <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
+        <PackageReference Include="NexusMods.MnemonicDB.SourceGenerator" PrivateAssets="all" GeneratePathProperty="true" />
+        <Reference Include="NexusMods.MnemonicDB.SourceGenerator"
+                   HintPath="$(PkgNexusMods_MnemonicDB_SourceGenerator)/analyzers/dotnet/cs/NexusMods.MnemonicDB.SourceGenerator.dll" />
+        <!-- Reuse the exact Cecil build already used by ReactiveUI.Fody. -->
+        <PackageReference Include="Fody" PrivateAssets="all" GeneratePathProperty="true" ExcludeAssets="build;buildTransitive" />
+        <Reference Include="Mono.Cecil" HintPath="$(PkgFody)/netstandardtask/Mono.Cecil.dll" />
+    </ItemGroup>
+</Project>

@@ -1,4 +1,7 @@
+using System.Text;
 using System.Text.Json;
+using NexusMods.Paths;
+using NexusMods.Sdk.IO;
 using DynamicData.Kernel;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
@@ -25,22 +28,32 @@ public class OAuth
     private static string? DefaultClient => RegisteredClient(AppContext.BaseDirectory,
         Environment.GetEnvironmentVariable("NMA2_OAUTH_CLIENT_ID"));
 
-    internal static string? RegisteredClient(string directory, string? configured)
+    internal static string? RegisteredClient(string directory, string? configured) =>
+        RegisteredClient(FileSystem.Shared.FromUnsanitizedFullPath(directory), configured);
+
+    internal static string? RegisteredClient(AbsolutePath directory, string? configured)
     {
         if (Valid(configured)) return configured;
-        try { return ReadClient(Path.Combine(directory, RegistrationFile)); }
+        try { return ReadClient(directory.Combine(RegistrationFile)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    private static string? ReadClient(string path)
+    private static string? ReadClient(AbsolutePath path)
     {
-        var file = new FileInfo(path);
-        if (!file.Exists || file.Length > 256) return null;
-        var value = File.ReadAllText(path).Trim();
-        return Valid(value) ? value : null;
+        if (!path.FileExists) return null;
+        try
+        {
+            var bytes = LocalFiles.ReadBounded(path, 256);
+            var value = Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF').Trim();
+            return Valid(value) ? value : null;
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
     }
 
-    private readonly string? _directory;
+    private readonly AbsolutePath? _directory;
     public string? ClientId { get; private set; }
     public bool Ready => Valid(ClientId);
     private static bool Valid(string? value) => value is { Length: > 0 and <= 200 } &&
@@ -50,24 +63,14 @@ public class OAuth
     {
         var value = clientId?.Trim();
         if (!string.IsNullOrWhiteSpace(value) && !Valid(value)) throw new ArgumentException("Invalid client ID");
-        if (_directory != null)
+        if (_directory is { } directory)
         {
-            var file = Path.Combine(_directory, "OAuth.client");
+            var file = directory.Combine("OAuth.client");
             if (string.IsNullOrEmpty(value))
             {
-                if (Directory.Exists(_directory)) File.Delete(file);
+                if (file.FileExists) file.Delete();
             }
-            else
-            {
-                Directory.CreateDirectory(_directory);
-                var tmp = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                try
-                {
-                    File.WriteAllText(tmp, value);
-                    File.Move(tmp, file, overwrite: true);
-                }
-                finally { File.Delete(tmp); }
-            }
+            else LocalFiles.Replace(file, Encoding.UTF8.GetBytes(value));
         }
         ClientId = string.IsNullOrWhiteSpace(value) ? DefaultClient : value;
     }
@@ -88,6 +91,12 @@ public class OAuth
         HttpClient http,
         IIDGenerator idGenerator,
         IOSInterop os, string? directory = null)
+        : this(jobMonitor, logger, http, idGenerator, os,
+            directory == null ? (AbsolutePath?)null : FileSystem.Shared.FromUnsanitizedFullPath(directory))
+    { }
+
+    internal OAuth(IJobMonitor jobMonitor, ILogger<OAuth> logger, HttpClient http, IIDGenerator idGenerator,
+        IOSInterop os, AbsolutePath? directory)
     {
         _jobMonitor = jobMonitor;
         _logger = logger;
@@ -99,7 +108,7 @@ public class OAuth
         if (directory == null) return;
         try
         {
-            ClientId = ReadClient(Path.Combine(directory, "OAuth.client")) ?? ClientId;
+            ClientId = ReadClient(directory.Value.Combine("OAuth.client")) ?? ClientId;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -126,7 +135,7 @@ public class OAuth
         var res = await job;
         return res.ValueOrDefault();
     }
-    
+
     /// <summary>
     /// Add a new url as a response to an OAuth request
     /// </summary>

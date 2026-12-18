@@ -8,7 +8,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:reactiveUi="http://reactiveui.net"
-    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:resources="clr-namespace:NexusMods.App.UI.Resources"
     xmlns:myGames="clr-namespace:NexusMods.App.UI.Pages.MyGames"
@@ -61,6 +61,12 @@
                         </controls:EmptyState.Subtitle>
 
                         <StackPanel Spacing="24" Margin="0,16,0,0">
+                            <TextBlock x:Name="DetectionNotice"
+                                       x:DataType="myGames:IMyGamesViewModel"
+                                       Text="{CompiledBinding DetectionStatus}"
+                                       Theme="{StaticResource BodyMDNormalTheme}"
+                                       Foreground="{StaticResource WarningStrongBrush}"
+                                       TextWrapping="Wrap" />
                             <ItemsControl
                                 x:Name="DetectedGamesItemsControl">
                                 <ItemsControl.ItemsPanel>

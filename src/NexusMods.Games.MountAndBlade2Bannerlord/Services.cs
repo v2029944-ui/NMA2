@@ -13,7 +13,7 @@ public static class Services
     public static IServiceCollection AddMountAndBlade2Bannerlord(this IServiceCollection services)
     {
         return services
-            .AddGame<Bannerlord>()
+            .AddGameIntegration<Bannerlord>()
             .AddSingleton<IModManifestReader, ModuleManifestReader>()
             .AddSingleton<ITool, BannerlordRunGameTool>()
 
@@ -26,14 +26,14 @@ public static class Services
             // Attributes
             .AddBannerlordModuleLoadoutItemModel()
             .AddModuleInfoFileLoadoutFileModel()
-   
+
             // Misc
             .AddSettings<BannerlordSettings>()
             .AddSingleton<LauncherManagerFactory>()
             .AddSingleton<FileSystemProvider>()
             .AddSingleton<NotificationProvider>()
             .AddSingleton<DialogProvider>()
-            
+
             // Pipelines
             .AddPipelines();
     }

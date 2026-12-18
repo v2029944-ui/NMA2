@@ -28,7 +28,7 @@
     </Design.DataContext>
 
     <Grid>
-        <Grid x:Name="ManagerFrame" ColumnDefinitions="72,232,*" RowDefinitions="Auto,*">
+        <Grid x:Name="ManagerFrame" ColumnDefinitions="72,232,*" RowDefinitions="Auto,Auto,*">
             <Border x:Name="TopBarBorder"
                     Grid.Column="1"
                     Grid.ColumnSpan="2"
@@ -39,19 +39,21 @@
             <Border x:Name="SpineBorder"
                     Grid.Column="0"
                     Grid.Row="0"
-                    Grid.RowSpan="2">
+                    Grid.RowSpan="3">
                 <reactiveUi:ViewModelViewHost x:Name="SpineViewModelHost" />
             </Border>
 
+            <windows:NxmPrompt x:Name="LinkPrompt" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" />
+
             <Border x:Name="LeftMenuBorder"
                     Grid.Column="1"
-                    Grid.Row="1">
+                    Grid.Row="2">
                 <reactiveUi:ViewModelViewHost x:Name="LeftMenuViewModelHost" />
             </Border>
 
             <Border x:Name="WorkspacesBorder"
                     Grid.Column="2"
-                    Grid.Row="1"
+                    Grid.Row="2"
                     Padding="0,0,12,12">
 
                 <workspace:WorkspaceView x:Name="WorkspaceView" />

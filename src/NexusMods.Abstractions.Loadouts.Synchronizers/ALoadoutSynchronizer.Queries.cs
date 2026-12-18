@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using NexusMods.Hashing.xxHash3;
 using NexusMods.HyperDuck;
 using NexusMods.MnemonicDB.Abstractions;
@@ -7,12 +8,40 @@ using NexusMods.Sdk.Loadouts;
 
 namespace NexusMods.Abstractions.Loadouts.Synchronizers;
 
+using WinningFile = (EntityId Id, Hash Hash, Size Size, LocationId Location, RelativePath Path, string ItemType);
+
 public partial class ALoadoutSynchronizer
 {
-    private static Query<(EntityId Id, Hash Hash, Size Size, LocationId Location, RelativePath Path, string ItemType)> WinningFilesQuery(IDb db, LoadoutId loadoutId)
+    private sealed record FileSelection(LoadoutId Profile, IDb Hashes, WinningFile[] Files);
+
+    private readonly Lock _selectionLock = new();
+    private readonly ConditionalWeakTable<IDb, FileSelection> _selection = new();
+
+    // The profile menu and diagnostics both request a sync tree when reactivated.
+    // WinningFiles joins the profile to a separately updated game hash database.
+    // Reuse the rows only while both snapshots and the profile are unchanged.
+    private ReadOnlySpan<WinningFile> CurrentWinningFiles(LoadoutId profile)
+    {
+        lock (_selectionLock)
+        {
+            var db = Connection.Db;
+            var hashes = _fileHashService.Current;
+            if (_selection.TryGetValue(db, out var selection) &&
+                selection.Profile == profile &&
+                ReferenceEquals(selection.Hashes, hashes))
+                return selection.Files;
+
+            var rows = WinningFilesQuery(db, profile).ToArray();
+            _selection.Clear();
+            _selection.Add(db, new FileSelection(profile, hashes, rows));
+            return rows;
+        }
+    }
+
+    private static Query<WinningFile> WinningFilesQuery(IDb db, LoadoutId loadoutId)
     {
         // TODO: https://github.com/Nexus-Mods/NexusMods.MnemonicDB/issues/183
-        return db.Connection.Query<(EntityId Id, Hash Hash, Size Size, LocationId LocationId, RelativePath Path, string ItemType)>(
+        return db.Connection.Query<WinningFile>(
             $"SELECT Id, Hash, Size, Path.Location, Path.Path, ItemType::VARCHAR FROM synchronizer.WinningFiles({db}) WHERE Loadout = {loadoutId} ORDER BY ItemType"
         );
     }

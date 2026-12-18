@@ -18,6 +18,7 @@ using NexusMods.Paths;
 using NexusMods.Sdk;
 using NexusMods.Sdk.Hashes;
 using NexusMods.Sdk.IO;
+using NexusMods.Sdk.Jobs;
 using NexusMods.Sdk.Library;
 using NexusMods.Sdk.NexusModsApi;
 
@@ -25,10 +26,12 @@ namespace NexusMods.Networking.NexusWebApi;
 
 using GameIdCache = Dictionary<GameDomain, NexusModsGameId>;
 using ResolvedEntitiesLookup = Dictionary<FileUid, ValueTuple<NexusModsModPageMetadataId, NexusModsFileMetadataId>>;
-using ModAndDownload = (Mod Mod, CollectionDownload.ReadOnly Download);
+using PendingDownload = (Mod Mod, CollectionDownload.New Download);
 
 public partial class NexusModsLibrary
 {
+    private readonly ScopedAsyncLock _revisionWriter = new();
+
     private async ValueTask UploadToPresignedUrl(
         IStreamFactory streamFactory,
         PresignedUploadUrl presignedUploadUrl,
@@ -307,6 +310,11 @@ public partial class NexusModsLibrary
         RevisionNumber revisionNumber,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!collectionLibraryFile.IsValid() || collectionLibraryFile.CollectionSlug != slug ||
+            collectionLibraryFile.CollectionRevisionNumber != revisionNumber)
+            throw new InvalidDataException("The library file belongs to a different collection revision");
+
         var revisions = CollectionRevisionMetadata
             .FindByRevisionNumber(_connection.Db, revisionNumber)
             .Where(r => r.Collection.Slug == slug);
@@ -321,14 +329,17 @@ public partial class NexusModsLibrary
             cancellationToken: cancellationToken
         );
 
-        // TODO: handle errors
         var collectionRevision = graphQlResult.AssertHasData();
+        if (CollectionSlug.From(collectionRevision.Collection.Slug) != slug ||
+            RevisionNumber.From(checked((ulong)collectionRevision.RevisionNumber)) != revisionNumber)
+            throw new InvalidDataException("The server returned a different collection revision");
 
-        var revisionMetadata = await AddCollectionToDatabase(collectionRoot, collectionRevision.Collection, collectionRevision, cancellationToken);
-        return revisionMetadata;
+        using var writer = await _revisionWriter.LockAsync(cancellationToken).ConfigureAwait(false);
+        return await AddCollectionToDatabaseAsync(collectionRoot, collectionRevision.Collection, collectionRevision, cancellationToken)
+            .ConfigureAwait(false);
     }
 
-    private async ValueTask<CollectionRevisionMetadata.ReadOnly> AddCollectionToDatabase(
+    private async ValueTask<CollectionRevisionMetadata.ReadOnly> AddCollectionToDatabaseAsync(
         CollectionRoot collectionManifest,
         ICollection collectionFragment,
         ICollectionRevision collectionRevisionFragment,
@@ -339,25 +350,27 @@ public partial class NexusModsLibrary
         using var tx = _connection.BeginTransaction();
         var db = _connection.Db;
 
-        var collectionEntityId = UpdateCollectionInfo(db, tx, collectionFragment);
-
         var revisionId = RevisionId.From((ulong)collectionRevisionFragment.Id);
-        var existingRevisions = CollectionRevisionMetadata.FindByRevisionId(db, revisionId);
-        if (existingRevisions.Count > 0) throw new NotSupportedException($"Revision with id `{revisionId}` already exists!");
+        var existing = CollectionRevisionMetadata.FindByRevisionId(db, revisionId);
+        if (existing.TryGetFirst(out var current))
+        {
+            if (current.Collection.Slug != CollectionSlug.From(collectionFragment.Slug) ||
+                current.RevisionNumber != RevisionNumber.From(checked((ulong)collectionRevisionFragment.RevisionNumber)))
+                throw new InvalidDataException("A different revision already has this identifier");
+            return current;
+        }
 
+        var collectionEntityId = UpdateCollectionInfo(db, tx, collectionFragment);
         var collectionRevisionEntityId = UpdateRevisionInfo(db, tx, collectionEntityId, collectionRevisionFragment);
 
         var resolvedEntitiesLookup = ResolveModFiles(db, tx, collectionManifest, gameIds, collectionRevisionFragment);
-        UpdateFiles(db, tx, collectionRevisionEntityId, collectionRevisionFragment, collectionManifest, gameIds, resolvedEntitiesLookup);
-
-        var results = await tx.Commit();
-        var revisionMetadata = CollectionRevisionMetadata.Load(results.Db, results[collectionRevisionEntityId]);
-
-        using var ruleTx = _connection.BeginTransaction();
-        AddCollectionDownloadRules(ruleTx, collectionManifest, revisionMetadata);
-        await ruleTx.Commit();
-
-        return revisionMetadata.Rebase(_connection.Db);
+        // Rules can refer to temporary download IDs in the same transaction. Never
+        // expose a revision that a retry could mistake for a fully indexed one.
+        var downloads = UpdateFiles(db, tx, collectionRevisionEntityId, collectionManifest, gameIds, resolvedEntitiesLookup);
+        AddCollectionDownloadRules(tx, collectionManifest, downloads);
+        cancellationToken.ThrowIfCancellationRequested();
+        var results = await tx.Commit().ConfigureAwait(false);
+        return CollectionRevisionMetadata.Load(results.Db, results[collectionRevisionEntityId]);
     }
 
     /// <summary>
@@ -382,11 +395,9 @@ public partial class NexusModsLibrary
     private static void AddCollectionDownloadRules(
         ITransaction tx,
         CollectionRoot collectionRoot,
-        CollectionRevisionMetadata.ReadOnly revisionMetadata)
+        PendingDownload[] modsAndDownloads)
     {
-        var collectionDownloads = revisionMetadata.Downloads.ToArray();
-
-        var modsAndDownloads = GatherDownloads(collectionDownloads, collectionRoot);
+        if (collectionRoot.ModRules.Length == 0) return;
 
         var md5ToDownload = modsAndDownloads
             .Select(static tuple => (tuple.Mod.Source.Md5, tuple.Download))
@@ -418,8 +429,8 @@ public partial class NexusModsLibrary
 
             _ = new CollectionDownloadRules.New(tx)
             {
-                SourceId = sourceDownload.Value,
-                OtherId = otherDownload.Value,
+                SourceId = sourceDownload.Value.Id,
+                OtherId = otherDownload.Value.Id,
                 RuleType = ruleType.Value,
                 ArrayIndex = i,
             };
@@ -436,11 +447,11 @@ public partial class NexusModsLibrary
         };
     }
 
-    private static Optional<CollectionDownload.ReadOnly> VortexModReferenceToCollectionDownload(
+    private static Optional<CollectionDownload.New> VortexModReferenceToCollectionDownload(
         VortexModReference reference,
-        FrozenDictionary<Md5Value, CollectionDownload.ReadOnly> md5ToDownload,
-        FrozenDictionary<string, CollectionDownload.ReadOnly> tagToDownload,
-        FrozenDictionary<string, CollectionDownload.ReadOnly> fileExpressionToDownload)
+        FrozenDictionary<Md5Value, CollectionDownload.New> md5ToDownload,
+        FrozenDictionary<string, CollectionDownload.New> tagToDownload,
+        FrozenDictionary<string, CollectionDownload.New> fileExpressionToDownload)
     {
         // https://github.com/Nexus-Mods/Vortex/blob/1bc2a0bca27353df617f5a0b0f331cf9d23eea9c/src/extensions/mod_management/util/dependencies.ts#L28-L62
         // https://github.com/Nexus-Mods/Vortex/blob/1bc2a0bca27353df617f5a0b0f331cf9d23eea9c/src/extensions/mod_management/util/testModReference.ts#L285-L299
@@ -454,23 +465,7 @@ public partial class NexusModsLibrary
         var fileExpression = reference.FileExpression;
         if (!string.IsNullOrWhiteSpace(fileExpression) && fileExpressionToDownload.TryGetValue(fileExpression, out download)) return download;
 
-        return Optional<CollectionDownload.ReadOnly>.None;
-    }
-
-    private static List<ModAndDownload> GatherDownloads(CollectionDownload.ReadOnly[] items, CollectionRoot root)
-    {
-        var map = items.ToDictionary(static download => download.ArrayIndex, static download => download);
-        var list = new List<ModAndDownload>();
-
-        foreach (var kv in map)
-        {
-            var (index, download) = kv;
-            var mod = root.Mods[index];
-
-            list.Add((mod, download));
-        }
-
-        return list;
+        return Optional<CollectionDownload.New>.None;
     }
 
     private static ResolvedEntitiesLookup ResolveModFiles(
@@ -540,15 +535,15 @@ public partial class NexusModsLibrary
         return gameIds;
     }
 
-    private static void UpdateFiles(
+    private static PendingDownload[] UpdateFiles(
         IDb db,
         ITransaction tx,
         CollectionRevisionMetadataId collectionRevisionEntityId,
-        ICollectionRevision revisionInfo,
         CollectionRoot collectionRoot,
         GameIdCache gameIds,
         ResolvedEntitiesLookup resolvedEntitiesLookup)
     {
+        var downloads = new PendingDownload[collectionRoot.Mods.Length];
         for (var i = 0; i < collectionRoot.Mods.Length; i++)
         {
             var collectionMod = collectionRoot.Mods[i];
@@ -561,6 +556,7 @@ public partial class NexusModsLibrary
                 Name = collectionMod.Name,
             };
 
+            downloads[i] = (collectionMod, downloadEntity);
             if (!string.IsNullOrWhiteSpace(collectionMod.Instructions))
                 downloadEntity.Instructions = collectionMod.Instructions;
 
@@ -580,6 +576,7 @@ public partial class NexusModsLibrary
                     throw new NotSupportedException($"The mod source type `{source.Type}` is not supported");
             }
         }
+        return downloads;
     }
 
     private static void HandleNexusModsDownload(

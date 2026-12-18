@@ -52,11 +52,11 @@ public sealed class VersionRow : INotifyPropertyChanged
         Choice = choice;
         Installed = choice.File.IsInstalled(profile);
         HasUpdate = choice.HasUpdate;
-        CanChooseFile = Installed && !Pinned && !Locked && (choice.Download.HasValue ||
+        CanChooseFile = choice.File.Available && Installed && !Pinned && !Locked && (choice.Download.HasValue ||
             (choice.File.PageId == null || choice.File.Linked != null) && choice.File.Info.Number != null && choice.File.Info.Family.Length > 0);
-        Status = Pinned ? UiText.RPinned : Installed ? UiText.VInstalled : CanRemove ? UiText.VPrevious :
+        Status = !choice.File.Available ? UiText.LinkedArchiveMissing : Pinned ? UiText.RPinned : Installed ? UiText.VInstalled : CanRemove ? UiText.VPrevious :
             Protected ? UiText.VKept : !choice.File.Unused ? UiText.VUsed : UiText.VStored;
-        Color = Brush.Parse(Pinned ? "#D4BEFF" : Installed ? "#7EE1BA" : CanRemove ? "#FFC686" : "#BEC0D4");
+        Color = Brush.Parse(!choice.File.Available ? "#FFC686" : Pinned ? "#D4BEFF" : Installed ? "#7EE1BA" : CanRemove ? "#FFC686" : "#BEC0D4");
         Action = choice.Download.HasValue && (!direct || !choice.Installations.Any())
             ? UiText.VDownload : UiText.VUpdate;
     }

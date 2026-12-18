@@ -2,17 +2,16 @@ using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using JetBrains.Annotations;
 using NexusMods.Abstractions.Diagnostics;
-using NexusMods.Abstractions.Loadouts;
-using NexusMods.Sdk.Settings;
 using NexusMods.App.UI.Controls.Diagnostics;
+using NexusMods.App.UI.Controls.Navigation;
 using NexusMods.App.UI.Resources;
 using NexusMods.App.UI.Windows;
 using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.Sdk.Loadouts;
+using NexusMods.Sdk.Settings;
 using NexusMods.UI.Sdk.Icons;
 using ReactiveUI;
 using ReactiveUI.Fody.Helpers;
-using Reloaded.Memory.Extensions;
 using ObservableExtensions = R3.ObservableExtensions;
 
 namespace NexusMods.App.UI.Pages.Diagnostics;
@@ -20,161 +19,121 @@ namespace NexusMods.App.UI.Pages.Diagnostics;
 [UsedImplicitly]
 internal class DiagnosticListViewModel : APageViewModel<IDiagnosticListViewModel>, IDiagnosticListViewModel
 {
-    [Reactive] private Diagnostic[] Diagnostics { get; set; } = Array.Empty<Diagnostic>();
-
-    [Reactive] public IDiagnosticEntryViewModel[] DiagnosticEntries { get; private set; } = Array.Empty<IDiagnosticEntryViewModel>();
-
+    private const DiagnosticFilter AllFilter = DiagnosticFilter.Critical | DiagnosticFilter.Warnings | DiagnosticFilter.Suggestions;
+    private readonly IDiagnosticManager _manager;
+    [Reactive] public DiagnosticCheck Check { get; private set; } = new(DiagnosticStatus.Waiting);
+    [Reactive] public IDiagnosticEntryViewModel[] DiagnosticEntries { get; private set; } = [];
     [Reactive] public LoadoutId LoadoutId { get; set; }
-
     [Reactive] public int NumCritical { get; private set; }
     [Reactive] public int NumWarnings { get; private set; }
     [Reactive] public int NumSuggestions { get; private set; }
-
-    [Reactive] public DiagnosticFilter Filter { get; set; }
-
-
-
-    private const DiagnosticFilter AllFilter = DiagnosticFilter.Critical | DiagnosticFilter.Warnings | DiagnosticFilter.Suggestions;
-
-    [Reactive] private DiagnosticSettings Settings { get; set; }
+    [Reactive] public bool HasHiddenIssues { get; private set; }
+    [Reactive] public DiagnosticFilter Filter { get; set; } = AllFilter;
 
     public DiagnosticListViewModel(
-        IServiceProvider serviceProvider,
         IWindowManager windowManager,
         IDiagnosticManager diagnosticManager,
         IDiagnosticWriter diagnosticWriter,
         ISettingsManager settingsManager) : base(windowManager)
     {
+        _manager = diagnosticManager;
         TabIcon = IconValues.Cardiology;
         TabTitle = Language.DiagnosticListViewModel_DiagnosticListViewModel_Diagnostics;
 
-        Settings = settingsManager.Get<DiagnosticSettings>();
-        ObservableExtensions.AsSystemObservable(settingsManager.GetChanges<DiagnosticSettings>(prependCurrent: false)).BindToVM(this, vm => vm.Settings);
-
         this.WhenActivated(disposable =>
         {
-            Filter = AllFilter;
+            var details = new SerialDisposable().DisposeWith(disposable);
+            var minimum = settingsManager.Get<DiagnosticSettings>().MinimumSeverity;
+            IDiagnosticEntryViewModel[] rows = [];
+            var profile = LoadoutId;
 
-            var serialDisposable = new SerialDisposable();
-            serialDisposable.DisposeWith(disposable);
+            void OpenDetails((Diagnostic issue, NavigationInformation navigation) request)
+            {
+                if (Check.Status != DiagnosticStatus.Succeeded || profile != LoadoutId ||
+                    !DiagnosticEntries.Any(row => ReferenceEquals(row.Diagnostic, request.issue))) return;
 
-            // get diagnostics from the manager
+                var controller = GetWorkspaceController();
+                var page = new PageData
+                {
+                    FactoryId = DiagnosticDetailsPageFactory.StaticId,
+                    Context = new DiagnosticDetailsPageContext { Diagnostic = request.issue, LoadoutId = profile },
+                };
+                controller.OpenPage(WorkspaceId, page, controller.GetOpenPageBehavior(page, request.navigation));
+            }
+
+            void Refresh()
+            {
+                (NumSuggestions, NumWarnings, NumCritical) = Check.Counts(minimum);
+                if (Check.Status != DiagnosticStatus.Succeeded)
+                {
+                    HasHiddenIssues = false;
+                    if (DiagnosticEntries.Length != 0) DiagnosticEntries = [];
+                    return;
+                }
+
+                var visible = Filter == AllFilter && minimum == DiagnosticSeverity.Suggestion
+                    ? rows
+                    : rows.Where(row => row.Severity >= minimum && (Filter & SeverityToFilter(row.Severity)) != DiagnosticFilter.None).ToArray();
+                HasHiddenIssues = visible.Length < rows.Length;
+                if (!DiagnosticEntries.SequenceEqual(visible)) DiagnosticEntries = visible;
+            }
+
             this.WhenAnyValue(vm => vm.LoadoutId)
-                .Do(loadoutId =>
+                .Select(id => _manager.ObserveCheck(id)
+                    .OnUI()
+                    .StartWith(new DiagnosticCheck(DiagnosticStatus.Waiting)))
+                .Switch()
+                .SubscribeWithErrorLogging(check =>
                 {
-                    serialDisposable.Disposable = diagnosticManager
-                        .GetLoadoutDiagnostics(loadoutId)
-                        .OnUI()
-                        .BindToVM(this, vm => vm.Diagnostics);
-                })
-                .SubscribeWithErrorLogging()
-                .DisposeWith(disposable);
-
-            // filter diagnostics
-            var filteredDiagnostics = this.WhenAnyValue(
-                    vm => vm.Diagnostics,
-                    vm => vm.Filter,
-                    vm => vm.Settings)
-                .Select(tuple =>
-                {
-                    var (diagnostics, filter, settings) = tuple;
-
-                    return diagnostics
-                        .Where(diagnostic => filter.HasFlagFast(SeverityToFilter(diagnostic.Severity)))
-                        .Where(diagnostic => diagnostic.Severity >= settings.MinimumSeverity)
-                        .ToArray();
-                })
-                .Replay(bufferSize: 1);
-
-            filteredDiagnostics.Connect().DisposeWith(disposable);
-
-            // diagnostics to entries
-            filteredDiagnostics
-                .Select(diagnostics => diagnostics
-                    .Select(diagnostic => (IDiagnosticEntryViewModel)new DiagnosticEntryViewModel(diagnostic, diagnosticWriter))
-                    .ToArray()
-                )
-                .BindToVM(this, vm => vm.DiagnosticEntries)
-                .DisposeWith(disposable);
-
-            var severityCountObservable = this.WhenAnyValue(vm => vm.Diagnostics)
-                .Select(diagnostics => diagnostics
-                    .Select(diagnostic => diagnostic.Severity)
-                    .GroupBy(x => x)
-                    .ToDictionary(group => group.Key, group => group.Count())
-                )
-                .Replay(bufferSize: 1);
-
-            severityCountObservable.Connect().DisposeWith(disposable);
-
-            // diagnostic counts
-            severityCountObservable
-                .Select(dict => dict.GetValueOrDefault(DiagnosticSeverity.Suggestion, defaultValue: 0))
-                .Select(num => Settings.MinimumSeverity > DiagnosticSeverity.Suggestion ? 0 : num)
-                .BindToVM(this, vm => vm.NumSuggestions)
-                .DisposeWith(disposable);
-
-            severityCountObservable
-                .Select(dict => dict.GetValueOrDefault(DiagnosticSeverity.Warning, defaultValue: 0))
-                .Select(num => Settings.MinimumSeverity > DiagnosticSeverity.Warning ? 0 : num)
-                .BindToVM(this, vm => vm.NumWarnings)
-                .DisposeWith(disposable);
-
-            severityCountObservable
-                .Select(dict => dict.GetValueOrDefault(DiagnosticSeverity.Critical, defaultValue: 0))
-                .Select(num => Settings.MinimumSeverity > DiagnosticSeverity.Critical ? 0 : num)
-                .BindToVM(this, vm => vm.NumCritical)
-                .DisposeWith(disposable);
-
-            var entriesSerialDisposable = new SerialDisposable();
-            entriesSerialDisposable.DisposeWith(disposable);
-
-            // see details command
-            this.WhenAnyValue(vm => vm.DiagnosticEntries)
-                .SubscribeWithErrorLogging(entries =>
-                {
-                    entriesSerialDisposable.Disposable = null;
-                    var compositeDisposable = new CompositeDisposable();
-
-                    foreach (var entry in entries)
+                    Check = check;
+                    if (profile != LoadoutId || check.Status is DiagnosticStatus.Failed or DiagnosticStatus.Cancelled or DiagnosticStatus.Missing)
                     {
-                        entry
-                            .WhenAnyObservable(x => x.SeeDetailsCommand)
-                            .SubscribeWithErrorLogging(tuple =>
-                            {
-                                var (diagnostic, info) = tuple;
-                                var workspaceController = GetWorkspaceController();
-
-                                var pageData = new PageData
-                                {
-                                    FactoryId = DiagnosticDetailsPageFactory.StaticId,
-                                    Context = new DiagnosticDetailsPageContext
-                                    {
-                                        Diagnostic = diagnostic,
-                                        LoadoutId = LoadoutId,
-                                    },
-                                };
-
-                                var behavior = workspaceController.GetOpenPageBehavior(pageData, info);
-                                workspaceController.OpenPage(WorkspaceId, pageData, behavior);
-                            })
-                            .DisposeWith(compositeDisposable);
+                        details.Disposable = null;
+                        profile = LoadoutId;
+                        rows = [];
                     }
 
-                    entriesSerialDisposable.Disposable = compositeDisposable;
+                    // Hide the old result immediately while work is pending. Identical results
+                    // for this profile can reuse the row models and the existing commands.
+                    if (check.Status == DiagnosticStatus.Succeeded &&
+                        (rows.Length != check.Diagnostics.Count || !rows.Select(static row => row.Diagnostic).SequenceEqual(check.Diagnostics)))
+                    {
+                        var subscriptions = new CompositeDisposable();
+                        details.Disposable = subscriptions;
+                        rows = check.Diagnostics.Select(diagnostic => (IDiagnosticEntryViewModel)
+                            new DiagnosticEntryViewModel(diagnostic, diagnosticWriter, OpenDetails, subscriptions)).ToArray();
+                    }
+                    Refresh();
                 })
                 .DisposeWith(disposable);
+
+            ObservableExtensions.AsSystemObservable(settingsManager.GetChanges<DiagnosticSettings>(prependCurrent: true))
+                .Select(settings => settings.MinimumSeverity)
+                .DistinctUntilChanged()
+                .OnUI()
+                .SubscribeWithErrorLogging(value =>
+                {
+                    minimum = value;
+                    Refresh();
+                })
+                .DisposeWith(disposable);
+            this.WhenAnyValue(vm => vm.Filter).SubscribeWithErrorLogging(_ => Refresh()).DisposeWith(disposable);
+            Disposable.Create(() =>
+            {
+                Check = new DiagnosticCheck(DiagnosticStatus.Waiting);
+                rows = [];
+                Refresh();
+            }).DisposeWith(disposable);
         });
     }
 
-    private static DiagnosticFilter SeverityToFilter(DiagnosticSeverity severity)
+    public void Retry() => _manager.Retry(LoadoutId);
+
+    private static DiagnosticFilter SeverityToFilter(DiagnosticSeverity severity) => severity switch
     {
-        return severity switch
-        {
-            DiagnosticSeverity.Critical => DiagnosticFilter.Critical,
-            DiagnosticSeverity.Warning => DiagnosticFilter.Warnings,
-            DiagnosticSeverity.Suggestion => DiagnosticFilter.Suggestions,
-            _ => DiagnosticFilter.None,
-        };
-    }
+        DiagnosticSeverity.Critical => DiagnosticFilter.Critical,
+        DiagnosticSeverity.Warning => DiagnosticFilter.Warnings,
+        DiagnosticSeverity.Suggestion => DiagnosticFilter.Suggestions,
+        _ => DiagnosticFilter.None,
+    };
 }

@@ -1,13 +1,12 @@
 <reactive:ReactiveUserControl
     x:TypeArguments="local:IDiagnosticListViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Sdk"
+    xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:reactive="http://reactiveui.net"
     xmlns:local="clr-namespace:NexusMods.App.UI.Pages.Diagnostics"
-    xmlns:controls="clr-namespace:NexusMods.App.UI.Controls"
     xmlns:icons="clr-namespace:NexusMods.UI.Sdk.Icons;assembly=NexusMods.UI.Sdk"
     xmlns:resources="clr-namespace:NexusMods.App.UI.Resources"
     xmlns:diagnostics="clr-namespace:NexusMods.App.UI.Controls.Diagnostics"
@@ -22,16 +21,15 @@
             <ItemsControl x:Name="HealthCheckItemsControl">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Spacing="{StaticResource Spacing-2}" />
+                        <VirtualizingStackPanel CacheLength="0.5" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
-                <!-- Do not replace with ReactiveUI, the generated component and kills shadows -->
-                <!-- due to enforced ClipToBounds that can't be overwritten by styles -->
-                <ItemsControl.DataTemplates>
-                    <DataTemplate DataType="{x:Type diagnostics:IDiagnosticEntryViewModel}">
-                        <diagnostics:DiagnosticEntryView DataContext="{CompiledBinding .}" />
+                <!-- Use one item template, including while the presenter clears its old content. -->
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <diagnostics:DiagnosticEntryView Margin="0,0,0,8" />
                     </DataTemplate>
-                </ItemsControl.DataTemplates>
+                </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
     </reactive:ReactiveUserControl.Resources>
@@ -54,72 +52,44 @@
                                    Description="{x:Static resources:Language.DiagnosticListView_Page_Description}"
                                    Icon="{x:Static icons:IconValues.PictogramHealth}"/> 
 
-            <controls:EmptyState x:Name="EmptyState"
-                                 Margin="0"
-                                 Padding="0"
-                                 HorizontalAlignment="Stretch"
-                                 VerticalAlignment="Top">
-
-                <controls:EmptyState.Styles>
-                    <Style Selector="controls|EmptyState">
-                        <Setter Property="Template">
-                            <ControlTemplate>
-                                <Grid>
-                                    <Border x:Name="EmptyStateBorder">
-                                        <ContentPresenter x:Name="SubtitleContentPresenter"
-                                                          Content="{TemplateBinding Subtitle}" />
-                                    </Border>
-                                    <ContentPresenter Grid.Column="0" Grid.Row="0" x:Name="ContentPresenter"
-                                                      Content="{TemplateBinding Content}" />
-                                </Grid>
-                            </ControlTemplate>
-                        </Setter>
-                    </Style>
-
-                    <Style Selector="Border#EmptyStateBorder">
-                        <Setter Property="HorizontalAlignment" Value="Stretch" />
-                        <Setter Property="Padding" Value="0" />
-                        <Setter Property="Margin" Value="0" />
-                    </Style>
-                </controls:EmptyState.Styles>
-
-                <controls:EmptyState.Subtitle>
-                    <Border x:Name="HealthyStatus"
-                        VerticalAlignment="Top"
-                        Margin="0,16,0,0"
-                        CornerRadius="4"
-                        BorderThickness="1"
-                        Padding="12,10"
-                        Background="#0D86EFAC"
-                        BorderBrush="#6686EFAC">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                            <icons:UnifiedIcon Value="{x:Static icons:IconValues.CheckCircle}"
-                                               Size="18"
-                                               VerticalAlignment="Center"
-                                               Foreground="{StaticResource SuccessStrongBrush}" />
-                            <TextBlock Grid.Column="1"
-                                       Theme="{StaticResource BodyMDSemiTheme}"
-                                       Foreground="{StaticResource NeutralTranslucentStrongBrush}"
+            <Border x:Name="HealthyStatus" DockPanel.Dock="Top" IsVisible="False"
+                VerticalAlignment="Top"
+                Margin="0,16,0,0"
+                CornerRadius="4"
+                BorderThickness="1"
+                Padding="12,10"
+                Background="#0D86EFAC"
+                BorderBrush="#6686EFAC">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <icons:UnifiedIcon Value="{x:Static icons:IconValues.CheckCircle}"
+                                       Size="18"
                                        VerticalAlignment="Center"
-                                       Text="{x:Static loc:UiText.Healthy}"
-                                       TextWrapping="Wrap" />
-                        </Grid>
-                    </Border>
-                </controls:EmptyState.Subtitle>
+                                       Foreground="{StaticResource SuccessStrongBrush}" />
+                    <TextBlock Grid.Column="1"
+                               Theme="{StaticResource BodyMDSemiTheme}"
+                               Foreground="{StaticResource NeutralTranslucentStrongBrush}"
+                               VerticalAlignment="Center"
+                               Text="{x:Static loc:UiText.Healthy}"
+                               TextWrapping="Wrap" />
+                </Grid>
+            </Border>
 
-                <TabControl x:Name="TabControl"
-                            Margin="0,24,0,0"
-                            Padding="0,24,0,0"
-                            Classes="Subtabs">
-                    <TabItem x:Name="AllTab" Header="…" Content="{StaticResource TabContent}" />
-                    <TabItem x:Name="SuggestionTab" Header="…" Content="{StaticResource TabContent}" />
-                    <TabItem x:Name="WarningTab" Header="…" Content="{StaticResource TabContent}" />
-                    <TabItem x:Name="CriticalTab" Header="…" Content="{StaticResource TabContent}" />
-                </TabControl>
-            </controls:EmptyState>
+            <DockPanel DockPanel.Dock="Top" x:Name="CheckNotice" Margin="0,16,0,0">
+                <Button x:Name="RetryCheck" DockPanel.Dock="Right" IsVisible="False" Margin="12,0,0,0"
+                        Content="{x:Static loc:UiText.Retry}" />
+                <TextBlock x:Name="CheckMessage" Text="{x:Static loc:UiText.HealthPending}"
+                           VerticalAlignment="Center" TextWrapping="Wrap" />
+            </DockPanel>
 
+            <TabControl x:Name="TabControl" IsVisible="False"
+                        Margin="0,24,0,0"
+                        Padding="0,24,0,0"
+                        Classes="Subtabs">
+                <TabItem x:Name="AllTab" Header="…" Content="{StaticResource TabContent}" />
+                <TabItem x:Name="SuggestionTab" Header="…" Content="{StaticResource TabContent}" />
+                <TabItem x:Name="WarningTab" Header="…" Content="{StaticResource TabContent}" />
+                <TabItem x:Name="CriticalTab" Header="…" Content="{StaticResource TabContent}" />
+            </TabControl>
         </DockPanel>
     </Grid>
-
-
 </reactive:ReactiveUserControl>

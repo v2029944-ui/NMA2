@@ -28,7 +28,7 @@ public class CollectionLeftMenuItemViewModel : LeftMenuItemViewModel, ILeftMenuI
     public bool IsToggleVisible => true;
 
     public ReactiveCommand<Unit, Unit> ToggleIsEnabledCommand { get; }
-    
+
     public CollectionGroupId CollectionGroupId { get; }
 
     private readonly IServiceProvider _serviceProvider;
@@ -60,25 +60,26 @@ public class CollectionLeftMenuItemViewModel : LeftMenuItemViewModel, ILeftMenuI
 
         var isEnabledObservable = CollectionGroup.Observe(_connection, collectionGroupId)
             .Select(collGroup => collGroup.AsLoadoutItemGroup().AsLoadoutItem().IsEnabled());
-        
+
         ToggleIsEnabledCommand = ReactiveCommand.CreateFromTask(async () =>
         {
             using var tx = _connection.BeginTransaction();
-            
+
             if (IsEnabled)
             {
                 tx.Retract(CollectionGroupId.Value, LoadoutItem.Disabled, Null.Instance);
-            } else
+            }
+            else
             {
                 tx.Add(CollectionGroupId.Value, LoadoutItem.Disabled, Null.Instance);
             }
-            
+
             await tx.Commit();
         });
-        
+
         // Set additional context menu items
         AdditionalContextMenuItems = [deleteContextMenuItem];
-        
+
         this.WhenActivated(d =>
         {
             isEnabledObservable
@@ -88,24 +89,24 @@ public class CollectionLeftMenuItemViewModel : LeftMenuItemViewModel, ILeftMenuI
         });
 
     }
-    
+
     private IContextMenuItem CreateDeleteContextMenuItem()
     {
         var deleteCommand = CreateDeleteCommand();
-        
-        var header = _isNexusCollection 
-            ? Language.CollectionLoadoutView_UninstallCollection 
+
+        var header = _isNexusCollection
+            ? Language.CollectionLoadoutView_UninstallCollection
             : Language.Loadout_DeleteCollection_Menu_Text;
-            
-        var icon = _isNexusCollection 
-            ? IconValues.PlaylistRemove 
+
+        var icon = _isNexusCollection
+            ? IconValues.PlaylistRemove
             : IconValues.DeleteOutline;
 
         var styling = _isNexusCollection
             ? ContextMenuItemStyling.Default // Note(sewer): This is not red because it can be undone; the action that comes after.
                                              //              Deleting collection revisions is the dangerous one and has the red marker. 
             : ContextMenuItemStyling.Critical;
-        
+
         return new ContextMenuItem
         {
             Header = header,
@@ -115,19 +116,19 @@ public class CollectionLeftMenuItemViewModel : LeftMenuItemViewModel, ILeftMenuI
             Styling = styling,
         };
     }
-    
+
     private ReactiveCommand<Unit, Unit> CreateDeleteCommand()
     {
         // Nexus collections can always be uninstalled, regular collections follow CanDeleteCollection logic
-        var canExecute = _isNexusCollection 
+        var canExecute = _isNexusCollection
             ? Observable.Return(true)
-            : CollectionDeleteHelpers.ObserveCanDeleteCollection(CollectionGroupId, _connection);
+            : CollectionDeleteHelpers.ObserveCanDeleteCollection(CollectionGroupId, _connection, Activator);
 
         return ReactiveCommand.CreateFromTask(async () =>
         {
             var collectionName = LoadoutItem.Load(_connection.Db, CollectionGroupId).Name;
             var confirmed = await CollectionDeleteHelpers.ShowDeleteConfirmationDialogAsync(collectionName, _windowManager);
-            
+
             if (confirmed)
             {
                 await CollectionDeleteHelpers.DeleteCollectionAsync(

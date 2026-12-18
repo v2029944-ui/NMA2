@@ -28,10 +28,10 @@ internal static class DownloadCheckpoint
 
     internal static async Task<long> Resume(AbsolutePath path, Stream stream, HttpDownloadState state, CancellationToken token)
     {
-        var checkpoint = path + ".resume";
+        var checkpoint = HttpDownloadJob.CheckpointPath(path);
         var validator = Validator(state, stream.Length);
-        if (validator == null || !File.Exists(checkpoint) || new FileInfo(checkpoint).Length != 32) return 0;
-        var expected = await File.ReadAllBytesAsync(checkpoint, token);
+        if (validator == null || !checkpoint.FileExists || checkpoint.FileInfo.Size.Value != SHA256.HashSizeInBytes) return 0;
+        var expected = await checkpoint.ReadAllBytesAsync(token).ConfigureAwait(false);
         var hash = await Fingerprint(stream, validator, token);
         return expected.AsSpan().SequenceEqual(hash) ? stream.Length : 0;
     }
@@ -44,7 +44,7 @@ internal static class DownloadCheckpoint
             var validator = Validator(state, stream.Length);
             if (validator == null) return;
             var hash = await Fingerprint(stream, validator, CancellationToken.None);
-            await File.WriteAllBytesAsync(path + ".resume", hash);
+            await HttpDownloadJob.CheckpointPath(path).WriteAllBytesAsync(hash).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {

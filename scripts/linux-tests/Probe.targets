@@ -1,0 +1,5 @@
+<Project>
+    <ItemGroup Condition="'$(MSBuildProjectName)' == 'NexusMods.Networking.NexusWebApi.Tests'">
+        <Compile Include="$(MSBuildThisFileDirectory)LinuxKeyringProbe.cs" />
+    </ItemGroup>
+</Project>

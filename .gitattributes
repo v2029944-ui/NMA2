@@ -25,6 +25,7 @@
 *.zip       binary
 # Code files
 *.cs        text diff=csharp
+src/**/*.cs text diff=csharp eol=lf
 # Project files
 *.sln       text eol=crlf
 *.csproj    text eol=crlf

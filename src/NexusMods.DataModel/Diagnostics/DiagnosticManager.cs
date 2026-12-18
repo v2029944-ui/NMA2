@@ -1,6 +1,5 @@
 using System.Collections.Frozen;
 using System.Reactive.Linq;
-using DynamicData;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.Diagnostics;
@@ -9,178 +8,83 @@ using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Loadouts;
-using R3;
-using CompositeDisposable = R3.CompositeDisposable;
 using GameInstallMetadata = NexusMods.Sdk.Games.GameInstallMetadata;
 
 namespace NexusMods.DataModel.Diagnostics;
 
-/// <inheritdoc/>
 [UsedImplicitly]
-internal sealed class DiagnosticManager : IDiagnosticManager
+internal sealed partial class DiagnosticManager : IDiagnosticManager
 {
+    [LoggerMessage(Level = LogLevel.Trace, Message = "Emitter {Emitter} took {Duration} ms")]
+    private static partial void LogTiming(ILogger logger, Type emitter, double duration);
+
     private readonly ILogger<DiagnosticManager> _logger;
-
-    private static readonly object Lock = new();
-    private readonly SourceCache<ConnectableObservable<Diagnostic[]>, LoadoutId> _observableCache = new(_ => throw new NotSupportedException());
-
-    private bool _isDisposed;
-    private readonly CompositeDisposable _compositeDisposable = new();
-    private readonly IConnection _connection;
+    private readonly DiagnosticMonitor _monitor;
 
     public DiagnosticManager(ILogger<DiagnosticManager> logger, IConnection connection)
     {
         _logger = logger;
-        _connection = connection;
-    }
-
-    public IObservable<Diagnostic[]> GetLoadoutDiagnostics(LoadoutId loadoutId)
-    {
-        ObjectDisposedException.ThrowIf(_isDisposed, typeof(DiagnosticManager));
-
-        lock (Lock)
-        {
-            var existingObservable = _observableCache.Lookup(loadoutId);
-            if (existingObservable.HasValue) return existingObservable.Value.AsSystemObservable();
-
-            var connectableObservable = LoadoutQueries2.RevisionsWithChildUpdates(_connection, loadoutId)
-                .ToObservable()
-                .Debounce(TimeSpan.FromMilliseconds(250))
-                .SelectAwait(async (_, cancellationToken) =>
-                    {
-                        var db = _connection.Db;
-                        var loadout = Loadout.Load(db, loadoutId);
-                        if (!loadout.IsValid()) return [];
-
-                        try
-                        {
-                            return await GetLoadoutDiagnostics(loadout, cancellationToken);
-                        }
-                        catch (OperationCanceledException)
-                        {
-                            return [];
-                        }
-                        catch (Exception e)
-                        {
-                            _logger.LogError(e, "Exception while diagnosing loadout {Loadout}", loadout.Name);
-                            return [];
-                        }
-                    },
-                    AwaitOperation.Switch
-                )
-                .Replay(bufferSize: 1);
-            
-            _compositeDisposable.Add(connectableObservable.Connect());
-            _observableCache.Edit(updater => updater.AddOrUpdate(connectableObservable, loadoutId));
-            return connectableObservable.AsSystemObservable();
-        }
-    }
-
-    private async Task<Diagnostic[]> GetLoadoutDiagnostics(Loadout.ReadOnly loadout, CancellationToken cancellationToken)
-    {
-        var diagnosticEmitters = loadout.InstallationInstance.GetGame().DiagnosticEmitters;
-        
-        var db = _connection.Db;
-        var synchronizer = loadout.InstallationInstance.GetGame().Synchronizer;
-        var metaData = loadout.Installation;
-        var hasPreviousLoadout = GameInstallMetadata.LastSyncedLoadoutTransaction.TryGetValue(metaData, out var lastId);
-
-        var lastScannedDiskState = await Task.Run(() => synchronizer.GetLastScannedDiskState(metaData), cancellationToken);
-        
-        var previousDiskState = hasPreviousLoadout ?
-            await Task.Run(() => synchronizer.GetPreviouslyAppliedDiskState(metaData), cancellationToken) : 
-            lastScannedDiskState;
-        
-        var baseSyncTree = synchronizer.BuildSyncTree(lastScannedDiskState, previousDiskState, loadout);
-        synchronizer.ProcessSyncTree(baseSyncTree);
-        var syncTree = baseSyncTree.ToFrozenDictionary();
-        
-        try
-        {
-            List<Diagnostic> diagnostics = [];
-            
-            await Parallel.ForEachAsync(diagnosticEmitters.OfType<ILoadoutDiagnosticEmitter>(), cancellationToken, async (emitter, token) =>
+        _monitor = new DiagnosticMonitor(
+            id => ProfileRevisions.Observe(connection, id),
+            (id, token) => Task.Run(async () =>
             {
-                var start = DateTimeOffset.UtcNow;
-
-                try
-                {
-                    await foreach (var diagnostic in emitter.Diagnose(loadout, syncTree, token))
-                    {
-                        lock(diagnostics)
-                        {
-                            diagnostics.Add(diagnostic);
-                        }
-                    }
-                }
-                catch (OperationCanceledException)
-                {
-                    // ignore
-                }
-                catch (Exception e)
-                {
-                    _logger.LogError(e, "Exception in emitter {Emitter}", emitter.GetType());
-                }
-                finally
-                {
-                    var end = DateTimeOffset.UtcNow;
-                    var duration = end - start;
-                    _logger.LogTrace("Emitter {Emitter} took {Duration} ms", emitter.GetType(), duration.TotalMilliseconds);
-                }
-            });
-
-            if (cancellationToken.IsCancellationRequested) return [];
-
-            var flattened = diagnostics
-                .OrderByDescending(x => x.Severity)
-                .ThenBy(x => x.Id)
-                .ToArray();
-
-            return flattened;
-        }
-        catch (TaskCanceledException)
-        {
-            // ignore
-            return [];
-        }
+                var loadout = Loadout.Load(connection.Db, id);
+                if (!loadout.IsValid() || loadout.LoadoutKind == LoadoutKind.Deleted) return null;
+                return await DiagnoseAsync(loadout, token).ConfigureAwait(false);
+            }, token),
+            logger);
     }
 
-    public IObservable<(int NumSuggestions, int NumWarnings, int NumCritical)> CountDiagnostics(LoadoutId loadoutId)
+    public IObservable<DiagnosticCheck> ObserveCheck(LoadoutId loadoutId) => _monitor.Observe(loadoutId);
+
+    public void Retry(LoadoutId loadoutId) => _monitor.Retry(loadoutId);
+
+    public IObservable<Diagnostic[]> GetLoadoutDiagnostics(LoadoutId loadoutId) =>
+        ObserveCheck(loadoutId).Where(check => check.Status == DiagnosticStatus.Succeeded)
+            .Select(check => check.Diagnostics.ToArray());
+
+    public IObservable<(int NumSuggestions, int NumWarnings, int NumCritical)> CountDiagnostics(LoadoutId loadoutId) =>
+        ObserveCheck(loadoutId).Select(check => check.Counts()).DistinctUntilChanged();
+
+    private async Task<Diagnostic[]> DiagnoseAsync(Loadout.ReadOnly loadout, CancellationToken token)
     {
-        return GetLoadoutDiagnostics(loadoutId)
-            .Select(diagnostics =>
+        var game = loadout.InstallationInstance.GetGame();
+        var synchronizer = game.Synchronizer;
+        var installation = loadout.Installation;
+        var lastScanned = synchronizer.GetLastScannedDiskState(installation);
+        token.ThrowIfCancellationRequested();
+        var previous = GameInstallMetadata.LastSyncedLoadoutTransaction.TryGetValue(installation, out _)
+            ? synchronizer.GetPreviouslyAppliedDiskState(installation)
+            : lastScanned;
+        token.ThrowIfCancellationRequested();
+        var tree = synchronizer.BuildSyncTree(lastScanned, previous, loadout);
+        synchronizer.ProcessSyncTree(tree);
+        var syncTree = tree.ToFrozenDictionary();
+        List<Diagnostic> diagnostics = [];
+
+        await Parallel.ForEachAsync(game.DiagnosticEmitters.OfType<ILoadoutDiagnosticEmitter>(), token, async (emitter, ct) =>
+        {
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            try
             {
-                int numSuggestions = 0, numWarnings = 0, numCritical = 0;
-                foreach (var diagnostic in diagnostics)
+                await foreach (var diagnostic in emitter.Diagnose(loadout, syncTree, ct).ConfigureAwait(false))
                 {
-                    switch (diagnostic.Severity)
-                    {
-                        case DiagnosticSeverity.Suggestion:
-                            numSuggestions += 1;
-                            break;
-                        case DiagnosticSeverity.Warning:
-                            numWarnings += 1;
-                            break;
-                        case DiagnosticSeverity.Critical:
-                            numCritical += 1;
-                            break;
-                        default: break;
-                    }
+                    lock (diagnostics) diagnostics.Add(diagnostic);
                 }
+            }
+            finally
+            {
+                if (_logger.IsEnabled(LogLevel.Trace))
+                {
+                    var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started);
+                    LogTiming(_logger, emitter.GetType(), elapsed.TotalMilliseconds);
+                }
+            }
+        }).ConfigureAwait(false);
 
-                return (numSuggestions, numWarnings, numCritical);
-            });
+        token.ThrowIfCancellationRequested();
+        return diagnostics.OrderByDescending(x => x.Severity).ThenBy(x => x.Id).ToArray();
     }
 
-    public void Dispose()
-    {
-        if (_isDisposed) return;
-        _isDisposed = true;
-
-        lock (Lock)
-        {
-            _compositeDisposable.Dispose();
-            _observableCache.Dispose();
-        }
-    }
+    public void Dispose() => _monitor.Dispose();
 }

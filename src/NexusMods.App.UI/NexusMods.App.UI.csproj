@@ -102,6 +102,7 @@
         <ProjectReference Include="..\NexusMods.Networking.NexusWebApi\NexusMods.Networking.NexusWebApi.csproj" />
         <ProjectReference Include="..\NexusMods.App.Cli\NexusMods.App.Cli.csproj" />
         <ProjectReference Include="..\NexusMods.Collections\NexusMods.Collections.csproj" />
+        <ProjectReference Include="..\NexusMods.Features.Updates\NexusMods.Features.Updates.csproj" />
         <ProjectReference Include="..\NexusMods.Networking.GitHub\NexusMods.Networking.GitHub.csproj" />
         <ProjectReference Include="..\NexusMods.UI.Sdk\NexusMods.UI.Sdk.csproj" />
     </ItemGroup>
@@ -813,16 +814,9 @@
       <UpToDateCheckInput Remove="Overlays\Login\StartupMessageBox\LoginMessageBoxView.axaml" />
     </ItemGroup>
 
-    <ItemGroup>
-      <AdditionalFiles Include="Controls\DevelopmentBuildBanner\DevelopmentBuildBannerView.axaml" />
-      <AdditionalFiles Include="Pages\MyGames\MyGamesView.axaml" />
-    </ItemGroup>
 
     <ItemGroup>
-        <EmbeddedResource Update="Resources\Language.resx">
-            <Generator>PublicResXFileCodeGenerator</Generator>
-            <LastGenOutput>Language.Designer.cs</LastGenOutput>
-        </EmbeddedResource>
+        <ProjectReference Include="..\NexusMods.Localization\NexusMods.Localization.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -830,7 +824,5 @@
         <DependentUpon>CollectionMenuItem.axaml</DependentUpon>
       </AvaloniaXaml>
     </ItemGroup>
-    <ItemGroup Condition="Exists('$(Nma2Worker)')">
-        <None Include="$(Nma2Worker)" Link="$(Nma2WorkerName)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    </ItemGroup>
+
 </Project>

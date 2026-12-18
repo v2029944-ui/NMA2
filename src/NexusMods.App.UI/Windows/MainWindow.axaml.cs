@@ -21,25 +21,30 @@ namespace NexusMods.App.UI.Windows;
 public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 {
     public MainWindow()
-    {        
+    {
         ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.NoChrome;
         ExtendClientAreaToDecorationsHint = true;
         ExtendClientAreaTitleBarHeightHint = 44; // 44 pixels drag height to match the top bar
-        
+
         InitializeComponent();
+        Opened += (_, _) =>
+        {
+            if (ViewModel is { } model) LinkPrompt.ShowIfNeeded(model.Services);
+        };
+        Activated += (_, _) => ActiveTool?.Account?.UpdateLinkStatus();
         ManagerFrame.DetachedFromVisualTree += (_, _) => DisposeModTools();
         AddHandler(KeyDownEvent, HandleKeys, RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, HandleOutsidePress, RoutingStrategies.Tunnel);
 
-        #if DEBUG
+#if DEBUG
         this.AttachDevTools();
-        #endif
+#endif
 
         this.WhenActivated(disposables =>
         {
             var storageProvider = GetTopLevel(this)?.StorageProvider;
             var clipboard = GetTopLevel(this)?.Clipboard;
-            
+
             if (storageProvider is not null)
             {
                 this.WhenAnyValue(view => view.ViewModel)
@@ -50,7 +55,7 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
                     })
                     .DisposeWith(disposables);
             }
-            
+
             if (clipboard is not null)
             {
                 this.WhenAnyValue(view => view.ViewModel)
@@ -101,7 +106,8 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
             this.WhenAnyObservable(view => view.ViewModel!.BringWindowToFront)
                 .OnUI()
                 .Where(static shouldBringToFront => shouldBringToFront)
-                .Subscribe(_ => {
+                .Subscribe(_ =>
+                {
                     if (WindowState == WindowState.Minimized)
                         WindowState = WindowState.Normal;
 
@@ -165,6 +171,20 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         }
     }
 
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        // The window system can acknowledge a resize on the next dispatcher turn.
+        // Keep commands inside both rectangles until then. Otherwise their measured
+        // positions can still lie outside the window where the next click arrives.
+        if (WindowState != WindowState.Normal || SizeToContent != SizeToContent.Manual ||
+            DesiredSize.Width <= 0 || DesiredSize.Height <= 0)
+            return base.ArrangeOverride(finalSize);
+
+        var content = new Size(Math.Min(finalSize.Width, DesiredSize.Width), Math.Min(finalSize.Height, DesiredSize.Height));
+        base.ArrangeOverride(content);
+        return finalSize;
+    }
+
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         if (_modTools?.DeferCloseIfBusy(Close) == true)
@@ -176,6 +196,6 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         ViewModel?.OnClose();
         base.OnClosing(e);
     }
-    
-    
+
+
 }

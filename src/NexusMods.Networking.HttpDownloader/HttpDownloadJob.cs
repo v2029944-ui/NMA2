@@ -26,6 +26,9 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
 {
     private static readonly ResiliencePipeline<AbsolutePath> ResiliencePipeline = BuildResiliencePipeline();
 
+    /// <summary>Digest of the resumable prefix, stored beside the partial download.</summary>
+    public static AbsolutePath CheckpointPath(AbsolutePath destination) => destination.AppendExtension(new Extension(".resume"));
+
     /// <summary>
     /// Client.
     /// </summary>
@@ -40,19 +43,19 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
     /// The uri of the download page.
     /// </summary>
     public required Uri Uri { get; init; }
-    
+
     /// <summary>
     /// The uri of the download page.
     /// </summary>
     public required Uri DownloadPageUri { get; init; }
-    
+
     /// <summary>
     /// The destination of the download.
     /// </summary>
     public required AbsolutePath Destination { get; init; }
     public bool ResumeFromDisk { get; init; }
     private bool _checkedDisk;
-    
+
     /// <summary>
     /// Only exists for extension by derived classes.
     /// </summary>
@@ -65,13 +68,13 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
 
     // UI progress is sampled by a timer. Only the writer owns the retry position.
     private long _resumeOffset;
-    
+
     public bool SupportsPausing => true;
     /// <summary>
     /// Implementation for external job state data access
     /// </summary>
     public IPublicJobStateData? GetJobStateData() => _state;
-    
+
     /// <summary>
     /// Constructor for the job
     /// </summary>
@@ -302,7 +305,7 @@ public interface IHttpDownloadState : IPublicJobStateData, INotifyPropertyChange
     /// Content length from HTTP headers
     /// </summary>
     Optional<Size> ContentLength { get; }
-    
+
     /// <summary>
     /// Total bytes downloaded so far
     /// </summary>

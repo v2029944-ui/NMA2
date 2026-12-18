@@ -8,6 +8,8 @@ namespace NexusMods.App.UI.Pages.Settings;
 
 public interface ISettingsPageViewModel : IPageViewModelInterface
 {
+    PreferencesTransfer Preferences { get; }
+    ReactiveProperty<bool> HasAnyValueChanged { get; }
     ReactiveCommand<Unit> SaveCommand { get; }
     ReactiveCommand<Unit> CancelCommand { get; }
 

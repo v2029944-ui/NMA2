@@ -15,6 +15,7 @@ using NexusMods.App.UI.Controls.Settings.SettingEntries;
 using NexusMods.App.UI.Helpers;
 using NexusMods.App.UI.LeftMenu.Items;
 using NexusMods.App.UI.Pages.ModTools;
+using NexusMods.App.UI.Workbench;
 using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;
@@ -64,6 +65,28 @@ public sealed class NmaImportWindowTests(AvaloniaApp app, IServiceProvider servi
             pixels[i + 3] = 255;
         }
         return QoiEncoder.Encode(new QoiImage(pixels, 90, 50, Channels.RgbWithAlpha, ColorSpace.SRgb));
+    }
+
+    [Fact]
+    public async Task GeneratedTilesAreSharedWithoutHidingARealCover()
+    {
+        await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
+        var root = Directory.CreateTempSubdirectory("nma2-tiles-");
+        try
+        {
+            var art = new ModArtwork(services, root.FullName);
+            var info = ModDetails.FromName("Ночной город v1.0.zip");
+            var tiles = await Task.WhenAll(Enumerable.Range(0, 8)
+                .Select(_ => Task.Run(() => art.LoadAsync(info, null, default))));
+            tiles.Should().OnlyContain(tile => ReferenceEquals(tile, tiles[0]));
+            tiles[0].PixelSize.Should().Be(new PixelSize(160, 90));
+            using var cover = new MemoryStream(VersionArt.FullCover(1));
+            await art.SaveAsync(info, cover, default);
+            var real = await art.LoadAsync(info, null, default);
+            real.Should().NotBeSameAs(tiles[0]);
+            real.PixelSize.Should().Be(new PixelSize(256, 144));
+        }
+        finally { root.Delete(recursive: true); }
     }
 
     [Fact]
@@ -174,6 +197,44 @@ public sealed class NmaImportWindowTests(AvaloniaApp app, IServiceProvider servi
         SettingEntryView.NeedsMarkdown("[Nexus Mods](https://www.nexusmods.com)").Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SearchAndSelectionStayInSyncAcrossReview(bool selectImmediately)
+    {
+        await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
+        await WindowHost.OnUi(async () =>
+        {
+            var service = new LargeLibrary();
+            var wizard = new NmaImportView(service, host.Window.ModTools);
+            var panel = new Window { Width = 900, Height = 620, Content = wizard };
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+            void Click(string name) => wizard.FindControl<Button>(name)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            try
+            {
+                panel.Show(host.Window);
+                Click("Next");
+                while (wizard.Busy) await Task.Delay(20, timeout.Token);
+                var list = wizard.FindControl<ListBox>("Rows")!;
+                var search = wizard.FindControl<TextBox>("SearchBox")!;
+                list.Items.OfType<NmaImportRow>().First().Selected = true;
+                search.Text = "Мод 09992";
+                if (selectImmediately) Click("SelectVisible");
+                Click("Next");
+                var review = wizard.FindControl<ListBox>("ReviewRows")!;
+                review.ItemCount.Should().Be(selectImmediately ? 2 : 1);
+                await Task.Delay(260, timeout.Token);
+                Click("Back");
+                list.Items.OfType<NmaImportRow>().Should().ContainSingle().Which.Name.Should().Be("Мод 09992");
+                Click("SelectVisible");
+                Click("Next");
+                review.ItemCount.Should().Be(selectImmediately ? 1 : 2);
+                service.Writes.Should().Be(0);
+            }
+            finally { panel.Close(); }
+        });
+    }
+
     [Fact]
     public async Task TenThousandRowsAreVirtualizedAndClosingCancelsAnUnfinishedPreview()
     {
@@ -235,6 +296,8 @@ public sealed class NmaImportWindowTests(AvaloniaApp app, IServiceProvider servi
         var manager = services.GetRequiredService<ILoadoutManager>();
         var conn = services.GetRequiredService<IConnection>();
         var profile = await manager.CreateLoadout(NmaFixture.Game(services), "Ночной город");
+        // A previous test may already have a synced profile for this installation.
+        var syncedBefore = Loadout.Load(conn.Db, profile.Id).Installation.LastSyncedLoadoutId.Value;
         var before = LocalFile.All(conn.Db).Count();
         await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
         await WindowHost.OnUi(async () =>
@@ -350,7 +413,7 @@ public sealed class NmaImportWindowTests(AvaloniaApp app, IServiceProvider servi
             await WaitFor(NmaImportView.Step.Complete);
             await Frame("complete");
             LocalFile.All(conn.Db).Count().Should().Be(before + 3);
-            Loadout.Load(conn.Db, profile.Id).Installation.LastSyncedLoadoutId.Value.Should().Be(profile.Id);
+            Loadout.Load(conn.Db, profile.Id).Installation.LastSyncedLoadoutId.Value.Should().Be(syncedBefore);
             Click(next);
             wizard.Current.Should().Be(NmaImportView.Step.Source);
             list.ItemCount.Should().Be(0);

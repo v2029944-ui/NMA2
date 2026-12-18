@@ -66,13 +66,6 @@ public partial class CollectionDownloadView : ReactiveUserControl<ICollectionDow
                     .SubscribeWithErrorLogging(image => CollectionImage.Source = image)
                     .DisposeWith(d);
 
-                this.WhenAnyValue(
-                        view => view.ViewModel!.IsDownloading.Value,
-                        view => view.ViewModel!.IsInstalling.Value,
-                        static (isDownloading, isInstalling) => isDownloading || isInstalling
-                    )
-                    .Subscribe(isActive => Spinner.IsVisible = isActive);
-                
                 this.OneWayBind(ViewModel, vm => vm.Name, view => view.CollectionName.Text)
                     .DisposeWith(d);
 
@@ -82,7 +75,7 @@ public partial class CollectionDownloadView : ReactiveUserControl<ICollectionDow
                 this.OneWayBind(ViewModel, vm => vm.AuthorAvatar, view => view.AuthorAvatar.Source)
                     .DisposeWith(d);
 
-                this.OneWayBind(ViewModel, vm => vm.DownloadCount, view => view.NumDownloads.Text,
+                this.OneWayBind(ViewModel, vm => vm.ModCount, view => view.NumDownloads.Text,
                         v => string.Format(UiText.ModCount, v)
                     )
                     .DisposeWith(d);
@@ -103,97 +96,30 @@ public partial class CollectionDownloadView : ReactiveUserControl<ICollectionDow
                 this.OneWayBind(ViewModel, vm => vm.OverallRating, view => view.OverallRating.Text, p => p.Value.ToString("P0"))
                     .DisposeWith(d);
 
-                this.OneWayBind(ViewModel, vm => vm.RequiredDownloadsCount, view => view.RequiredDownloadsCount.Text,
+                this.OneWayBind(ViewModel, vm => vm.RequiredModCount, view => view.RequiredDownloadsCount.Text,
                         v => v.ToString("N0")
                     )
                     .DisposeWith(d);
 
-                this.OneWayBind(ViewModel, vm => vm.OptionalDownloadsCount, view => view.OptionalDownloadsCount.Text,
+                this.OneWayBind(ViewModel, vm => vm.OptionalModCount, view => view.OptionalDownloadsCount.Text,
                         v => v.ToString("N0")
                     )
                     .DisposeWith(d);
 
                 this.OneWayBind(ViewModel, vm => vm.RevisionNumber, view => view.Revision.Text,
-                        revision => string.Format(UiText.Revision, revision)
+                        revision => UiMessage.Format(UiText.Revision, revision)
                     )
                     .DisposeWith(d);
 
-                this.WhenAnyValue(
-                        view => view.ViewModel!.IsUpdateAvailable.Value,
-                        view => view.ViewModel!.NewestRevisionNumber.Value
-                    )
-                    .Subscribe(tuple =>
-                        {
-                            var (isUpdateAvailable, optional) = tuple;
-
-                            ButtonUpdateCollection.IsVisible = isUpdateAvailable;
-                            ArrowRight.IsVisible = isUpdateAvailable;
-                            NewestRevision.IsVisible = isUpdateAvailable;
-
-                            if (optional.HasValue)
-                            {
-                                ButtonUpdateCollection.Text = string.Format(Language.CollectionDownloadViewModel_UpdateCollection, optional.Value);
-                                NewestRevision.Text = string.Format(UiText.Revision, optional.Value);
-                            }
-                        }
-                    ).DisposeWith(d);
-
-                this.WhenAnyValue(view => view.TabControl.SelectedItem)
-                    .Subscribe(selectedItem =>
+                var current = new System.Reactive.Disposables.SerialDisposable().DisposeWith(d);
+                this.WhenAnyValue(view => view.ViewModel)
+                    .Subscribe(model =>
                     {
-                        CollectionDownloadsFilter filter;
-                
-                        if (ReferenceEquals(selectedItem, RequiredTab))
-                        {
-                            filter = CollectionDownloadsFilter.OnlyRequired;
-                        } else if (ReferenceEquals(selectedItem, OptionalTab))
-                        {
-                            filter = CollectionDownloadsFilter.OnlyOptional;
-                        } else
-                        {
-                            return;
-                        }
-                
-                        ViewModel!.TreeDataGridAdapter.Filter.Value = filter;
+                        var bindings = new System.Reactive.Disposables.CompositeDisposable();
+                        current.Disposable = bindings;
+                        BindDownloadState(model, bindings);
                     }).DisposeWith(d);
-                
-                this.WhenAnyValue(
-                    view => view.ViewModel!.CountDownloadedRequiredItems,
-                    view => view.ViewModel!.CountDownloadedOptionalItems,
-                    view => view.ViewModel!.IsInstalled.Value,
-                    view => view.ViewModel!.HasInstalledAllOptionalItems.Value
-                    )
-                    .CombineLatest(ViewModel!.TreeDataGridAdapter.Filter.AsSystemObservable(), (a, b) => (a.Item1, a.Item2, a.Item3, a.Item4, b))
-                    .Subscribe(tuple =>
-                    {
-                        var (countDownloadedRequiredItems, countDownloadedOptionalItems, isInstalled, hasInstalledAllOptionals, filter) = tuple;
-                        var hasDownloadedAllRequiredItems = countDownloadedRequiredItems == ViewModel!.RequiredDownloadsCount;
-                        var hasDownloadedAllOptionalItems = countDownloadedOptionalItems == ViewModel!.OptionalDownloadsCount;
-                
-                        ButtonViewCollection.IsVisible = isInstalled;
-                
-                        ButtonDownloadRequiredItems.IsVisible = !hasDownloadedAllRequiredItems;
-                        ButtonInstallRequiredItems.IsVisible = !isInstalled && hasDownloadedAllRequiredItems;
-                
-                        ButtonDownloadOptionalItems.IsVisible = filter == CollectionDownloadsFilter.OnlyOptional && !hasDownloadedAllOptionalItems;
-                        ButtonInstallOptionalItems.IsVisible = filter == CollectionDownloadsFilter.OnlyOptional && hasDownloadedAllOptionalItems && !hasInstalledAllOptionals;
-                    }).DisposeWith(d);
-                
-                this.WhenAnyValue(
-                        view => view.ViewModel!.OptionalDownloadsCount,
-                        view => view.ViewModel!.InstructionsRenderer)
-                    .Subscribe(tuple =>
-                    {
-                        var (optionalDownloadsCount, renderer) = tuple;
-                        var hasSingleTab = optionalDownloadsCount == 0 && renderer is null;
-                
-                        if (hasSingleTab) TabControl.Classes.Add("SingleTab");
-                        else TabControl.Classes.Remove("SingleTab");
-                
-                        if (hasSingleTab) TabControl.SelectedItem = RequiredTab;
-                        OptionalTab.IsVisible = optionalDownloadsCount != 0;
-                    }).DisposeWith(d);
-                
+
                 this.WhenAnyValue(view => view.ViewModel!.OverallRating)
                     .Select(rating =>
                     {
@@ -212,52 +138,144 @@ public partial class CollectionDownloadView : ReactiveUserControl<ICollectionDow
                         }
                     )
                     .DisposeWith(d);
-                
+
                 this.WhenAnyValue(view => view.ViewModel!.CanDownloadAutomatically)
                     .Subscribe(canDownloadAutomatically =>
                     {
                         ButtonDownloadRequiredItems.RequiresPremium = !canDownloadAutomatically;
                         ButtonDownloadOptionalItems.RequiresPremium = !canDownloadAutomatically;
-                        
+
                     }).DisposeWith(d);
-                
-                
-                this.WhenAnyValue(
-                        view => view.ViewModel!.InstructionsRenderer,
-                        view => view.ViewModel!.RequiredModsInstructions,
-                        view => view.ViewModel!.OptionalModsInstructions)
-                    .Subscribe(tuple =>
-                    {
-                        var (instructionsRenderer, requiredModsInstructions, optionalModsInstructions) = tuple;
-                
-                        var hasInstructions = instructionsRenderer is not null || requiredModsInstructions.Length > 0 || optionalModsInstructions.Length > 0;
-                        InstructionsTab.IsVisible = hasInstructions;
-                
-                        CollectionInstructionsExpander.IsVisible = instructionsRenderer is not null;
-                        CollectionInstructionsRendererHost.ViewModel = instructionsRenderer;
-                
-                        RequiredModsInstructionsExpander.IsVisible = requiredModsInstructions.Length > 0;
-                        RequiredModsInstructions.ItemsSource = requiredModsInstructions;
-                
-                        OptionalModsInstructionsExpander.IsVisible = optionalModsInstructions.Length > 0;
-                        OptionalModsInstructions.ItemsSource = optionalModsInstructions;
-                    }).DisposeWith(d);
-
-                this.WhenAnyValue(
-                    view => view.ViewModel!.RequiredDownloadsCount,
-                    view => view.ViewModel!.OptionalDownloadsCount)
-                    .Subscribe(tuple =>
-                    {
-                        var (requiredDownloadsCount, optionalDownloadsCount) = tuple;
-
-                        RequiredModsEmptyState.IsActive = requiredDownloadsCount == 0;
-                        ButtonViewOptionalMods.Text = string.Format(UiText.ViewOptional, optionalDownloadsCount);
-
-                        if (requiredDownloadsCount != 0) RequiredTab.Content = TabItemContent;
-                    }).AddTo(d);
             }
         );
 
         ButtonViewOptionalMods.Command = new ReactiveCommand(_ => TabControl.SelectedItem = OptionalTab);
+    }
+
+    private void BindDownloadState(ICollectionDownloadViewModel? model, System.Reactive.Disposables.CompositeDisposable bindings)
+    {
+        if (model?.TreeDataGridAdapter is not { } adapter)
+        {
+            DownloadsTree.Source = null;
+            Spinner.IsVisible = false;
+            ButtonUpdateCollection.IsVisible = false;
+            ArrowRight.IsVisible = false;
+            NewestRevision.IsVisible = false;
+            ButtonViewCollection.IsVisible = false;
+            ButtonDownloadRequiredItems.IsVisible = false;
+            ButtonInstallRequiredItems.IsVisible = false;
+            ButtonDownloadOptionalItems.IsVisible = false;
+            ButtonInstallOptionalItems.IsVisible = false;
+            return;
+        }
+
+        BindUpdateStatus(model, bindings);
+        BindInstructions(model, bindings);
+        BindDownloadActions(model, adapter, bindings);
+    }
+
+    private void BindUpdateStatus(ICollectionDownloadViewModel model, System.Reactive.Disposables.CompositeDisposable bindings)
+    {
+        model.WhenAnyValue(
+                vm => vm.IsUpdateAvailable.Value,
+                vm => vm.NewestRevisionNumber.Value
+            )
+            .Subscribe(tuple =>
+                {
+                    var (isUpdateAvailable, optional) = tuple;
+
+                    ButtonUpdateCollection.IsVisible = isUpdateAvailable;
+                    ArrowRight.IsVisible = isUpdateAvailable;
+                    NewestRevision.IsVisible = isUpdateAvailable;
+
+                    if (optional.HasValue)
+                    {
+                        ButtonUpdateCollection.Text = UiMessage.Format(Language.CollectionDownloadViewModel_UpdateCollection, optional.Value);
+                        NewestRevision.Text = UiMessage.Format(UiText.Revision, optional.Value);
+                    }
+                }
+            ).DisposeWith(bindings);
+
+        model.WhenAnyValue(
+                vm => vm.IsDownloading.Value,
+                vm => vm.IsInstalling.Value,
+                static (downloading, installing) => downloading || installing
+            )
+            .Subscribe(active => Spinner.IsVisible = active)
+            .DisposeWith(bindings);
+    }
+
+    private void BindInstructions(ICollectionDownloadViewModel model, System.Reactive.Disposables.CompositeDisposable bindings)
+    {
+        model.WhenAnyValue(
+                vm => vm.RequiredModCount,
+                vm => vm.OptionalModCount,
+                vm => vm.InstructionsRenderer,
+                vm => vm.RequiredModsInstructions,
+                vm => vm.OptionalModsInstructions)
+            .Subscribe(tuple =>
+            {
+                var (required, optional, renderer, requiredNotes, optionalNotes) = tuple;
+                var hasInstructions = renderer is not null || requiredNotes.Length > 0 || optionalNotes.Length > 0;
+                var hasOptional = optional > 0;
+
+                if ((!hasOptional && ReferenceEquals(TabControl.SelectedItem, OptionalTab)) ||
+                    (!hasInstructions && ReferenceEquals(TabControl.SelectedItem, InstructionsTab)))
+                    TabControl.SelectedItem = RequiredTab;
+
+                TabControl.Classes.Set("SingleTab", !hasOptional && !hasInstructions);
+                OptionalTab.IsVisible = hasOptional;
+                InstructionsTab.IsVisible = hasInstructions;
+                RequiredModsEmptyState.IsActive = required == 0;
+                RequiredTab.Content = required == 0 ? RequiredModsEmptyState : TabItemContent;
+                ButtonViewOptionalMods.IsVisible = hasOptional;
+                ButtonViewOptionalMods.Text = UiMessage.Format(UiText.ViewOptional, optional);
+
+                CollectionInstructionsExpander.IsVisible = renderer is not null;
+                CollectionInstructionsRendererHost.ViewModel = renderer;
+                RequiredModsInstructionsExpander.IsVisible = requiredNotes.Length > 0;
+                RequiredModsInstructions.ItemsSource = requiredNotes;
+                OptionalModsInstructionsExpander.IsVisible = optionalNotes.Length > 0;
+                OptionalModsInstructions.ItemsSource = optionalNotes;
+            }).DisposeWith(bindings);
+    }
+
+    private void BindDownloadActions(ICollectionDownloadViewModel model, CollectionDownloadTreeDataGridAdapter adapter,
+        System.Reactive.Disposables.CompositeDisposable bindings)
+    {
+        this.WhenAnyValue(view => view.TabControl.SelectedItem)
+            .Subscribe(selectedItem =>
+            {
+                if (ReferenceEquals(selectedItem, RequiredTab))
+                    adapter.Filter.Value = CollectionDownloadsFilter.OnlyRequired;
+                else if (ReferenceEquals(selectedItem, OptionalTab))
+                    adapter.Filter.Value = CollectionDownloadsFilter.OnlyOptional;
+            }).DisposeWith(bindings);
+
+        model.WhenAnyValue(
+            vm => vm.CountDownloadedRequiredItems,
+            vm => vm.CountDownloadedOptionalItems,
+            vm => vm.IsInstalled.Value,
+            vm => vm.HasInstalledAllOptionalItems.Value,
+            vm => vm.CanDownloadAutomatically
+            )
+            .CombineLatest(adapter.Filter.AsSystemObservable(), static (a, b) => (a.Item1, a.Item2, a.Item3, a.Item4, a.Item5, b))
+            .Subscribe(tuple =>
+            {
+                var (countDownloadedRequiredItems, countDownloadedOptionalItems, isInstalled, hasInstalledAllOptionals, automatic, filter) = tuple;
+                var hasDownloadedAllRequiredItems = countDownloadedRequiredItems == model.RequiredDownloadsCount;
+                var hasDownloadedAllOptionalItems = countDownloadedOptionalItems == model.OptionalDownloadsCount;
+
+                ButtonViewCollection.IsVisible = isInstalled;
+
+                ButtonDownloadRequiredItems.IsVisible = !hasDownloadedAllRequiredItems;
+                ButtonInstallRequiredItems.IsVisible = !isInstalled && (hasDownloadedAllRequiredItems || automatic);
+                ButtonInstallRequiredItems.Text = hasDownloadedAllRequiredItems
+                    ? Language.CollectionDownloadViewModel_InstallCollection
+                    : UiText.CollectionFetchAndInstall;
+
+                ButtonDownloadOptionalItems.IsVisible = filter == CollectionDownloadsFilter.OnlyOptional && !hasDownloadedAllOptionalItems;
+                ButtonInstallOptionalItems.IsVisible = filter == CollectionDownloadsFilter.OnlyOptional && hasDownloadedAllOptionalItems && !hasInstalledAllOptionals;
+            }).DisposeWith(bindings);
     }
 }

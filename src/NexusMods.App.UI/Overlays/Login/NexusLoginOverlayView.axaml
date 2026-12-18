@@ -1,4 +1,4 @@
-﻿<reactiveUi:ReactiveUserControl
+<reactiveUi:ReactiveUserControl
     d:DesignHeight="335"
     d:DesignWidth="600"
     mc:Ignorable="d"
@@ -15,6 +15,10 @@
     xmlns:progressRing="clr-namespace:NexusMods.App.UI.Controls.ProgressRing"
     xmlns:icons="clr-namespace:NexusMods.UI.Sdk.Icons;assembly=NexusMods.UI.Sdk"
     ClipToBounds="False">
+    <reactiveUi:ReactiveUserControl.Styles>
+        <StyleInclude Source="avares://NexusMods.App.UI/Styles/NexusLoginOverlayView/LoginDialogStyles.axaml" />
+    </reactiveUi:ReactiveUserControl.Styles>
+
     
     <Design.DataContext>
         <login:NexusLoginOverlayDesignerViewModel />

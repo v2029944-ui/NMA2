@@ -2,7 +2,8 @@
   <!-- Shared by direct MSBuild and build-nma2.ps1. Change the URL and digest together in review. -->
   <PropertyGroup>
     <GamesJsonInput>https://data.nexusmods.com/file/nexus-data/games.json</GamesJsonInput>
-    <GamesJsonSha256>D516E95E058438B3D5D07DB82A6A51C931FCE90E81BB604A32624B39495C26B0</GamesJsonSha256>
+    <GamesJsonSourceSha256>D516E95E058438B3D5D07DB82A6A51C931FCE90E81BB604A32624B39495C26B0</GamesJsonSourceSha256>
+    <GamesJsonSha256>BA3690A7305123272EC05B2699C71A43493C4C27AF526821B295EF4F1BBFF1E1</GamesJsonSha256>
     <HashesDatabaseInput>https://github.com/Nexus-Mods/game-hashes/releases/download/vc2e27b8bf8632dca/game_hashes_db.zip</HashesDatabaseInput>
     <HashesDatabaseSha256>96EFC2FD69235ED189B99AEC4E0F5F73F684C894AC8FDBA78F3D52CA6DFDFDBF</HashesDatabaseSha256>
   </PropertyGroup>

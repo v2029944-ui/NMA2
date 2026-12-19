@@ -1,5 +1,7 @@
 using NexusMods.App.UI.Controls.PageHeader;
+using System.Globalization;
 using System.IO.Compression;
+using System.Reactive.Disposables;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NexusMods.Abstractions.Games;
@@ -338,6 +340,9 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
     [Fact]
     public async Task MainWindowStartsWithNativeHome()
     {
+        var previous = CultureInfo.CurrentUICulture;
+        using var restoreLanguage = Disposable.Create(() => CultureInfo.CurrentUICulture = previous);
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ru-RU");
         await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
         await Dispatcher.UIThread.InvokeAsync(() =>
         {

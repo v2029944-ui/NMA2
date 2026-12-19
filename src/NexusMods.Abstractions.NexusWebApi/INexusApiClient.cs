@@ -10,6 +10,10 @@ namespace NexusMods.Abstractions.NexusWebApi;
 /// </summary>
 public interface INexusApiClient
 {
+    /// <summary>Returns the published changelog entries grouped by version.</summary>
+    Task<IReadOnlyDictionary<string, string[]>> GetVersionNotesAsync(GameDomain domain, ModId mod,
+        CancellationToken token);
+
     /// <summary>
     /// Retrieves the current user information when logged in via APIKEY
     /// </summary>
@@ -68,7 +72,7 @@ public interface INexusApiClient
     /// <summary>
     /// Get the download links for a collection.
     /// </summary>
-    Task<Response<CollectionDownloadLinks>> CollectionDownloadLinksAsync(CollectionSlug slug, RevisionNumber revision,  bool viewAdultContent = false, CancellationToken token = default);
+    Task<Response<CollectionDownloadLinks>> CollectionDownloadLinksAsync(CollectionSlug slug, RevisionNumber revision, bool viewAdultContent = false, CancellationToken token = default);
 
     /// <summary>
     /// Retrieves a list of all recently updated mods within a specified time period.

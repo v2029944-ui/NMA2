@@ -102,7 +102,7 @@ internal sealed partial class VersionCatalog
             return cached.Notes;
         var page = NexusModsModPageMetadata.Load(connection.Db, id);
         if (!page.IsValid()) return [];
-        var api = services.GetRequiredService<IVersionNotesSource>();
+        var api = services.GetRequiredService<INexusApiClient>();
         var values = await api.GetVersionNotesAsync(page.GameDomain, page.Uid.ModId, token).ConfigureAwait(false);
         var notes = values.Where(x => !string.IsNullOrWhiteSpace(x.Key) && x.Value is { Length: > 0 })
             .OrderByDescending(x => NuGetVersion.TryParse(x.Key.TrimStart('v', 'V'), out var v) ? v : null)

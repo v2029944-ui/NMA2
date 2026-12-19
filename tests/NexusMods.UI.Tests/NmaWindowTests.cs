@@ -340,12 +340,13 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
     [Fact]
     public async Task MainWindowStartsWithNativeHome()
     {
-        var previous = CultureInfo.CurrentUICulture;
-        using var restoreLanguage = Disposable.Create(() => CultureInfo.CurrentUICulture = previous);
-        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ru-RU");
         await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
+            // The Avalonia dispatcher has its own UI culture, independent of the xUnit thread.
+            var previous = CultureInfo.CurrentUICulture;
+            using var restoreLanguage = Disposable.Create(() => CultureInfo.CurrentUICulture = previous);
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ru-RU");
             UiText.MyProfiles.Should().Be("Мои профили");
             host.Window.IsVisible.Should().BeTrue();
             host.Window.Title.Should().Be("NMA2");

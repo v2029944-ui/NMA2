@@ -6,7 +6,7 @@ using NexusMods.Sdk;
 using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Loadouts;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed record PendingItem(ulong Source, string Name, string From, string To,
     ulong? Local, ulong? Remote, IReadOnlyList<InstallSite> Sites)

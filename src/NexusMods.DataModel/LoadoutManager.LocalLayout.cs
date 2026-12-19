@@ -24,11 +24,12 @@ internal partial class LoadoutManager
         internal string Revision { get; }
         internal int Mods { get; private set; }
 
-        internal LocalLayout(IDb db, LoadoutId source, CancellationToken token)
+        internal LocalLayout(IDb db, LoadoutId source, CancellationToken token, bool forExport = false)
         {
             token.ThrowIfCancellationRequested();
             var profile = Loadout.Load(db, source);
-            if (!profile.IsValid() || profile.LoadoutKind != LoadoutKind.Default) throw new InvalidDataException();
+            if (!profile.IsValid() || (profile.LoadoutKind != LoadoutKind.Default &&
+                !(forExport && profile.LoadoutKind == LoadoutKind.Checkpoint))) throw new InvalidDataException();
             ValidateLayoutName(profile.Name);
             Revision = profile.Revision.ToString(CultureInfo.InvariantCulture);
             Game = profile.Installation.GameId.ToString();

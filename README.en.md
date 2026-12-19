@@ -1,0 +1,30 @@
+# NMA2
+
+[Русский](README.md) · [Releases](https://github.com/v2029944-ui/NMA2/releases) · [CI](https://github.com/v2029944-ui/NMA2/actions/workflows/nma2.yml)
+
+NMA2 is an independent continuation of [Nexus Mods App](https://github.com/Nexus-Mods/NexusMods.App/tree/48284f38c2d91e53904b41093090fbaa8b5113ed). Its version numbers are independent of the original app's 0.21.1 release. See [NOTICE](NOTICE) for attribution and [LICENSE.md](LICENSE.md) for GPLv3 terms.
+
+## Install and run
+
+The 0.5.2 pre-release contains two Windows ZIP files and checksums without a minisign signature. Windows and experimental Linux builds of 0.5.3 are under development. Pull request artifacts are for testing.
+
+1. Choose the self-contained ZIP for Windows x64. The smaller framework-dependent ZIP requires the x64 .NET 10 runtime.
+2. Compare `Get-FileHash -Algorithm SHA256 .\filename.zip` with the entry in the same release's `SHA256SUMS`. A checksum alone cannot establish the publisher's identity. For a signed release, verify the manifest using the publisher's independently obtained public key first.
+3. Extract the whole archive into a writable folder outside the game. Run `NMA2.exe` for a normal installation or `NMA2-Portable.cmd` to keep local data beside the program.
+
+Linux x64 builds require X11 or XWayland. Use an isolated test account. For persistent login, provide a D-Bus session, an unlocked Secret Service keyring and `secret-tool`. Session-only login works without a keyring. See the [Linux guide](docs/nma2/Linux.md) for the ZIP, AppImage and test commands.
+
+## Use an existing library
+
+- Close the original app. In NMA2, open the NMA import wizard from Home and start a preview. Review missing files, dependencies and profiles before confirming. The wizard reads the original database without running migrations. An older profile without priority information cannot be selected.
+- Keep the original archives in place if you link them. The managers keep separate databases. Opening an NMA2 database in the original client is unverified.
+- Use **Export snapshot** to save a snapshot's layout. A `.nma2profile` carries rules, ordering and disabled items. Import it against an ordinary profile with the same mods and versions. Review the changes before creating a copy. Keep a separate backup of mod files and saves.
+- Local archives work without an account. Free Nexus downloads require confirmation on the website. Never include API keys, login tokens or private databases in a bug report.
+
+## Contribute
+
+Clone with `git clone --recurse-submodules https://github.com/v2029944-ui/NMA2.git`. Use .NET SDK 10.0.405, Rust 1.100.1 and PowerShell 7.2 or later. Follow the [Windows toolchain commands](CONTRIBUTING.md) or [Linux build instructions](docs/nma2/Linux.md).
+
+Work on a separate branch. Include steps to reproduce, the change, test results and remaining limitations in your pull request. For an upstream fix, link the original issue and commit. Reproduce the problem in NMA2 using disposable profiles. Report sensitive issues through [SECURITY.md](SECURITY.md).
+
+For translations, compare the localized resource file with the English file in the same folder. Keep keys, placeholders and links intact. Run `./scripts/Test-Nma2Resources.ps1` and `./scripts/Test-Nma2Translations.ps1`. Include the locale, keys and screens you reviewed. A screenshot using synthetic data helps reviewers spot clipped labels and ambiguous warnings.

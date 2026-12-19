@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using DynamicData;
 using DynamicData.Aggregation;
 using DynamicData.Kernel;

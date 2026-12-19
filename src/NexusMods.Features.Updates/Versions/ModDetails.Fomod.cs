@@ -4,7 +4,7 @@ using NexusMods.Hashing.xxHash3;
 using NexusMods.Sdk.FileStore;
 using NexusMods.Sdk.Library;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed partial record ModDetails
 {

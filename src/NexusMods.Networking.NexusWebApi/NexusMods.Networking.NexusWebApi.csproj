@@ -26,18 +26,10 @@
 
     <Import Project="../../data/BuildInputs.props" />
     <PropertyGroup>
-        <GamesJsonOutput>$(BaseIntermediateOutputPath)games.json</GamesJsonOutput>
+        <GamesJsonOutput>$(MSBuildThisFileDirectory)../../data/games.json</GamesJsonOutput>
     </PropertyGroup>
 
-    <!-- NOTE(erri120): Downloading the games.json file at build time if it doesn't exist -->
-    <Target Name="DownloadGamesJson" BeforeTargets="BeforeBuild" Condition="!Exists('$(GamesJsonOutput)')">
-        <MakeDir Directories="$(BaseIntermediateOutputPath)" />
-        <Error Condition="'$(Nma2Offline)' == 'true'" Text="Missing offline input games.json. Run build-nma2.ps1 with -DataDirectory." />
-        <DownloadFile SourceUrl="$(GamesJsonInput)" DestinationFolder="$(BaseIntermediateOutputPath)"
-                      DestinationFileName="games.json" Retries="2" />
-    </Target>
-
-    <Target Name="EmbedOutput" AfterTargets="DownloadGamesJson">
+    <Target Name="EmbedOutput" BeforeTargets="BeforeBuild">
         <Error Condition="!Exists('$(GamesJsonOutput)')" Text="Failed to embed file $(GamesJsonOutput)" />
         <VerifyFileHash File="$(GamesJsonOutput)" Algorithm="SHA256" Hash="$(GamesJsonSha256)" />
 

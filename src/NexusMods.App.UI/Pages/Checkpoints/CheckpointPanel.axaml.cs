@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using NexusMods.Sdk.Loadouts;
 using Microsoft.Extensions.Logging;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.Sdk.Localization;
 using NexusMods.App.UI.Windows;
 
@@ -93,7 +93,7 @@ public sealed partial class CheckpointPanel : ToolPanel
         PointsEmpty.Text = Page.Selected == null ? UiText.PointAddGame : UiText.PointEmpty;
         CreatePointButton.IsEnabled = PointName.IsEnabled = idle && Page.Selected != null;
         PointList.IsEnabled = idle;
-        DeletePointButton.IsEnabled = RestorePointButton.IsEnabled = idle && Point != null;
+        ExportPointButton.IsEnabled = DeletePointButton.IsEnabled = RestorePointButton.IsEnabled = idle && Point != null;
     }
 
     internal void RefreshPoints(ProfileOption[] profiles, LoadoutId? preferred)

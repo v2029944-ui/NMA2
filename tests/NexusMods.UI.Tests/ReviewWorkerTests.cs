@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Text;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 
 namespace NexusMods.UI.Tests;
 

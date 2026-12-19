@@ -81,6 +81,7 @@ jobs:
         run: |
           ./scripts/Test-Nma2Schema.ps1
           ./scripts/Test-Nma2Network.ps1
+          ./scripts/Test-Nma2GameSnapshot.ps1
           ./scripts/Test-Nma2QualityFixtures.ps1
           ./scripts/Test-Nma2AnalysisResults.ps1
           ./scripts/Test-Nma2Signing.ps1
@@ -143,6 +144,9 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.405
+      - name: Verify game snapshot
+        shell: pwsh
+        run: ./scripts/Test-Nma2GameSnapshot.ps1
       - name: Install Linux desktop and packaging dependencies
         run: |
           sudo apt-get update

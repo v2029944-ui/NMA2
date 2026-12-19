@@ -1,5 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NexusMods.Abstractions.Games;
+using NexusMods.Abstractions.Loadouts;
+using NexusMods.Abstractions.Loadouts.Synchronizers.Conflicts;
 using NexusMods.MnemonicDB;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Storage;
@@ -21,6 +24,7 @@ internal sealed class NmaSourceDatabase : IDisposable
     public IDb Db => _connection!.Db;
     public NmaSource Location { get; }
     public string Identity { get; }
+    public bool SupportsProfileRules { get; }
 
     public NmaSourceDatabase(IServiceProvider services, NmaSource request)
     {
@@ -43,6 +47,14 @@ internal sealed class NmaSourceDatabase : IDisposable
             if (!ids.Contains(LibraryFile.Hash.Id) || !ids.Contains(LibraryArchiveFileEntry.Parent.Id) ||
                 !ids.Contains(Sdk.Loadouts.Loadout.Installation.Id))
                 throw new NmaImportException(NmaFailure.Incompatible);
+
+            // Older NMA databases predate the group priority index. A read-only preview
+            // must neither run migration 9 nor silently discard ordering on import.
+            SupportsProfileRules = ids.Contains(LoadoutItemGroupPriority.Loadout.Id) &&
+                                   ids.Contains(LoadoutItemGroupPriority.Target.Id) &&
+                                   ids.Contains(LoadoutItemGroupPriority.Priority.Id) &&
+                                   ids.Contains(SortOrder.Loadout.Id) &&
+                                   ids.Contains(SortOrderItem.ParentSortOrder.Id);
         }
         catch
         {

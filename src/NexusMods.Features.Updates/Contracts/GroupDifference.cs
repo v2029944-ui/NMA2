@@ -5,6 +5,6 @@ using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed record GroupDifference(string Name, string Description, bool Changed);

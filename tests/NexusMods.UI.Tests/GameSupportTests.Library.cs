@@ -4,7 +4,7 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.App.UI.Pages;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;
 using Fallout = NexusMods.Games.CreationEngine.Fallout4.Fallout4;

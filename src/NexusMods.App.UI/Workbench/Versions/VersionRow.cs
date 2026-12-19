@@ -4,6 +4,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
+using NexusMods.Features.Updates;
 
 namespace NexusMods.App.UI.Workbench;
 

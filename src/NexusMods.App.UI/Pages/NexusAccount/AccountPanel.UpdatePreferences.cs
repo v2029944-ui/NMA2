@@ -1,5 +1,5 @@
 using Avalonia.Interactivity;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.Sdk.Localization;
 
 namespace NexusMods.App.UI.Pages.ModTools;

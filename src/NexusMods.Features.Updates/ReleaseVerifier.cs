@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using NexusMods.App.UI.Workbench;
 using NexusMods.Paths;
 using NexusMods.Sdk.IO;
 

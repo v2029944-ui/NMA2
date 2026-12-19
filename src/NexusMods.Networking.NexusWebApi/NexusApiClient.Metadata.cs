@@ -14,14 +14,14 @@ public partial class NexusApiClient
 {
     internal bool UsesPersonalKey => _factory is NexusSession { Kind: NexusLoginKind.Personal };
 
-    public async Task<IReadOnlyDictionary<string, string[]>> GetVersionNotesAsync(GameDomain domain, ModId mod,
+    public async Task<IReadOnlyDictionary<string, string[]>> GetVersionNotesAsync(GameDomain domain, ModId modId,
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var url = new Uri($"{ClientConfig.LegacyApiEndpoint}/games/{Uri.EscapeDataString(domain.Value)}/mods/{mod.Value}/changelogs.json");
-        var request = await _factory.Create(HttpMethod.Get, url);
-        var notes = (await SendAsync(request, ModRestContext.Default.Changelogs, token)).Data;
-        return notes ?? new Dictionary<string, string[]>();
+        var url = new Uri($"{ClientConfig.LegacyApiEndpoint}/games/{Uri.EscapeDataString(domain.Value)}/mods/{modId.Value}/changelogs.json");
+        var request = await _factory.Create(HttpMethod.Get, url).ConfigureAwait(false);
+        var notes = (await SendAsync(request, ModRestContext.Default.Changelogs, token).ConfigureAwait(false)).Data;
+        return notes ?? new Dictionary<string, string[]>(StringComparer.Ordinal);
     }
 
     internal async Task<EntityId> RefreshPersonalPage(IDb db, ITransaction tx, ModUid uid,

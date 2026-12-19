@@ -54,7 +54,7 @@ internal partial class LoadoutManager : IPortableProfiles
 
     Task IPortableProfiles.ExportAsync(LoadoutId source, AbsolutePath destination, CancellationToken token)
     {
-        var layout = new LocalLayout(_connection.Db, source, token);
+        var layout = new LocalLayout(_connection.Db, source, token, forExport: true);
         var data = JsonSerializer.SerializeToUtf8Bytes(layout.File, LayoutJson);
         if (data.Length > MaximumLayoutBytes) throw new InvalidDataException();
         return LocalFiles.ReplaceAsync(destination, data, token);

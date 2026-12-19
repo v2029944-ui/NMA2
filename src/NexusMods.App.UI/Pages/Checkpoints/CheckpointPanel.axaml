@@ -6,7 +6,7 @@
     xmlns:windows="clr-namespace:NexusMods.App.UI.Windows"
     xmlns:tools="clr-namespace:NexusMods.App.UI.Pages.ModTools"
     xmlns:w="clr-namespace:NexusMods.App.UI.Workbench"
-    xmlns:updates="clr-namespace:NexusMods.App.UI.Workbench;assembly=NexusMods.Features.Updates"
+    xmlns:updates="clr-namespace:NexusMods.Features.Updates;assembly=NexusMods.Features.Updates"
     xmlns:pageHeader="clr-namespace:NexusMods.App.UI.Controls.PageHeader">
     <Grid>
         <Grid x:Name="PointsView" RowDefinitions="Auto,*,Auto">
@@ -56,10 +56,12 @@
                         </Border>
                     </Grid>
                     <TextBlock Classes="hint" x:Name="PointsEmpty" Text="{x:Static loc:UiText.PointEmpty}" TextAlignment="Center" HorizontalAlignment="Center"/>
-                    <StackPanel Grid.Row="1" x:Name="PointActions" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,12,0,0">
-                        <Button x:Name="DeletePointButton" Classes="ghost" Content="{x:Static loc:UiText.Delete}" Click="AskDelete"/>
-                        <Button x:Name="RestorePointButton" Classes="primary" Content="{x:Static loc:UiText.PointRestore}" Click="AskRestore"/>
-                    </StackPanel>
+                    <WrapPanel Grid.Row="1" x:Name="PointActions" HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <Button x:Name="ExportPointButton" Classes="ghost" Content="{x:Static loc:UiText.ExportPoint}"
+                                ToolTip.Tip="{x:Static loc:UiText.LayoutHelp}" Margin="0,2,10,2" Click="ExportPoint"/>
+                        <Button x:Name="DeletePointButton" Classes="ghost" Content="{x:Static loc:UiText.Delete}" Margin="0,2,10,2" Click="AskDelete"/>
+                        <Button x:Name="RestorePointButton" Classes="primary" Content="{x:Static loc:UiText.PointRestore}" Margin="0,2,0,2" Click="AskRestore"/>
+                    </WrapPanel>
                 </Grid>
             </Border>
             <StackPanel Grid.Row="2" Margin="0,12,0,0" Spacing="6">

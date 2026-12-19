@@ -7,7 +7,7 @@ using NexusMods.Paths;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 /// <summary>Local operations never call the synchronizer to apply a profile to disk.</summary>
 public sealed class ProfileActions(IServiceProvider services)

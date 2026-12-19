@@ -14,14 +14,30 @@ namespace NexusMods.Networking.NexusWebApi.Auth;
 /// </summary>
 internal sealed class SecretServiceAccountStore(AbsolutePath directory) : IAccountStore
 {
-    private const string Tool = "/usr/bin/secret-tool";
     private const int Limit = 128 * 1024;
     private readonly AbsolutePath _marker = directory.Combine("Nexus.keyring");
 
-    public bool CanPersist => OperatingSystem.IsLinux() &&
-        (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS")) ||
-         !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR"))) &&
-        _marker.FileSystem.FromUnsanitizedFullPath(Tool).FileExists;
+    public bool CanPersist => SessionTool() is not null;
+
+    private string? SessionTool()
+    {
+        if (!OperatingSystem.IsLinux() ||
+            (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS")) &&
+             string.IsNullOrEmpty(Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR")))) return null;
+        return FindTool(_marker.FileSystem);
+    }
+
+    // Account data goes through stdin. Never search PATH or a user-supplied prefix.
+    internal static string? FindTool(IFileSystem files)
+    {
+        const string standard = "/usr/bin/secret-tool";
+        const string nix = "/run/current-system/sw/bin/secret-tool";
+        const string flatpak = "/app/bin/secret-tool";
+        if (files.FromUnsanitizedFullPath(standard).FileExists) return standard;
+        if (files.FromUnsanitizedFullPath(nix).FileExists) return nix;
+        return files.FromUnsanitizedFullPath("/.flatpak-info").FileExists &&
+               files.FromUnsanitizedFullPath(flatpak).FileExists ? flatpak : null;
+    }
 
     private string? ReadId()
     {
@@ -76,8 +92,8 @@ internal sealed class SecretServiceAccountStore(AbsolutePath directory) : IAccou
     // directions and any wait for a locked desktop keyring.
     private int Invoke(string operation, string id, ReadOnlySpan<byte> input, Span<byte> output)
     {
-        if (!CanPersist) throw new PlatformNotSupportedException("Secret Service is unavailable");
-        var start = new ProcessStartInfo(Tool)
+        var tool = SessionTool() ?? throw new PlatformNotSupportedException("Secret Service is unavailable");
+        var start = new ProcessStartInfo(tool)
         {
             UseShellExecute = false,
             RedirectStandardInput = true,

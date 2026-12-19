@@ -7,7 +7,7 @@ using NexusMods.Paths;
 using NexusMods.Sdk;
 using NexusMods.Sdk.IO;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 // This file contains only non-sensitive application preferences. The account's
 // credentials and subscription are deliberately not part of the settings object.

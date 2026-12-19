@@ -629,6 +629,7 @@
     <data name="Export" xml:space="preserve"><value>Eksportuj</value></data>
     <data name="ExportDiagnostics" xml:space="preserve"><value>Eksportuj diagnostykę</value></data>
     <data name="ExportLayout" xml:space="preserve"><value>Eksportuj profil</value></data>
+    <data name="ExportPoint" xml:space="preserve"><value>Eksportuj migawkę</value></data>
     <data name="Exported" xml:space="preserve"><value>Zapisano raport bez ścieżek do folderów lokalnych.</value></data>
     <data name="FatalFailure" xml:space="preserve"><value>Wystąpił błąd i trzeba zamknąć NMA2. Przed wyjściem możesz zapisać raport lokalnie.</value></data>
     <data name="FileCount" xml:space="preserve"><value>Liczba plików</value></data>
@@ -1136,6 +1137,7 @@
     <data name="PointDisabledLabel" xml:space="preserve"><value>wyłączona</value></data>
     <data name="PointEmpty" xml:space="preserve"><value>Brak migawek</value></data>
     <data name="PointEnabledLabel" xml:space="preserve"><value>włączono</value></data>
+    <data name="PointExported" xml:space="preserve"><value>Wyeksportowano ustawienia migawki bez plików modów.</value></data>
     <data name="PointGroupOff" xml:space="preserve"><value>Wyłączona</value></data>
     <data name="PointGroupOn" xml:space="preserve"><value>Włączone</value></data>
     <data name="PointInfo" xml:space="preserve"><value>Zapisz mody i priorytety konfliktów. Przywracanie tworzy osobny profil do edycji.</value></data>

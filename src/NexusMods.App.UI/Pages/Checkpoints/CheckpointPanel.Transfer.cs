@@ -13,19 +13,21 @@ public sealed partial class CheckpointPanel
 {
     private const string ProfileExtension = "nma2profile";
 
+    private void ExportPoint(object? sender, RoutedEventArgs e) => UiOperation.Run(this, () => PickProfileAsync(save: true, checkpoint: true));
     private void ExportProfile(object? sender, RoutedEventArgs e) => UiOperation.Run(this, () => PickProfileAsync(save: true));
     private void ImportProfile(object? sender, RoutedEventArgs e) => UiOperation.Run(this, () => PickProfileAsync(save: false));
 
-    private Task PickProfileAsync(bool save)
+    private Task PickProfileAsync(bool save, bool checkpoint = false)
     {
-        if (Page.Selected is not { } profile || Page.Host is not { } host || !Page.CanLeave) return Task.CompletedTask;
-        return Page.RunAsync(Operation.Export, save ? UiText.ExportLayout : UiText.ImportLayout, async token =>
+        ProfileOption? Source() => checkpoint ? Point : Page.Selected;
+        if (Source() is not { } profile || Page.Host is not { } host || !Page.CanLeave) return Task.CompletedTask;
+        var title = checkpoint ? UiText.ExportPoint : save ? UiText.ExportLayout : UiText.ImportLayout;
+        return Page.RunAsync(Operation.Export, title, async token =>
         {
             try
             {
-                var path = await TransferPicker.PickAsync(host.StorageProvider, ProfileExtension,
-                    save ? UiText.ExportLayout : UiText.ImportLayout, save).ConfigureAwait(true);
-                if (path is null || Page.Host != host || Page.Selected?.Id != profile.Id) return;
+                var path = await TransferPicker.PickAsync(host.StorageProvider, ProfileExtension, title, save).ConfigureAwait(true);
+                if (path is null || Page.Host != host || Source()?.Id != profile.Id) return;
                 var file = Page.Services.GetRequiredService<IFileSystem>().FromUnsanitizedFullPath(path);
                 await ProcessProfileAsync(profile, file, save, token).ConfigureAwait(true);
             }
@@ -42,7 +44,7 @@ public sealed partial class CheckpointPanel
         if (save)
         {
             await Task.Run(() => layouts.ExportAsync(profile.Id, file, token), token).ConfigureAwait(true);
-            Page.Notify(UiText.LayoutSaveDone);
+            Page.Notify(profile.IsCheckpoint ? UiText.PointExported : UiText.LayoutSaveDone);
             return;
         }
 

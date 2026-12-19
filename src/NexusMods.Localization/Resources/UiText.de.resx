@@ -629,6 +629,7 @@
     <data name="Export" xml:space="preserve"><value>Exportieren</value></data>
     <data name="ExportDiagnostics" xml:space="preserve"><value>Diagnosedaten exportieren</value></data>
     <data name="ExportLayout" xml:space="preserve"><value>Profil exportieren</value></data>
+    <data name="ExportPoint" xml:space="preserve"><value>Momentaufnahme exportieren</value></data>
     <data name="Exported" xml:space="preserve"><value>Bericht ohne lokale Ordnerpfade gespeichert.</value></data>
     <data name="FatalFailure" xml:space="preserve"><value>NMA2 muss wegen eines Fehlers beendet werden. Du kannst vorher einen lokalen Bericht speichern.</value></data>
     <data name="FileCount" xml:space="preserve"><value>Dateianzahl</value></data>
@@ -1136,6 +1137,7 @@
     <data name="PointDisabledLabel" xml:space="preserve"><value>deaktiviert</value></data>
     <data name="PointEmpty" xml:space="preserve"><value>Noch keine Momentaufnahmen</value></data>
     <data name="PointEnabledLabel" xml:space="preserve"><value>aktiviert</value></data>
+    <data name="PointExported" xml:space="preserve"><value>Einstellungen der Momentaufnahme exportiert. Mod-Dateien sind nicht enthalten.</value></data>
     <data name="PointGroupOff" xml:space="preserve"><value>Deaktiviert</value></data>
     <data name="PointGroupOn" xml:space="preserve"><value>Aktiviert</value></data>
     <data name="PointInfo" xml:space="preserve"><value>Speichere Mods und Konfliktprioritäten. Bei der Wiederherstellung entsteht ein separates bearbeitbares Profil.</value></data>

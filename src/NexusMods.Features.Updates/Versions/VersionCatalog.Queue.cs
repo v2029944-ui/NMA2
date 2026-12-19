@@ -7,7 +7,7 @@ using NexusMods.Sdk;
 using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Loadouts;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 internal sealed partial class VersionCatalog
 {

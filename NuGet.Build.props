@@ -7,7 +7,7 @@
     <PropertyGroup>
         <Authors>Nexus Mods App contributors, NMA2 contributors</Authors>
 
-        <PackageIcon>Nexus-Icon.png</PackageIcon>
+        <PackageIcon>NMA2.png</PackageIcon>
         <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
         <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
 
@@ -25,7 +25,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <None Include="$(MSBuildThisFileDirectory)Nexus-Icon.png">
+        <None Include="$(MSBuildThisFileDirectory)data/NMA2.png">
             <Pack>True</Pack>
             <PackagePath>/</PackagePath>
         </None>

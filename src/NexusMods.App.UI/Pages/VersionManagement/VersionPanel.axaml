@@ -6,7 +6,7 @@
     xmlns:windows="clr-namespace:NexusMods.App.UI.Windows"
     xmlns:tools="clr-namespace:NexusMods.App.UI.Pages.ModTools"
     xmlns:w="clr-namespace:NexusMods.App.UI.Workbench"
-    xmlns:updates="clr-namespace:NexusMods.App.UI.Workbench;assembly=NexusMods.Features.Updates"
+    xmlns:updates="clr-namespace:NexusMods.Features.Updates;assembly=NexusMods.Features.Updates"
     xmlns:pageHeader="clr-namespace:NexusMods.App.UI.Controls.PageHeader">
     <Grid x:Name="PageLayers">
         <Grid x:Name="VersionsView" RowDefinitions="Auto,Auto,*" IsVisible="False">

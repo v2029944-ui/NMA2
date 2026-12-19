@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.Games.Larian.BaldursGate3;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Paths;

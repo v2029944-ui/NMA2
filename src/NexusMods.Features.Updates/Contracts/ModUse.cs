@@ -18,7 +18,7 @@ using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed record ModUse(LoadoutId Profile, LoadoutItemGroupId Group, string Name, LoadoutKind Kind, bool Locked,
     GameId Game, EntityId? Parent, bool Disabled = false);

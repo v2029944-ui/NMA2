@@ -8,6 +8,7 @@ using NexusMods.Abstractions.Loadouts.Extensions;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.App.UI.Pages.LibraryPage;
 using NexusMods.App.UI.Pages.LoadoutPage;
 using NexusMods.MnemonicDB.Abstractions;
@@ -257,7 +258,7 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
         bool displayName = false)
     {
         var file = local.AsLibraryFile();
-        var catalog = VersionCatalog.For(_services);
+        var catalog = _services.GetRequiredService<IUpdateCatalog>();
         var fallback = catalog.DisplayDetails(file, out _);
         NameComponent? derivedName = null;
         if (displayName)

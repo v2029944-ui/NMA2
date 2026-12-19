@@ -28,15 +28,20 @@ public class SupportExportTests
     public async Task ExportWithoutDatabaseOverwritesTheDestinationWithASanitizedReport()
     {
         IFileSystem fs = new InMemoryFileSystem();
+        // The test host may run from another drive than the in-memory root.
+        var binaryDirectory = fs.FromUnsanitizedFullPath(AppContext.BaseDirectory);
+        var virtualHome = fs.EnumerateRootDirectories().Single().Combine("support-export");
+        fs = fs.CreateOverlayFileSystem(new Dictionary<AbsolutePath, AbsolutePath> { [binaryDirectory] = virtualHome }, []);
         var home = fs.FromUnsanitizedFullPath(AppContext.BaseDirectory);
-        var log = home.Combine("logs/private.log");
+        var logPath = binaryDirectory.Combine("logs/private.log").GetFullPath();
+        var log = fs.FromUnsanitizedFullPath(logPath);
         log.Parent.CreateDirectory();
         await log.WriteAllTextAsync("00:02:10.251 [ERROR] (NexusMods.Networking) sample-private-value\n");
         await home.Combine("BUILD-DATA.txt").WriteAllTextAsync("NMA2 0.5.3 win-x64\nsample-private-value\n");
         var settings = Substitute.For<ISettingsManager>();
         settings.Get<LoggingSettings>().Returns(new LoggingSettings
         {
-            MainProcessLogFilePath = new ConfigurablePath(null, log.GetFullPath()),
+            MainProcessLogFilePath = new ConfigurablePath(null, logPath),
         });
         using var services = new ServiceCollection().AddSingleton(fs).AddSingleton(settings).BuildServiceProvider();
         var actions = new SupportActions(services, new IOException("sample-private-value"));

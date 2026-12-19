@@ -5,6 +5,7 @@ using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.Hashing.xxHash3;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;
+using NexusMods.Features.Updates;
 
 namespace NexusMods.App.UI.Workbench;
 
@@ -55,7 +56,7 @@ internal sealed partial class ModArtwork
                 var archive = LibraryFile.Load(db, file.Id);
                 if (archive.IsValid())
                 {
-                    var embedded = await VersionCatalog.For(_services).ReadDetailsAsync(archive, token).ConfigureAwait(false);
+                    var embedded = await _services.GetRequiredService<IUpdateCatalog>().ReadDetailsAsync(archive, token).ConfigureAwait(false);
                     entries = embedded.Pictures;
                 }
             }

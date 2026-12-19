@@ -11,6 +11,7 @@ using NexusMods.Abstractions.NexusModsLibrary.Models;
 using NexusMods.Abstractions.NexusWebApi;
 using NexusMods.Abstractions.NexusWebApi.Types;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.CLI.Types.IpcHandlers;
 using NexusMods.Games.RedEngine.Cyberpunk2077;
 using NexusMods.MnemonicDB.Abstractions;

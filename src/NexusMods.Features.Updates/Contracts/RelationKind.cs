@@ -5,6 +5,6 @@ using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
 using NexusMods.Networking.ModUpdates;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public enum RelationKind { Translation, Dependency, Companion }

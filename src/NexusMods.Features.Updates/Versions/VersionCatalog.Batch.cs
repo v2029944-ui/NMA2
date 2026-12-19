@@ -5,24 +5,17 @@ using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 internal sealed partial class VersionCatalog
 {
     private readonly SemaphoreSlim _batch = new(1, 1);
 
     internal static HashSet<EntityId?> InstalledTargets(IEnumerable<ModChoice> choices) =>
-        choices.Where(c => c.HasUpdate && c.Installations.Any()).Select(c => c.Target).ToHashSet();
+        UpdatePlan.InstalledTargets(choices);
 
-    // A row represents an archive. Several rows may point to the same destination archive.
-    // Expanding by exact destination also covers profiles still on older releases of that variant.
-    internal static ModChoice[] Plan(IEnumerable<ModChoice> requested, IEnumerable<ModChoice> catalog)
-    {
-        var selected = requested.Where(x => x.HasUpdate).DistinctBy(x => x.File.Id).ToArray();
-        var targets = InstalledTargets(selected);
-        return selected.Concat(catalog.Where(x => x.HasUpdate && targets.Contains(x.Target) && x.Installations.Any()))
-            .DistinctBy(x => x.File.Id).ToArray();
-    }
+    internal static ModChoice[] Plan(IEnumerable<ModChoice> requested, IEnumerable<ModChoice> catalog) =>
+        UpdatePlan.Expand(requested, catalog);
 
     public async Task<UpdateResult> UpdateBatchAsync(IReadOnlyList<ModChoice> confirmed,
         bool removeOld, bool checkpoints, CancellationToken token,
@@ -142,7 +135,7 @@ internal sealed partial class VersionCatalog
             {
                 var latest = NexusModsFileMetadata.Load(db, remote.Id);
                 if (!latest.IsValid() || latest.Uid != remote.Uid || !string.Equals(latest.Version, remote.Version, StringComparison.Ordinal) ||
-                    next.MetadataId != remote.Id || !UsableDownload(old, latest))
+                    next.MetadataId != remote.Id || !UpdatePlan.UsableDownload(old, latest))
                     throw new InvalidDataException("Update no longer matches its Nexus file");
             }
             else if (!next.IsUpgradeOf(old))

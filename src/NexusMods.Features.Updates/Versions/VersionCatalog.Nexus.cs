@@ -12,7 +12,7 @@ using NexusMods.Networking.NexusWebApi.UpdateFilters;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.NexusModsApi;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 internal sealed partial class VersionCatalog
 {
@@ -67,18 +67,6 @@ internal sealed partial class VersionCatalog
             var result = filters.SelectMod(new ModUpdateOnPage(current, alternatives));
             if (result is { NewerFiles.Length: > 0 } selected) updates[metadata] = selected.NewestFile;
         }
-    }
-
-    private static bool UsableDownload(ModRelease file, NexusModsFileMetadata.ReadOnly remote)
-    {
-        if (remote.Unavailable == true || file.PageId != remote.ModPageId.Value || file.MetadataId == remote.Id) return false;
-        var target = ModDetails.FromPage(remote.ModPage.Id.ToString(), remote.ModPage.Name, remote.Name, remote.Version);
-        var current = file.Linked ?? file.Info;
-        // A more recent upload can still be a downgrade, a beta, or another variant.
-        if (target.Number is { IsPrerelease: true }) return false;
-        if (current.Number != null && target.Number != null) return target.NewerThan(current);
-        return string.Equals(current.Family, target.Family, StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(target.Version) &&
-               !string.Equals(target.Version, current.Version, StringComparison.OrdinalIgnoreCase);
     }
 
     public Uri? PageUri(ModRelease file, LoadoutId? profile)

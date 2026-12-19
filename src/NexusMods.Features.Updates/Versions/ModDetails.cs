@@ -9,7 +9,7 @@ using NexusMods.Sdk.FileStore;
 using NexusMods.Sdk.Library;
 using NuGet.Versioning;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 /// <summary>
 /// Stable identity, optional display version, and a small local cover. Only explicit version

@@ -629,6 +629,7 @@
     <data name="Export" xml:space="preserve"><value>Exportar</value></data>
     <data name="ExportDiagnostics" xml:space="preserve"><value>Exportar diagnóstico</value></data>
     <data name="ExportLayout" xml:space="preserve"><value>Exportar perfil</value></data>
+    <data name="ExportPoint" xml:space="preserve"><value>Exportar instantâneo</value></data>
     <data name="Exported" xml:space="preserve"><value>Relatório salvo sem caminhos de pastas locais.</value></data>
     <data name="FatalFailure" xml:space="preserve"><value>O NMA2 encontrou um erro e precisa fechar. Você pode salvar um relatório local antes de sair.</value></data>
     <data name="FileCount" xml:space="preserve"><value>Total de arquivos</value></data>
@@ -1136,6 +1137,7 @@
     <data name="PointDisabledLabel" xml:space="preserve"><value>desativada</value></data>
     <data name="PointEmpty" xml:space="preserve"><value>Nenhum instantâneo</value></data>
     <data name="PointEnabledLabel" xml:space="preserve"><value>ativado</value></data>
+    <data name="PointExported" xml:space="preserve"><value>Configurações do instantâneo exportadas sem os arquivos dos mods.</value></data>
     <data name="PointGroupOff" xml:space="preserve"><value>Desativada</value></data>
     <data name="PointGroupOn" xml:space="preserve"><value>Ativado</value></data>
     <data name="PointInfo" xml:space="preserve"><value>Salve mods e prioridades de conflito. A restauração cria um perfil editável separado.</value></data>

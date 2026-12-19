@@ -12,6 +12,7 @@ using NexusMods.Sdk;
 using NexusMods.Sdk.IO;
 using NexusMods.Sdk.FileStore;
 using SkiaSharp;
+using NexusMods.Features.Updates;
 
 namespace NexusMods.App.UI.Workbench;
 

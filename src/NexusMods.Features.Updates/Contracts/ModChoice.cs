@@ -18,7 +18,7 @@ using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed record ModChoice(ModRelease File, ModRelease? Next, NexusModsFileMetadata.ReadOnly? Download)
 {

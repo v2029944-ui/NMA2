@@ -629,6 +629,7 @@
     <data name="Export" xml:space="preserve"><value>Экспорт</value></data>
     <data name="ExportDiagnostics" xml:space="preserve"><value>Экспортировать диагностику</value></data>
     <data name="ExportLayout" xml:space="preserve"><value>Экспорт профиля</value></data>
+    <data name="ExportPoint" xml:space="preserve"><value>Экспорт снимка</value></data>
     <data name="Exported" xml:space="preserve"><value>Отчёт сохранён без путей к локальным папкам.</value></data>
     <data name="FatalFailure" xml:space="preserve"><value>Из-за ошибки NMA2 придётся закрыть. Перед выходом можно сохранить отчёт об ошибке.</value></data>
     <data name="FileCount" xml:space="preserve"><value>Файлов</value></data>
@@ -1136,6 +1137,7 @@
     <data name="PointDisabledLabel" xml:space="preserve"><value>отключена</value></data>
     <data name="PointEmpty" xml:space="preserve"><value>Снимков пока нет</value></data>
     <data name="PointEnabledLabel" xml:space="preserve"><value>включена</value></data>
+    <data name="PointExported" xml:space="preserve"><value>Настройки снимка сохранены. Файлы модов в экспорт не входят.</value></data>
     <data name="PointGroupOff" xml:space="preserve"><value>Отключена</value></data>
     <data name="PointGroupOn" xml:space="preserve"><value>Включена</value></data>
     <data name="PointInfo" xml:space="preserve"><value>Сохраните состав модов и их приоритеты. При восстановлении создаётся отдельный профиль.</value></data>

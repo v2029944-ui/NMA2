@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.App.UI.Pages.VersionManagement;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.Networking.NexusWebApi;
 using NexusMods.Sdk.Localization;
 using NexusMods.App.UI.Windows;

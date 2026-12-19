@@ -629,6 +629,7 @@
     <data name="Export" xml:space="preserve"><value>Експорт</value></data>
     <data name="ExportDiagnostics" xml:space="preserve"><value>Експортувати діагностику</value></data>
     <data name="ExportLayout" xml:space="preserve"><value>Експортувати профіль</value></data>
+    <data name="ExportPoint" xml:space="preserve"><value>Експортувати знімок</value></data>
     <data name="Exported" xml:space="preserve"><value>Звіт збережено без шляхів до локальних папок.</value></data>
     <data name="FatalFailure" xml:space="preserve"><value>Сталася помилка, і NMA2 мусить завершити роботу. Перед виходом можна зберегти локальний звіт.</value></data>
     <data name="FileCount" xml:space="preserve"><value>Кількість файлів</value></data>
@@ -1136,6 +1137,7 @@
     <data name="PointDisabledLabel" xml:space="preserve"><value>вимкнено</value></data>
     <data name="PointEmpty" xml:space="preserve"><value>Знімків ще немає</value></data>
     <data name="PointEnabledLabel" xml:space="preserve"><value>увімкнено</value></data>
+    <data name="PointExported" xml:space="preserve"><value>Налаштування знімка збережено. Файли модів не входять до експорту.</value></data>
     <data name="PointGroupOff" xml:space="preserve"><value>Вимкнено</value></data>
     <data name="PointGroupOn" xml:space="preserve"><value>Увімкнено</value></data>
     <data name="PointInfo" xml:space="preserve"><value>Збережіть моди та пріоритети конфліктів. Під час відновлення створюється окремий редагований профіль.</value></data>

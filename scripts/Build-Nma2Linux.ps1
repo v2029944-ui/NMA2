@@ -45,6 +45,13 @@ $oldTarget = $env:CARGO_TARGET_DIR
 $oldFlags = $env:CARGO_ENCODED_RUSTFLAGS
 Push-Location -LiteralPath $root
 try {
+    if (!(Test-Path -LiteralPath 'extern/SMAPI/src/SMAPI.Toolkit')) {
+        if ($Offline) { throw 'Missing extern/SMAPI submodule in offline build.' }
+        Invoke-LinuxBuild git @('submodule', 'update', '--init', '--depth', '1', '--', 'extern/SMAPI')
+    }
+    $expectedSmapi = ([xml][IO.File]::ReadAllText("$root/Directory.Build.props")).SelectSingleNode('/Project/PropertyGroup/Nma2SmapiRevision').InnerText
+    $smapi = git -C extern/SMAPI rev-parse HEAD
+    if ($LASTEXITCODE -or $smapi -cne $expectedSmapi) { throw "Expected SMAPI $expectedSmapi, found $smapi." }
     $revision = git rev-parse HEAD
     if ($LASTEXITCODE -or "$revision" -cnotmatch '^[0-9a-f]{40}$') { throw 'Missing Git revision' }
     if (git status --porcelain --untracked-files=normal) { $revision += ' + local changes' }

@@ -1,6 +1,6 @@
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 internal static class ArchiveSize
 {

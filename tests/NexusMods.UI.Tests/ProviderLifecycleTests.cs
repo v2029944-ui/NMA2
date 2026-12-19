@@ -12,7 +12,7 @@ using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Pages;
 using NexusMods.App.UI.Pages.LibraryPage;
 using NexusMods.App.UI.Windows;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Loadouts;

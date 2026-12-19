@@ -75,7 +75,7 @@ internal sealed class VersionHints
 
     private static IObservable<Index> Build(IServiceProvider services, IConnection conn, LoadoutId profile)
     {
-        var catalog = services.GetService<IUpdatePlanner>() ?? VersionCatalog.For(services);
+        var catalog = services.GetRequiredService<IUpdatePlanner>();
         var cache = conn.Db.AttributeCache;
         var watched = VersionAttributes.Select(attribute => cache.GetAttributeId(attribute.Id)).ToHashSet();
         var revisions = conn.Revisions.Where((db, index) => index == 0 || Changed(db, watched));

@@ -3,7 +3,7 @@ using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Pages;
 using NexusMods.App.UI.Pages.LibraryPage;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Paths;
 using NexusMods.Sdk.Library;

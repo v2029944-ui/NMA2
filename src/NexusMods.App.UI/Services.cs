@@ -73,7 +73,6 @@ using NexusLoginOverlayView = NexusMods.App.UI.Overlays.Login.NexusLoginOverlayV
 using SettingToggleControl = NexusMods.App.UI.Controls.Settings.SettingEntries.SettingToggleControl;
 
 using NexusMods.App.UI.Workbench;
-using NexusMods.Features.Updates;
 
 namespace NexusMods.App.UI;
 
@@ -83,7 +82,6 @@ public static class Services
     public static IServiceCollection AddUI(this IServiceCollection c)
     {
         return c
-            .AddModUpdates()
             .AddSingleton<MissingPictures>()
             .AddSingleton(static root => new ModArtwork(root))
             // JSON converters

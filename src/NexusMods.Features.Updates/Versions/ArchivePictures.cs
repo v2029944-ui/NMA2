@@ -2,7 +2,7 @@ using System.Globalization;
 using NexusMods.Sdk.Library;
 using NexusMods.Hashing.xxHash3;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 /// <summary>Collect explicit artwork, not arbitrary textures. Keep the index bounded even for large packs.</summary>
 internal sealed class ArchivePictures

@@ -2,7 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using FluentAssertions;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 
 namespace NexusMods.UI.Tests;
 

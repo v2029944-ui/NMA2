@@ -5,7 +5,7 @@ using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.App.UI.Pages.ModTools;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.App.UI.Windows;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Paths;

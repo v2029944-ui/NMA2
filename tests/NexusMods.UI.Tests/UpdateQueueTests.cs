@@ -1,6 +1,6 @@
 using FluentAssertions;
 using NexusMods.Abstractions.NexusWebApi.Types;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.Networking.NexusWebApi;
 using NexusMods.Sdk.NexusModsApi;
 

@@ -7,7 +7,7 @@ using NexusMods.Paths;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed record ProfileOption(LoadoutId Id, string Name, string Game, string Identifier, DateTimeOffset Created, bool IsCheckpoint)
 {

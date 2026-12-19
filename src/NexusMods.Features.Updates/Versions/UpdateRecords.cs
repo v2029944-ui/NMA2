@@ -3,7 +3,7 @@ using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Abstractions.TxFunctions;
 using NexusMods.Sdk.Library;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 // Document keys and payloads are scoped to the same database as their entity IDs.
 // Never persist download URLs, account credentials or installer input paths here.

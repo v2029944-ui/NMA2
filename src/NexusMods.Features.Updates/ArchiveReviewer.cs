@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using NexusMods.Features.Updates;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 /// <summary>
 /// Reuse the last complete scan only if every input still matches in order. Conflicts and

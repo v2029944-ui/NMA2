@@ -3,7 +3,7 @@ using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Abstractions.TxFunctions;
 using NexusMods.Sdk.Library;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed record VersionChange(ulong From, ulong To, string Name, string FromVersion, string ToVersion,
     IReadOnlyList<InstallSite> Sites)

@@ -1,4 +1,5 @@
 using NexusMods.App.UI.Controls.PageHeader;
+using System.Globalization;
 using System.IO.Compression;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -28,6 +29,7 @@ using NexusMods.App.UI.Pages.MyGames;
 using NexusMods.App.UI.Controls.MiniGameWidget.Standard;
 using NexusMods.App.UI.Pages.Settings;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.App.UI.Windows;
 using Avalonia.Headless;
@@ -336,6 +338,25 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
 
     [Fact]
     public async Task MainWindowStartsWithNativeHome()
+    {
+        // The dispatcher creates localized controls throughout the scenario, including lazy pages.
+        var previous = await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            var original = CultureInfo.CurrentUICulture;
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ru-RU");
+            return original;
+        });
+        try
+        {
+            await VerifyNativeHomeAsync();
+        }
+        finally
+        {
+            await Dispatcher.UIThread.InvokeAsync(() => { CultureInfo.CurrentUICulture = previous; });
+        }
+    }
+
+    private async Task VerifyNativeHomeAsync()
     {
         await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
         await Dispatcher.UIThread.InvokeAsync(() =>

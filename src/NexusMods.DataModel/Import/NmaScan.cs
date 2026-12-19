@@ -69,7 +69,7 @@ internal sealed partial class NmaScan
             fingerprint.Append('|').Append(mod.Id).Append(mod.Status).Append(_trees[mod.Id].Existing);
         }
 
-        var profiles = InspectProfiles(services.GetRequiredService<IGameRegistry>(), mods);
+        var profiles = InspectProfiles(services.GetRequiredService<IGameRegistry>(), mods, database.SupportsProfileRules);
         foreach (var p in profiles)
             fingerprint.Append('|').Append(p.Id).Append(p.Status).Append(p.Destination).Append(_profiles[p.Id].Template.Id);
 

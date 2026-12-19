@@ -639,6 +639,7 @@ public static class UiText
     public static string Export => Get(nameof(Export));
     public static string ExportDiagnostics => Get(nameof(ExportDiagnostics));
     public static string ExportLayout => Get(nameof(ExportLayout));
+    public static string ExportPoint => Get(nameof(ExportPoint));
     public static string Exported => Get(nameof(Exported));
     public static string FatalFailure => Get(nameof(FatalFailure));
     public static string FileCount => Get(nameof(FileCount));
@@ -1146,6 +1147,7 @@ public static class UiText
     public static string PointDisabledLabel => Get(nameof(PointDisabledLabel));
     public static string PointEmpty => Get(nameof(PointEmpty));
     public static string PointEnabledLabel => Get(nameof(PointEnabledLabel));
+    public static string PointExported => Get(nameof(PointExported));
     public static string PointGroupOff => Get(nameof(PointGroupOff));
     public static string PointGroupOn => Get(nameof(PointGroupOn));
     public static string PointInfo => Get(nameof(PointInfo));

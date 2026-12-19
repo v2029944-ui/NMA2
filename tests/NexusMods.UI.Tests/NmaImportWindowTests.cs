@@ -16,6 +16,7 @@ using NexusMods.App.UI.Helpers;
 using NexusMods.App.UI.LeftMenu.Items;
 using NexusMods.App.UI.Pages.ModTools;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;

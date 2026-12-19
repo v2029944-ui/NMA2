@@ -629,6 +629,7 @@
     <data name="Export" xml:space="preserve"><value>Esporta</value></data>
     <data name="ExportDiagnostics" xml:space="preserve"><value>Esporta diagnostica</value></data>
     <data name="ExportLayout" xml:space="preserve"><value>Esporta profilo</value></data>
+    <data name="ExportPoint" xml:space="preserve"><value>Esporta istantanea</value></data>
     <data name="Exported" xml:space="preserve"><value>Rapporto salvato senza percorsi delle cartelle locali.</value></data>
     <data name="FatalFailure" xml:space="preserve"><value>NMA2 deve chiudersi a causa di un errore. Puoi salvare un rapporto locale prima di uscire.</value></data>
     <data name="FileCount" xml:space="preserve"><value>Numero di file</value></data>
@@ -1136,6 +1137,7 @@
     <data name="PointDisabledLabel" xml:space="preserve"><value>disattivata</value></data>
     <data name="PointEmpty" xml:space="preserve"><value>Nessuna istantanea</value></data>
     <data name="PointEnabledLabel" xml:space="preserve"><value>attivata</value></data>
+    <data name="PointExported" xml:space="preserve"><value>Impostazioni dell’istantanea esportate senza i file delle mod.</value></data>
     <data name="PointGroupOff" xml:space="preserve"><value>Disattivata</value></data>
     <data name="PointGroupOn" xml:space="preserve"><value>Attivata</value></data>
     <data name="PointInfo" xml:space="preserve"><value>Salva le mod e le priorità dei conflitti. Il ripristino crea un profilo modificabile separato.</value></data>

@@ -1,4 +1,3 @@
-using NexusMods.App.UI.Workbench;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Paths;
 

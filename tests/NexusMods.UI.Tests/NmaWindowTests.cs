@@ -1,7 +1,6 @@
 using NexusMods.App.UI.Controls.PageHeader;
 using System.Globalization;
 using System.IO.Compression;
-using System.Reactive.Disposables;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NexusMods.Abstractions.Games;
@@ -340,13 +339,28 @@ public class NmaWindowTests(AvaloniaApp app, IServiceProvider services)
     [Fact]
     public async Task MainWindowStartsWithNativeHome()
     {
+        // The dispatcher creates localized controls throughout the scenario, including lazy pages.
+        var previous = await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            var original = CultureInfo.CurrentUICulture;
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ru-RU");
+            return original;
+        });
+        try
+        {
+            await VerifyNativeHomeAsync();
+        }
+        finally
+        {
+            await Dispatcher.UIThread.InvokeAsync(() => { CultureInfo.CurrentUICulture = previous; });
+        }
+    }
+
+    private async Task VerifyNativeHomeAsync()
+    {
         await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            // The Avalonia dispatcher has its own UI culture, independent of the xUnit thread.
-            var previous = CultureInfo.CurrentUICulture;
-            using var restoreLanguage = Disposable.Create(() => CultureInfo.CurrentUICulture = previous);
-            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ru-RU");
             UiText.MyProfiles.Should().Be("Мои профили");
             host.Window.IsVisible.Should().BeTrue();
             host.Window.Title.Should().Be("NMA2");

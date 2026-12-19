@@ -37,48 +37,8 @@ internal sealed partial class NmaScan
 
             var tree = new ProfileTree(template, [], [], []);
             _profiles.Add(profile.Id, tree);
-            var status = NmaStatus.Ready;
-            var dependencies = new HashSet<EntityId>();
-            var disabledItems = new HashSet<EntityId>();
-            var enabledMods = new HashSet<EntityId>();
-            var hasCollections = false;
-            var items = LoadoutItem.FindByLoadout(_source, profile).ToDictionary(item => item.Id);
-            var children = items.Values.Where(i => i.HasParent()).ToLookup(i => i.ParentId.Value);
-            // A profile can contain a snapshot of preferences, saves, and unmodified game
-            // files. Only retain the mod hierarchy, including disabled groups.
-            var queue = new Queue<LoadoutItem.ReadOnly>(items.Values.Where(i => !i.HasParent()));
-            var visited = new HashSet<EntityId>();
-            while (queue.TryDequeue(out var item))
-            {
-                _token.ThrowIfCancellationRequested();
-                if (!visited.Add(item.Id)) { status = NmaStatus.Incompatible; break; }
-                var parentSkipped = item.HasParent() && !tree.Items.Contains(item.ParentId.Value);
-                foreach (var child in children[item.Id]) queue.Enqueue(child);
-                if (parentSkipped || item.Contains(LoadoutOverridesGroup.OverridesFor) ||
-                    item.Contains(LoadoutGameFilesGroup.GameMetadata)) continue;
-                tree.Items.Add(item.Id);
-                if (item.Contains(LoadoutItem.Disabled) || item.HasParent() && disabledItems.Contains(item.ParentId.Value))
-                    disabledItems.Add(item.Id);
-                if (LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(item, out var library))
-                {
-                    dependencies.Add(library);
-                    if (!disabledItems.Contains(item.Id)) enabledMods.Add(library);
-                    if (!mods.TryGetValue(library, out var mod) || mod.Status is NmaStatus.Incompatible or NmaStatus.Missing)
-                        status = NmaStatus.Missing;
-                }
-                if (CollectionGroup.IsReadOnly.TryGetValue(item, out var locked) && locked) hasCollections = true;
-                if (LoadoutItemWithTargetPath.TargetPath.TryGetValue(item, out var path) &&
-                    (path.Item1 != profile.Id || path.Item2 == LocationId.Saves || path.Item2 == LocationId.Unknown ||
-                     !SafePath(path.Item3.ToString()))) status = NmaStatus.Incompatible;
-                if (LoadoutFile.Hash.TryGetValue(item, out var hash) && hash != EmptyFile)
-                {
-                    if (!_store.Exists(hash) && !Available(hash, LoadoutFile.Size.Get(item).Value))
-                        status = NmaStatus.Missing;
-                    tree.Files.Add(hash);
-                }
-            }
-
-            if (visited.Count != items.Count || tree.Items.Count == 0) status = NmaStatus.Incompatible;
+            var contents = InspectItems(profile, tree, mods);
+            var status = contents.Status;
             var rules = supportsRules ? InspectRules(profile, tree) : 0;
 
             var destination = profile.Name;
@@ -96,9 +56,58 @@ internal sealed partial class NmaScan
                     destination = profile.Name + (n == 1 ? " (NMA)" : $" (NMA {n})");
             }
             result.Add(new NmaProfile(profile.Id, profile.Name, destination, installation.Name,
-                status, dependencies.ToArray(), dependencies.Except(enabledMods).ToHashSet(), rules, hasCollections));
+                status, contents.Dependencies, contents.DisabledMods, rules, contents.HasCollections));
         }
         return result.ToArray();
+    }
+
+    private sealed record ProfileContents(NmaStatus Status, EntityId[] Dependencies, HashSet<EntityId> DisabledMods, bool HasCollections);
+
+    private ProfileContents InspectItems(Loadout.ReadOnly profile, ProfileTree tree, Dictionary<EntityId, NmaMod> mods)
+    {
+        var status = NmaStatus.Ready;
+        var dependencies = new HashSet<EntityId>();
+        var disabledItems = new HashSet<EntityId>();
+        var enabledMods = new HashSet<EntityId>();
+        var hasCollections = false;
+        var items = LoadoutItem.FindByLoadout(_source, profile).ToDictionary(item => item.Id);
+        var children = items.Values.Where(i => i.HasParent()).ToLookup(i => i.ParentId.Value);
+        // A profile can contain a snapshot of preferences, saves, and unmodified game
+        // files. Only retain the mod hierarchy, including disabled groups.
+        var queue = new Queue<LoadoutItem.ReadOnly>(items.Values.Where(i => !i.HasParent()));
+        var visited = new HashSet<EntityId>();
+        while (queue.TryDequeue(out var item))
+        {
+            _token.ThrowIfCancellationRequested();
+            if (!visited.Add(item.Id)) { status = NmaStatus.Incompatible; break; }
+            var parentSkipped = item.HasParent() && !tree.Items.Contains(item.ParentId.Value);
+            foreach (var child in children[item.Id]) queue.Enqueue(child);
+            if (parentSkipped || item.Contains(LoadoutOverridesGroup.OverridesFor) ||
+                item.Contains(LoadoutGameFilesGroup.GameMetadata)) continue;
+            tree.Items.Add(item.Id);
+            if (item.Contains(LoadoutItem.Disabled) || item.HasParent() && disabledItems.Contains(item.ParentId.Value))
+                disabledItems.Add(item.Id);
+            if (LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(item, out var library))
+            {
+                dependencies.Add(library);
+                if (!disabledItems.Contains(item.Id)) enabledMods.Add(library);
+                if (!mods.TryGetValue(library, out var mod) || mod.Status is NmaStatus.Incompatible or NmaStatus.Missing)
+                    status = NmaStatus.Missing;
+            }
+            if (CollectionGroup.IsReadOnly.TryGetValue(item, out var locked) && locked) hasCollections = true;
+            if (LoadoutItemWithTargetPath.TargetPath.TryGetValue(item, out var path) &&
+                (path.Item1 != profile.Id || path.Item2 == LocationId.Saves || path.Item2 == LocationId.Unknown ||
+                 !SafePath(path.Item3.ToString()))) status = NmaStatus.Incompatible;
+            if (LoadoutFile.Hash.TryGetValue(item, out var hash) && hash != EmptyFile)
+            {
+                if (!_store.Exists(hash) && !Available(hash, LoadoutFile.Size.Get(item).Value))
+                    status = NmaStatus.Missing;
+                tree.Files.Add(hash);
+            }
+        }
+
+        if (visited.Count != items.Count || tree.Items.Count == 0) status = NmaStatus.Incompatible;
+        return new ProfileContents(status, dependencies.ToArray(), dependencies.Except(enabledMods).ToHashSet(), hasCollections);
     }
 
     private int InspectRules(Loadout.ReadOnly profile, ProfileTree tree)

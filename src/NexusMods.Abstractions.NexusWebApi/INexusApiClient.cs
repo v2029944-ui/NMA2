@@ -11,7 +11,7 @@ namespace NexusMods.Abstractions.NexusWebApi;
 public interface INexusApiClient
 {
     /// <summary>Returns the published changelog entries grouped by version.</summary>
-    Task<IReadOnlyDictionary<string, string[]>> GetVersionNotesAsync(GameDomain domain, ModId mod,
+    Task<IReadOnlyDictionary<string, string[]>> GetVersionNotesAsync(GameDomain domain, ModId modId,
         CancellationToken token);
 
     /// <summary>

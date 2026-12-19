@@ -73,7 +73,13 @@ fn package(name: &str, alternate: bool) -> Fixture {
 }
 
 fn fingerprint(path: &Path) -> String {
-    format!("{:x}", Sha256::digest(fs::read(path).unwrap()))
+    use std::fmt::Write as _;
+
+    let mut hex = String::with_capacity(64);
+    for byte in Sha256::digest(fs::read(path).unwrap()) {
+        write!(&mut hex, "{byte:02x}").unwrap();
+    }
+    hex
 }
 
 #[test]

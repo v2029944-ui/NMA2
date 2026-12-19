@@ -17,7 +17,7 @@ internal sealed partial class NmaScan
 
     private string Origin(EntityId profile) => $"nma/profile/{_identity}/{profile.Value}";
 
-    private NmaProfile[] InspectProfiles(IGameRegistry registry, Dictionary<EntityId, NmaMod> mods)
+    private NmaProfile[] InspectProfiles(IGameRegistry registry, Dictionary<EntityId, NmaMod> mods, bool supportsRules)
     {
         var result = new List<NmaProfile>();
         var current = Loadout.All(_target).Where(p => p.IsVisible()).ToArray();
@@ -79,27 +79,7 @@ internal sealed partial class NmaScan
             }
 
             if (visited.Count != items.Count || tree.Items.Count == 0) status = NmaStatus.Incompatible;
-            var rules = 0;
-            foreach (var rule in LoadoutItemGroupPriority.FindByLoadout(_source, profile))
-            {
-                if (!tree.Items.Contains(rule.TargetId)) continue;
-                tree.Items.Add(rule.Id);
-                rules++;
-            }
-            foreach (var order in SortOrder.FindByLoadout(_source, profile.Id))
-            {
-                // Legacy ParentEntity packs a collection or profile ID in a UInt128.
-                // The target model represents collection ownership with a real reference.
-                if (SortOrder.LegacyParent.TryGetValue(order, out var parent) && parent.IsT1)
-                {
-                    if (!tree.Items.Contains(parent.AsT1.Value)) continue;
-                    tree.Owners.Add(order.Id, parent.AsT1.Value);
-                }
-                tree.Items.Add(order.Id);
-                foreach (var sortItem in SortOrderItem.FindByParentSortOrder(_source, order.Id))
-                    tree.Items.Add(sortItem.Id);
-                rules++;
-            }
+            var rules = supportsRules ? InspectRules(profile, tree) : 0;
 
             var destination = profile.Name;
             if (present.Id != default(EntityId))
@@ -107,6 +87,7 @@ internal sealed partial class NmaScan
                 destination = present.Name;
                 status = NmaStatus.Existing;
             }
+            else if (!supportsRules) status = NmaStatus.Incompatible;
             else if (template.Id == default(EntityId)) status = NmaStatus.GameRequired;
             else if (status == NmaStatus.Ready)
             {
@@ -118,5 +99,31 @@ internal sealed partial class NmaScan
                 status, dependencies.ToArray(), dependencies.Except(enabledMods).ToHashSet(), rules, hasCollections));
         }
         return result.ToArray();
+    }
+
+    private int InspectRules(Loadout.ReadOnly profile, ProfileTree tree)
+    {
+        var rules = 0;
+        foreach (var rule in LoadoutItemGroupPriority.FindByLoadout(_source, profile))
+        {
+            if (!tree.Items.Contains(rule.TargetId)) continue;
+            tree.Items.Add(rule.Id);
+            rules++;
+        }
+        foreach (var order in SortOrder.FindByLoadout(_source, profile.Id))
+        {
+            // Legacy ParentEntity packs a collection or profile ID in a UInt128.
+            // The target model represents collection ownership with a real reference.
+            if (SortOrder.LegacyParent.TryGetValue(order, out var parent) && parent.IsT1)
+            {
+                if (!tree.Items.Contains(parent.AsT1.Value)) continue;
+                tree.Owners.Add(order.Id, parent.AsT1.Value);
+            }
+            tree.Items.Add(order.Id);
+            foreach (var sortItem in SortOrderItem.FindByParentSortOrder(_source, order.Id))
+                tree.Items.Add(sortItem.Id);
+            rules++;
+        }
+        return rules;
     }
 }

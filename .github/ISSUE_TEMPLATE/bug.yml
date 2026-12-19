@@ -4,8 +4,8 @@ body:
   - type: input
     id: build
     attributes:
-      label: Версия NMA2 и Windows
-      description: Укажите номер версии, режим запуска и по возможности ревизию из BUILD-DATA.txt.
+      label: Версия NMA2 и операционная система
+      description: Укажите ОС, номер версии, режим запуска и по возможности ревизию из BUILD-DATA.txt. Для Linux добавьте формат пакета и тип сеанса.
     validations:
       required: true
   - type: textarea

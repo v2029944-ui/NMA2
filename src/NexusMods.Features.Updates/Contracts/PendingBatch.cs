@@ -6,7 +6,7 @@ using NexusMods.Sdk;
 using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Loadouts;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed record PendingBatch(Guid Id, DateTimeOffset Started, ulong? Account, ulong? Profile,
     IReadOnlyList<PendingItem> Items, bool Remove, bool Snapshot, bool Retain, bool RepeatChoices, IReadOnlyList<ModRelation> Rules)

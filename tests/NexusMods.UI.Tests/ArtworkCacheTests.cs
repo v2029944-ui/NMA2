@@ -1,5 +1,6 @@
 using Avalonia;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.UI.Tests.Framework;
 
 namespace NexusMods.UI.Tests;

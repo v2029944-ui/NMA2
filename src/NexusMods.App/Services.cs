@@ -17,6 +17,7 @@ using NexusMods.Collections;
 using NexusMods.CrossPlatform;
 using NexusMods.DataModel;
 using NexusMods.DataModel.JsonConverters;
+using NexusMods.Features.Updates;
 using NexusMods.Games.AdvancedInstaller;
 using NexusMods.Games.AdvancedInstaller.UI;
 using NexusMods.Games.FileHashes;
@@ -76,6 +77,7 @@ public static class Services
 
 
                 .AddSingleton<CommandLineConfigurator>()
+                .AddModUpdates()
                 .AddCLI()
                 .AddUI()
                 .AddSettingsManager()

@@ -81,6 +81,7 @@ public static class Services
                 s.GetRequiredService<IHttpMessageFactory>(), s.GetRequiredService<NexusServiceClient>(),
                 s.GetRequiredService<IGraphQlClient>()))
             .AddSingleton<INexusApiClient>(s => s.GetRequiredService<NexusApiClient>())
+            .AddSingleton<IVersionNotesSource>(s => s.GetRequiredService<NexusApiClient>())
             .AddSingleton<IModUpdateFilterService, ModUpdateFilterService>()
             .AddAllSingleton<IModUpdateService, ModUpdateService>()
             // NXM registration is opt-in in account settings or via the CLI.

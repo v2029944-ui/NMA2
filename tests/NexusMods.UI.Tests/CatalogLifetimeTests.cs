@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using NexusMods.App.UI.Workbench;
 using NexusMods.Features.Updates;
 using NexusMods.Sdk;
 using NexusMods.Sdk.Games;

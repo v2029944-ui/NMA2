@@ -1,5 +1,6 @@
 using Avalonia.Media;
 using NexusMods.Sdk.Localization;
+using NexusMods.Features.Updates;
 
 namespace NexusMods.App.UI.Workbench;
 

@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using NexusMods.Sdk.Loadouts;
 using Microsoft.Extensions.Logging;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.Sdk.Localization;
 using NexusMods.App.UI.Windows;
 

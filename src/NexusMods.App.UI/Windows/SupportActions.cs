@@ -4,7 +4,7 @@ using Avalonia.Platform.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using NexusMods.Abstractions.Logging;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.CrossPlatform;
 using NexusMods.Paths;
 using NexusMods.Sdk;

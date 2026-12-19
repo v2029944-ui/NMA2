@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using NexusMods.App.UI.Workbench;
 using NexusMods.Paths;
 using NexusMods.Sdk;
 

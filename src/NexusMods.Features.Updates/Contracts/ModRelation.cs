@@ -5,7 +5,7 @@ using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
 using NexusMods.Networking.ModUpdates;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed record ModRelation(Guid Id, ulong Primary, ulong Partner, string PrimaryName, string PartnerName,
     RelationKind Kind, FollowRule Mode, string Minimum)

@@ -13,6 +13,6 @@ using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.NexusModsApi;
 using NuGet.Versioning;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed record PageLookup(string Name, string Domain, uint Number, IReadOnlyList<PageFile> Files);

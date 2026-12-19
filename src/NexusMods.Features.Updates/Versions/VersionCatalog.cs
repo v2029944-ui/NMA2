@@ -17,10 +17,10 @@ using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 /// <summary>Shared library index for version checks and transactional updates.</summary>
-internal sealed partial class VersionCatalog(IServiceProvider services, IConnection connection) : NexusMods.Features.Updates.IUpdateCatalog, IDisposable
+internal sealed partial class VersionCatalog(IServiceProvider services, IConnection connection) : IUpdateCatalog, IDisposable
 {
     internal VersionCatalog(IServiceProvider services) : this(services, services.GetRequiredService<IConnection>()) { }
 
@@ -37,7 +37,7 @@ internal sealed partial class VersionCatalog(IServiceProvider services, IConnect
 
     public static VersionCatalog For(IServiceProvider services) => services.GetRequiredService<VersionCatalog>();
 
-    private readonly NexusMods.Features.Updates.IArchiveReview _reviewer = services.GetService<NexusMods.Features.Updates.IArchiveReview>() ?? new ArchiveReviewer();
+    private readonly IArchiveReview _reviewer = services.GetRequiredService<IArchiveReview>();
     private readonly ILibraryService _library = services.GetRequiredService<ILibraryService>();
     private readonly IFileStore _store = services.GetRequiredService<IFileStore>();
     private readonly IFileSystem _fs = services.GetRequiredService<IFileSystem>();
@@ -173,34 +173,8 @@ internal sealed partial class VersionCatalog(IServiceProvider services, IConnect
     }
 
     internal static ModChoice[] Compare(IReadOnlyCollection<ModRelease> entries,
-        IReadOnlyDictionary<EntityId, NexusModsFileMetadata.ReadOnly> available, LoadoutId? profile)
-    {
-        var candidates = entries.Where(x => !x.Withdrawn && x.Info.Number is { IsPrerelease: false } && x.Info.Family.Length > 0)
-            .OrderByDescending(x => x.Info.Number).ThenByDescending(x => x.Added)
-            .ToLookup(x => (x.Info.Family, x.Info.Anchor));
-        var linked = entries.Where(x => x.Available && !x.Withdrawn && x.PageId.HasValue && (x.Linked ?? x.Info).Number is { IsPrerelease: false })
-            .GroupBy(x => (x.PageId, (x.Linked ?? x.Info).Family))
-            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => (x.Linked ?? x.Info).Number).ThenByDescending(x => x.Added).First());
-        var local = entries.Select(r => r.MetadataId).OfType<EntityId>().ToHashSet();
-        return entries.Select(current =>
-        {
-            var next = candidates[(current.Info.Family, current.Info.Anchor)]
-                .FirstOrDefault(candidate => candidate.IsUpgradeOf(current));
-            if (current.PageId.HasValue && linked.TryGetValue((current.PageId, (current.Linked ?? current.Info).Family), out var other) &&
-                other.IsUpgradeOf(current) && (next == null || other.IsUpgradeOf(next))) next = other;
-            NexusModsFileMetadata.ReadOnly? download = null;
-            if (current.MetadataId is { } id && available.TryGetValue(id, out var remote) &&
-                !local.Contains(remote.Id) && UsableDownload(current, remote) &&
-                (next == null || UsableDownload(next, remote)))
-            {
-                next = null;
-                download = remote;
-            }
-            return new ModChoice(current, next, download);
-        }).OrderByDescending(x => x.HasUpdate).ThenByDescending(x => x.File.IsInstalled(profile))
-            .ThenBy(x => x.File.Info.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenByDescending(x => x.File.Info.Number).ThenByDescending(x => x.File.Added).ToArray();
-    }
+        IReadOnlyDictionary<EntityId, NexusModsFileMetadata.ReadOnly> available, LoadoutId? profile) =>
+        UpdatePlan.Compare(entries, available, profile);
 
     public async Task<ModRelease> FetchAsync(NexusModsFileMetadata.ReadOnly newest, CancellationToken token,
         IProgress<(long Bytes, long Total)>? progress = null, Action<Action<string>?>? waiting = null)

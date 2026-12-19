@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Paths;
 using NexusMods.Sdk.Library;

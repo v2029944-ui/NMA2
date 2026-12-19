@@ -28,6 +28,7 @@ using NexusMods.App.UI.Pages.MyGames;
 using NexusMods.App.UI.Controls.MiniGameWidget.Standard;
 using NexusMods.App.UI.Pages.Settings;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.App.UI.Windows;
 using Avalonia.Headless;

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Avalonia.Media;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Localization;

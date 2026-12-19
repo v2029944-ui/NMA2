@@ -8,7 +8,7 @@ using NexusMods.Abstractions.GuidedInstallers;
 using NexusMods.Abstractions.GuidedInstallers.ValueObjects;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.Games.FOMOD.CoreDelegates;
 using NexusMods.Games.RedEngine.Cyberpunk2077;
 using NexusMods.MnemonicDB.Abstractions;

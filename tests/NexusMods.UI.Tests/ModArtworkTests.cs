@@ -3,6 +3,7 @@ using System.Net;
 using System.Security.Cryptography;
 using FluentAssertions;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.Hashing.xxHash3;
 using SkiaSharp;
 

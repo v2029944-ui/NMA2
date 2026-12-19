@@ -5,7 +5,6 @@ using NexusMods.App.UI.Controls.Navigation;
 using NexusMods.App.UI.Windows;
 using NexusMods.App.UI.Overlays;
 using NexusMods.App.UI.Overlays.Updater;
-using NexusMods.App.UI.Workbench;
 using NexusMods.Features.Updates;
 using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.Networking.ModUpdates;

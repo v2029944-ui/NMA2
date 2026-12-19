@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed record ReviewReport(int Version, IList<ArchiveSummary> Packages, ReviewTotals Totals, IReadOnlyList<Finding> Findings)
 {

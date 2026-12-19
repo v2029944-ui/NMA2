@@ -13,7 +13,7 @@ namespace NexusMods.Networking.NexusWebApi;
 /// <summary>
 /// Provides an easy to use access point for the Nexus API; start your journey here.
 /// </summary>
-public partial class NexusApiClient : INexusApiClient
+public partial class NexusApiClient : INexusApiClient, IVersionNotesSource
 {
     private readonly ILogger<NexusApiClient> _logger;
     private readonly IHttpMessageFactory _factory;

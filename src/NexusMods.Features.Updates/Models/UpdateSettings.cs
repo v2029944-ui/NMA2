@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Paths;
 using NexusMods.Sdk.IO;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 internal sealed class UpdateSettings
 {

@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32.SafeHandles;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 // Assign before writing the request. Until then, a worker that loses stdin exits on EOF.
 [SupportedOSPlatform("windows")]
@@ -12,12 +12,15 @@ internal static class ReviewJob
 {
     private const int ExtendedLimitInformation = 9;
     private const uint KillOnJobClose = 0x2000;
+    private const uint LimitJobMemory = 0x0200;
+    internal const uint MemoryBudget = 1024 * 1024 * 1024;
 
     internal static SafeFileHandle Attach(Process worker)
     {
         var job = CreateJobObjectW(IntPtr.Zero, null);
         if (job.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
-        var limits = new JobLimits { Flags = KillOnJobClose };
+        // Count committed memory across the worker and its descendants. Archive sizes are streamed.
+        var limits = new JobLimits { Flags = KillOnJobClose | LimitJobMemory, JobLimit = MemoryBudget };
         if (SetInformationJobObject(job, ExtendedLimitInformation, in limits, Marshal.SizeOf<JobLimits>()) &&
             AssignProcessToJobObject(job, worker.SafeHandle)) return job;
 

@@ -1,6 +1,6 @@
 using System.IO.Compression;
 using FluentAssertions;
-using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.StandardGameLocators.TestHelpers;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Synchronizers.Conflicts;

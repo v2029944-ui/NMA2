@@ -5,7 +5,7 @@ using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed record UpdateResult(ModRelease First, int Targets, int Profiles, int Installations,
     int Removed, bool CleanupFailed, int Reserved = 0);

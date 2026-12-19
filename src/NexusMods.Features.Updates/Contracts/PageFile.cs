@@ -13,7 +13,7 @@ using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.NexusModsApi;
 using NuGet.Versioning;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 public sealed record PageFile(EntityId Id, string Name, string Version, long? Bytes, uint Number)
 {

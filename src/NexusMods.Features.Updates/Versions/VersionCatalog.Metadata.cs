@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;
 
-namespace NexusMods.App.UI.Workbench;
+namespace NexusMods.Features.Updates;
 
 internal sealed partial class VersionCatalog
 {
@@ -28,7 +28,7 @@ internal sealed partial class VersionCatalog
 
     // The grid can display the version in a filename before the background scan finishes.
     // An inferred name is never enough to authorize replacing or cleaning a package.
-    internal ModDetails DisplayDetails(LibraryFile.ReadOnly file, out bool complete)
+    public ModDetails DisplayDetails(LibraryFile.ReadOnly file, out bool complete)
     {
         var cached = Lookup(file);
         if (cached == null)
@@ -44,7 +44,7 @@ internal sealed partial class VersionCatalog
         return cached.Info;
     }
 
-    internal async Task<ModDetails> ReadDetailsAsync(LibraryFile.ReadOnly file, CancellationToken token)
+    public async Task<ModDetails> ReadDetailsAsync(LibraryFile.ReadOnly file, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         if (TryGetDetails(file, out var info)) return info;

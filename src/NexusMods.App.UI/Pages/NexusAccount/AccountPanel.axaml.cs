@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NexusMods.App.UI.Settings;
 using NexusMods.Abstractions.NexusWebApi.Types;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.Networking.NexusWebApi.Auth;
 using NexusMods.Networking.NexusWebApi;
 using NexusMods.Sdk.Localization;

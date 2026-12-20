@@ -116,6 +116,10 @@ impl Scanner<'_> {
         stream: &mut dyn Read,
     ) -> Fallible<()> {
         let i = self.source;
+        // An empty root marker is common in archives created from a whole folder.
+        if directory && !link && size == 0 && matches!(name, "." | "./" | ".\\") {
+            return Ok(());
+        }
         let Some((key, display)) = paths::normalize(name, directory) else {
             self.report.add(Issue::error("unsafePath", i, name));
             return Ok(());

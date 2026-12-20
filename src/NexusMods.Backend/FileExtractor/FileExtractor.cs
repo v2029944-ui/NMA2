@@ -68,6 +68,11 @@ public class FileExtractor : IFileExtractor
                 await extractor.ExtractAllAsync(sFn, dest, token);
                 return;
             }
+            catch (Exception e) when (e is FileExtractionException or OperationCanceledException)
+            {
+                // A policy denial applies to the archive, regardless of reader.
+                throw;
+            }
             catch (PathException e)
             {
                 _logger.LogError(e, "Path exception while extracting via {Extractor}", extractor);

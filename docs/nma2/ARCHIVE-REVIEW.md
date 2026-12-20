@@ -6,10 +6,12 @@
 | --- | --- | --- | --- |
 | SignatureChecker and FileType definitions | Magic bytes | None | Identifies candidate formats. Recognition gives no permission to extract. |
 | ArchiveReview → ReviewWorker → nma2-engine | ZIP (zip crate, stored and deflate) and 7z (sevenz-rust2) | JSON on stdout and numeric progress on stderr | Rust checks portable names, conflicting types, duplicates, links, resource ceilings and stream integrity. Directory records must be empty. ZIP records may not overlap. |
-| ManagedZipExtractor | ZIP with SharpZipLib, including Unicode extra paths | Files in the extraction destination | Uses the decoded name, PathsHelper and NexusMods.Paths. This reader is independent of the Rust parser. |
-| SevenZipExtractor | ZIP, 7z and RAR through the shipped 7-Zip or system binary | Extracts under a destination and fixes trailing characters | 7-Zip implements extraction. The wrapper also handles the names returned by the list command. RAR is outside the Rust preview. |
+| ManagedZipExtractor | ZIP with SharpZipLib, including Unicode extra paths | Files in the extraction destination | ArchiveEntryPolicy checks all decoded names and declared sizes before extraction. The writer creates new files and checks expanded length and CRC. |
+| SevenZipExtractor | ZIP, 7z and RAR through the shipped 7-Zip or system binary | Extracts under a destination and fixes trailing characters | The wrapper checks the technical listing and uses the same destination policy before 7-Zip extracts. RAR is outside the Rust preview. |
 | Library, collection and FOMOD installers | Extracted content, profile rules and choices | Installation plan | Installation rules choose game destinations. The synchronization layer stages and backs up files before publication. |
 | NX store and library backup | NMA2 data and referenced archives | Restoration to a fresh destination | Separate backup manifest and file checks. A mod preview cannot certify a database or application update. |
+
+Use a new or empty folder for extraction. An explicit policy rejection or cancellation stops the reader chain. An unsupported compression method can still use a compatible reader. The two readers check the decoded paths they actually see. A file cannot double as a directory, even if a name uses different case, normalization or trailing spaces. The library keeps its temporary destination separate from the game. Listing checks cannot constrain all writes of an independent binary. They do not implement an operating-system sandbox.
 
 Do not treat a timeout, protocol mismatch, partial read, unsupported method or crashed worker as clearance. A new selection must be scanned again. The review path acquires handles and compares SHA-256 again before import. It does not apply to unrelated third-party extraction tools.
 
@@ -46,4 +48,4 @@ A job object or rlimit bounds resource use only. Neither revokes directory permi
 
 ## Кратко по-русски
 
-Проверка ZIP и 7z не распаковывает моды. Повреждение архива, превышение лимита, сбой или тайм-аут не дают разрешения на импорт. Если файл изменился, требуется повторная проверка. Установщик и просмотр используют разные библиотеки. RAR может распаковываться через 7-Zip, но не поддерживается экраном проверки. Тесты формируют архивы во временной папке и не требуют игры. Ограничения ресурсов не изолируют процесс от личных каталогов и сети.
+Проверка ZIP и 7z не распаковывает моды. Повреждение архива, превышение лимита, сбой или тайм-аут не дают разрешения на импорт. Если файл изменился, требуется повторная проверка. Для извлечения нужна новая или пустая папка. Явный отказ в проверке пути останавливает распаковку. Обе библиотеки проверяют имена и объявленные размеры до записи. Совпадение после нормализации не даёт разрешения заменить файл. RAR может распаковываться через 7-Zip, но не поддерживается экраном проверки. Тесты формируют архивы во временной папке и не требуют игры. Ограничения ресурсов не изолируют процесс от личных каталогов и сети.

@@ -95,12 +95,8 @@ internal partial class LoadoutManager
 
         public void Apply(ITransaction tx, IDb basis)
         {
-            var priorities = LoadoutItemGroupPriority
-                .FindByLoadout(basis, _loadoutId)
-                .OrderBy(static model => model.Priority);
-
             var start = 0UL;
-            foreach (var model in priorities)
+            foreach (var model in OrderedPriorities(basis, _loadoutId))
             {
                 var index = Array.BinarySearch(_toSkip, model.TargetId);
                 if (index >= 0) continue;
@@ -135,10 +131,7 @@ internal partial class LoadoutManager
 
         public void Apply(ITransaction tx, IDb basis)
         {
-            var priorities = LoadoutItemGroupPriority
-                .FindByLoadout(basis, _loadoutId)
-                .OrderBy(static model => model.Priority)
-                .ToList();
+            var priorities = OrderedPriorities(basis, _loadoutId).ToList();
 
             var items = priorities
                 .Where(x => _winnerIds.Contains(x.LoadoutItemGroupPriorityId))

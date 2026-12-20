@@ -1705,4 +1705,12 @@
     <data name="GameReviewCompareFailed" xml:space="preserve"><value>Karşılaştırma başarısız. Önizlemeyi yenileyip başka bir yerel ZIP veya 7z arşivi seçin.</value></data>
     <data name="GameReviewIncomplete" xml:space="preserve"><value>MO2 indirmesini kontrol edin. Gizli, eksik veya durumu bilinmiyor.</value></data>
     <data name="RecoveryFragments" xml:space="preserve"><value>Eksik dosyalar ({0}) asıllarının yanında .tmp.incomplete son ekiyle saklanacak.</value></data>
+    <data name="ReviewUiPriorityKeys" xml:space="preserve"><value>Bir mod seçip Alt+↑ veya Alt+↓ ile taşıyın. Ctrl+Z son taşımayı geri alır.</value></data>
+    <data name="ReviewUiUndoPriority" xml:space="preserve"><value>Taşımayı geri al</value></data>
+    <data name="ReviewUiPriorityRestored" xml:space="preserve"><value>Önceki öncelikler geri yüklendi.</value></data>
+    <data name="ReviewUiPriorityApplied" xml:space="preserve"><value>Öncelikler güncellendi. Her çakışmada hangi modun kazandığını görmek için dosya listesini açın.</value></data>
+    <data name="ReviewUiPriorityTie" xml:space="preserve"><value>Birkaç dosya aynı en yüksek önceliğe sahip. Seçimi netleştirmek için farklı öncelikler belirleyin.</value></data>
+    <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Öncelik 0 · salt okunur</value></data>
+    <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Yerel profil değişikliği · modlardan önceliklidir</value></data>
+    <data name="ReviewUiOrderTie" xml:space="preserve"><value>Öncelikler eşitse önce büyük grup kimliği, ardından büyük dosya kimliği kazanır.</value></data>
 </root>

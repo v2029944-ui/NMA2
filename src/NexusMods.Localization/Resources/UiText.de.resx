@@ -1705,4 +1705,12 @@
     <data name="GameReviewCompareFailed" xml:space="preserve"><value>Vergleich fehlgeschlagen. Vorschau aktualisieren und ein anderes lokales ZIP- oder 7z-Archiv wählen.</value></data>
     <data name="GameReviewIncomplete" xml:space="preserve"><value>Download in MO2 prüfen. Er ist ausgeblendet, unvollständig oder sein Zustand ist unbekannt.</value></data>
     <data name="RecoveryFragments" xml:space="preserve"><value>Unvollständige Dateien ({0}) bleiben mit der Endung .tmp.incomplete neben den Originalen erhalten.</value></data>
+    <data name="ReviewUiPriorityKeys" xml:space="preserve"><value>Mod auswählen und mit Alt+↑ oder Alt+↓ verschieben. Strg+Z macht die letzte Verschiebung rückgängig.</value></data>
+    <data name="ReviewUiUndoPriority" xml:space="preserve"><value>Verschiebung rückgängig machen</value></data>
+    <data name="ReviewUiPriorityRestored" xml:space="preserve"><value>Die vorherigen Prioritäten wurden wiederhergestellt.</value></data>
+    <data name="ReviewUiPriorityApplied" xml:space="preserve"><value>Prioritäten geändert. Die Dateiliste zeigt, welcher Mod bei jedem Konflikt Vorrang hat.</value></data>
+    <data name="ReviewUiPriorityTie" xml:space="preserve"><value>Mehrere Dateien haben die höchste Priorität. Legen Sie verschiedene Prioritäten für eine eindeutige Auswahl fest.</value></data>
+    <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Priorität 0 · schreibgeschützt</value></data>
+    <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Lokale Profiländerung · hat Vorrang vor Mods</value></data>
+    <data name="ReviewUiOrderTie" xml:space="preserve"><value>Bei gleicher Priorität gewinnt die höhere Gruppen-ID, danach die höhere Datei-ID.</value></data>
 </root>

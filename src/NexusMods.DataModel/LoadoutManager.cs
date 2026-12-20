@@ -814,10 +814,8 @@ internal partial class LoadoutManager : ILoadoutManager
     public ValueTask WinAllFileConflicts(LoadoutItemGroupPriorityId[] winnerIds)
     {
         var db = _connection.Db;
-        var loser = LoadoutItemGroupPriority
-            .FindByLoadout(db, LoadoutItemGroupPriority.Load(db, winnerIds[0]).LoadoutId)
-            .OrderByDescending(static model => model.Priority)
-            .First();
+        var loadoutId = LoadoutItemGroupPriority.Load(db, winnerIds[0]).LoadoutId;
+        var loser = OrderedPriorities(db, loadoutId).Last();
 
         return ResolveFileConflicts(winnerIds: winnerIds, loserId: loser.LoadoutItemGroupPriorityId);
     }

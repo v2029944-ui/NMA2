@@ -1705,4 +1705,12 @@
     <data name="GameReviewCompareFailed" xml:space="preserve"><value>Falha ao comparar. Atualize a prévia e escolha outro arquivo ZIP ou 7z local.</value></data>
     <data name="GameReviewIncomplete" xml:space="preserve"><value>Verifique o download no MO2. Está oculto, incompleto ou com estado desconhecido.</value></data>
     <data name="RecoveryFragments" xml:space="preserve"><value>Os arquivos incompletos ({0}) ficarão ao lado dos originais com o sufixo .tmp.incomplete.</value></data>
+    <data name="ReviewUiPriorityKeys" xml:space="preserve"><value>Selecione um mod e mova-o com Alt+↑ ou Alt+↓. Ctrl+Z desfaz o último movimento.</value></data>
+    <data name="ReviewUiUndoPriority" xml:space="preserve"><value>Desfazer movimento</value></data>
+    <data name="ReviewUiPriorityRestored" xml:space="preserve"><value>As prioridades anteriores foram restauradas.</value></data>
+    <data name="ReviewUiPriorityApplied" xml:space="preserve"><value>Prioridades atualizadas. A lista de arquivos mostra qual mod vence cada conflito.</value></data>
+    <data name="ReviewUiPriorityTie" xml:space="preserve"><value>Vários arquivos têm a mesma prioridade máxima. Defina prioridades distintas para evitar ambiguidade.</value></data>
+    <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Prioridade 0 · somente leitura</value></data>
+    <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Substituição local do perfil · tem precedência sobre mods</value></data>
+    <data name="ReviewUiOrderTie" xml:space="preserve"><value>Em caso de empate, vence o maior ID de grupo e depois o maior ID de arquivo.</value></data>
 </root>

@@ -1705,4 +1705,12 @@
     <data name="GameReviewCompareFailed" xml:space="preserve"><value>Comparaison impossible. Actualisez l’aperçu et sélectionnez une autre archive ZIP ou 7z locale.</value></data>
     <data name="GameReviewIncomplete" xml:space="preserve"><value>Vérifiez le téléchargement dans MO2. Il est masqué, incomplet ou dans un état inconnu.</value></data>
     <data name="RecoveryFragments" xml:space="preserve"><value>Les fichiers incomplets ({0}) seront conservés à côté des originaux avec le suffixe .tmp.incomplete.</value></data>
+    <data name="ReviewUiPriorityKeys" xml:space="preserve"><value>Sélectionnez un mod et déplacez-le avec Alt+↑ ou Alt+↓. Ctrl+Z annule le dernier déplacement.</value></data>
+    <data name="ReviewUiUndoPriority" xml:space="preserve"><value>Annuler le déplacement</value></data>
+    <data name="ReviewUiPriorityRestored" xml:space="preserve"><value>Les priorités précédentes ont été rétablies.</value></data>
+    <data name="ReviewUiPriorityApplied" xml:space="preserve"><value>Priorités modifiées. Ouvrez la liste des fichiers pour voir quel mod est prioritaire pour chaque conflit.</value></data>
+    <data name="ReviewUiPriorityTie" xml:space="preserve"><value>Plusieurs fichiers ont la même priorité maximale. Attribuez des priorités distinctes pour éviter toute ambiguïté.</value></data>
+    <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Priorité 0 · lecture seule</value></data>
+    <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Modification locale du profil · prioritaire sur les mods</value></data>
+    <data name="ReviewUiOrderTie" xml:space="preserve"><value>À priorité égale, l’identifiant de groupe le plus élevé l’emporte, puis celui du fichier.</value></data>
 </root>

@@ -8,6 +8,14 @@ namespace NexusMods.DataModel;
 
 internal partial class LoadoutManager
 {
+    // Use the same order as synchronizer.PriorityGroups, including before
+    // a move or a removal renumbers tied priority records.
+    private static IEnumerable<LoadoutItemGroupPriority.ReadOnly> OrderedPriorities(IDb db, LoadoutId loadoutId) =>
+        LoadoutItemGroupPriority.FindByLoadout(db, loadoutId)
+            .OrderBy(static model => model.Priority)
+            .ThenBy(static model => model.TargetId.Value)
+            .ThenBy(static model => model.Id);
+
     private static ConflictPriority GetNextPriority(LoadoutId loadoutId, IDb db)
     {
         var query = db.Connection.Query<ulong>($"SELECT MaxPriority FROM synchronizer.MaxPriority({db}) WHERE Loadout = {loadoutId}");

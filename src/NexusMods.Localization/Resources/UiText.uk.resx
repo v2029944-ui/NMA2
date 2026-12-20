@@ -1705,4 +1705,12 @@
     <data name="GameReviewCompareFailed" xml:space="preserve"><value>Не вдалося порівняти файли. Оновіть перегляд і виберіть інший локальний архів ZIP або 7z.</value></data>
     <data name="GameReviewIncomplete" xml:space="preserve"><value>Перевірте завантаження в MO2. Воно приховане, незавершене або його стан невідомий.</value></data>
     <data name="RecoveryFragments" xml:space="preserve"><value>Незавершені файли ({0}) залишаться поруч з оригіналами із суфіксом .tmp.incomplete.</value></data>
+    <data name="ReviewUiPriorityKeys" xml:space="preserve"><value>Виберіть мод і натисніть Alt+↑ або Alt+↓ для переміщення. Ctrl+Z скасовує останнє переміщення.</value></data>
+    <data name="ReviewUiUndoPriority" xml:space="preserve"><value>Скасувати переміщення</value></data>
+    <data name="ReviewUiPriorityRestored" xml:space="preserve"><value>Попередні пріоритети відновлено.</value></data>
+    <data name="ReviewUiPriorityApplied" xml:space="preserve"><value>Пріоритети змінено. Відкрийте список файлів, щоб побачити, який мод перемагає в кожному конфлікті.</value></data>
+    <data name="ReviewUiPriorityTie" xml:space="preserve"><value>Кілька файлів мають однаковий найвищий пріоритет. Призначте різні пріоритети для однозначного вибору.</value></data>
+    <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Пріоритет 0 · лише читання</value></data>
+    <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Локальна зміна профілю · має перевагу над модами</value></data>
+    <data name="ReviewUiOrderTie" xml:space="preserve"><value>За однакового пріоритету вибирається більший ID групи, потім більший ID файлу.</value></data>
 </root>

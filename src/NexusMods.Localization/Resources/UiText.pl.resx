@@ -1705,4 +1705,12 @@
     <data name="GameReviewCompareFailed" xml:space="preserve"><value>Porównanie nie powiodło się. Odśwież podgląd i wybierz inne lokalne archiwum ZIP lub 7z.</value></data>
     <data name="GameReviewIncomplete" xml:space="preserve"><value>Sprawdź pobieranie w MO2. Jest ukryte, nieukończone lub jego stan jest nieznany.</value></data>
     <data name="RecoveryFragments" xml:space="preserve"><value>Niekompletne pliki ({0}) pozostaną obok oryginałów z końcówką .tmp.incomplete.</value></data>
+    <data name="ReviewUiPriorityKeys" xml:space="preserve"><value>Wybierz mod i przenieś go za pomocą Alt+↑ lub Alt+↓. Ctrl+Z cofa ostatni ruch.</value></data>
+    <data name="ReviewUiUndoPriority" xml:space="preserve"><value>Cofnij przeniesienie</value></data>
+    <data name="ReviewUiPriorityRestored" xml:space="preserve"><value>Przywrócono poprzednie priorytety.</value></data>
+    <data name="ReviewUiPriorityApplied" xml:space="preserve"><value>Zmieniono priorytety. Na liście plików zobaczysz, który mod wygrywa dany konflikt.</value></data>
+    <data name="ReviewUiPriorityTie" xml:space="preserve"><value>Kilka plików ma ten sam najwyższy priorytet. Ustaw różne priorytety, aby wybór był jednoznaczny.</value></data>
+    <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Priorytet 0 · tylko do odczytu</value></data>
+    <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Lokalna zmiana profilu · ma pierwszeństwo przed modami</value></data>
+    <data name="ReviewUiOrderTie" xml:space="preserve"><value>Przy równym priorytecie wygrywa wyższy identyfikator grupy, a następnie pliku.</value></data>
 </root>

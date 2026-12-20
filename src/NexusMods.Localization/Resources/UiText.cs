@@ -1419,9 +1419,16 @@ public static class UiText
     public static string ReviewUiManual => Get(nameof(ReviewUiManual));
     public static string ReviewUiNetwork => Get(nameof(ReviewUiNetwork));
     public static string ReviewUiOpenTarget => Get(nameof(ReviewUiOpenTarget));
+    public static string ReviewUiOrderTie => Get(nameof(ReviewUiOrderTie));
     public static string ReviewUiPatches => Get(nameof(ReviewUiPatches));
     public static string ReviewUiPosition => Get(nameof(ReviewUiPosition));
+    public static string ReviewUiPriorityApplied => Get(nameof(ReviewUiPriorityApplied));
+    public static string ReviewUiPriorityKeys => Get(nameof(ReviewUiPriorityKeys));
+    public static string ReviewUiPriorityRestored => Get(nameof(ReviewUiPriorityRestored));
+    public static string ReviewUiPriorityTie => Get(nameof(ReviewUiPriorityTie));
+    public static string ReviewUiProfileOverride => Get(nameof(ReviewUiProfileOverride));
     public static string ReviewUiProfiles => Get(nameof(ReviewUiProfiles));
+    public static string ReviewUiRankReadOnly => Get(nameof(ReviewUiRankReadOnly));
     public static string ReviewUiRemoved => Get(nameof(ReviewUiRemoved));
     public static string ReviewUiRenamed => Get(nameof(ReviewUiRenamed));
     public static string ReviewUiRetry => Get(nameof(ReviewUiRetry));
@@ -1432,6 +1439,7 @@ public static class UiText
     public static string ReviewUiSingleRevision => Get(nameof(ReviewUiSingleRevision));
     public static string ReviewUiUncertain => Get(nameof(ReviewUiUncertain));
     public static string ReviewUiUnchanged => Get(nameof(ReviewUiUnchanged));
+    public static string ReviewUiUndoPriority => Get(nameof(ReviewUiUndoPriority));
     public static string ReviewUiUpdated => Get(nameof(ReviewUiUpdated));
     public static string ReviewUiVersionKeys => Get(nameof(ReviewUiVersionKeys));
     public static string Revision => Get(nameof(Revision));

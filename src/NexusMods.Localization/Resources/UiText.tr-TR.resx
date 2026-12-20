@@ -1657,4 +1657,24 @@
     <data name="ReviewUiData" xml:space="preserve"><value>Veriler geçersiz. Yeniden denemeden önce kaynağı kontrol edin.</value></data>
     <data name="ReviewUiRetry" xml:space="preserve"><value>Bu durum tekrarlanırsa tanılama raporu kaydedin.</value></data>
     <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Boşluk kapağı, Enter ayrıntıları açar. Ctrl+Enter güncellemeyi, Delete kitaplıktan kaldırmayı gözden geçirir.</value></data>
+    <data name="ReviewUiPosition" xml:space="preserve"><value>Liste sırası</value></data>
+    <data name="ReviewUiManual" xml:space="preserve"><value>Elle kurulum talimatları değişti</value></data>
+    <data name="ReviewUiPatches" xml:space="preserve"><value>Yamalar veya dosyalar değişti</value></data>
+    <data name="ReviewUiFomod" xml:space="preserve"><value>FOMOD seçenekleri değişti</value></data>
+    <data name="ReviewUiRenamed" xml:space="preserve"><value>Yeniden adlandırılanlar</value></data>
+    <data name="ReviewUiBefore" xml:space="preserve"><value>önce</value></data>
+    <data name="ReviewUiAfter" xml:space="preserve"><value>sonra</value></data>
+    <data name="ReviewUiAdvisory" xml:space="preserve"><value>yalnızca bilgi</value></data>
+    <data name="ReviewUiAdded" xml:space="preserve"><value>Eklenenler</value></data>
+    <data name="ReviewUiRemoved" xml:space="preserve"><value>Sürümden kaldırılanlar</value></data>
+    <data name="ReviewUiUpdated" xml:space="preserve"><value>Değişenler</value></data>
+    <data name="ReviewUiUnchanged" xml:space="preserve"><value>Listede değişmeyenler</value></data>
+    <data name="ReviewUiUncertain" xml:space="preserve"><value>Eşleşme belirsiz. Kimlik yok veya birden fazla dosya eşleşiyor.</value></data>
+    <data name="ReviewUiRules" xml:space="preserve"><value>Çakışma ve öncelik kurallarındaki değişiklikler</value></data>
+    <data name="ReviewUiCompare" xml:space="preserve"><value>Sürümleri karşılaştır</value></data>
+    <data name="ReviewUiOpenTarget" xml:space="preserve"><value>Sürümü aç</value></data>
+    <data name="ReviewUiSaved" xml:space="preserve"><value>Yerel kayıt</value></data>
+    <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Kayıtlı listeler karşılaştırılır. Sıralama yerel önceliklerden farklı olabilir. Sürümü açmak modları ve elle yapılan değişiklikleri korur.</value></data>
+    <data name="ReviewUiSingleRevision" xml:space="preserve"><value>Bir sürüm kayıtlı. İçeriği gösteriliyor.</value></data>
+    <data name="ReviewUiReviewTarget" xml:space="preserve"><value>{0} sürümünü incele</value></data>
 </root>

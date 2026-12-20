@@ -1657,4 +1657,24 @@
     <data name="ReviewUiData" xml:space="preserve"><value>Nieprawidłowe dane. Sprawdź źródło przed ponowną próbą.</value></data>
     <data name="ReviewUiRetry" xml:space="preserve"><value>Jeśli problem się powtórzy, zapisz raport diagnostyczny.</value></data>
     <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Spacja pokazuje okładkę, Enter szczegóły. Ctrl+Enter pozwala sprawdzić aktualizację, a Delete usunięcie z biblioteki.</value></data>
+    <data name="ReviewUiPosition" xml:space="preserve"><value>Pozycja na liście</value></data>
+    <data name="ReviewUiManual" xml:space="preserve"><value>Zmieniono instrukcje ręczne</value></data>
+    <data name="ReviewUiPatches" xml:space="preserve"><value>Zmieniono poprawki lub pliki</value></data>
+    <data name="ReviewUiFomod" xml:space="preserve"><value>Zmieniono opcje FOMOD</value></data>
+    <data name="ReviewUiRenamed" xml:space="preserve"><value>Zmieniono nazwę</value></data>
+    <data name="ReviewUiBefore" xml:space="preserve"><value>przed</value></data>
+    <data name="ReviewUiAfter" xml:space="preserve"><value>po</value></data>
+    <data name="ReviewUiAdvisory" xml:space="preserve"><value>tylko informacyjnie</value></data>
+    <data name="ReviewUiAdded" xml:space="preserve"><value>Dodano</value></data>
+    <data name="ReviewUiRemoved" xml:space="preserve"><value>Usunięto z rewizji</value></data>
+    <data name="ReviewUiUpdated" xml:space="preserve"><value>Zmieniono</value></data>
+    <data name="ReviewUiUnchanged" xml:space="preserve"><value>Bez zmian na liście</value></data>
+    <data name="ReviewUiUncertain" xml:space="preserve"><value>Dopasowanie niepewne. Brakuje identyfikatorów lub pasuje kilka plików.</value></data>
+    <data name="ReviewUiRules" xml:space="preserve"><value>Zmiany reguł konfliktów i priorytetów</value></data>
+    <data name="ReviewUiCompare" xml:space="preserve"><value>Porównaj rewizje</value></data>
+    <data name="ReviewUiOpenTarget" xml:space="preserve"><value>Otwórz rewizję</value></data>
+    <data name="ReviewUiSaved" xml:space="preserve"><value>Zapisano lokalnie</value></data>
+    <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Porównywane są zapisane listy. Kolejność może różnić się od priorytetów profilu. Otwarcie zachowuje mody i zmiany ręczne.</value></data>
+    <data name="ReviewUiSingleRevision" xml:space="preserve"><value>Zapisano jedną rewizję. Wyświetlono jej zawartość.</value></data>
+    <data name="ReviewUiReviewTarget" xml:space="preserve"><value>Przejrzyj rewizję {0}</value></data>
 </root>

@@ -1657,4 +1657,24 @@
     <data name="ReviewUiData" xml:space="preserve"><value>The data is invalid. Check the source before retrying.</value></data>
     <data name="ReviewUiRetry" xml:space="preserve"><value>If this happens again, save a diagnostic report.</value></data>
     <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Space previews the cover. Enter opens details. Ctrl+Enter reviews an update. Delete reviews removal from the library.</value></data>
+    <data name="ReviewUiPosition" xml:space="preserve"><value>List position</value></data>
+    <data name="ReviewUiManual" xml:space="preserve"><value>Manual instructions changed</value></data>
+    <data name="ReviewUiPatches" xml:space="preserve"><value>Patches or files changed</value></data>
+    <data name="ReviewUiFomod" xml:space="preserve"><value>FOMOD options changed</value></data>
+    <data name="ReviewUiRenamed" xml:space="preserve"><value>Renamed</value></data>
+    <data name="ReviewUiBefore" xml:space="preserve"><value>before</value></data>
+    <data name="ReviewUiAfter" xml:space="preserve"><value>after</value></data>
+    <data name="ReviewUiAdvisory" xml:space="preserve"><value>information only</value></data>
+    <data name="ReviewUiAdded" xml:space="preserve"><value>Added</value></data>
+    <data name="ReviewUiRemoved" xml:space="preserve"><value>Removed from the revision</value></data>
+    <data name="ReviewUiUpdated" xml:space="preserve"><value>Changed</value></data>
+    <data name="ReviewUiUnchanged" xml:space="preserve"><value>Unchanged in the manifest</value></data>
+    <data name="ReviewUiUncertain" xml:space="preserve"><value>Cannot match reliably. Missing IDs or several possible files.</value></data>
+    <data name="ReviewUiRules" xml:space="preserve"><value>Changes to conflict and priority rules</value></data>
+    <data name="ReviewUiCompare" xml:space="preserve"><value>Compare revisions</value></data>
+    <data name="ReviewUiOpenTarget" xml:space="preserve"><value>Open revision</value></data>
+    <data name="ReviewUiSaved" xml:space="preserve"><value>Saved locally</value></data>
+    <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Only the saved manifests are compared. File order can differ from local priorities. Opening a revision leaves existing mods and manual edits intact.</value></data>
+    <data name="ReviewUiSingleRevision" xml:space="preserve"><value>One saved revision. Showing its contents.</value></data>
+    <data name="ReviewUiReviewTarget" xml:space="preserve"><value>Review revision {0}</value></data>
 </root>

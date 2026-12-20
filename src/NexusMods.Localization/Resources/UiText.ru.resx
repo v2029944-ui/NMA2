@@ -1657,4 +1657,24 @@
     <data name="ReviewUiData" xml:space="preserve"><value>Данные не прошли проверку. Перед повтором проверьте источник.</value></data>
     <data name="ReviewUiRetry" xml:space="preserve"><value>Если ошибка повторится, сохраните отчёт диагностики.</value></data>
     <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Пробел открывает обложку. Enter — подробности. Ctrl+Enter — просмотр обновления. Delete — проверка перед удалением из библиотеки.</value></data>
+    <data name="ReviewUiPosition" xml:space="preserve"><value>Строка списка</value></data>
+    <data name="ReviewUiManual" xml:space="preserve"><value>Изменились указания для ручной настройки</value></data>
+    <data name="ReviewUiPatches" xml:space="preserve"><value>Изменились патчи или состав файлов</value></data>
+    <data name="ReviewUiFomod" xml:space="preserve"><value>Изменились настройки FOMOD</value></data>
+    <data name="ReviewUiRenamed" xml:space="preserve"><value>Переименованы</value></data>
+    <data name="ReviewUiBefore" xml:space="preserve"><value>перед</value></data>
+    <data name="ReviewUiAfter" xml:space="preserve"><value>после</value></data>
+    <data name="ReviewUiAdvisory" xml:space="preserve"><value>только для справки</value></data>
+    <data name="ReviewUiAdded" xml:space="preserve"><value>Добавлены</value></data>
+    <data name="ReviewUiRemoved" xml:space="preserve"><value>Исключены из ревизии</value></data>
+    <data name="ReviewUiUpdated" xml:space="preserve"><value>Изменены</value></data>
+    <data name="ReviewUiUnchanged" xml:space="preserve"><value>Без изменений в списке</value></data>
+    <data name="ReviewUiUncertain" xml:space="preserve"><value>Сопоставление ненадёжно. Нет идентификаторов или подходит несколько файлов.</value></data>
+    <data name="ReviewUiRules" xml:space="preserve"><value>Изменения правил конфликтов и приоритетов</value></data>
+    <data name="ReviewUiCompare" xml:space="preserve"><value>Сравнить ревизии</value></data>
+    <data name="ReviewUiOpenTarget" xml:space="preserve"><value>Открыть ревизию</value></data>
+    <data name="ReviewUiSaved" xml:space="preserve"><value>Сохранено на компьютере</value></data>
+    <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Сравниваются сохранённые списки. Порядок строк может отличаться от приоритетов в профиле. При открытии ревизии моды и ручные правки сохранятся.</value></data>
+    <data name="ReviewUiSingleRevision" xml:space="preserve"><value>Сохранена одна ревизия. Показан её состав.</value></data>
+    <data name="ReviewUiReviewTarget" xml:space="preserve"><value>Посмотреть ревизию {0}</value></data>
 </root>

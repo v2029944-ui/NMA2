@@ -1657,4 +1657,24 @@
     <data name="ReviewUiData" xml:space="preserve"><value>Ungültige Daten. Prüfe die Quelle vor dem nächsten Versuch.</value></data>
     <data name="ReviewUiRetry" xml:space="preserve"><value>Speichere bei erneutem Auftreten einen Diagnosebericht.</value></data>
     <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Leertaste zeigt das Bild, Eingabe die Details. Strg+Eingabe prüft ein Update, Entf das Entfernen aus der Bibliothek.</value></data>
+    <data name="ReviewUiPosition" xml:space="preserve"><value>Listenposition</value></data>
+    <data name="ReviewUiManual" xml:space="preserve"><value>Manuelle Anweisungen geändert</value></data>
+    <data name="ReviewUiPatches" xml:space="preserve"><value>Patches oder Dateien geändert</value></data>
+    <data name="ReviewUiFomod" xml:space="preserve"><value>FOMOD-Optionen geändert</value></data>
+    <data name="ReviewUiRenamed" xml:space="preserve"><value>Umbenannt</value></data>
+    <data name="ReviewUiBefore" xml:space="preserve"><value>vor</value></data>
+    <data name="ReviewUiAfter" xml:space="preserve"><value>nach</value></data>
+    <data name="ReviewUiAdvisory" xml:space="preserve"><value>nur zur Information</value></data>
+    <data name="ReviewUiAdded" xml:space="preserve"><value>Hinzugefügt</value></data>
+    <data name="ReviewUiRemoved" xml:space="preserve"><value>Aus der Revision entfernt</value></data>
+    <data name="ReviewUiUpdated" xml:space="preserve"><value>Geändert</value></data>
+    <data name="ReviewUiUnchanged" xml:space="preserve"><value>Laut Liste unverändert</value></data>
+    <data name="ReviewUiUncertain" xml:space="preserve"><value>Keine eindeutige Zuordnung. Fehlende IDs oder mehrere mögliche Dateien.</value></data>
+    <data name="ReviewUiRules" xml:space="preserve"><value>Änderungen an Konflikt- und Prioritätsregeln</value></data>
+    <data name="ReviewUiCompare" xml:space="preserve"><value>Revisionen vergleichen</value></data>
+    <data name="ReviewUiOpenTarget" xml:space="preserve"><value>Revision öffnen</value></data>
+    <data name="ReviewUiSaved" xml:space="preserve"><value>Lokal gespeichert</value></data>
+    <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Verglichen werden gespeicherte Listen. Die Reihenfolge kann von lokalen Prioritäten abweichen. Beim Öffnen bleiben Mods und manuelle Änderungen erhalten.</value></data>
+    <data name="ReviewUiSingleRevision" xml:space="preserve"><value>Eine gespeicherte Revision. Ihr Inhalt wird angezeigt.</value></data>
+    <data name="ReviewUiReviewTarget" xml:space="preserve"><value>Revision {0} ansehen</value></data>
 </root>

@@ -53,6 +53,8 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
     private readonly IWindowNotificationService _notificationService;
     private readonly LoadoutId _targetLoadout;
 
+    internal CollectionRevisionReview Review { get; }
+    internal Func<CollectionRevisionMetadata.ReadOnly, CancellationToken, Task<bool>>? ReviewUpdate { get; set; }
     public CollectionDownloadTreeDataGridAdapter TreeDataGridAdapter { get; }
 
     public CollectionDownloadViewModel(
@@ -83,6 +85,7 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
 
         var libraryFile = collectionDownloader.GetLibraryFile(revisionMetadata);
         var collectionJsonFile = nexusModsLibrary.GetCollectionJsonFile(libraryFile);
+        Review = new CollectionRevisionReview(connection, nexusModsLibrary, revisionMetadata, libraryFile);
 
         TabTitle = _collection.Name;
         TabIcon = IconValues.CollectionsOutline;
@@ -282,8 +285,25 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
         CommandUpdateCollection = IsUpdateAvailable.ToReactiveCommand<Unit>(
             executeAsync: async (_, cancellationToken) =>
             {
+                if (ReviewUpdate is not { } show || !NewestRevisionNumber.Value.HasValue) return;
                 var newestRevisionNumber = NewestRevisionNumber.Value.Value;
-                var revision = await collectionDownloader.GetOrAddRevision(_collection.Slug, newestRevisionNumber, cancellationToken);
+                CollectionRevisionMetadata.ReadOnly revision;
+                try
+                {
+                    revision = await collectionDownloader.GetOrAddRevision(_collection.Slug, newestRevisionNumber, cancellationToken)
+                        .ConfigureAwait(true);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { return; }
+                catch (Exception error) when (SupportDialog.CanReport(error))
+                {
+                    if (ReferenceEquals(show, ReviewUpdate))
+                        _notificationService.ShowToast(SupportDialog.FailureText(error, UiText.ReviewUiCompare, UiText.ReadFailed),
+                            ToastNotificationVariant.Failure);
+                    return;
+                }
+                if (!ReferenceEquals(show, ReviewUpdate) || !await show(revision, cancellationToken).ConfigureAwait(true) ||
+                    !ReferenceEquals(show, ReviewUpdate) || cancellationToken.IsCancellationRequested ||
+                    !NewestRevisionNumber.Value.HasValue || newestRevisionNumber != NewestRevisionNumber.Value.Value) return;
 
                 var pageData = new PageData
                 {
@@ -297,7 +317,7 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
 
                 var workspaceController = GetWorkspaceController();
                 workspaceController.OpenPage(WorkspaceId, pageData, new OpenPageBehavior.ReplaceTab(PanelId, TabId));
-            }, awaitOperation: AwaitOperation.Drop, configureAwait: false
+            }, awaitOperation: AwaitOperation.Drop, configureAwait: true
         );
 
         this.WhenActivated(disposables =>

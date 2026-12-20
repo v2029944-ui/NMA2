@@ -1657,4 +1657,24 @@
     <data name="ReviewUiData" xml:space="preserve"><value>Données invalides. Vérifiez la source avant de réessayer.</value></data>
     <data name="ReviewUiRetry" xml:space="preserve"><value>Si le problème persiste, enregistrez un rapport de diagnostic.</value></data>
     <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Espace affiche l’image et Entrée les détails. Ctrl+Entrée permet de vérifier la mise à jour, Suppr la suppression de la bibliothèque.</value></data>
+    <data name="ReviewUiPosition" xml:space="preserve"><value>Position dans la liste</value></data>
+    <data name="ReviewUiManual" xml:space="preserve"><value>Consignes manuelles modifiées</value></data>
+    <data name="ReviewUiPatches" xml:space="preserve"><value>Correctifs ou fichiers modifiés</value></data>
+    <data name="ReviewUiFomod" xml:space="preserve"><value>Options FOMOD modifiées</value></data>
+    <data name="ReviewUiRenamed" xml:space="preserve"><value>Renommés</value></data>
+    <data name="ReviewUiBefore" xml:space="preserve"><value>avant</value></data>
+    <data name="ReviewUiAfter" xml:space="preserve"><value>après</value></data>
+    <data name="ReviewUiAdvisory" xml:space="preserve"><value>à titre indicatif</value></data>
+    <data name="ReviewUiAdded" xml:space="preserve"><value>Ajoutés</value></data>
+    <data name="ReviewUiRemoved" xml:space="preserve"><value>Retirés de la révision</value></data>
+    <data name="ReviewUiUpdated" xml:space="preserve"><value>Modifiés</value></data>
+    <data name="ReviewUiUnchanged" xml:space="preserve"><value>Inchangés dans la liste</value></data>
+    <data name="ReviewUiUncertain" xml:space="preserve"><value>Correspondance incertaine. Identifiants absents ou plusieurs fichiers possibles.</value></data>
+    <data name="ReviewUiRules" xml:space="preserve"><value>Modifications des règles de conflit et de priorité</value></data>
+    <data name="ReviewUiCompare" xml:space="preserve"><value>Comparer les révisions</value></data>
+    <data name="ReviewUiOpenTarget" xml:space="preserve"><value>Ouvrir la révision</value></data>
+    <data name="ReviewUiSaved" xml:space="preserve"><value>Enregistrée localement</value></data>
+    <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Seules les listes enregistrées sont comparées. Leur ordre peut différer des priorités du profil. L’ouverture conserve les mods et les modifications locales.</value></data>
+    <data name="ReviewUiSingleRevision" xml:space="preserve"><value>Une seule révision enregistrée. Voici son contenu.</value></data>
+    <data name="ReviewUiReviewTarget" xml:space="preserve"><value>Examiner la révision {0}</value></data>
 </root>

@@ -1,7 +1,13 @@
 using NexusMods.Sdk.Localization;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Threading;
+using NexusMods.Abstractions.NexusModsLibrary.Models;
+using NexusMods.App.UI.Windows;
 using Avalonia.ReactiveUI;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Resources;
@@ -154,6 +160,8 @@ public partial class CollectionDownloadView : ReactiveUserControl<ICollectionDow
 
     private void BindDownloadState(ICollectionDownloadViewModel? model, System.Reactive.Disposables.CompositeDisposable bindings)
     {
+        ReviewRevisions.IsVisible = model is CollectionDownloadViewModel;
+        if (model is CollectionDownloadViewModel current) bindings.Add(BindReview(current));
         if (model?.TreeDataGridAdapter is not { } adapter)
         {
             DownloadsTree.Source = null;
@@ -174,6 +182,56 @@ public partial class CollectionDownloadView : ReactiveUserControl<ICollectionDow
         BindDownloadActions(model, adapter, bindings);
     }
 
+    private IDisposable BindReview(CollectionDownloadViewModel current)
+    {
+        Func<CollectionRevisionMetadata.ReadOnly, CancellationToken, Task<bool>> callback =
+            (revision, token) => ShowReviewAsync(current, revision, token);
+        current.ReviewUpdate = callback;
+        return System.Reactive.Disposables.Disposable.Create(() =>
+        {
+            if (ReferenceEquals(current.ReviewUpdate, callback)) current.ReviewUpdate = null;
+        });
+    }
+
+    private void ReviewSaved(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
+    {
+        if (ViewModel is CollectionDownloadViewModel current)
+            await ShowReviewAsync(current, null, CancellationToken.None).ConfigureAwait(true);
+    });
+
+    private async Task<bool> ShowReviewAsync(CollectionDownloadViewModel model, CollectionRevisionMetadata.ReadOnly? incoming,
+        CancellationToken token)
+    {
+        if (!ReviewRevisions.IsEnabled || TopLevel.GetTopLevel(this) is not Window owner) return false;
+        ReviewRevisions.IsEnabled = false;
+        try
+        {
+            var plan = await Task.Run(() => model.Review.Prepare(incoming, token), token).ConfigureAwait(true);
+            if (!owner.IsVisible || !ReferenceEquals(model, ViewModel) || token.IsCancellationRequested) return false;
+            var dialog = new CollectionReviewWindow(model.Name, plan.Choices.Select(item => item.Label).ToArray(),
+                plan.Target.Label, incoming.HasValue, (selected, ct) => model.Review.ReadAsync(plan, selected, ct));
+            using var registration = token.Register(() => Dispatcher.UIThread.Post(() =>
+            {
+                if (dialog.IsVisible) dialog.Close(false);
+            }));
+            var open = await dialog.ShowDialog<bool>(owner).ConfigureAwait(true);
+            if (!open || !incoming.HasValue || token.IsCancellationRequested || !ReferenceEquals(model, ViewModel)) return false;
+            model.Review.Revalidate(plan, 0);
+            return true;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return false; }
+        catch (Exception error) when (SupportDialog.CanReport(error))
+        {
+            if (ReferenceEquals(model, ViewModel)) TextCollectionStatus.Text = UiText.VChanged;
+            return false;
+        }
+        finally
+        {
+            ReviewRevisions.IsEnabled = true;
+            if (owner.IsActive && ReferenceEquals(model, ViewModel)) ReviewRevisions.Focus(NavigationMethod.Tab);
+        }
+    }
+
     private void BindUpdateStatus(ICollectionDownloadViewModel model, System.Reactive.Disposables.CompositeDisposable bindings)
     {
         model.WhenAnyValue(
@@ -190,7 +248,7 @@ public partial class CollectionDownloadView : ReactiveUserControl<ICollectionDow
 
                     if (optional.HasValue)
                     {
-                        ButtonUpdateCollection.Text = UiMessage.Format(Language.CollectionDownloadViewModel_UpdateCollection, optional.Value);
+                        ButtonUpdateCollection.Text = UiMessage.Format(UiText.ReviewUiReviewTarget, optional.Value);
                         NewestRevision.Text = UiMessage.Format(UiText.Revision, optional.Value);
                     }
                 }

@@ -1657,4 +1657,24 @@
     <data name="ReviewUiData" xml:space="preserve"><value>Неправильні дані. Перевірте джерело перед повторною спробою.</value></data>
     <data name="ReviewUiRetry" xml:space="preserve"><value>Якщо помилка повториться, збережіть діагностичний звіт.</value></data>
     <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Пробіл відкриває обкладинку. Enter — подробиці. Ctrl+Enter — перегляд оновлення. Delete — перевірка перед видаленням із бібліотеки.</value></data>
+    <data name="ReviewUiPosition" xml:space="preserve"><value>Рядок у списку</value></data>
+    <data name="ReviewUiManual" xml:space="preserve"><value>Змінені вказівки для ручного налаштування</value></data>
+    <data name="ReviewUiPatches" xml:space="preserve"><value>Змінилися виправлення або файли</value></data>
+    <data name="ReviewUiFomod" xml:space="preserve"><value>Змінилися налаштування FOMOD</value></data>
+    <data name="ReviewUiRenamed" xml:space="preserve"><value>Перейменовано</value></data>
+    <data name="ReviewUiBefore" xml:space="preserve"><value>перед</value></data>
+    <data name="ReviewUiAfter" xml:space="preserve"><value>після</value></data>
+    <data name="ReviewUiAdvisory" xml:space="preserve"><value>лише для довідки</value></data>
+    <data name="ReviewUiAdded" xml:space="preserve"><value>Додано</value></data>
+    <data name="ReviewUiRemoved" xml:space="preserve"><value>Вилучено з ревізії</value></data>
+    <data name="ReviewUiUpdated" xml:space="preserve"><value>Змінено</value></data>
+    <data name="ReviewUiUnchanged" xml:space="preserve"><value>Без змін у списку</value></data>
+    <data name="ReviewUiUncertain" xml:space="preserve"><value>Зіставлення ненадійне. Бракує ідентифікаторів або є кілька варіантів.</value></data>
+    <data name="ReviewUiRules" xml:space="preserve"><value>Зміни правил конфліктів і пріоритетів</value></data>
+    <data name="ReviewUiCompare" xml:space="preserve"><value>Порівняти ревізії</value></data>
+    <data name="ReviewUiOpenTarget" xml:space="preserve"><value>Відкрити ревізію</value></data>
+    <data name="ReviewUiSaved" xml:space="preserve"><value>Збережено на комп’ютері</value></data>
+    <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Порівнюються збережені списки. Порядок рядків може відрізнятися від пріоритетів профілю. Відкриття ревізії зберігає моди й ручні правки.</value></data>
+    <data name="ReviewUiSingleRevision" xml:space="preserve"><value>Збережено одну ревізію. Показано її вміст.</value></data>
+    <data name="ReviewUiReviewTarget" xml:space="preserve"><value>Переглянути ревізію {0}</value></data>
 </root>

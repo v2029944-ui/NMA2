@@ -379,13 +379,14 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
     /// <inheritdoc />
     public async Task<Loadout.ReadOnly> RunActions(Dictionary<GamePath, SyncNode> syncTree, Loadout.ReadOnly loadout, SynchronizeLoadoutJob? job = null)
     {
+        ArgumentNullException.ThrowIfNull(syncTree);
         using var _ = await _lock.LockAsync();
         using var tx = Connection.BeginTransaction();
         var gameMetadataId = loadout.InstallationId;
         var locations = loadout.InstallationInstance.Locations;
         using var files = new ApplyFiles(loadout.InstallationInstance, Logger);
         files.Bind(loadout.Rebase().Installation);
-        var generated = await PrepareConfigurations(loadout, syncTree, tx);
+        var generated = await PrepareConfigurations(loadout, syncTree, tx, job?.ApprovedOrder).ConfigureAwait(false);
         HashSet<GamePath> foldersWithDeletedFiles = [];
         EntityId? overridesGroup = null;
 
@@ -922,7 +923,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                 {
                     var pending = await BuildSyncTree(loadout);
                     ProcessSyncTree(pending);
-                    await PrepareConfigurations(loadout, pending, tx: null);
+                    await PrepareConfigurations(loadout, pending, tx: null, job?.ApprovedOrder).ConfigureAwait(false);
                 }
                 await _loadoutManager.DeactivateCurrentLoadout(loadout.InstallationInstance);
                 await _loadoutManager.ActivateLoadout(loadout);

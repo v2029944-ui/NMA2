@@ -1677,4 +1677,25 @@
     <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Only the saved manifests are compared. File order can differ from local priorities. Opening a revision leaves existing mods and manual edits intact.</value></data>
     <data name="ReviewUiSingleRevision" xml:space="preserve"><value>One saved revision. Showing its contents.</value></data>
     <data name="ReviewUiReviewTarget" xml:space="preserve"><value>Review revision {0}</value></data>
+    <data name="GameReviewOrderTitle" xml:space="preserve"><value>Plugin load order</value></data>
+    <data name="GameReviewPositions" xml:space="preserve"><value>Current → Planned · Active entries in plugins.txt. Master files and required plugins take precedence over profile priorities. Record conflicts are outside this check.</value></data>
+    <data name="GameReviewGuide" xml:space="preserve"><value>External check with LOOT</value></data>
+    <data name="GameReviewGuideText" xml:space="preserve"><value>Cancel to keep the current list. Run LOOT separately for the same game edition and inspect its messages for deployed plugins. Close LOOT and reopen this preview after any edits. LOOT rules are not imported. File overwrite conflicts are resolved separately.</value></data>
+    <data name="GameReviewApply" xml:space="preserve"><value>Apply profile</value></data>
+    <data name="GameReviewExternal" xml:space="preserve"><value>External entry kept</value></data>
+    <data name="GameReviewRemoved" xml:space="preserve"><value>Removed from plugins.txt</value></data>
+    <data name="GameReviewMaster" xml:space="preserve"><value>Master file</value></data>
+    <data name="GameReviewExtender" xml:space="preserve"><value>Compatibility</value></data>
+    <data name="GameReviewMissing" xml:space="preserve"><value>Missing. Only install a script extender if a mod needs it. Check the edition at the official source before a manual installation.</value></data>
+    <data name="GameReviewCompatible" xml:space="preserve"><value>Compatible by version. Signatures and third-party plugins have not been checked.</value></data>
+    <data name="GameReviewMismatch" xml:space="preserve"><value>Incompatible. Check the edition and build before launching. Back up the installed files before replacing them manually with a matching version.</value></data>
+    <data name="GameReviewUnknown" xml:space="preserve"><value>Unknown. Confirm the game edition, loader and runtime DLL with the publisher. The file name alone cannot confirm compatibility.</value></data>
+    <data name="GameReviewExpected" xml:space="preserve"><value>Listed version</value></data>
+    <data name="GameReviewBg" xml:space="preserve"><value>DWrite.dll may be an updater. It does not identify the running BG3SE version. BG3SE requires Patch 5 or later.</value></data>
+    <data name="GameReviewData" xml:space="preserve"><value>Compatibility data</value></data>
+    <data name="GameReviewLaunch" xml:space="preserve"><value>Launch anyway</value></data>
+    <data name="GameReviewImplicit" xml:space="preserve"><value>Loaded automatically by the game</value></data>
+    <data name="GameReviewUnreadable" xml:space="preserve"><value>External entry kept. Header unavailable, dependencies unverified.</value></data>
+    <data name="GameReviewBeforeMaster" xml:space="preserve"><value>External plugin {0} requires {1} to load first. Manage both in this profile or disable {0} in the other manager and review again.</value></data>
+    <data name="GameReviewBlocked" xml:space="preserve"><value>Check the file {0} or disable it before applying the order.</value></data>
 </root>

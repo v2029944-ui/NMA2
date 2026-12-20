@@ -1677,4 +1677,25 @@
     <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Kayıtlı listeler karşılaştırılır. Sıralama yerel önceliklerden farklı olabilir. Sürümü açmak modları ve elle yapılan değişiklikleri korur.</value></data>
     <data name="ReviewUiSingleRevision" xml:space="preserve"><value>Bir sürüm kayıtlı. İçeriği gösteriliyor.</value></data>
     <data name="ReviewUiReviewTarget" xml:space="preserve"><value>{0} sürümünü incele</value></data>
+    <data name="GameReviewOrderTitle" xml:space="preserve"><value>Eklenti yükleme sırası</value></data>
+    <data name="GameReviewPositions" xml:space="preserve"><value>Mevcut → Planlanan · plugins.txt içindeki etkin girdiler. Ana dosyalar ve bağımlılıklar, profil önceliklerinden önce gelir. Kayıt çakışmaları denetlenmez.</value></data>
+    <data name="GameReviewGuide" xml:space="preserve"><value>LOOT ile harici denetim</value></data>
+    <data name="GameReviewGuideText" xml:space="preserve"><value>Listeyi korumak için iptal edin. Aynı oyun sürümü için LOOT’u ayrıca çalıştırın ve kurulu eklenti uyarılarını inceleyin. Değişiklikten sonra LOOT’u kapatıp önizlemeyi yeniden açın. LOOT kuralları içe aktarılmaz. Dosya çakışmaları ayrı çözülür.</value></data>
+    <data name="GameReviewApply" xml:space="preserve"><value>Profili uygula</value></data>
+    <data name="GameReviewExternal" xml:space="preserve"><value>Harici girdi korunuyor</value></data>
+    <data name="GameReviewRemoved" xml:space="preserve"><value>plugins.txt listesinden çıkarıldı</value></data>
+    <data name="GameReviewMaster" xml:space="preserve"><value>Ana dosya</value></data>
+    <data name="GameReviewExtender" xml:space="preserve"><value>Uyumluluk</value></data>
+    <data name="GameReviewMissing" xml:space="preserve"><value>Yüklü değil. Yalnızca bazı modlar gerektirir. Elle kurmadan önce resmî sitede oyun sürümünü doğrulayın.</value></data>
+    <data name="GameReviewCompatible" xml:space="preserve"><value>Sürümler uyumlu. İmzalar ve üçüncü taraf eklentileri denetlenmedi.</value></data>
+    <data name="GameReviewMismatch" xml:space="preserve"><value>Uyumsuz. Başlatmadan önce oyunun sürümünü ve derlemesini doğrulayın. Elle değiştirmeden önce dosyaları yedekleyin.</value></data>
+    <data name="GameReviewUnknown" xml:space="preserve"><value>Bilinmiyor. Oyun sürümünü, yükleyiciyi ve DLL dosyasını resmî kaynakla karşılaştırın. Dosya adı tek başına yeterli değil.</value></data>
+    <data name="GameReviewExpected" xml:space="preserve"><value>Listedeki sürüm</value></data>
+    <data name="GameReviewBg" xml:space="preserve"><value>DWrite.dll güncelleyici olabilir. Etkin BG3SE sürümünü doğrulamaz. Yama 5 veya sonrası gerekir.</value></data>
+    <data name="GameReviewData" xml:space="preserve"><value>Uyumluluk bilgileri</value></data>
+    <data name="GameReviewLaunch" xml:space="preserve"><value>Yine de başlat</value></data>
+    <data name="GameReviewImplicit" xml:space="preserve"><value>Oyun otomatik yükler</value></data>
+    <data name="GameReviewUnreadable" xml:space="preserve"><value>Harici girdi korunuyor. Başlık okunamadı, bağımlılıklar doğrulanmadı.</value></data>
+    <data name="GameReviewBeforeMaster" xml:space="preserve"><value>Harici {0} eklentisi önce {1} yüklenmesini gerektirir. İkisini de bu profilden yönetin veya {0} eklentisini diğer yöneticide devre dışı bırakıp yeniden denetleyin.</value></data>
+    <data name="GameReviewBlocked" xml:space="preserve"><value>Sıralamayı uygulamadan önce {0} dosyasını kontrol edin veya devre dışı bırakın.</value></data>
 </root>

@@ -18,7 +18,7 @@ using GameInstallMetadata = NexusMods.Sdk.Games.GameInstallMetadata;
 namespace NexusMods.DataModel.Synchronizer;
 
 /// <inheritdoc />
-public class SynchronizerService : ISynchronizerService
+public sealed class SynchronizerService : ISynchronizerService, IReviewedOrderService, IDisposable
 {
     private readonly ILogger<SynchronizerService> _logger;
     private readonly IConnection _conn;
@@ -81,9 +81,25 @@ public class SynchronizerService : ISynchronizerService
     }
 
     /// <inheritdoc />
-    public async Task Synchronize(LoadoutId loadoutId)
+    public Task Synchronize(LoadoutId loadout) => SynchronizeCoreAsync(loadout, null);
+
+    public async Task<bool> SynchronizeReviewedAsync(LoadoutId id, Func<PluginOrderPreview, Task<bool>> confirm)
     {
-        await _jobMonitor.Begin(new SynchronizeLoadoutJob(loadoutId),
+        ArgumentNullException.ThrowIfNull(confirm);
+        var profile = Loadout.Load(_conn.Db, id);
+        if (!profile.IsValid()) return false;
+        var order = profile.InstallationInstance.GetGame().Synchronizer is ALoadoutSynchronizer sync
+            ? await sync.PreviewPluginOrderAsync(profile).ConfigureAwait(false)
+            : null;
+        if (order is { ChangesOrder: true } && !await confirm(order).ConfigureAwait(false)) return false;
+        await SynchronizeCoreAsync(id, order).ConfigureAwait(false);
+        return true;
+    }
+
+    private async Task SynchronizeCoreAsync(LoadoutId loadoutId, PluginOrderPreview? order)
+    {
+        using var definition = new SynchronizeLoadoutJob(loadoutId) { ApprovedOrder = order };
+        await _jobMonitor.Begin(definition,
             async ctx =>
             {
                 var job = ctx.Definition;
@@ -199,6 +215,15 @@ public class SynchronizerService : ISynchronizerService
 
     private readonly Dictionary<LoadoutId, Observable<LoadoutSynchronizerState>> _statusObservables = new();
     private readonly SemaphoreSlim _statusSemaphore = new(1, 1);
+    private int _disposed;
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _statusSemaphore.Dispose();
+        _semaphore.Dispose();
+    }
+
     private readonly IFileHashesService _fileHashesService;
 
     /// <inheritdoc />

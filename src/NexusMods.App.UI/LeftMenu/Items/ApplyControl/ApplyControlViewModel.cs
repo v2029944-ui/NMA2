@@ -46,6 +46,8 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
     [Reactive] public bool IsApplying { get; private set; }
 
     public ReactiveUI.ReactiveCommand<Unit, Unit> ApplyCommand { get; }
+    public ReactiveUI.ReactiveCommand<Unit, Unit> ReviewExtenderCommand { get; }
+    public string? ExtenderName { get; }
     public ReactiveUI.ReactiveCommand<NavigationInformation, Unit> ShowApplyDiffCommand { get; }
 
     [Reactive] public bool IsProcessing { get; private set; }
@@ -67,7 +69,10 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
         var windowManager = serviceProvider.GetRequiredService<IWindowManager>();
         _gameRegistry = serviceProvider.GetRequiredService<IGameRegistry>();
 
-        _gameMetadataId = Sdk.Loadouts.Loadout.Load(_conn.Db, loadoutId).InstallationId;
+        var profile = Sdk.Loadouts.Loadout.Load(_conn.Db, loadoutId);
+        _gameMetadataId = profile.InstallationId;
+        if (ExtenderReview.Identify(profile.Game.GameId) is { } kind) ExtenderName = $"{kind} · {UiText.GameReviewExtender}";
+        ReviewExtenderCommand = ReactiveCommand.CreateFromTask(ReviewExtenderAsync);
 
         LaunchButtonViewModel = serviceProvider.GetRequiredService<ILaunchButtonViewModel>();
         LaunchButtonViewModel.LoadoutId = loadoutId;
@@ -162,6 +167,13 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
         );
     }
 
+    private async Task ReviewExtenderAsync()
+    {
+        var profile = Sdk.Loadouts.Loadout.Load(_conn.Db, _loadoutId);
+        if (!profile.IsValid()) return;
+        await ExtenderReview.ShowAsync(_serviceProvider, profile.InstallationInstance, launching: false).ConfigureAwait(true);
+    }
+
     private async Task ConfirmRecoveryAsync(Sdk.Loadouts.Loadout.ReadOnly loadout, ApplyRecoveryPlan plan)
     {
         var text = plan.Committed
@@ -190,10 +202,16 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
                 if (plan != null) await ConfirmRecoveryAsync(loadout, plan).ConfigureAwait(true);
                 return;
             }
-            await Task.Run(async () =>
+            if (_syncService is IReviewedOrderService reviewed)
             {
-                await _syncService.Synchronize(_loadoutId);
-            });
+                var applied = await Task.Run(() => reviewed.SynchronizeReviewedAsync(_loadoutId, PluginOrderDialog.ConfirmAsync))
+                    .ConfigureAwait(true);
+                if (!applied) return;
+            }
+            else
+            {
+                await Task.Run(() => _syncService.Synchronize(_loadoutId)).ConfigureAwait(true);
+            }
 
             _notificationService.ShowToast(Language.ToastNotification_Applied__0__successfully, ToastNotificationVariant.Success);
         }
@@ -201,7 +219,7 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
         {
             await MessageBoxOkViewModel.ShowGameAlreadyRunningError(_serviceProvider, loadout.Installation.Name);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             _notificationService.ShowToast(error.Message, ToastNotificationVariant.Failure);
         }

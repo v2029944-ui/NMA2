@@ -1677,4 +1677,25 @@
     <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Il confronto usa gli elenchi salvati. L’ordine può differire dalle priorità locali. L’apertura conserva mod e modifiche manuali.</value></data>
     <data name="ReviewUiSingleRevision" xml:space="preserve"><value>Una revisione salvata. Ne viene mostrato il contenuto.</value></data>
     <data name="ReviewUiReviewTarget" xml:space="preserve"><value>Esamina revisione {0}</value></data>
+    <data name="GameReviewOrderTitle" xml:space="preserve"><value>Ordine di caricamento dei plugin</value></data>
+    <data name="GameReviewPositions" xml:space="preserve"><value>Attuale → Previsto · Voci attive in plugins.txt. File master e dipendenze precedono le priorità del profilo. I conflitti dei record non vengono verificati.</value></data>
+    <data name="GameReviewGuide" xml:space="preserve"><value>Verifica esterna con LOOT</value></data>
+    <data name="GameReviewGuideText" xml:space="preserve"><value>Annulla per mantenere l’elenco. Avvia LOOT a parte per la stessa edizione del gioco e leggi i messaggi sui plugin installati. Dopo le modifiche, chiudi LOOT e riapri l’anteprima. Le regole di LOOT non vengono importate. I conflitti dei file si risolvono a parte.</value></data>
+    <data name="GameReviewApply" xml:space="preserve"><value>Applica profilo</value></data>
+    <data name="GameReviewExternal" xml:space="preserve"><value>Voce esterna mantenuta</value></data>
+    <data name="GameReviewRemoved" xml:space="preserve"><value>Rimosso da plugins.txt</value></data>
+    <data name="GameReviewMaster" xml:space="preserve"><value>File master</value></data>
+    <data name="GameReviewExtender" xml:space="preserve"><value>Compatibilità</value></data>
+    <data name="GameReviewMissing" xml:space="preserve"><value>Assente. Solo alcune mod lo richiedono. Verifica l’edizione del gioco sul sito ufficiale prima dell’installazione manuale.</value></data>
+    <data name="GameReviewCompatible" xml:space="preserve"><value>Versioni compatibili. Firme e plugin di terze parti non verificati.</value></data>
+    <data name="GameReviewMismatch" xml:space="preserve"><value>Incompatibile. Verifica edizione e versione del gioco prima dell’avvio. Salva una copia dei file prima della sostituzione manuale.</value></data>
+    <data name="GameReviewUnknown" xml:space="preserve"><value>Sconosciuta. Verifica edizione del gioco, loader e DLL sul sito ufficiale. Il solo nome del file non basta.</value></data>
+    <data name="GameReviewExpected" xml:space="preserve"><value>Versione in tabella</value></data>
+    <data name="GameReviewBg" xml:space="preserve"><value>DWrite.dll può gestire gli aggiornamenti. Non identifica la versione attiva di BG3SE. Serve la patch 5 o successiva.</value></data>
+    <data name="GameReviewData" xml:space="preserve"><value>Dati di compatibilità</value></data>
+    <data name="GameReviewLaunch" xml:space="preserve"><value>Avvia comunque</value></data>
+    <data name="GameReviewImplicit" xml:space="preserve"><value>Caricato automaticamente dal gioco</value></data>
+    <data name="GameReviewUnreadable" xml:space="preserve"><value>Voce esterna mantenuta. Intestazione non disponibile, dipendenze non verificate.</value></data>
+    <data name="GameReviewBeforeMaster" xml:space="preserve"><value>Il plugin esterno {0} richiede il caricamento di {1} prima di esso. Gestisci entrambi nel profilo o disattiva {0} nell’altro gestore e riprova.</value></data>
+    <data name="GameReviewBlocked" xml:space="preserve"><value>Verifica il file {0} o disattivalo prima di applicare l’ordine.</value></data>
 </root>

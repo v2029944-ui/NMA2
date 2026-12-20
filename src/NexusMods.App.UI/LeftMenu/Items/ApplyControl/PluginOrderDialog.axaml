@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
+        x:Class="NexusMods.App.UI.LeftMenu.Items.PluginOrderDialog"
+        Title="{x:Static loc:UiText.GameReviewOrderTitle}" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Width="740" Height="560" MinWidth="380" MinHeight="380">
+    <Grid Margin="20" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+        <TextBlock Text="{x:Static loc:UiText.GameReviewOrderTitle}" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="10">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" MaxHeight="155">
+                <StackPanel Spacing="8" Margin="0,0,10,0">
+                    <TextBlock Text="{x:Static loc:UiText.GameReviewPositions}" TextWrapping="Wrap"/>
+                    <Expander Header="{x:Static loc:UiText.GameReviewGuide}" HorizontalAlignment="Stretch">
+                        <TextBlock Text="{x:Static loc:UiText.GameReviewGuideText}" TextWrapping="Wrap"/>
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+            <ListBox Grid.Row="1" x:Name="Entries" AutomationProperties.Name="{x:Static loc:UiText.GameReviewOrderTitle}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="4"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+        <WrapPanel HorizontalAlignment="Right" Grid.Row="2">
+            <Button x:Name="Cancel" Content="{x:Static loc:UiText.Cancel}" IsCancel="True" Margin="0,4,8,0"/>
+            <Button x:Name="Apply" Content="{x:Static loc:UiText.GameReviewApply}" Margin="0,4,0,0"/>
+        </WrapPanel>
+    </Grid>
+</Window>

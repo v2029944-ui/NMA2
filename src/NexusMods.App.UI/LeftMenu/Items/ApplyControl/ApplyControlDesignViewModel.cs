@@ -1,4 +1,4 @@
-﻿using System.Reactive;
+using System.Reactive;
 using NexusMods.App.UI.Controls.Navigation;
 using NexusMods.App.UI.Resources;
 using NexusMods.UI.Sdk;
@@ -11,6 +11,8 @@ public class ApplyControlDesignViewModel : AViewModel<IApplyControlViewModel>, I
 {
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
     public ReactiveCommand<Unit, Unit> IngestCommand { get; }
+    public string? ExtenderName => null;
+    public ReactiveCommand<Unit, Unit> ReviewExtenderCommand { get; } = ReactiveCommand.Create(() => { });
 
     public ReactiveCommand<NavigationInformation, Unit> ShowApplyDiffCommand { get; }
     [Reactive] public bool CanApply { get; private set; } = true;

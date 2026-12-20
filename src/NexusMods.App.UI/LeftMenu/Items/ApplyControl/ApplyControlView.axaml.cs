@@ -1,4 +1,5 @@
 using System.Reactive.Disposables;
+using System.Reactive.Linq;
 using Avalonia.ReactiveUI;
 using ReactiveUI;
 
@@ -12,6 +13,16 @@ public partial class ApplyControlView : ReactiveUserControl<IApplyControlViewMod
 
         this.WhenActivated(disposables =>
             {
+                this.BindCommand(ViewModel, vm => vm.ReviewExtenderCommand, v => v.ExtenderButton)
+                    .DisposeWith(disposables);
+                this.WhenAnyValue(v => v.ViewModel!.ExtenderName)
+                    .OnUI()
+                    .Subscribe(name =>
+                    {
+                        ExtenderButton.Content = name;
+                        ExtenderButton.IsVisible = name != null;
+                    }).DisposeWith(disposables);
+
                 this.BindCommand(ViewModel, vm => vm.ApplyCommand, v => v.ApplyButton)
                     .DisposeWith(disposables);
 

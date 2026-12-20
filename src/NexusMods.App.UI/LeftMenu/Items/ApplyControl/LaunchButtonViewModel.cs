@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Exceptions;
+using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.App.UI.Overlays;
 using NexusMods.App.UI.Overlays.Generic.MessageBox.Ok;
 using NexusMods.App.UI.Resources;
@@ -47,7 +48,7 @@ public class LaunchButtonViewModel : AViewModel<ILaunchButtonViewModel>, ILaunch
         _monitor = monitor;
         _serviceProvider = serviceProvider;
         _gameRunningTracker = gameRunningTracker;
-        
+
         this.WhenActivated(cd =>
         {
             _gameRunningTracker.GetWithCurrentStateAsStarting().ObserveOn(RxApp.MainThreadScheduler).Subscribe(isRunning =>
@@ -71,8 +72,13 @@ public class LaunchButtonViewModel : AViewModel<ILaunchButtonViewModel>, ILaunch
             var tool = _toolManager.GetTools(marker).OfType<IRunGameTool>().First();
             await Task.Run(async () =>
             {
-                await _toolManager.RunTool(tool, marker, _monitor, token: token);
-            }, token);
+                if (_toolManager is IReviewedToolManager reviewed)
+                    await reviewed.RunReviewedAsync(tool, marker, _monitor, PluginOrderDialog.ConfirmAsync,
+                        installation => ExtenderReview.ShowAsync(_serviceProvider, installation, launching: true), token)
+                        .ConfigureAwait(false);
+                else
+                    await _toolManager.RunTool(tool, marker, _monitor, token: token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
         }
         catch (ExecutableInUseException)
         {
@@ -82,6 +88,11 @@ public class LaunchButtonViewModel : AViewModel<ILaunchButtonViewModel>, ILaunch
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             // Cancelling does not indicate a launch failure.
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            await Dispatcher.UIThread.InvokeAsync(() =>
+                MessageBoxOkViewModel.Show(_serviceProvider, UiText.LaunchFailed, ex.Message)).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

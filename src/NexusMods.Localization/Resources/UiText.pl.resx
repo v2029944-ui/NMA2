@@ -1677,4 +1677,25 @@
     <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Porównywane są zapisane listy. Kolejność może różnić się od priorytetów profilu. Otwarcie zachowuje mody i zmiany ręczne.</value></data>
     <data name="ReviewUiSingleRevision" xml:space="preserve"><value>Zapisano jedną rewizję. Wyświetlono jej zawartość.</value></data>
     <data name="ReviewUiReviewTarget" xml:space="preserve"><value>Przejrzyj rewizję {0}</value></data>
+    <data name="GameReviewOrderTitle" xml:space="preserve"><value>Kolejność ładowania wtyczek</value></data>
+    <data name="GameReviewPositions" xml:space="preserve"><value>Obecnie → Po zastosowaniu · Aktywne wpisy w plugins.txt. Pliki główne i zależności mają pierwszeństwo przed priorytetami profilu. Konflikty rekordów nie są sprawdzane.</value></data>
+    <data name="GameReviewGuide" xml:space="preserve"><value>Weryfikacja zewnętrzna w LOOT</value></data>
+    <data name="GameReviewGuideText" xml:space="preserve"><value>Anuluj, aby zachować listę. Uruchom LOOT oddzielnie dla tego samego wydania gry i sprawdź komunikaty zainstalowanych wtyczek. Po zmianach zamknij LOOT i ponów podgląd. Reguły LOOT nie są importowane. Konflikty plików rozstrzygane są oddzielnie.</value></data>
+    <data name="GameReviewApply" xml:space="preserve"><value>Zastosuj profil</value></data>
+    <data name="GameReviewExternal" xml:space="preserve"><value>Zachowano wpis zewnętrzny</value></data>
+    <data name="GameReviewRemoved" xml:space="preserve"><value>Usunięto z plugins.txt</value></data>
+    <data name="GameReviewMaster" xml:space="preserve"><value>Plik główny</value></data>
+    <data name="GameReviewExtender" xml:space="preserve"><value>Zgodność</value></data>
+    <data name="GameReviewMissing" xml:space="preserve"><value>Brak. Tylko niektóre mody wymagają rozszerzenia. Przed ręczną instalacją sprawdź wydanie gry na oficjalnej stronie.</value></data>
+    <data name="GameReviewCompatible" xml:space="preserve"><value>Wersje zgodne. Nie sprawdzono podpisów ani wtyczek innych autorów.</value></data>
+    <data name="GameReviewMismatch" xml:space="preserve"><value>Niezgodny. Sprawdź wydanie i wersję gry przed uruchomieniem. Wykonaj kopię plików przed ręczną wymianą.</value></data>
+    <data name="GameReviewUnknown" xml:space="preserve"><value>Nieznana. Sprawdź wydanie gry, program ładujący i bibliotekę DLL u autora. Sama nazwa pliku nie wystarczy.</value></data>
+    <data name="GameReviewExpected" xml:space="preserve"><value>Wersja w tabeli</value></data>
+    <data name="GameReviewBg" xml:space="preserve"><value>DWrite.dll może służyć do aktualizacji. Nie wskazuje aktywnej wersji BG3SE. Wymagana łatka 5 lub nowsza.</value></data>
+    <data name="GameReviewData" xml:space="preserve"><value>Dane zgodności</value></data>
+    <data name="GameReviewLaunch" xml:space="preserve"><value>Uruchom mimo to</value></data>
+    <data name="GameReviewImplicit" xml:space="preserve"><value>Wczytywany automatycznie przez grę</value></data>
+    <data name="GameReviewUnreadable" xml:space="preserve"><value>Zachowano wpis zewnętrzny. Brak nagłówka, zależności niezweryfikowane.</value></data>
+    <data name="GameReviewBeforeMaster" xml:space="preserve"><value>Wtyczka zewnętrzna {0} wymaga wcześniejszego wczytania {1}. Dodaj obie do profilu albo wyłącz {0} w innym menedżerze i sprawdź ponownie.</value></data>
+    <data name="GameReviewBlocked" xml:space="preserve"><value>Sprawdź plik {0} lub wyłącz go przed zastosowaniem kolejności.</value></data>
 </root>

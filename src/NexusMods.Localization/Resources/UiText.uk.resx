@@ -1677,4 +1677,25 @@
     <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Порівнюються збережені списки. Порядок рядків може відрізнятися від пріоритетів профілю. Відкриття ревізії зберігає моди й ручні правки.</value></data>
     <data name="ReviewUiSingleRevision" xml:space="preserve"><value>Збережено одну ревізію. Показано її вміст.</value></data>
     <data name="ReviewUiReviewTarget" xml:space="preserve"><value>Переглянути ревізію {0}</value></data>
+    <data name="GameReviewOrderTitle" xml:space="preserve"><value>Порядок завантаження плагінів</value></data>
+    <data name="GameReviewPositions" xml:space="preserve"><value>Зараз → Після застосування · Активні записи plugins.txt. Обов’язкові залежності й майстер-файли важливіші за пріоритети профілю. Конфлікти окремих записів ESP тут не перевіряються.</value></data>
+    <data name="GameReviewGuide" xml:space="preserve"><value>Зовнішня перевірка в LOOT</value></data>
+    <data name="GameReviewGuideText" xml:space="preserve"><value>Щоб зберегти список, натисніть «Скасувати». Відкрийте LOOT окремо для того ж видання гри й перевірте повідомлення про встановлені плагіни. Після змін закрийте LOOT і повторіть перегляд. Правила LOOT не імпортуються. Перезапис файлів налаштовується окремо.</value></data>
+    <data name="GameReviewApply" xml:space="preserve"><value>Застосувати профіль</value></data>
+    <data name="GameReviewExternal" xml:space="preserve"><value>Зовнішній запис збережено</value></data>
+    <data name="GameReviewRemoved" xml:space="preserve"><value>Вилучено з plugins.txt</value></data>
+    <data name="GameReviewMaster" xml:space="preserve"><value>Майстер-файл</value></data>
+    <data name="GameReviewExtender" xml:space="preserve"><value>Сумісність</value></data>
+    <data name="GameReviewMissing" xml:space="preserve"><value>Відсутній. Потрібен лише деяким модам. Перед ручним встановленням звірте видання гри на сайті розробника.</value></data>
+    <data name="GameReviewCompatible" xml:space="preserve"><value>Сумісний за версією. Підписи та сторонні плагіни не перевірялися.</value></data>
+    <data name="GameReviewMismatch" xml:space="preserve"><value>Несумісний. Перед запуском перевірте видання і збірку гри. Збережіть копію файлів перед ручною заміною.</value></data>
+    <data name="GameReviewUnknown" xml:space="preserve"><value>Сумісність невідома. Звірте видання гри, завантажувач і DLL з даними розробника. Самої назви файлу недостатньо.</value></data>
+    <data name="GameReviewExpected" xml:space="preserve"><value>Версія за таблицею</value></data>
+    <data name="GameReviewBg" xml:space="preserve"><value>DWrite.dll може бути оновлювачем. Вона не визначає запущену версію BG3SE. Потрібен патч 5 або новіший.</value></data>
+    <data name="GameReviewData" xml:space="preserve"><value>Дані про сумісність</value></data>
+    <data name="GameReviewLaunch" xml:space="preserve"><value>Усе одно запустити</value></data>
+    <data name="GameReviewImplicit" xml:space="preserve"><value>Гра завантажує автоматично</value></data>
+    <data name="GameReviewUnreadable" xml:space="preserve"><value>Зовнішній запис збережено. Заголовок недоступний, залежності не перевірено.</value></data>
+    <data name="GameReviewBeforeMaster" xml:space="preserve"><value>Зовнішній плагін {0} потребує попереднього завантаження {1}. Додайте обидва до профілю або вимкніть {0} в іншому менеджері й перевірте знову.</value></data>
+    <data name="GameReviewBlocked" xml:space="preserve"><value>Перевірте файл {0} або вимкніть його, щоб застосувати порядок завантаження.</value></data>
 </root>

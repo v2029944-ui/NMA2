@@ -58,9 +58,9 @@ public partial class ModToolsView : UserControl
 
     internal void Leave(bool closing = false)
     {
-        // A cached tab can be entered again before the old catalog task exits.
-        // Release only the cancellable opening read. Its continuation no longer owns this view.
-        if (_opening)
+        // A cached tab can be entered again before a list, detail or queue read exits.
+        // These reads check cancellation before publishing. Writes keep their owner.
+        if (Busy == Operation.ReadVersions)
         {
             var previous = _cancellation;
             FinishOperation();

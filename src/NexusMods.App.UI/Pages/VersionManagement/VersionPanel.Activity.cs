@@ -141,20 +141,25 @@ public sealed partial class VersionPanel
     private async Task ResumeTransfer(PendingBatch batch)
     {
         ModChoice[]? verified = null;
+        long? applied = null;
+        var profile = Page.Selected?.Id;
         await Page.RunAsync(Operation.ReadVersions, UiText.VLoading, async token =>
         {
             try
             {
                 var plan = await Task.Run(() => Catalog.ResumePlanAsync(batch, token), token).ConfigureAwait(true);
+                token.ThrowIfCancellationRequested();
+                if (_tool != VersionTool.Transfers || profile != Page.Selected?.Id) return;
                 Page.RefreshProfiles(batch.SelectedProfile());
                 if (Page.Selected?.Id != batch.SelectedProfile()) throw new InvalidOperationException("Queue profile changed");
-                await ReloadVersionsAsync(token).ConfigureAwait(true);
-                verified = plan;
+                applied = await ReloadVersionsAsync(token).ConfigureAwait(true);
+                if (applied.HasValue) verified = plan;
             }
-            catch (UnauthorizedAccessException) { Page.Notify(UiText.RQueueAccount, true); }
-            catch (InvalidOperationException) { Page.Notify(UiText.RQueueChanged, true); }
+            catch (UnauthorizedAccessException) when (!token.IsCancellationRequested) { Page.Notify(UiText.RQueueAccount, true); }
+            catch (InvalidOperationException) when (!token.IsCancellationRequested) { Page.Notify(UiText.RQueueChanged, true); }
         }).ConfigureAwait(true);
-        if (verified != null && _tool == VersionTool.Transfers) AskBatch(verified, resume: batch);
+        if (verified != null && applied == _readGeneration && _tool == VersionTool.Transfers &&
+            Page.Selected?.Id == batch.SelectedProfile()) AskBatch(verified, resume: batch);
     }
 
     private void DiscardTransfer(object? sender, RoutedEventArgs e)

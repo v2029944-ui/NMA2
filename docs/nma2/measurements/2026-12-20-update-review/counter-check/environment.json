@@ -1,0 +1,74 @@
+{
+  "os": "Windows-10-10.0.19045-SP0",
+  "machine": "AMD64",
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "logical_processors": 20,
+  "dotnet_processor_count": "2",
+  "pairs": 6,
+  "visits": 10,
+  "sizes": [
+    150,
+    1000,
+    10000
+  ],
+  "links": [
+    0,
+    1,
+    16
+  ],
+  "before": {
+    "probe_sha256": "3bc8be2522a1689479e7bd39ed59dd21281c69d816bc2be7e8b5dc43823bde95",
+    "module_sha256": "b8461b6f2b7deb475f242397fba0690ed632929e6a7d24db4654cd065a8e96d8",
+    "runtimeOptions": {
+      "tfm": "net10.0",
+      "includedFrameworks": [
+        {
+          "name": "Microsoft.NETCore.App",
+          "version": "10.0.16"
+        }
+      ],
+      "configProperties": {
+        "System.Reflection.Metadata.MetadataUpdater.IsSupported": false,
+        "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": false
+      }
+    },
+    "process": {
+      "Runtime": ".NET 10.0.16",
+      "ProcessArchitecture": 1,
+      "OSArchitecture": 1,
+      "RuntimeIdentifier": "win-x64",
+      "ProcessorCount": 2,
+      "IsServerGC": false,
+      "LatencyMode": 1,
+      "Frequency": 10000000
+    }
+  },
+  "after": {
+    "probe_sha256": "3bc8be2522a1689479e7bd39ed59dd21281c69d816bc2be7e8b5dc43823bde95",
+    "module_sha256": "ad1dc331cd6447d9fe7a1c677f066ceef9c2a690ad84bedbf79368412874f6d0",
+    "runtimeOptions": {
+      "tfm": "net10.0",
+      "includedFrameworks": [
+        {
+          "name": "Microsoft.NETCore.App",
+          "version": "10.0.16"
+        }
+      ],
+      "configProperties": {
+        "System.Reflection.Metadata.MetadataUpdater.IsSupported": false,
+        "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": false
+      }
+    },
+    "process": {
+      "Runtime": ".NET 10.0.16",
+      "ProcessArchitecture": 1,
+      "OSArchitecture": 1,
+      "RuntimeIdentifier": "win-x64",
+      "ProcessorCount": 2,
+      "IsServerGC": false,
+      "LatencyMode": 1,
+      "Frequency": 10000000
+    }
+  },
+  "graphs_sha256": "830cbdf411f24cdb88c21cd92e346d15eb1bfd9f72022fcccd587dcb05930271"
+}

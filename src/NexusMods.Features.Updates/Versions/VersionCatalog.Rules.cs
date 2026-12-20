@@ -86,23 +86,52 @@ internal sealed partial class VersionCatalog
         finally { _batch.Release(); }
     }
 
-    private static Dictionary<ulong, ModChoice> IncludeCompanions(ModChoice[] roots,
+    // Limit the index to possible companion targets. Scanning the catalog separately for
+    // every edge made even short dependency chains allocate in proportion to rows × links.
+    private static Dictionary<EntityId, List<ModChoice>> IndexCompanions(
         Dictionary<ulong, ModChoice> rows, ILookup<ulong, ModRelation> byFile)
     {
+        var groups = new Dictionary<EntityId, List<ModChoice>>();
+        foreach (var group in byFile)
+            foreach (var rule in group)
+            {
+                if (rule.Mode != FollowRule.Notify && rows.TryGetValue(rule.Partner, out var peer) &&
+                    peer.Target is { } target)
+                    groups.TryAdd(target, []);
+            }
+
+        foreach (var row in rows.Values)
+        {
+            if (row.Target is { } target && groups.TryGetValue(target, out var siblings) &&
+                row.HasUpdate && row.Installations.Any())
+                siblings.Add(row);
+        }
+        return groups;
+    }
+
+    private static Dictionary<ulong, ModChoice> IncludeCompanions(ModChoice[] roots,
+        Dictionary<ulong, ModChoice> rows, ILookup<ulong, ModRelation> byFile, HashSet<ulong>? blocked = null)
+    {
+        Dictionary<EntityId, List<ModChoice>>? groups = null;
         var included = new Dictionary<ulong, ModChoice>();
         var pending = new Queue<ModChoice>(roots);
         while (pending.TryDequeue(out var current))
         {
-            if (!included.TryAdd(current.File.Key, current)) continue;
+            if (blocked?.Contains(current.File.Key) == true || !included.TryAdd(current.File.Key, current)) continue;
             foreach (var rule in byFile[current.File.Key])
             {
-                rows.TryGetValue(rule.Partner, out var peer);
-                var canJoin = peer != null && peer.HasUpdate && peer.Installations.Any() && rule.Mode != FollowRule.Notify;
-                if (canJoin)
-                    foreach (var add in Plan([peer!], rows.Values)) pending.Enqueue(add);
+                if (rule.Mode == FollowRule.Notify || !rows.TryGetValue(rule.Partner, out var peer) ||
+                    peer.Target is not { } target || !peer.HasUpdate || !peer.Installations.Any()) continue;
+
+                // Preserve Plan's order: the named file first, then other eligible rows
+                // sharing its destination. Repeated edges cannot add another file to this group.
+                groups ??= IndexCompanions(rows, byFile);
+                if (!groups.Remove(target, out var siblings)) continue;
+                pending.Enqueue(peer);
+                foreach (var sibling in siblings)
+                    if (sibling.File.Key != peer.File.Key) pending.Enqueue(sibling);
             }
         }
-
         return included;
     }
 
@@ -173,15 +202,7 @@ internal sealed partial class VersionCatalog
         var joined = EvaluateRules(included, rows, byFile, notes, blocked);
 
         // Do not pull a companion into an update solely on behalf of a held root.
-        var result = new Dictionary<ulong, ModChoice>();
-        var pending = new Queue<ModChoice>(roots);
-        while (pending.TryDequeue(out var row))
-        {
-            if (blocked.Contains(row.File.Key) || !result.TryAdd(row.File.Key, row)) continue;
-            foreach (var rule in byFile[row.File.Key])
-                if (rule.Mode != FollowRule.Notify && included.TryGetValue(rule.Partner, out var peer))
-                    foreach (var add in Plan([peer], included.Values)) pending.Enqueue(add);
-        }
+        var result = blocked.Count == 0 ? included : IncludeCompanions(roots, included, byFile, blocked);
         foreach (var link in joined.Where(r => result.ContainsKey(r.Primary)))
         {
             var status = result.ContainsKey(link.Partner) ? UiText.RJoined : UiText.RHeld;

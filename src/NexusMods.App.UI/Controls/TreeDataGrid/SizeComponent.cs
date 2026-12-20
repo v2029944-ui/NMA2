@@ -54,11 +54,17 @@ public sealed class SizeComponent : AFormattedValueComponent<Size>, IItemModelCo
             Filter.SizeRangeFilter sizeFilter =>
                 (Value.Value >= sizeFilter.MinSize && Value.Value <= sizeFilter.MaxSize)
                 ? FilterResult.Pass : FilterResult.Fail,
-            Filter.TextFilter textFilter => FormattedValue.Value.Contains(
-                textFilter.SearchText,
-                textFilter.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)
+            Filter.TextFilter textFilter => MatchesText(textFilter)
                 ? FilterResult.Pass : FilterResult.Fail,
             _ => FilterResult.Indeterminate // Default: no opinion
         };
+    }
+
+    private bool MatchesText(Filter.TextFilter filter)
+    {
+        var comparison = filter.CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        var size = Value.Value;
+        return FormattedValue.Value.Contains(filter.SearchText, comparison)
+            || LocalizedSize.MatchesUnitAlias(size.Value, filter.SearchText, comparison);
     }
 }

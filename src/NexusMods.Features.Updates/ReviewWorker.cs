@@ -94,7 +94,8 @@ internal static class ReviewWorker
             finally
             {
                 Terminate(process);
-                if (!process.WaitForExit(5000)) throw new TimeoutException("Worker did not exit");
+                await process.WaitForExitAsync(CancellationToken.None)
+                    .WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None).ConfigureAwait(false);
                 await DrainAfterExitAsync(input, diagnostics).ConfigureAwait(false);
             }
         }

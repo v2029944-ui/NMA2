@@ -1704,4 +1704,5 @@
     <data name="GameReviewDifferent" xml:space="preserve"><value>Archiv und ausgewählte Datei unterscheiden sich in Größe oder SHA-256.</value></data>
     <data name="GameReviewCompareFailed" xml:space="preserve"><value>Vergleich fehlgeschlagen. Vorschau aktualisieren und ein anderes lokales ZIP- oder 7z-Archiv wählen.</value></data>
     <data name="GameReviewIncomplete" xml:space="preserve"><value>Download in MO2 prüfen. Er ist ausgeblendet, unvollständig oder sein Zustand ist unbekannt.</value></data>
+    <data name="RecoveryFragments" xml:space="preserve"><value>Unvollständige Dateien ({0}) bleiben mit der Endung .tmp.incomplete neben den Originalen erhalten.</value></data>
 </root>

@@ -1704,4 +1704,5 @@
     <data name="GameReviewDifferent" xml:space="preserve"><value>Архив и выбранный файл различаются по размеру или SHA-256.</value></data>
     <data name="GameReviewCompareFailed" xml:space="preserve"><value>Не удалось сравнить файлы. Повторите просмотр и выберите другой локальный архив ZIP или 7z.</value></data>
     <data name="GameReviewIncomplete" xml:space="preserve"><value>Проверьте загрузку в MO2. Она скрыта, не завершена или её состояние неизвестно.</value></data>
+    <data name="RecoveryFragments" xml:space="preserve"><value>Незавершённые файлы ({0}) останутся рядом с оригиналами с суффиксом .tmp.incomplete.</value></data>
 </root>

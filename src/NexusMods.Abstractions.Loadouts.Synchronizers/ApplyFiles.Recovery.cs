@@ -15,7 +15,7 @@ internal sealed partial class ApplyFiles
 {
     private const int MaxJournalSize = 64 * 1024 * 1024;
     private sealed record Candidate(AbsolutePath Root, AbsolutePath Target, AbsolutePath Staged, AbsolutePath Previous,
-        RecordedFile File, bool Replace, bool HasBackup, bool HasStage);
+        RecordedFile File, bool Replace, bool HasBackup, bool HasStage, string? Fragment = null);
 
     private static ulong LastScan(GameInstallMetadata.ReadOnly metadata) =>
         GameInstallMetadata.LastScannedDiskStateTransactionId.TryGetValue(metadata, out var tx) ? tx.Value : 0;
@@ -87,14 +87,15 @@ internal sealed partial class ApplyFiles
             var committed = IsCommitted(current.Installation, plan);
             var files = await lease.InspectAsync(plan, committed).ConfigureAwait(false);
             if (committed) lease.VerifyDatabase(current.Installation, files);
-            var examples = string.Join(Environment.NewLine, files.Take(4).Select(x => x.Target.FileName.ToString()));
-            var review = new ApplyRecoveryPlan(plan.Operation, Convert.ToHexString(Fingerprint(plan)),
-                committed, files.Count, files.Count(x => x.Replace), examples);
+            var review = Review(plan, committed, files);
             if (approval == null) return review;
 
             Require(approval == review && IsCommitted(profile.Rebase().Installation, plan) == committed);
             CheckGame(game);
-            await lease.RestoreAsync(files, committed).ConfigureAwait(false);
+            Require(string.Equals(lease.ReadJournal().Checksum, plan.Checksum, StringComparison.Ordinal));
+            if (plan.Phase is "Preparing") await lease.ResolvePreparationAsync(files).ConfigureAwait(false);
+            else await lease.RestoreAsync(files, committed).ConfigureAwait(false);
+            Require(string.Equals(lease.ReadJournal().Checksum, plan.Checksum, StringComparison.Ordinal));
             Require(IsCommitted(profile.Rebase().Installation, plan) == committed);
             lease.Retire();
             return review;
@@ -137,8 +138,16 @@ internal sealed partial class ApplyFiles
             Require(temp == target.Parent / (name + ".tmp") && backup == target.Parent / (name + ".bak"));
             Require(paths.Add(target) && paths.Add(temp) && paths.Add(backup));
             var item = new Candidate(root, target, temp, backup, file, false, backup.FileExists, temp.FileExists);
-            var replace = await CheckCandidateAsync(item, committed).ConfigureAwait(false);
-            files.Add(item with { Replace = replace });
+            if (plan.Phase is "Preparing")
+            {
+                Require(!committed && paths.Add(Preserved(item)));
+                files.Add(item with { Fragment = await CheckPreparationAsync(item).ConfigureAwait(false) });
+            }
+            else
+            {
+                var replace = await CheckCandidateAsync(item, committed).ConfigureAwait(false);
+                files.Add(item with { Replace = replace });
+            }
         }
         return files;
     }

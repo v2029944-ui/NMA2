@@ -268,6 +268,10 @@
     "NexusMods.DataModel.Tests.SynchronizerRuleTests.RulesAreAsExpected"
   ],
   "NexusMods.DataModel.Tests.trx": [
+    "NexusMods.DataModel.Tests.ApplyPreparationTests.ConfirmedPreparationPreservesPartialBytesAndLeavesTheOriginalIntact",
+    "NexusMods.DataModel.Tests.ApplyPreparationTests.SameLengthEditToTheFragmentInvalidatesConfirmation",
+    "NexusMods.DataModel.Tests.ApplyPreparationTests.SecondInterruptionDoesNotOverwriteAnEarlierFragment",
+    "NexusMods.DataModel.Tests.ApplyPreparationTests.UnexpectedBackupOrChangedOriginalBlocksPreparationCleanup",
     "NexusMods.DataModel.Tests.ApplyProtectionTests.FailedReplacementPreservesEveryOriginal(missingContent: False)",
     "NexusMods.DataModel.Tests.ApplyProtectionTests.FailedReplacementPreservesEveryOriginal(missingContent: True)",
     "NexusMods.DataModel.Tests.ApplyRecoveryTests.ExclusiveLeasePreventsAnotherApplyOrReindex",

@@ -1704,4 +1704,5 @@
     <data name="GameReviewDifferent" xml:space="preserve"><value>Arşiv ve seçilen dosyanın boyutu veya SHA-256 değeri farklı.</value></data>
     <data name="GameReviewCompareFailed" xml:space="preserve"><value>Karşılaştırma başarısız. Önizlemeyi yenileyip başka bir yerel ZIP veya 7z arşivi seçin.</value></data>
     <data name="GameReviewIncomplete" xml:space="preserve"><value>MO2 indirmesini kontrol edin. Gizli, eksik veya durumu bilinmiyor.</value></data>
+    <data name="RecoveryFragments" xml:space="preserve"><value>Eksik dosyalar ({0}) asıllarının yanında .tmp.incomplete son ekiyle saklanacak.</value></data>
 </root>

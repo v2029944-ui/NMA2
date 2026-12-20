@@ -1358,6 +1358,7 @@ public static class UiText
     public static string ReadOnly => Get(nameof(ReadOnly));
     public static string RecoveryDone => Get(nameof(RecoveryDone));
     public static string RecoveryFinish => Get(nameof(RecoveryFinish));
+    public static string RecoveryFragments => Get(nameof(RecoveryFragments));
     public static string RecoveryInvalid => Get(nameof(RecoveryInvalid));
     public static string RecoveryReview => Get(nameof(RecoveryReview));
     public static string RecoveryRollback => Get(nameof(RecoveryRollback));

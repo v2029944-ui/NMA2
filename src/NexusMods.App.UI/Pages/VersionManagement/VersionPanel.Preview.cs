@@ -177,12 +177,17 @@ public sealed partial class VersionPanel
             else return e.KeyModifiers.HasFlag(KeyModifiers.Control);
             return true;
         }
-        if (e.Key is not (Key.Space or Key.Enter) || e.KeyModifiers != KeyModifiers.None || !VersionsView.IsVisible ||
+        if (!VersionsView.IsVisible ||
             SelectedVersion == null || Page.ConfirmPanel.IsVisible || Page.Busy != Operation.None ||
             e.Source is not Control source || source is Button || source.FindAncestorOfType<Button>() != null ||
             (source != VersionList && source.FindAncestorOfType<ListBox>() != VersionList)) return false;
-        if (e.Key == Key.Space) OpenPreview(null, e);
-        else OpenModDetails(null, e);
+        if (e is { Key: Key.Space, KeyModifiers: KeyModifiers.None }) OpenPreview(null, e);
+        else if (e is { Key: Key.Enter, KeyModifiers: KeyModifiers.None }) OpenModDetails(null, e);
+        else if (e is { Key: Key.Enter, KeyModifiers: KeyModifiers.Control } && SelectedVersion.HasUpdate)
+            AskUpdate(SelectedVersion, SelectedVersion.Choice);
+        else if (e is { Key: Key.Delete, KeyModifiers: KeyModifiers.None } && SelectedVersion.CanRemove)
+            ConfirmCleanup(SelectedVersion);
+        else return false;
         return true;
     }
 

@@ -1645,4 +1645,16 @@
     <data name="ExternalDeployed" xml:space="preserve"><value>Развёрнутые файлы</value></data>
     <data name="ExternalOff" xml:space="preserve"><value>Отключён</value></data>
     <data name="ExternalOn" xml:space="preserve"><value>Включён</value></data>
+    <data name="ReviewUiAlways" xml:space="preserve"><value>Перед сохранением или копированием проверьте отчёт. Версии приложения, системы и .NET останутся в сводке. Личные данные всегда скрываются. Отправки нет.</value></data>
+    <data name="ReviewUiSample" xml:space="preserve"><value>Фрагменты очищенного отчёта</value></data>
+    <data name="ReviewUiDrivers" xml:space="preserve"><value>Версии видеодрайверов</value></data>
+    <data name="ReviewUiProfiles" xml:space="preserve"><value>Игры, количество профилей и снимков</value></data>
+    <data name="ReviewUiError" xml:space="preserve"><value>Тип ошибки и вызовы приложения</value></data>
+    <data name="ReviewUiBuild" xml:space="preserve"><value>Версии компонентов сборки и контрольные суммы</value></data>
+    <data name="ReviewUiEvents" xml:space="preserve"><value>События журнала — только время, уровень и компонент</value></data>
+    <data name="ReviewUiDenied" xml:space="preserve"><value>Нет доступа. Проверьте разрешения или выберите другую папку.</value></data>
+    <data name="ReviewUiNetwork" xml:space="preserve"><value>Запрос не выполнен. Проверьте подключение и повторите попытку.</value></data>
+    <data name="ReviewUiData" xml:space="preserve"><value>Данные не прошли проверку. Перед повтором проверьте источник.</value></data>
+    <data name="ReviewUiRetry" xml:space="preserve"><value>Если ошибка повторится, сохраните отчёт диагностики.</value></data>
+    <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Пробел открывает обложку. Enter — подробности. Ctrl+Enter — просмотр обновления. Delete — проверка перед удалением из библиотеки.</value></data>
 </root>

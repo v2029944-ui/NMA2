@@ -1645,4 +1645,16 @@
     <data name="ExternalDeployed" xml:space="preserve"><value>Dağıtılan dosyalar</value></data>
     <data name="ExternalOff" xml:space="preserve"><value>Devre dışı</value></data>
     <data name="ExternalOn" xml:space="preserve"><value>Etkin</value></data>
+    <data name="ReviewUiAlways" xml:space="preserve"><value>Kaydetmeden veya kopyalamadan önce raporu inceleyin. Uygulama, sistem ve .NET sürümleri özette kalır. Özel bilgiler daima filtrelenir. Hiçbir şey gönderilmez.</value></data>
+    <data name="ReviewUiSample" xml:space="preserve"><value>Filtrelenen bölümlerin önizlemesi</value></data>
+    <data name="ReviewUiDrivers" xml:space="preserve"><value>Ekran sürücüsü sürümleri</value></data>
+    <data name="ReviewUiProfiles" xml:space="preserve"><value>Oyunlar, profil ve anlık görüntü sayıları</value></data>
+    <data name="ReviewUiError" xml:space="preserve"><value>Hata türü ve uygulama çağrıları</value></data>
+    <data name="ReviewUiBuild" xml:space="preserve"><value>Derleme sürümleri ve sağlama toplamları</value></data>
+    <data name="ReviewUiEvents" xml:space="preserve"><value>Yalnızca zaman, düzey ve bileşen içeren günlük kayıtları</value></data>
+    <data name="ReviewUiDenied" xml:space="preserve"><value>Erişim reddedildi. İzinleri kontrol edin veya başka bir klasör seçin.</value></data>
+    <data name="ReviewUiNetwork" xml:space="preserve"><value>İstek başarısız oldu. Bağlantınızı kontrol edip yeniden deneyin.</value></data>
+    <data name="ReviewUiData" xml:space="preserve"><value>Veriler geçersiz. Yeniden denemeden önce kaynağı kontrol edin.</value></data>
+    <data name="ReviewUiRetry" xml:space="preserve"><value>Bu durum tekrarlanırsa tanılama raporu kaydedin.</value></data>
+    <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Boşluk kapağı, Enter ayrıntıları açar. Ctrl+Enter güncellemeyi, Delete kitaplıktan kaldırmayı gözden geçirir.</value></data>
 </root>

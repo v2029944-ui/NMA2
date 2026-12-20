@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using NexusMods.App.UI.Workbench;
@@ -200,6 +201,34 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
         FilterVersions();
     }
 
+    internal void FocusCurrentVersion()
+    {
+        if (!VersionsView.IsVisible) return;
+        if (SelectedVersion == null)
+        {
+            VersionSearch.Focus(NavigationMethod.Tab);
+            return;
+        }
+
+        VersionList.ScrollIntoView(SelectedVersion);
+        VersionList.UpdateLayout();
+        var control = VersionList.ContainerFromItem(SelectedVersion);
+        if (control?.Focus(NavigationMethod.Tab) != true) VersionList.Focus(NavigationMethod.Tab);
+    }
+
+    // Keep the next surviving row from the old order, even if the new list has been resorted.
+    internal static VersionRow? SurvivingNeighbour(VersionRow[]? previous, int index, VersionRow[] current)
+    {
+        if (current.Length == 0) return null;
+        if (previous is null || index < 0 || index >= previous.Length) return current[0];
+        var remaining = current.ToDictionary(row => row.Choice.File.Id);
+        for (var i = index + 1; i < previous.Length; i++)
+            if (remaining.TryGetValue(previous[i].Choice.File.Id, out var next)) return next;
+        for (var i = index - 1; i >= 0; i--)
+            if (remaining.TryGetValue(previous[i].Choice.File.Id, out var prior)) return prior;
+        return current[0];
+    }
+
     private void FilterVersions(EntityId? item = null)
     {
         if (!Ready) return;
@@ -231,12 +260,16 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
         UpdateAllLabel.Text = $"{UiText.VUpdateAll} · {updates}";
         CleanVersionsButton.IsVisible = count > 1;
         CleanVersionsLabel.Text = $"{UiText.VClean} · {count}";
+        var previous = VersionList.ItemsSource as VersionRow[];
+        var previousIndex = VersionList.SelectedIndex;
+        var restore = VersionList.IsKeyboardFocusWithin;
         VersionList.ItemsSource = _filteredVersions;
         var selected = selection.HasValue ? _filteredVersions.FirstOrDefault(r =>
             r.Choice.File.Id.Value == selection || r.Choice.File.PageId == selection ||
             r.Choice.File.MetadataId == selection || r.Choice.File.Uses.Any(u => u.Group.Value == selection)) : null;
-        VersionList.SelectedItem = selected ?? _filteredVersions.FirstOrDefault();
-        if (selected != null) VersionList.ScrollIntoView(selected);
+        VersionList.SelectedItem = selected ?? SurvivingNeighbour(previous, previousIndex, _filteredVersions);
+        if (restore) FocusCurrentVersion();
+        else if (selected != null) VersionList.ScrollIntoView(selected);
         VersionEmpty.IsVisible = _filteredVersions.Length == 0;
         VersionHeaders.IsVisible = !VersionEmpty.IsVisible;
         var empty = _versions.Length == 0;

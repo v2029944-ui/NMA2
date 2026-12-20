@@ -1645,4 +1645,16 @@
     <data name="ExternalDeployed" xml:space="preserve"><value>Розгорнуті файли</value></data>
     <data name="ExternalOff" xml:space="preserve"><value>Вимкнено</value></data>
     <data name="ExternalOn" xml:space="preserve"><value>Увімкнено</value></data>
+    <data name="ReviewUiAlways" xml:space="preserve"><value>Перевірте звіт перед збереженням або копіюванням. Версії застосунку, системи та .NET залишаться у зведенні. Особисті дані завжди приховано. Звіт не надсилається.</value></data>
+    <data name="ReviewUiSample" xml:space="preserve"><value>Уривки очищеного звіту</value></data>
+    <data name="ReviewUiDrivers" xml:space="preserve"><value>Версії відеодрайверів</value></data>
+    <data name="ReviewUiProfiles" xml:space="preserve"><value>Ігри, кількість профілів і знімків</value></data>
+    <data name="ReviewUiError" xml:space="preserve"><value>Тип помилки й виклики застосунку</value></data>
+    <data name="ReviewUiBuild" xml:space="preserve"><value>Версії компонентів збірки та контрольні суми</value></data>
+    <data name="ReviewUiEvents" xml:space="preserve"><value>Події журналу — лише час, рівень і компонент</value></data>
+    <data name="ReviewUiDenied" xml:space="preserve"><value>Немає доступу. Перевірте дозволи або виберіть іншу теку.</value></data>
+    <data name="ReviewUiNetwork" xml:space="preserve"><value>Запит не виконано. Перевірте з’єднання та повторіть спробу.</value></data>
+    <data name="ReviewUiData" xml:space="preserve"><value>Неправильні дані. Перевірте джерело перед повторною спробою.</value></data>
+    <data name="ReviewUiRetry" xml:space="preserve"><value>Якщо помилка повториться, збережіть діагностичний звіт.</value></data>
+    <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Пробіл відкриває обкладинку. Enter — подробиці. Ctrl+Enter — перегляд оновлення. Delete — перевірка перед видаленням із бібліотеки.</value></data>
 </root>

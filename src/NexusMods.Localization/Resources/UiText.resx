@@ -1645,4 +1645,16 @@
     <data name="ExternalDeployed" xml:space="preserve"><value>Deployed files</value></data>
     <data name="ExternalOff" xml:space="preserve"><value>Disabled</value></data>
     <data name="ExternalOn" xml:space="preserve"><value>Enabled</value></data>
+    <data name="ReviewUiAlways" xml:space="preserve"><value>Preview the report before saving or copying. App, system and .NET versions stay in the summary. Private details are always filtered. Nothing is sent.</value></data>
+    <data name="ReviewUiSample" xml:space="preserve"><value>Preview of filtered sections</value></data>
+    <data name="ReviewUiDrivers" xml:space="preserve"><value>Graphics driver versions</value></data>
+    <data name="ReviewUiProfiles" xml:space="preserve"><value>Games and counts of profiles and snapshots</value></data>
+    <data name="ReviewUiError" xml:space="preserve"><value>Error type and application calls</value></data>
+    <data name="ReviewUiBuild" xml:space="preserve"><value>Build versions and checksums</value></data>
+    <data name="ReviewUiEvents" xml:space="preserve"><value>Log excerpt with time, severity and component only</value></data>
+    <data name="ReviewUiDenied" xml:space="preserve"><value>Access was denied. Check permissions or choose another folder.</value></data>
+    <data name="ReviewUiNetwork" xml:space="preserve"><value>The request failed. Check your connection and try again.</value></data>
+    <data name="ReviewUiData" xml:space="preserve"><value>The data is invalid. Check the source before retrying.</value></data>
+    <data name="ReviewUiRetry" xml:space="preserve"><value>If this happens again, save a diagnostic report.</value></data>
+    <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Space previews the cover. Enter opens details. Ctrl+Enter reviews an update. Delete reviews removal from the library.</value></data>
 </root>

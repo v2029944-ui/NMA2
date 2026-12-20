@@ -1,4 +1,6 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using NexusMods.Sdk.Loadouts;
 using Microsoft.Extensions.Logging;
@@ -90,6 +92,13 @@ public sealed partial class CheckpointPanel : ToolPanel
         ProfileFiles.IsVisible = Page.Selected != null;
         ProfileFiles.IsEnabled = idle && Page.Selected != null;
         PointActions.IsVisible = Point != null;
+        if (Point is { } point)
+        {
+            AutomationProperties.SetName(DeletePointButton, UiMessage.Format(UiText.PointDelete, point.Name));
+            AutomationProperties.SetName(RestorePointButton, UiMessage.Format(UiText.PointRestoreInfo, point.Name));
+        }
+        if (Page.Selected is { } profile)
+            AutomationProperties.SetName(CreatePointButton, $"{UiText.CreatePoint} · {profile.Label}");
         PointsEmpty.Text = Page.Selected == null ? UiText.PointAddGame : UiText.PointEmpty;
         CreatePointButton.IsEnabled = PointName.IsEnabled = idle && Page.Selected != null;
         PointList.IsEnabled = idle;
@@ -100,11 +109,26 @@ public sealed partial class CheckpointPanel : ToolPanel
     {
         var points = profiles.Where(p => p.IsCheckpoint && (Page.PinnedProfile == null || string.Equals(p.Game, Page.Selected?.Game, StringComparison.Ordinal))).ToArray();
         var current = preferred ?? Point?.Id;
+        var previousIndex = PointList.SelectedIndex;
         PointList.ItemsSource = points;
-        PointList.SelectedItem = points.FirstOrDefault(p => p.Id == current) ?? points.FirstOrDefault();
+        PointList.SelectedItem = points.FirstOrDefault(p => p.Id == current) ??
+            (points.Length == 0 ? null : points[Math.Clamp(previousIndex, 0, points.Length - 1)]);
         PointsEmpty.IsVisible = points.Length == 0;
         PointLayout.IsVisible = !PointsEmpty.IsVisible;
         RefreshComparison();
+    }
+
+    internal void FocusCurrentPoint()
+    {
+        if (Point == null)
+        {
+            PointName.Focus(NavigationMethod.Tab);
+            return;
+        }
+        PointList.ScrollIntoView(Point);
+        PointList.UpdateLayout();
+        if (PointList.ContainerFromItem(Point)?.Focus(NavigationMethod.Tab) != true)
+            PointList.Focus(NavigationMethod.Tab);
     }
 
     private void PointChanged(object? sender, SelectionChangedEventArgs args)

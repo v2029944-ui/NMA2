@@ -1645,4 +1645,16 @@
     <data name="ExternalDeployed" xml:space="preserve"><value>Bereitgestellte Dateien</value></data>
     <data name="ExternalOff" xml:space="preserve"><value>Deaktiviert</value></data>
     <data name="ExternalOn" xml:space="preserve"><value>Aktiviert</value></data>
+    <data name="ReviewUiAlways" xml:space="preserve"><value>Prüfe den Bericht vor dem Speichern oder Kopieren. App-, System- und .NET-Versionen bleiben in der Übersicht. Private Daten werden immer gefiltert. Es wird nichts gesendet.</value></data>
+    <data name="ReviewUiSample" xml:space="preserve"><value>Vorschau der gefilterten Abschnitte</value></data>
+    <data name="ReviewUiDrivers" xml:space="preserve"><value>Grafiktreiberversionen</value></data>
+    <data name="ReviewUiProfiles" xml:space="preserve"><value>Spiele und Anzahl der Profile und Sicherungen</value></data>
+    <data name="ReviewUiError" xml:space="preserve"><value>Fehlertyp und Programmaufrufe</value></data>
+    <data name="ReviewUiBuild" xml:space="preserve"><value>Build-Versionen und Prüfsummen</value></data>
+    <data name="ReviewUiEvents" xml:space="preserve"><value>Protokollauszug nur mit Zeit, Stufe und Komponente</value></data>
+    <data name="ReviewUiDenied" xml:space="preserve"><value>Zugriff verweigert. Prüfe die Rechte oder wähle einen anderen Ordner.</value></data>
+    <data name="ReviewUiNetwork" xml:space="preserve"><value>Anfrage fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.</value></data>
+    <data name="ReviewUiData" xml:space="preserve"><value>Ungültige Daten. Prüfe die Quelle vor dem nächsten Versuch.</value></data>
+    <data name="ReviewUiRetry" xml:space="preserve"><value>Speichere bei erneutem Auftreten einen Diagnosebericht.</value></data>
+    <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Leertaste zeigt das Bild, Eingabe die Details. Strg+Eingabe prüft ein Update, Entf das Entfernen aus der Bibliothek.</value></data>
 </root>

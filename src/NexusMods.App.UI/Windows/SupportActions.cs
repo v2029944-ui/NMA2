@@ -21,14 +21,15 @@ internal sealed class SupportActions(IServiceProvider services, Exception? failu
 
     internal void OpenLogs() => services.GetRequiredService<IOSInterop>().OpenDirectory(LogFile.Parent);
 
-    internal async Task CopyAsync(Window owner)
+    internal static async Task CopyAsync(Window owner, SupportReport report, SupportSections sections)
     {
         var clipboard = owner.Clipboard ?? throw new InvalidOperationException();
-        var summary = await Task.Run(Describe).ConfigureAwait(true);
+        var summary = report.Summary(sections);
         await clipboard.SetTextAsync(summary).ConfigureAwait(false);
     }
 
-    internal async Task<bool> ExportAsync(IStorageProvider storage)
+    internal async Task<bool> ExportAsync(IStorageProvider storage, SupportReport? report = null,
+        SupportSections? sections = null)
     {
         using var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
         {
@@ -38,22 +39,72 @@ internal sealed class SupportActions(IServiceProvider services, Exception? failu
             FileTypeChoices = [new FilePickerFileType("ZIP") { Patterns = ["*.zip"] }],
         }).ConfigureAwait(true);
         if (file is null) return false;
-        using var archive = await Task.Run(CreateArchive).ConfigureAwait(true);
+        using var archive = await Task.Run(() => CreateArchive(report ?? Capture(true), sections ?? new SupportSections())).ConfigureAwait(true);
+        if (file.Path is { IsAbsoluteUri: true, IsFile: true } path)
+        {
+            await Task.Run(() => SaveLocal(path.LocalPath, archive)).ConfigureAwait(false);
+            return true;
+        }
+
+        // Stream-only providers have no atomic rename. Keep a bounded backup before overwriting.
         var output = await file.OpenWriteAsync().ConfigureAwait(false);
         await using var cleanup = output.ConfigureAwait(false);
-        if (output.CanSeek) output.SetLength(0);
-        await archive.CopyToAsync(output).ConfigureAwait(false);
+        await SaveStreamAsync(output, archive).ConfigureAwait(false);
         return true;
     }
 
-    private MemoryStream CreateArchive()
+    internal static void SaveLocal(string destination, Stream archive)
+    {
+        var directory = Path.GetDirectoryName(Path.GetFullPath(destination))!;
+        var temporary = Path.Combine(directory, $".nma2-{Guid.NewGuid():N}.tmp");
+        var created = false;
+        try
+        {
+            using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                created = true;
+                archive.CopyTo(output);
+                output.Flush(flushToDisk: true);
+            }
+            File.Move(temporary, destination, overwrite: true);
+            created = false;
+        }
+        finally
+        {
+            if (created) File.Delete(temporary);
+        }
+    }
+
+    internal static async Task SaveStreamAsync(Stream output, Stream archive)
+    {
+        if (!output.CanSeek || output.Length > 4 * 1024 * 1024 || (output.Length > 0 && !output.CanRead))
+            throw new IOException("This provider cannot safely replace the destination.");
+        var previous = new byte[checked((int)output.Length)];
+        output.Position = 0;
+        if (previous.Length != 0) await output.ReadExactlyAsync(previous).ConfigureAwait(false);
+        try
+        {
+            output.Position = 0;
+            await archive.CopyToAsync(output).ConfigureAwait(false);
+            output.SetLength(output.Position);
+            await output.FlushAsync().ConfigureAwait(false);
+        }
+        catch (Exception error) when (SupportDialog.CanReport(error))
+        {
+            output.Position = 0;
+            await output.WriteAsync(previous).ConfigureAwait(false);
+            output.SetLength(previous.Length);
+            await output.FlushAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private static MemoryStream CreateArchive(SupportReport report, SupportSections sections)
     {
         var result = new MemoryStream();
         try
         {
-            using var log = ReadOptional(() => LogFile);
-            using var build = ReadOptional(() => Files.FromUnsanitizedFullPath(AppContext.BaseDirectory).Combine("BUILD-DATA.txt"));
-            SupportBundle.Write(result, Describe(), log, build);
+            report.Write(result, sections);
             result.Position = 0;
             return result;
         }
@@ -76,7 +127,7 @@ internal sealed class SupportActions(IServiceProvider services, Exception? failu
         }
     }
 
-    private string Describe()
+    internal SupportReport Capture(bool attachments)
     {
         // An unavailable database or GPU driver must not prevent a report during shutdown.
         (string Game, int Profiles, int Checkpoints)[] counts = [];
@@ -93,7 +144,9 @@ internal sealed class SupportActions(IServiceProvider services, Exception? failu
         }
 
         var version = typeof(SupportActions).Assembly.GetName().Version!;
-        return SupportBundle.Describe(version, OperatingSystem.IsWindows() ? ReadDrivers() : [], counts, failure);
+        using var log = attachments ? ReadOptional(() => LogFile) : null;
+        using var build = attachments ? ReadOptional(() => Files.FromUnsanitizedFullPath(AppContext.BaseDirectory).Combine("BUILD-DATA.txt")) : null;
+        return SupportBundle.Capture(version, OperatingSystem.IsWindows() ? ReadDrivers() : [], counts, failure, log, build);
     }
 
     [SupportedOSPlatform("windows")]

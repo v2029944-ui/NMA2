@@ -1645,4 +1645,16 @@
     <data name="ExternalDeployed" xml:space="preserve"><value>File distribuiti</value></data>
     <data name="ExternalOff" xml:space="preserve"><value>Disattivata</value></data>
     <data name="ExternalOn" xml:space="preserve"><value>Attivata</value></data>
+    <data name="ReviewUiAlways" xml:space="preserve"><value>Controlla il rapporto prima di salvarlo o copiarlo. Le versioni dell’app, del sistema e di .NET restano nel riepilogo. I dati privati sono sempre filtrati. Nulla viene inviato.</value></data>
+    <data name="ReviewUiSample" xml:space="preserve"><value>Anteprima delle sezioni filtrate</value></data>
+    <data name="ReviewUiDrivers" xml:space="preserve"><value>Versioni dei driver video</value></data>
+    <data name="ReviewUiProfiles" xml:space="preserve"><value>Giochi e numero di profili e istantanee</value></data>
+    <data name="ReviewUiError" xml:space="preserve"><value>Tipo di errore e chiamate dell’app</value></data>
+    <data name="ReviewUiBuild" xml:space="preserve"><value>Versioni di compilazione e somme di controllo</value></data>
+    <data name="ReviewUiEvents" xml:space="preserve"><value>Registro con solo orario, livello e componente</value></data>
+    <data name="ReviewUiDenied" xml:space="preserve"><value>Accesso negato. Controlla i permessi o scegli un’altra cartella.</value></data>
+    <data name="ReviewUiNetwork" xml:space="preserve"><value>Richiesta non riuscita. Verifica la connessione e riprova.</value></data>
+    <data name="ReviewUiData" xml:space="preserve"><value>Dati non validi. Controlla la fonte prima di riprovare.</value></data>
+    <data name="ReviewUiRetry" xml:space="preserve"><value>Se il problema si ripete, salva un rapporto diagnostico.</value></data>
+    <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Spazio apre la copertina e Invio mostra i dettagli. Ctrl+Invio verifica l’aggiornamento e Canc la rimozione dalla libreria.</value></data>
 </root>

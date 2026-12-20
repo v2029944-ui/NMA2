@@ -1645,4 +1645,16 @@
     <data name="ExternalDeployed" xml:space="preserve"><value>Fichiers déployés</value></data>
     <data name="ExternalOff" xml:space="preserve"><value>Désactivé</value></data>
     <data name="ExternalOn" xml:space="preserve"><value>Activé</value></data>
+    <data name="ReviewUiAlways" xml:space="preserve"><value>Vérifiez le rapport avant de l’enregistrer ou de le copier. Les versions de l’application, du système et de .NET restent dans le résumé. Les données privées sont toujours filtrées. Aucun envoi.</value></data>
+    <data name="ReviewUiSample" xml:space="preserve"><value>Aperçu des sections filtrées</value></data>
+    <data name="ReviewUiDrivers" xml:space="preserve"><value>Versions des pilotes graphiques</value></data>
+    <data name="ReviewUiProfiles" xml:space="preserve"><value>Jeux et nombre de profils et d’instantanés</value></data>
+    <data name="ReviewUiError" xml:space="preserve"><value>Type d’erreur et appels de l’application</value></data>
+    <data name="ReviewUiBuild" xml:space="preserve"><value>Versions de compilation et sommes de contrôle</value></data>
+    <data name="ReviewUiEvents" xml:space="preserve"><value>Journal avec heure, niveau et composant uniquement</value></data>
+    <data name="ReviewUiDenied" xml:space="preserve"><value>Accès refusé. Vérifiez les autorisations ou choisissez un autre dossier.</value></data>
+    <data name="ReviewUiNetwork" xml:space="preserve"><value>Échec de la requête. Vérifiez la connexion et réessayez.</value></data>
+    <data name="ReviewUiData" xml:space="preserve"><value>Données invalides. Vérifiez la source avant de réessayer.</value></data>
+    <data name="ReviewUiRetry" xml:space="preserve"><value>Si le problème persiste, enregistrez un rapport de diagnostic.</value></data>
+    <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Espace affiche l’image et Entrée les détails. Ctrl+Entrée permet de vérifier la mise à jour, Suppr la suppression de la bibliothèque.</value></data>
 </root>

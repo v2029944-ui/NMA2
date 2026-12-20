@@ -231,14 +231,14 @@ public sealed partial class VersionPanel
         catch (Exception ex) when (SupportDialog.CanReport(ex))
         {
             LogUpdateFailure(Page.Log, ex.GetType().Name);
-            Page.Notify(ex switch
+            Page.Notify(SupportDialog.FailureText(ex, UiText.VBusy, ex switch
             {
                 TimeoutException => UiText.VQueueTimedOut,
                 InvalidBrowserLinkException => UiText.VQueueBadLink,
                 VersionMismatchException => UiText.VWrongDownload,
                 InvalidOperationException => UiText.VChanged,
                 _ => UiText.VQueueFail,
-            }, true);
+            }), true);
         }
         // Completed downloads are useful even if a later item was cancelled.
         Page.RefreshProfiles(selected);

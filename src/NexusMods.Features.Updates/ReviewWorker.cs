@@ -7,6 +7,14 @@ namespace NexusMods.Features.Updates;
 
 internal static class ReviewWorker
 {
+    // Redirected Windows pipes use synchronous handles. ReadAsync on such a
+    // handle occupies a pool worker until the child sends data. A silent stderr
+    // must not starve stdin, stdout or the deadline timer. Use one dedicated
+    // reader per pipe, never one task per chunk. Terminating the child closes
+    // the write ends and releases blocked reads.
+    private const TaskCreationOptions PipeReaderOptions =
+        TaskCreationOptions.LongRunning | TaskCreationOptions.DenyChildAttach;
+
     internal const int ResponseLimit = 32 * 1024 * 1024;
     internal static readonly TimeSpan Deadline = TimeSpan.FromMinutes(10);
 
@@ -47,10 +55,13 @@ internal static class ReviewWorker
         try
         {
             using var job = OperatingSystem.IsWindows() ? ReviewJob.Attach(process) : null;
-            diagnostics = ReadProgressAsync(process.StandardError, count, progress, token);
+            var stderr = process.StandardError;
+            diagnostics = Task.Factory.StartNew(() => ReadProgress(stderr, count, progress, token),
+                token, PipeReaderOptions, TaskScheduler.Default);
             await process.StandardInput.BaseStream.WriteAsync(request, token).ConfigureAwait(false);
             process.StandardInput.Close();
-            var output = await ReadAsync(process.StandardOutput.BaseStream, limit, token).ConfigureAwait(false);
+            var output = await ReadAsync(process.StandardOutput.BaseStream, limit, token)
+                .WaitAsync(token).ConfigureAwait(false);
             await process.WaitForExitAsync(token).ConfigureAwait(false);
             await diagnostics.ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
@@ -84,20 +95,24 @@ internal static class ReviewWorker
         catch (System.ComponentModel.Win32Exception) when (process.HasExited) { }
     }
 
-    internal static async Task<ReadOnlyMemory<byte>> ReadAsync(Stream source, int limit, CancellationToken token)
+    internal static Task<ReadOnlyMemory<byte>> ReadAsync(Stream source, int limit, CancellationToken token) =>
+        Task.Factory.StartNew(() => ReadResponse(source, limit, token), token, PipeReaderOptions, TaskScheduler.Default);
+
+    private static ReadOnlyMemory<byte> ReadResponse(Stream source, int limit, CancellationToken token)
     {
         var buffer = new ArrayBufferWriter<byte>(Math.Min(limit, 16384));
         while (true)
         {
+            token.ThrowIfCancellationRequested();
             if (buffer.WrittenCount == limit)
             {
-                if (await source.ReadAsync(new byte[1], token).ConfigureAwait(false) != 0)
+                if (source.ReadByte() != -1)
                     throw new InvalidDataException("nma2-engine response exceeds the limit");
                 return buffer.WrittenMemory;
             }
-            var memory = buffer.GetMemory();
-            var length = Math.Min(memory.Length, limit - buffer.WrittenCount);
-            var bytes = await source.ReadAsync(memory[..length], token).ConfigureAwait(false);
+            var span = buffer.GetSpan();
+            var length = Math.Min(span.Length, limit - buffer.WrittenCount);
+            var bytes = source.Read(span[..length]);
             if (bytes == 0) return buffer.WrittenMemory;
             buffer.Advance(bytes);
         }
@@ -127,13 +142,13 @@ internal static class ReviewWorker
         return Task.FromResult(report);
     }
 
-    private static async Task ReadProgressAsync(StreamReader reader, int count, IProgress<int>? progress, CancellationToken token)
+    private static void ReadProgress(StreamReader reader, int count, IProgress<int>? progress, CancellationToken token)
     {
         // A malformed stderr line must not cause ReadLine to allocate without bound.
         var buffer = new char[256];
         var line = new StringBuilder(32);
         var previous = -1;
-        while (await reader.ReadAsync(buffer.AsMemory(), token).ConfigureAwait(false) is var length && length != 0)
+        while (!token.IsCancellationRequested && reader.Read(buffer.AsSpan()) is var length && length != 0)
         {
             for (var offset = 0; offset < length; offset++)
             {

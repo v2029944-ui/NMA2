@@ -90,6 +90,10 @@ jobs:
       - name: Build and test all release suites
         run: |
           ./build-nma2.ps1 -Test -Coverage -OutputDirectory ./artifacts/ci -PackageDirectory ./artifacts/packages -DeslopPath deslop-please.exe
+      - name: Exercise distribution inventory safeguards
+        run: python -B -X utf8 scripts/test_distribution_inventory.py -v
+      - name: Inventory final Windows distributions and audit the application graph
+        run: python -B -X utf8 scripts/distribution_inventory.py artifacts/packages artifacts/quality/components $env:GITHUB_SHA --audit
       - name: Verify data pins reject changes
         run: |
           New-Item -ItemType Directory -Path ./artifacts/input-check | Out-Null
@@ -161,10 +165,22 @@ jobs:
       - name: Build and test Linux distributions
         shell: pwsh
         run: ./scripts/Build-Nma2Linux.ps1 -Test
+      - name: Exercise distribution inventory safeguards
+        run: python3 -B scripts/test_distribution_inventory.py -v
+      - name: Inventory final Linux distributions and audit the application graph
+        run: python3 -B scripts/distribution_inventory.py artifacts/linux/packages artifacts/linux/components "$GITHUB_SHA" --runtime artifacts/linux-inputs/runtime-x86_64 --audit
       - name: Start ZIP under X11 and AppImage under XWayland
         run: dbus-run-session -- bash scripts/smoke-linux.sh
       - name: Confirm the AppImage self-test leaves a pre-existing profile intact
         run: dbus-run-session -- bash scripts/linux-tests/profile.sh
+      - name: Upload Linux package inventories
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-components
+          path: artifacts/linux/components/
+          if-no-files-found: error
+          retention-days: 10
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -261,6 +277,15 @@ jobs:
           ./scripts/New-Nma2SignedPackages.ps1 -Candidate artifacts/unsigned -Binaries artifacts/signing `
             -Tag $env:GITHUB_REF_NAME -SourceRevision $env:GITHUB_SHA -Publisher $env:PUBLISHER `
             -Stage artifacts/repack -Distribution artifacts/signed
+      - name: Recompute inventory from the final signed archives
+        shell: pwsh
+        run: python -B -X utf8 scripts/distribution_inventory.py artifacts/signed artifacts/signed-components $env:GITHUB_SHA
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-windows-components
+          path: artifacts/signed-components/
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nma2-windows-signed

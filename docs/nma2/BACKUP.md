@@ -22,6 +22,25 @@ if ($LASTEXITCODE) { throw 'Восстановление не завершило
 
 Восстановление создаёт отдельную папку. Настройки приложения и активная библиотека не переключаются. Проверьте результат и наличие всех внешних архивов, прежде чем решать, какую библиотеку использовать. Оставьте исходный каталог и предыдущую проверенную копию. Папка с окончанием `.incomplete` может остаться после сбоя. Не используйте её как завершённый снимок.
 
+## Проверка и перенос связанных архивов NMA
+
+Обычная копия сохраняет внешние ссылки. Если исходный диск будет отключён, заранее соберите нужные файлы NX в одной локальной папке без вложенных каталогов. В ней можно оставить исходные имена или переименовать архивы. Менеджер читает только выбранную папку и сравнивает размер и SHA-256 с записями базы. Команда `match` не создаёт копию. При недостающих файлах она выводит их имена и завершается с кодом 2. Старые ссылки без SHA-256 тоже требуют ручной проверки.
+
+**Включаются целые архивы NX.** Они могут содержать другие моды и личные данные. Используйте эту возможность только для своих резервов и файлов, которые можно копировать. Проверьте место на диске. Не публикуйте снимок.
+
+```powershell
+dotnet .\NMA2.dll --library match "D:\Backups\NMA2-01" "E:\NMA\Archives"
+if ($LASTEXITCODE) { throw 'Не все архивы найдены' }
+dotnet .\NMA2.dll --library pack "D:\Backups\NMA2-01" "D:\Backups\Full-01" "E:\NMA\Archives"
+if ($LASTEXITCODE) { throw 'Снимок не собран' }
+dotnet .\NMA2.dll --library verify "D:\Backups\Full-01"
+if ($LASTEXITCODE) { throw 'Проверка не пройдена' }
+dotnet .\NMA2.dll --library restore "D:\Backups\Full-01" "D:\Restored\DataModel"
+if ($LASTEXITCODE) { throw 'Восстановление не завершилось' }
+```
+
+Если нужен только восстановленный каталог, после успешного `match` выполните `--library restore-with-archives <снимок> <новая папка DataModel> <папка NX>`. Оба способа оставляют базу побайтно неизменной. Менеджер включает найденные файлы в локальное хранилище восстановленной библиотеки. На неё распространяются правила очистки NMA2. Исходные ссылки сохраняются в базе, локальные копии имеют приоритет. Переносимый снимок использует формат 2. Стандартные копии формата 1 поддерживаются по-прежнему. Дополнительные корни хранилища NMA2 эта команда не собирает.
+
 ## Если прервалось применение
 
 Закройте игру и менеджер. Сохраните локальную копию каталога `NMA2/Recovery` из папки данных и затронутых каталогов игры вместе со скрытыми файлами `.nma2-*.bak` и `.nma2-*.tmp`. В журнале `Target` обозначает целевой путь, `Previous` хранит путь к прежнему файлу, `Staged` указывает на подготовленную замену. Величины `OldHash` и `NewHash` содержат отпечатки XXH3. Они отличаются от SHA-256, используемого при копировании библиотеки.
@@ -49,5 +68,7 @@ Close NMA2 and all other writers. Choose an existing parent directory on a drive
 The default store contains `MnemonicDB.rocksdb` and flat NX files under `Archives`. Check the configured paths. In portable mode, look under `NMA2/DataModel` beside the executable. Keep linked NMA archives and custom archive folders separately. The manifest lists external links by name, size and available digest. Game folders, saves, account files and separate settings are outside the snapshot.
 
 Keep the entire snapshot private. The database may contain personal paths and metadata. Only open trusted local snapshots. SHA-256 checks detect corruption and cannot authenticate the publisher. Verification compares the file list, sizes, hashes, database identity and supported schema. Restore opens the copy read-only and leaves your current store and settings untouched. Retain the source until you have independently verified the result, including external dependencies. Ignore unfinished `.incomplete` directories.
+
+To include linked archives, first run `--library match <snapshot> <NX folder>`. Only direct NX children of the selected folder are matched by size and SHA-256. Missing archives or links without a digest stop the operation. Use `--library pack <snapshot> <new snapshot> <NX folder>` to create a format 2 snapshot, then verify and restore as above. Alternatively use `--library restore-with-archives <snapshot> <new DataModel> <NX folder>` to restore directly. Only proceed if you can copy **entire NX archives**, including unrelated contents. Restored copies become local archives subject to NMA2 cleanup. The original links remain in the database. Local content takes priority. Additional custom archive roots remain excluded.
 
 After an interrupted deployment, preserve `NMA2/Recovery`, the affected game folders, hidden `.nma2-*.bak` originals and `.nma2-*.tmp` staging files. The journal records intended paths and XXH3 fingerprints. A pending journal blocks reindexing and applying again. Open a profile for that installation and choose Apply to inspect the interrupted operation. The game folder is shared by all its profiles. Review the count and sample filenames before confirming. Cancel leaves files untouched. NMA2 rechecks the plan, rolls back uncommitted files or finishes cleanup for a verified commit. Review the result before applying again. Preserve both versions and stop if there are conflicting edits, missing originals, a damaged journal or an older journal format. Do not discard the recovery directory. Losing it entirely prevents detection. A library backup does not restore the game folder.

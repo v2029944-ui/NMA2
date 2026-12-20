@@ -10,7 +10,11 @@
     "NexusMods.DataModel.SchemaVersions.Tests.LibraryBackupTests.CorruptionCannotPublishARestore(damage: \"manifest\")",
     "NexusMods.DataModel.SchemaVersions.Tests.LibraryBackupTests.CorruptionCannotPublishARestore(damage: \"missing\")",
     "NexusMods.DataModel.SchemaVersions.Tests.LibraryBackupTests.ExistingAndOverlappingTargetsAreNeverReused",
-    "NexusMods.DataModel.SchemaVersions.Tests.LibraryBackupTests.OfflineRestoreCanBeOpenedAndCopiedAgainWithoutTheSource"
+    "NexusMods.DataModel.SchemaVersions.Tests.LibraryBackupTests.OfflineRestoreCanBeOpenedAndCopiedAgainWithoutTheSource",
+    "NexusMods.DataModel.SchemaVersions.Tests.PortableSnapshotTests.OldLinksWithoutDigestMustRemainExternal",
+    "NexusMods.DataModel.SchemaVersions.Tests.PortableSnapshotTests.RestoreCanResolveLinksWithoutPublishingAnotherSnapshot",
+    "NexusMods.DataModel.SchemaVersions.Tests.PortableSnapshotTests.RestoredStoreReadsRenamedArchiveAfterBothSourcesGoOffline",
+    "NexusMods.DataModel.SchemaVersions.Tests.PortableSnapshotTests.SameNameAndSizeCannotSubstituteForDigest"
   ],
   "NexusMods.DataModel.Tests.trx": [
     "NexusMods.DataModel.Tests.ApplyProtectionTests.FailedReplacementPreservesEveryOriginal(missingContent: False)",

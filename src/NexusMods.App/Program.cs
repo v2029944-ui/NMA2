@@ -66,7 +66,9 @@ public class Program
                 {
                     [_, "verify", var source] => LibraryBackup.Run("verify", source),
                     [_, "backup" or "restore", var source, var target] => LibraryBackup.Run(args[1], source, target),
-                    _ => throw new ArgumentException("Usage: --library backup <DataModel> <new snapshot> | verify <snapshot> | restore <snapshot> <new DataModel>", nameof(args)),
+                    [_, "match", var source, var folder] => LibraryBackup.Run(args[1], source, archiveFolder: folder),
+                    [_, "pack" or "restore-with-archives", var source, var target, var folder] => LibraryBackup.Run(args[1], source, target, folder),
+                    _ => throw new ArgumentException("Usage: --library backup <DataModel> <new snapshot> | verify <snapshot> | restore <snapshot> <new DataModel> | match <snapshot> <NX folder> | pack <snapshot> <new snapshot> <NX folder> | restore-with-archives <snapshot> <new DataModel> <NX folder>", nameof(args)),
                 };
                 Console.WriteLine(summary);
                 return 0;

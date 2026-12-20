@@ -37,6 +37,10 @@
     "NexusMods.DataModel.SchemaVersions.Tests.OriginalPreviewTests.LegacyLibrariesRemainVisibleButProfilesWithoutPriorityDataCannotBeSelected(archive: \"Migration-7.rocksdb.zip\")",
     "NexusMods.DataModel.SchemaVersions.Tests.OriginalPreviewTests.LegacyLibrariesRemainVisibleButProfilesWithoutPriorityDataCannotBeSelected(archive: \"SDV.2_5_2025.rocksdb.zip\")",
     "NexusMods.DataModel.SchemaVersions.Tests.OriginalPreviewTests.MissingCoreLibraryAttributesStillFailClosed",
+    "NexusMods.DataModel.SchemaVersions.Tests.PortableSnapshotTests.OldLinksWithoutDigestMustRemainExternal",
+    "NexusMods.DataModel.SchemaVersions.Tests.PortableSnapshotTests.RestoreCanResolveLinksWithoutPublishingAnotherSnapshot",
+    "NexusMods.DataModel.SchemaVersions.Tests.PortableSnapshotTests.RestoredStoreReadsRenamedArchiveAfterBothSourcesGoOffline",
+    "NexusMods.DataModel.SchemaVersions.Tests.PortableSnapshotTests.SameNameAndSizeCannotSubstituteForDigest",
     "NexusMods.DataModel.SchemaVersions.Tests.SchemaFailsafes.SchemaFingerprintHasntChanged"
   ],
   "NexusMods.DataModel.Synchronizer.Tests.trx": [

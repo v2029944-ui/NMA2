@@ -273,6 +273,32 @@ fn seven_error(error: sevenz_rust2::Error) -> &'static str {
     }
 }
 
+fn fingerprint(mut file: File, size: u64, buffer: &mut [u8]) -> Fallible<String> {
+    file.rewind().map_err(|_| "read")?;
+    // A stable file leaves exactly the extra probe byte unused, even at a buffer boundary.
+    let mut reader = file.take(size + 1);
+    let mut digest = Sha256::new();
+    loop {
+        match reader.read(buffer) {
+            Ok(0) => break,
+            Ok(n) => digest.update(&buffer[..n]),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => return Err("read"),
+        }
+    }
+    if reader.limit() != 1 {
+        return Err("read");
+    }
+
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut hex = String::with_capacity(64);
+    for byte in digest.finalize() {
+        hex.push(HEX[(byte >> 4) as usize] as char);
+        hex.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    Ok(hex)
+}
+
 pub fn scan(
     path: &Path,
     i: usize,
@@ -316,18 +342,13 @@ pub fn scan(
     let Scanner {
         mut package,
         pending,
+        mut buffer,
         ..
     } = scanner;
     if package.files == 0 && !report.findings.iter().any(|f| f.sources.contains(&i)) {
         return Err("empty");
     }
-    let mut reader = BufReader::new(file);
-    reader.rewind().map_err(|_| "read")?;
-    let mut digest = Sha256::new();
-    if io::copy(&mut reader.take(meta.len() + 1), &mut digest).map_err(|_| "read")? != meta.len() {
-        return Err("read");
-    }
-    package.fingerprint = format!("{:x}", digest.finalize());
+    package.fingerprint = fingerprint(file, meta.len(), &mut buffer)?;
     for (key, entry) in pending {
         index.entry(key).or_default().push(entry);
     }

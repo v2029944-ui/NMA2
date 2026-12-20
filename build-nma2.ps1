@@ -218,12 +218,20 @@ try {
         $backend = 'tests/NexusMods.Backend.Tests/NexusMods.Backend.Tests.csproj'
         Restore-Project $backend
         Invoke-Checked 'dotnet' (@('build', $backend) + $common)
+        $backendReports = Join-Path $testResults 'tunit'
+        [void][IO.Directory]::CreateDirectory($backendReports)
+        $backendSuite = 0
         Push-Location -LiteralPath 'tests/NexusMods.Backend.Tests/bin/Release/net10.0/win-x64'
         try {
             foreach ($filter in @('/*/*/AtomicSettingsTests/*','/*/NexusMods.Backend.Tests.FileExtractor/*/*')) {
-                Invoke-Checked './NexusMods.Backend.Tests.exe' @('--treenode-filter', $filter)
+                $backendSuite++
+                Invoke-Checked './NexusMods.Backend.Tests.exe' @('--treenode-filter', $filter,
+                    '--results-directory', $backendReports, '--report-trx', '--report-trx-filename', "backend-$backendSuite.trx")
             }
         } finally { Pop-Location }
+        if (!$SkipWindowsProtection) {
+            & "$PSScriptRoot/scripts/Test-Nma2RunManifest.ps1" -Directory $testResults -Platform windows
+        }
     }
 
     if ($Coverage) {

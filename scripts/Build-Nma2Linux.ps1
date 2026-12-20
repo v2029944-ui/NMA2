@@ -141,6 +141,7 @@ try {
             throw "The Linux Secret Service check did not pass"
         }
         & "$PSScriptRoot/Test-Nma2TestRun.ps1" -Report "$work/tests/keyring.trx" -Filter 'FullyQualifiedName~LinuxKeyringProbe'
+        & "$PSScriptRoot/Test-Nma2RunManifest.ps1" -Directory "$work/tests" -Platform linux
     }
     $app = 'src/NexusMods.App/NexusMods.App.csproj'
     Invoke-LinuxBuild dotnet (@('restore', $app, '--source', $source) + $options)

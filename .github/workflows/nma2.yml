@@ -84,6 +84,7 @@ jobs:
           ./scripts/Test-Nma2GameSnapshot.ps1
           ./scripts/Test-Nma2QualityFixtures.ps1
           ./scripts/Test-Nma2InventoryFixtures.ps1
+          ./scripts/Test-Nma2ManifestFixtures.ps1
           ./scripts/Test-Nma2AnalysisResults.ps1
           ./scripts/Test-Nma2Signing.ps1
       - name: Build and test all release suites
@@ -109,7 +110,7 @@ jobs:
             artifacts/tests/**/*.trx.inventory.json
             artifacts/quality/
           retention-days: 10
-          if-no-files-found: warn
+          if-no-files-found: error
       - name: Upload verified archives
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -172,6 +173,7 @@ jobs:
           path: |
             artifacts/linux/tests/*.trx
             artifacts/linux/tests/*.trx.inventory.json
+          if-no-files-found: error
           retention-days: 10
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

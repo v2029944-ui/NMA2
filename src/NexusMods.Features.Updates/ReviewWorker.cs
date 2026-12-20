@@ -7,12 +7,10 @@ namespace NexusMods.Features.Updates;
 
 internal static class ReviewWorker
 {
-    // Redirected Windows pipes use synchronous handles. ReadAsync on such a
-    // handle occupies a pool worker until the child sends data. A silent stderr
-    // must not starve stdin, stdout or the deadline timer. Use one dedicated
-    // reader per pipe, never one task per chunk. Terminating the child closes
-    // the write ends and releases blocked reads.
-    private const TaskCreationOptions PipeReaderOptions =
+    // A redirected Windows pipe uses a synchronous handle. Even an async
+    // write can monopolize a pool thread. Keep each pipe independent so that
+    // a child that fills stdout before reading stdin cannot block both ends.
+    private const TaskCreationOptions PipeOptions =
         TaskCreationOptions.LongRunning | TaskCreationOptions.DenyChildAttach;
 
     internal const int ResponseLimit = 32 * 1024 * 1024;
@@ -44,45 +42,82 @@ internal static class ReviewWorker
         IProgress<int>? progress, TimeSpan timeout, int limit, CancellationToken caller)
     {
         caller.ThrowIfCancellationRequested();
+        if (request.Length > 1024 * 1024) throw new InvalidDataException("Message exceeds the worker input limit");
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(caller);
         deadline.CancelAfter(timeout);
         var token = deadline.Token;
-        if (request.Length > 1024 * 1024) throw new InvalidDataException("Message exceeds the worker input limit");
         if (!process.Start()) throw new IOException("Could not start nma2-engine");
 
-        Task? diagnostics = null;
         using var stop = token.Register(() => Terminate(process));
         try
         {
             using var job = OperatingSystem.IsWindows() ? ReviewJob.Attach(process) : null;
-            var stderr = process.StandardError;
-            diagnostics = Task.Factory.StartNew(() => ReadProgress(stderr, count, progress, token),
-                token, PipeReaderOptions, TaskScheduler.Default);
-            await process.StandardInput.BaseStream.WriteAsync(request, token).ConfigureAwait(false);
-            process.StandardInput.Close();
-            var output = await ReadAsync(process.StandardOutput.BaseStream, limit, token)
-                .WaitAsync(token).ConfigureAwait(false);
-            await process.WaitForExitAsync(token).ConfigureAwait(false);
-            await diagnostics.ConfigureAwait(false);
-            token.ThrowIfCancellationRequested();
-            if (process.ExitCode != 0) throw new InvalidDataException("nma2-engine could not validate the request");
-            return output;
+            return await Task.Factory.StartNew(ExchangePipesAsync, CancellationToken.None, PipeOptions, TaskScheduler.Default)
+                .Unwrap().ConfigureAwait(false);
         }
         catch (Exception error) when (token.IsCancellationRequested)
         {
             caller.ThrowIfCancellationRequested();
+            if (error is InvalidDataException) throw;
             throw new TimeoutException("Worker exceeded its time limit", error);
         }
         finally
         {
             Terminate(process);
-            await process.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None).ConfigureAwait(false);
-            if (diagnostics != null && !diagnostics.IsCompletedSuccessfully)
+        }
+
+        async Task<ReadOnlyMemory<byte>> ExchangePipesAsync()
+        {
+            Task? diagnostics = null;
+            Task? input = null;
+            try
             {
-                try { await diagnostics.WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false); }
-                catch (Exception e) when (e is OperationCanceledException or IOException or TimeoutException) { }
+                token.ThrowIfCancellationRequested();
+                var stderr = process.StandardError;
+                diagnostics = StartPipeAsync(() => ReadProgress(stderr, count, progress, token));
+                var stdin = process.StandardInput;
+                input = StartPipeAsync(() =>
+                {
+                    using (stdin) stdin.BaseStream.Write(request);
+                });
+
+                // This thread owns stdout. Reject an oversized response and
+                // release blocked writers without waiting for a pool continuation.
+                var output = ReadResponse(process.StandardOutput.BaseStream, limit, token);
+                await input.WaitAsync(token).ConfigureAwait(false);
+                await process.WaitForExitAsync(token).ConfigureAwait(false);
+                await diagnostics.WaitAsync(token).ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+                if (process.ExitCode != 0) throw new InvalidDataException("nma2-engine could not validate the request");
+                return output;
+            }
+            finally
+            {
+                Terminate(process);
+                if (!process.WaitForExit(5000)) throw new TimeoutException("Worker did not exit");
+                await DrainAfterExitAsync(input, diagnostics).ConfigureAwait(false);
             }
         }
+
+        Task StartPipeAsync(Action work) => Task.Factory.StartNew(() =>
+        {
+            try { work(); }
+            catch
+            {
+                Terminate(process);
+                throw;
+            }
+        }, token, PipeOptions, TaskScheduler.Default);
+    }
+
+    private static async Task DrainAfterExitAsync(Task? input, Task? diagnostics)
+    {
+        var pipes = Task.WhenAll(input ?? Task.CompletedTask, diagnostics ?? Task.CompletedTask);
+        if (pipes.IsCompletedSuccessfully) return;
+        // Every pipe was awaited on the success path. A broken pipe during
+        // teardown must not replace the original protocol or cancellation error.
+        await pipes.WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None)
+            .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     private static void Terminate(Process process)
@@ -96,7 +131,7 @@ internal static class ReviewWorker
     }
 
     internal static Task<ReadOnlyMemory<byte>> ReadAsync(Stream source, int limit, CancellationToken token) =>
-        Task.Factory.StartNew(() => ReadResponse(source, limit, token), token, PipeReaderOptions, TaskScheduler.Default);
+        Task.Factory.StartNew(() => ReadResponse(source, limit, token), token, PipeOptions, TaskScheduler.Default);
 
     private static ReadOnlyMemory<byte> ReadResponse(Stream source, int limit, CancellationToken token)
     {

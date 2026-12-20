@@ -304,6 +304,8 @@
     "NexusMods.DataModel.Tests.DiagnosticMonitorTests.OnlyASuccessfulRetryCanProduceACleanResult(outcome: Cancelled)",
     "NexusMods.DataModel.Tests.DiagnosticMonitorTests.OnlyASuccessfulRetryCanProduceACleanResult(outcome: Failed)",
     "NexusMods.DataModel.Tests.DiagnosticMonitorTests.OnlyASuccessfulRetryCanProduceACleanResult(outcome: Missing)",
+    "NexusMods.DataModel.Tests.FragmentVerificationTests.OnlyTheExactReviewedShortFragmentCanCompleteRecovery",
+    "NexusMods.DataModel.Tests.FragmentVerificationTests.ReplacementBetweenReviewAndMoveSurvivesAndBlocksRetirement",
     "NexusMods.DataModel.Tests.LocalGameBaselineTests.ExistingArchiveStillGetsAnIndependentGameBackupReference",
     "NexusMods.DataModel.Tests.LocalGameBaselineTests.ResetWithoutAManifestPreservesTheLocalGameAndItsUpdates",
     "NexusMods.DataModel.Tests.LocalGameBaselineTests.UnmanageRemovesModOnlyFilesAndRestoresAnOverwrittenOriginal",

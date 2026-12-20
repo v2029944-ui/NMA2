@@ -30,15 +30,30 @@ internal sealed partial class ApplyFiles
         Require(f.NewHash != 0 && !retained.FileExists);
         using var input = item.Staged.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
         var length = checked((ulong)input.Length);
-        if (length < f.NewSize)
-        {
-            var digest = await SHA256.HashDataAsync(input).ConfigureAwait(false);
-            Require((ulong)input.Length == length && (ulong)input.Position == length);
-            return Convert.ToHexString(digest);
-        }
+        if (length < f.NewSize) return await HashFragmentAsync(input, length).ConfigureAwait(false);
 
         Require(length == f.NewSize && await Xx3Hasher.HashAsync(input).ConfigureAwait(false) == Hash.From(f.NewHash));
         return null;
+    }
+
+    private static async Task<string> HashFragmentAsync(Stream input, ulong length)
+    {
+        var digest = await SHA256.HashDataAsync(input).ConfigureAwait(false);
+        Require((ulong)input.Length == length && (ulong)input.Position == length);
+        return Convert.ToHexString(digest);
+    }
+
+    // A different writer may have replaced the stage after our last inspection.
+    // Keep any such bytes in place and leave the recovery journal active.
+    internal static async Task VerifyPreservedFragmentAsync(AbsolutePath root, AbsolutePath retained, ulong plannedLength, string approved)
+    {
+        CheckPath(root, retained);
+        Require(retained.FileExists && !retained.DirectoryExists());
+        using var input = retained.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
+        var length = checked((ulong)input.Length);
+        Require(length < plannedLength);
+        var actual = await HashFragmentAsync(input, length).ConfigureAwait(false);
+        Require(string.Equals(actual, approved, StringComparison.Ordinal));
     }
 
     private static ApplyRecoveryPlan Review(Journal plan, bool committed, List<Candidate> files)
@@ -79,6 +94,10 @@ internal sealed partial class ApplyFiles
         }
 
         foreach (var item in files)
+        {
             await CheckPreparationAsync(item with { HasStage = false }).ConfigureAwait(false);
+            if (item.Fragment != null)
+                await VerifyPreservedFragmentAsync(item.Root, Preserved(item), item.File.NewSize, item.Fragment).ConfigureAwait(false);
+        }
     }
 }

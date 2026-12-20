@@ -44,6 +44,8 @@
     "NexusMods.DataModel.Tests.DependencyQueryContractTests.MissingPriorityCountsAsZeroAndStaysVisibleWithoutAnEditableRow(missingWins: False)",
     "NexusMods.DataModel.Tests.DependencyQueryContractTests.MissingPriorityCountsAsZeroAndStaysVisibleWithoutAnEditableRow(missingWins: True)",
     "NexusMods.DataModel.Tests.DependencyQueryContractTests.TiesFollowTargetOrderAcrossCollectionsAndHistoricalSnapshots",
+    "NexusMods.DataModel.Tests.FragmentVerificationTests.OnlyTheExactReviewedShortFragmentCanCompleteRecovery",
+    "NexusMods.DataModel.Tests.FragmentVerificationTests.ReplacementBetweenReviewAndMoveSurvivesAndBlocksRetirement",
     "NexusMods.DataModel.Tests.SynchronizerRuleTests.ActionSanityChecks(signature: DiskExists | DiskArchived | IsGameFile, EnumShorthand: \"Axx_Xxx_iG\", disk: 0x00000000000FAD01, prev: <None>, loadout: <None>, itemType: Game)",
     "NexusMods.DataModel.Tests.SynchronizerRuleTests.ActionSanityChecks(signature: DiskExists | DiskArchived | IsIntrinsicFile, EnumShorthand: \"Axx_Xxx_iI\", disk: 0x00000000000FAD01, prev: <None>, loadout: <None>, itemType: Intrinsic)",
     "NexusMods.DataModel.Tests.SynchronizerRuleTests.ActionSanityChecks(signature: DiskExists | DiskArchived | PathIsIgnored | IsGameFile, EnumShorthand: \"Axx_Xxx_IG\", disk: 0x00000000000FAD01, prev: <None>, loadout: <None>, itemType: Game)",

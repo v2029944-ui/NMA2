@@ -1618,4 +1618,11 @@
     <data name="RecoveryRollback" xml:space="preserve"><value>The database was not updated. Restore the original state for {0} of {1} files and remove verified temporary copies?</value></data>
     <data name="RecoveryFinish" xml:space="preserve"><value>The database and all {0} files match. Remove verified temporary copies and close the journal?</value></data>
     <data name="RecoveryDone" xml:space="preserve"><value>Recovery complete. Review the profile before applying it again.</value></data>
+    <data name="VSearchFolder" xml:space="preserve"><value>Find in folder</value></data>
+    <data name="VUseCandidate" xml:space="preserve"><value>Use this archive</value></data>
+    <data name="VChooseMatch" xml:space="preserve"><value>No unique match. Choose the archive manually.</value></data>
+    <data name="VSourceUnavailable" xml:space="preserve"><value>No source checksum available.</value></data>
+    <data name="VTransferCount" xml:space="preserve"><value>Files to add to the library · {0}</value></data>
+    <data name="VChangeNamed" xml:space="preserve"><value>{0} {1} from version {2} to {3}</value></data>
+    <data name="VRemoveNamed" xml:space="preserve"><value>Remove {0} version {1} from the library</value></data>
 </root>

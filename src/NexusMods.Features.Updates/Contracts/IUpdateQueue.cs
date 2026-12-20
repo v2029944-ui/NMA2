@@ -13,7 +13,7 @@ internal interface IUpdateQueue
     Task DiscardAsync(Guid id);
     Task<ModChoice[]> ResumePlanAsync(PendingBatch pending, CancellationToken token);
     Task<ModRelease> FetchAsync(NexusModsFileMetadata.ReadOnly newest, CancellationToken token,
-        IProgress<(long Bytes, long Total)>? progress = null, Action<Action<string>?>? waiting = null);
+        IProgress<(long Bytes, long Total)>? progress = null, Action<Action<string, string?>?>? waiting = null);
     Task<UpdateResult> UpdateBatchAsync(IReadOnlyList<ModChoice> confirmed,
         bool removeOld, bool checkpoints, CancellationToken token,
         Func<NexusModsFileMetadata.ReadOnly, int, int, CancellationToken, Task<ModRelease>>? download = null,

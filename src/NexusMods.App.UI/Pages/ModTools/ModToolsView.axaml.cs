@@ -299,6 +299,7 @@ public partial class ModToolsView : UserControl
         else e.Handled = true;
     }
 
+    private void SearchPendingFolder(object? sender, RoutedEventArgs e) => Versions?.SearchPendingFolder();
     private void SelectPendingArchive(object? sender, RoutedEventArgs e) => Versions?.SelectPendingArchive(sender, e);
 
     public Task AddArchivesAsync(IEnumerable<string?> paths) =>

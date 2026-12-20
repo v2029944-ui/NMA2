@@ -1618,4 +1618,11 @@
     <data name="RecoveryRollback" xml:space="preserve"><value>Изменения в базу не записаны. Вернуть прежнее состояние {0} из {1} файлов и удалить проверенные временные копии?</value></data>
     <data name="RecoveryFinish" xml:space="preserve"><value>База и все файлы ({0}) согласованы. Удалить проверенные временные копии и закрыть журнал?</value></data>
     <data name="RecoveryDone" xml:space="preserve"><value>Восстановление завершено. Проверьте профиль перед повторным применением.</value></data>
+    <data name="VSearchFolder" xml:space="preserve"><value>Найти в папке</value></data>
+    <data name="VUseCandidate" xml:space="preserve"><value>Взять этот архив</value></data>
+    <data name="VChooseMatch" xml:space="preserve"><value>Нет однозначного совпадения. Выберите архив вручную.</value></data>
+    <data name="VSourceUnavailable" xml:space="preserve"><value>Нет контрольной суммы для сверки с источником.</value></data>
+    <data name="VTransferCount" xml:space="preserve"><value>Файлов для добавления в библиотеку · {0}</value></data>
+    <data name="VChangeNamed" xml:space="preserve"><value>{0} «{1}» с версии {2} до {3}</value></data>
+    <data name="VRemoveNamed" xml:space="preserve"><value>Удалить «{0}» версии {1} из библиотеки</value></data>
 </root>

@@ -1618,4 +1618,11 @@
     <data name="RecoveryRollback" xml:space="preserve"><value>Veritabanı değişmedi. {1} dosyadan {0} tanesi geri yüklensin ve doğrulanmış geçici kopyalar silinsin mi?</value></data>
     <data name="RecoveryFinish" xml:space="preserve"><value>Veritabanı ve {0} dosya eşleşiyor. Doğrulanmış geçici kopyalar silinsin ve günlük kapatılsın mı?</value></data>
     <data name="RecoveryDone" xml:space="preserve"><value>Kurtarma tamamlandı. Yeniden uygulamadan önce profili kontrol edin.</value></data>
+    <data name="VSearchFolder" xml:space="preserve"><value>Klasörde bul</value></data>
+    <data name="VUseCandidate" xml:space="preserve"><value>Bu arşivi kullan</value></data>
+    <data name="VChooseMatch" xml:space="preserve"><value>Tek bir eşleşme bulunamadı. Arşivi elle seçin.</value></data>
+    <data name="VSourceUnavailable" xml:space="preserve"><value>Kaynak sağlama toplamı yok.</value></data>
+    <data name="VTransferCount" xml:space="preserve"><value>Kitaplığa eklenecek dosya sayısı · {0}</value></data>
+    <data name="VChangeNamed" xml:space="preserve"><value>{0} · {1}, {2} sürümünden {3} sürümüne</value></data>
+    <data name="VRemoveNamed" xml:space="preserve"><value>{0} sürüm {1} kitaplıktan kaldırılsın</value></data>
 </root>

@@ -177,7 +177,7 @@ internal sealed partial class VersionCatalog(IServiceProvider services, IConnect
         UpdatePlan.Compare(entries, available, profile);
 
     public async Task<ModRelease> FetchAsync(NexusModsFileMetadata.ReadOnly newest, CancellationToken token,
-        IProgress<(long Bytes, long Total)>? progress = null, Action<Action<string>?>? waiting = null)
+        IProgress<(long Bytes, long Total)>? progress = null, Action<Action<string, string?>?>? waiting = null)
     {
         var existing = NexusModsLibraryItem.FindByFileMetadata(connection.Db, newest).FirstOrDefault();
         if (existing.Id != default(EntityId))
@@ -195,15 +195,26 @@ internal sealed partial class VersionCatalog(IServiceProvider services, IConnect
         {
             source = await queue.WaitAsync(target, () =>
             {
-                waiting?.Invoke(path => queue.SelectArchive(target, path));
+                waiting?.Invoke((path, hash) => queue.SelectArchive(target, path, hash));
                 services.GetRequiredService<IOSInterop>().OpenUri(uri);
             }, token).ConfigureAwait(false);
         }
         finally { waiting?.Invoke(null); }
         token.ThrowIfCancellationRequested();
+        if (_login.UserInfo?.UserId != account) throw new InvalidBrowserLinkException();
         if (source.Archive is { } path)
-            return (await Task.Run(() => AddArchivesAsync([path], token, expected: newest), token).ConfigureAwait(false)).Single();
-        if (source.Link == null || !account.HasValue || _login.UserInfo?.UserId != account)
+        {
+            return await Task.Run(async () =>
+            {
+                if (!BrowserArchive.IsLocalFile(path)) throw new VersionMismatchException();
+                var report = await _reviewer.ScanAsync([path], token).ConfigureAwait(false);
+                if (!report.CanImport || report.Packages.Count != 1) throw new VersionMismatchException();
+                BrowserArchive.RequireMatch(path, source.Fingerprint, report.Packages[0].Fingerprint);
+                using var locks = await _reviewer.LockVerifiedAsync([path], report, token).ConfigureAwait(false);
+                return await ImportSelectedAsync(path, newest, () => _login.UserInfo?.UserId == account, token).ConfigureAwait(false);
+            }, token).ConfigureAwait(false);
+        }
+        if (source.Link == null || !account.HasValue)
             throw new InvalidBrowserLinkException();
 
         var queueEntry = _downloading;
@@ -226,11 +237,8 @@ internal sealed partial class VersionCatalog(IServiceProvider services, IConnect
         using var locks = await _reviewer.LockVerifiedAsync(paths, report, token).ConfigureAwait(false);
         if (expected is { } remote)
         {
-            if (paths.Length != 1 || !remote.Size.HasValue ||
-                !ModDetails.MatchesDownload(paths[0], (long)_fs.FromUnsanitizedFullPath(paths[0]).FileInfo.Size.Value, remote.ModPage.Uid.ModId.Value,
-                    remote.Name, remote.Version, (long)remote.Size.Value.Value))
-                throw new VersionMismatchException();
-            return [await AddBrowserDownloadAsync(paths[0], remote, token).ConfigureAwait(false)];
+            if (paths.Length != 1) throw new VersionMismatchException();
+            return [await ImportSelectedAsync(paths[0], remote, null, token).ConfigureAwait(false)];
         }
         GameId? targetGame = profile.HasValue ? Loadout.Load(connection.Db, profile.Value).Game.GameId : null;
         var result = new List<ModRelease>();
@@ -259,8 +267,24 @@ internal sealed partial class VersionCatalog(IServiceProvider services, IConnect
         return result.ToArray();
     }
 
-    private async Task<ModRelease> AddBrowserDownloadAsync(string path, NexusModsFileMetadata.ReadOnly remote, CancellationToken token)
+    private async Task<ModRelease> ImportSelectedAsync(string path, NexusModsFileMetadata.ReadOnly remote, Func<bool>? sameAccount,
+        CancellationToken token)
     {
+        void RequireSelection()
+        {
+            if (sameAccount?.Invoke() == false) throw new InvalidBrowserLinkException();
+            var latest = NexusModsFileMetadata.Load(connection.Db, remote.Id);
+            if (!latest.IsValid() || latest.Unavailable == true || latest.Uid != remote.Uid ||
+                latest.ModPage.Uid != remote.ModPage.Uid || !latest.Size.HasValue || !remote.Size.HasValue ||
+                latest.Size.Value != remote.Size.Value || !string.Equals(latest.Version, remote.Version, StringComparison.Ordinal) ||
+                !string.Equals(latest.Name, remote.Name, StringComparison.Ordinal))
+                throw new SelectionChangedException();
+        }
+        RequireSelection();
+        if (!BrowserArchive.IsLocalFile(path) ||
+            !ModDetails.MatchesDownload(path, (long)_fs.FromUnsanitizedFullPath(path).FileInfo.Size.Value, remote.ModPage.Uid.ModId.Value,
+                remote.Name, remote.Version, (long)remote.Size.Value.Value))
+            throw new VersionMismatchException();
         var records = NexusModsLibraryItem.FindByFileMetadata(connection.Db, remote).ToArray();
         if (records.Length > 0) return await DescribeAsync(connection.Db, LibraryFile.Load(connection.Db, records[0].Id), token).ConfigureAwait(false);
         using var tx = connection.BeginTransaction();
@@ -275,6 +299,7 @@ internal sealed partial class VersionCatalog(IServiceProvider services, IConnect
                 remote.ModPage.Uid.ModId, remote.Uid.FileId, useNxmLink: false),
         };
         token.ThrowIfCancellationRequested();
+        RequireSelection();
         var committed = await tx.Commit().ConfigureAwait(false);
         return await DescribeAsync(committed.Db, committed.Remap(file), token).ConfigureAwait(false);
     }

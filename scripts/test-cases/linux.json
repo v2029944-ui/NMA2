@@ -240,6 +240,13 @@
     "NexusMods.DataModel.Tests.SynchronizerRuleTests.ActionSanityChecks(signature: PrevExists, EnumShorthand: \"xAx_xxx_iL\", disk: <None>, prev: 0x00000000000FAD01, loadout: <None>, itemType: Loadout)",
     "NexusMods.DataModel.Tests.SynchronizerRuleTests.RulesAreAsExpected"
   ],
+  "NexusMods.Features.Updates.Tests.trx": [
+    "NexusMods.Features.Updates.Tests.BrowserArchiveTests.AmbiguousFilesRequireManualSelection",
+    "NexusMods.Features.Updates.Tests.BrowserArchiveTests.CancellationStopsBeforeInspectingAnyFolder",
+    "NexusMods.Features.Updates.Tests.BrowserArchiveTests.IncompleteUnrelatedAndNestedFilesAreNeverSuggested",
+    "NexusMods.Features.Updates.Tests.BrowserArchiveTests.MovedFileCannotBeAcceptedFromAnEarlierSuggestion",
+    "NexusMods.Features.Updates.Tests.BrowserArchiveTests.SuggestsOnlyOneCompleteMatchingVariantAndChecksItsContentsAgain"
+  ],
   "NexusMods.Library.Tests.trx": [
     "NexusMods.Library.Tests.DownloadsService.DownloadsServiceTests.CancelledJobs_ShouldBeCompletelyRemoved_FromAllCollections",
     "NexusMods.Library.Tests.DownloadsService.DownloadsServiceTests.Validate_Download_Jobs_Lifetime"

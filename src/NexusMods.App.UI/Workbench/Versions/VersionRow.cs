@@ -41,6 +41,8 @@ public sealed class VersionRow : INotifyPropertyChanged
     public string Description => Usage.Length == 0 ? Summary : $"{Summary}\n{Usage}";
     public IBrush Color { get; }
     public string Action { get; }
+    public string UpdateLabel => UiMessage.Format(UiText.VChangeNamed, Action, Name, Version, Target);
+    public string RemoveLabel => UiMessage.Format(UiText.VRemoveNamed, Name, Version);
     public string? TargetDetails => Choice.Download is { } remote
         ? $"{remote.Name} · {remote.Version}" : Choice.Next?.FileName;
     internal LoadoutId? Profile { get; }

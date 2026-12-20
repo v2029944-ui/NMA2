@@ -112,13 +112,13 @@
                                         <TextBlock Foreground="{Binding Color}" Text="{Binding Status}" FontSize="13" MaxWidth="117" TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                     <Grid Grid.Column="5" Classes="actionColumn" VerticalAlignment="Center">
-                                        <Button Name="UpdateVersionButton" AutomationProperties.Name="{Binding Action}" IsVisible="{Binding HasUpdate}" Click="RequestUpdate" Classes="small" Background="#293E57" ToolTip.Tip="{Binding TargetDetails}">
+                                        <Button Name="UpdateVersionButton" AutomationProperties.Name="{Binding UpdateLabel}" IsVisible="{Binding HasUpdate}" Click="RequestUpdate" Classes="small" Background="#293E57" ToolTip.Tip="{Binding TargetDetails}">
                                             <StackPanel Orientation="Horizontal" Spacing="6">
                                                 <Path Data="M6 0V9M1 5L6 10L11 5M0 14H12" StrokeThickness="1.65" Stroke="#8FCEFF" VerticalAlignment="Center"/>
                                                 <TextBlock Classes="rowAction" Text="{Binding Action}" Foreground="#A1D6FF" FontSize="13" FontWeight="SemiBold"/>
                                             </StackPanel>
                                         </Button>
-                                        <Button Name="DeleteVersionButton" AutomationProperties.Name="{x:Static loc:UiText.VRemove}" IsVisible="{Binding CanRemove}" Click="AskCleanup" Classes="small" Background="#382A36" ToolTip.Tip="{x:Static loc:UiText.VRemove}">
+                                        <Button Name="DeleteVersionButton" AutomationProperties.Name="{Binding RemoveLabel}" IsVisible="{Binding CanRemove}" Click="AskCleanup" Classes="small" Background="#382A36" ToolTip.Tip="{x:Static loc:UiText.VRemove}">
                                             <StackPanel Orientation="Horizontal" Spacing="7">
                                                 <Path Stroke="#FBADB7" StrokeThickness="1.4" Data="M0 3H15M5 3V1H10V3M2 3L3 15H12L13 3M6 6V12M9 6V12" VerticalAlignment="Center"/>
                                                 <TextBlock Classes="rowAction" Text="{x:Static loc:UiText.Delete}" FontSize="13" Foreground="#FFB5C4"/>
@@ -222,7 +222,7 @@
                                     <TextBlock x:Name="PinLabel" FontSize="13"/>
                                 </StackPanel>
                             </Button>
-                            <Button Grid.Column="3" x:Name="DetailUpdate" Classes="small primary" Click="RequestUpdate" IsVisible="{Binding HasUpdate}" Content="{Binding Action}"/>
+                            <Button Grid.Column="3" x:Name="DetailUpdate" AutomationProperties.Name="{Binding UpdateLabel}" Classes="small primary" Click="RequestUpdate" IsVisible="{Binding HasUpdate}" Content="{Binding Action}"/>
                         </Grid>
                     </Border>
 

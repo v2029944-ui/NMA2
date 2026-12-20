@@ -28,12 +28,12 @@ public static class LibraryBackup
     {
         using var provider = new ServiceCollection().AddLogging().AddDataModel().AddLibraryModels().BuildServiceProvider();
         var root = RequireDirectory(source);
-        var data = operation == "backup" ? root : RequireDirectory(Path.Combine(root, "DataModel"));
+        var data = string.Equals(operation, "backup", StringComparison.Ordinal) ? root : RequireDirectory(Path.Combine(root, "DataModel"));
         var manifest = operation switch
         {
             "backup" => null,
             "verify" or "restore" => ReadManifest(root),
-            _ => throw new ArgumentException("Expected backup, verify or restore."),
+            _ => throw new ArgumentException("Expected backup, verify or restore.", nameof(operation)),
         };
         if (manifest != null) VerifyFiles(data, manifest);
 
@@ -44,12 +44,12 @@ public static class LibraryBackup
         var snapshot = manifest ?? new Snapshot(Format, Guid.NewGuid(), DateTimeOffset.UtcNow,
             typeof(LibraryBackup).Assembly.GetName().Version!.ToString(), schema, database.Identity,
             Inventory(data), external, Excluded, Complete: true);
-        if (schema != snapshot.Schema || database.Identity != snapshot.DatabaseId ||
+        if (schema != snapshot.Schema || !string.Equals(database.Identity, snapshot.DatabaseId, StringComparison.Ordinal) ||
             !external.SequenceEqual(snapshot.ExternalArchives)) throw new InvalidDataException("Database metadata mismatch.");
-        if (operation != "verify")
+        if (!string.Equals(operation, "verify", StringComparison.Ordinal))
         {
-            var target = NewTarget(root, destination ?? throw new ArgumentException("A new destination is required."));
-            Publish(provider, data, target, snapshot, operation == "backup");
+            var target = NewTarget(root, destination ?? throw new ArgumentException("A new destination is required.", nameof(destination)));
+            Publish(provider, data, target, snapshot, string.Equals(operation, "backup", StringComparison.Ordinal));
         }
 
         return $"Schema {schema}, {snapshot.Files.Length} local files, {external.Length} external archives excluded. " +
@@ -91,8 +91,8 @@ public static class LibraryBackup
             foreach (var item in dir.EnumerateFileSystemInfos())
             {
                 if (item is not FileInfo file || file.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
-                    file.Name.Contains('\\') || file.Name.Contains(':') ||
-                    (subfolder == Archives && !file.Extension.Equals(".nx", StringComparison.OrdinalIgnoreCase)))
+                    file.Name.Contains('\\', StringComparison.Ordinal) || file.Name.Contains(':', StringComparison.Ordinal) ||
+                    (string.Equals(subfolder, Archives, StringComparison.Ordinal) && !file.Extension.Equals(".nx", StringComparison.OrdinalIgnoreCase)))
                     throw new IOException("Only flat, local RocksDB and NX stores can be backed up.");
                 yield return file;
             }
@@ -103,7 +103,7 @@ public static class LibraryBackup
     {
         // Closing any second descriptor for LOCK releases this process's POSIX
         // record lock. RocksDB uses an empty marker, never read it a second time.
-        if (file.Name != "LOCK") return file.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (!string.Equals(file.Name, "LOCK", StringComparison.Ordinal)) return file.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
         if (file.Length != 0) throw new InvalidDataException("Unexpected RocksDB lock contents.");
         return Stream.Null;
     }
@@ -175,7 +175,7 @@ public static class LibraryBackup
         VerifyFiles(copy, snapshot);
         using (var check = Open(provider, copy))
         {
-            if (check.Identity != snapshot.DatabaseId ||
+            if (!string.Equals(check.Identity, snapshot.DatabaseId, StringComparison.Ordinal) ||
                 MigrationService.ValidateVersion(check.Db, provider.GetServices<MigrationDefinition>()) != snapshot.Schema)
                 throw new InvalidDataException("Restored library is incompatible.");
         }

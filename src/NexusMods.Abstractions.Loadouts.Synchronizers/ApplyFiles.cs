@@ -15,8 +15,11 @@ using NexusMods.Sdk.Localization;
 namespace NexusMods.Abstractions.Loadouts.Synchronizers;
 
 /// <summary>Keep every destination intact until all replacements have been extracted and verified.</summary>
-internal sealed class ApplyFiles : IDisposable
+internal sealed partial class ApplyFiles : IDisposable
 {
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Cannot clean up a deployment file {File}")]
+    private static partial void LogCleanup(ILogger logger, Exception exception, string file);
+
     private sealed record Change(AbsolutePath Root, AbsolutePath Target, AbsolutePath Staged, AbsolutePath Previous,
         SyncNodePart Before, Hash After, ulong Length);
 
@@ -72,7 +75,7 @@ internal sealed class ApplyFiles : IDisposable
         {
             var directory = new DirectoryInfo(Path.Combine(canonical, part));
             canonical = directory.Exists && directory.Attributes.HasFlag(FileAttributes.ReparsePoint)
-                ? directory.ResolveLinkTarget(true)?.FullName ?? throw new IOException(string.Format(UiText.ApplyReadFailed, part))
+                ? directory.ResolveLinkTarget(true)?.FullName ?? throw new IOException(UiMessage.Format(UiText.ApplyReadFailed, part))
                 : directory.FullName;
         }
         if (OperatingSystem.IsWindows()) canonical = canonical.ToUpperInvariant();
@@ -88,7 +91,7 @@ internal sealed class ApplyFiles : IDisposable
     private static void CheckJournal(string path)
     {
         if (File.Exists(path) || Directory.Exists(path) || new FileInfo(path).LinkTarget != null)
-            throw new IOException(string.Format(UiText.ApplyInterrupted, path));
+            throw new IOException(UiMessage.Format(UiText.ApplyInterrupted, path));
     }
 
     internal static void CheckGame(GameInstallation game)
@@ -101,7 +104,7 @@ internal sealed class ApplyFiles : IDisposable
         }
         catch (IOException e) when ((e.HResult & 0xffff) is 32 or 33 or 26)
         {
-            throw new ExecutableInUseException(UiText.ApplyBusy);
+            throw new ExecutableInUseException(UiText.ApplyBusy, e);
         }
     }
 
@@ -110,14 +113,14 @@ internal sealed class ApplyFiles : IDisposable
         var relative = Path.GetRelativePath(root.GetFullPath(), file.GetFullPath());
         if (!file.InFolder(root) || Path.IsPathRooted(relative) || relative is "." or ".." ||
             relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-            throw new IOException(string.Format(UiText.ApplyReadFailed, file.FileName));
+            throw new IOException(UiMessage.Format(UiText.ApplyReadFailed, file.FileName));
 
         var path = root.GetFullPath();
         foreach (var component in relative.Split(Path.DirectorySeparatorChar))
         {
             path = Path.Combine(path, component);
             if (new FileInfo(path).LinkTarget != null || new DirectoryInfo(path).LinkTarget != null)
-                throw new IOException(string.Format(UiText.ApplyReadFailed, file.FileName));
+                throw new IOException(UiMessage.Format(UiText.ApplyReadFailed, file.FileName));
         }
     }
 
@@ -125,16 +128,16 @@ internal sealed class ApplyFiles : IDisposable
     // credit a future deletion. The old files are renamed on their own volume.
     internal static void CheckSpace(IEnumerable<(string Volume, ulong Bytes)> writes, Func<string, long> available)
     {
-        foreach (var group in writes.GroupBy(x => x.Volume))
+        foreach (var group in writes.GroupBy(x => x.Volume, StringComparer.Ordinal))
         {
             // Leave room for directory entries and the operation record.
             ulong required = 1024 * 1024;
             foreach (var item in group)
                 required = checked(required + ((item.Bytes + 4095) / 4096 + 1) * 4096);
             var free = available(group.Key);
-            if (free < 0) throw new IOException(string.Format(UiText.ApplyReadFailed, group.Key));
+            if (free < 0) throw new IOException(UiMessage.Format(UiText.ApplyReadFailed, group.Key));
             if ((ulong)free < required)
-                throw new IOException(string.Format(UiText.ApplySpace, group.Key, Size.From(required), Size.FromLong(free)));
+                throw new IOException(UiMessage.Format(UiText.ApplySpace, group.Key, Size.From(required), Size.FromLong(free)));
         }
     }
 
@@ -147,7 +150,7 @@ internal sealed class ApplyFiles : IDisposable
             var path = Path.GetFullPath(target.GetFullPath());
             var drive = drives.FirstOrDefault(d => path.StartsWith(Path.EndsInDirectorySeparator(d.Name)
                 ? d.Name : d.Name + Path.DirectorySeparatorChar, comparison));
-            return drive?.Name ?? throw new IOException(string.Format(UiText.ApplyReadFailed, target.FileName));
+            return drive?.Name ?? throw new IOException(UiMessage.Format(UiText.ApplyReadFailed, target.FileName));
         }
         CheckSpace(writes.Select(item => (Volume(item.Target), item.Length)), name => new DriveInfo(name).AvailableFreeSpace);
     }
@@ -160,14 +163,14 @@ internal sealed class ApplyFiles : IDisposable
         }
         else if (file.FileExists)
         {
-            await using var stream = file.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
-            if ((ulong)stream.Length == length && await Xx3Hasher.HashAsync(stream) == hash) return;
+            using var stream = file.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
+            if ((ulong)stream.Length == length && await Xx3Hasher.HashAsync(stream).ConfigureAwait(false) == hash) return;
         }
-        throw new IOException(string.Format(UiText.ConfigChanged, file.FileName));
+        throw new IOException(UiMessage.Format(UiText.ConfigChanged, file.FileName));
     }
 
-    public async Task PublishAsync(Dictionary<GamePath, SyncNode> tree, Dictionary<GamePath, byte[]> generated,
-        IFileStore store, string profile, string basis, Action<(int Current, int Max)>? progress)
+    private (List<(Hash Hash, AbsolutePath Dest)> Extract, List<(AbsolutePath Dest, byte[] Data)> Configs)
+        Plan(Dictionary<GamePath, SyncNode> tree, Dictionary<GamePath, byte[]> generated)
     {
         var extract = new List<(Hash Hash, AbsolutePath Dest)>();
         var configs = new List<(AbsolutePath Dest, byte[] Data)>();
@@ -181,7 +184,7 @@ internal sealed class ApplyFiles : IDisposable
             var destination = _game.Locations.ToAbsolutePath(path);
             var root = _game.Locations[path.LocationId].Path;
             CheckPath(root, destination);
-            if (!targets.Add(destination)) throw new IOException(string.Format(UiText.ConfigChanged, destination.FileName));
+            if (!targets.Add(destination)) throw new IOException(UiMessage.Format(UiText.ConfigChanged, destination.FileName));
             var token = $".nma2-{Guid.NewGuid():N}";
             var staged = destination.Parent / (token + ".tmp");
             var previous = destination.Parent / (token + ".bak");
@@ -193,33 +196,45 @@ internal sealed class ApplyFiles : IDisposable
             else if (replace) extract.Add((after, staged));
         }
 
+        return (extract, configs);
+    }
+
+    public async Task PublishAsync(Dictionary<GamePath, SyncNode> tree, Dictionary<GamePath, byte[]> generated,
+        IFileStore store, string profile, string basis, Action<(int Current, int Max)>? progress)
+    {
+        var (extract, configs) = Plan(tree, generated);
         if (_changes.Count == 0) return;
         CheckGame(_game);
         CheckVolumes(_changes.Select(item => (item.Target, item.Length)));
         foreach (var file in _changes)
         {
-            await VerifyAsync(file.Target, file.Before.Hash, file.Before.Size.Value);
+            await VerifyAsync(file.Target, file.Before.Hash, file.Before.Size.Value).ConfigureAwait(false);
             CheckPath(file.Root, file.Staged);
-            await VerifyAsync(file.Staged, Hash.Zero, 0);
+            await VerifyAsync(file.Staged, Hash.Zero, 0).ConfigureAwait(false);
         }
 
         _profile = profile;
         _basis = basis;
         WriteJournal("Preparing");
-        if (extract.Count > 0) await store.ExtractFiles(extract, CancellationToken.None, progress);
+        if (extract.Count > 0) await store.ExtractFiles(extract, CancellationToken.None, progress).ConfigureAwait(false);
         foreach (var (path, data) in configs)
         {
             path.Parent.CreateDirectory();
-            await path.WriteAllBytesAsync(data);
+            await path.WriteAllBytesAsync(data).ConfigureAwait(false);
         }
         foreach (var file in _changes)
         {
             CheckPath(file.Root, file.Staged);
             CheckPath(file.Root, file.Target);
-            if (file.After != Hash.Zero) await VerifyAsync(file.Staged, file.After, file.Length);
-            await VerifyAsync(file.Target, file.Before.Hash, file.Before.Size.Value);
+            if (file.After != Hash.Zero) await VerifyAsync(file.Staged, file.After, file.Length).ConfigureAwait(false);
+            await VerifyAsync(file.Target, file.Before.Hash, file.Before.Size.Value).ConfigureAwait(false);
         }
 
+        await PublishStagedAsync().ConfigureAwait(false);
+    }
+
+    private async Task PublishStagedAsync()
+    {
         CheckGame(_game);
         WriteJournal("Publishing");
         foreach (var file in _changes)
@@ -228,8 +243,8 @@ internal sealed class ApplyFiles : IDisposable
             CheckPath(file.Root, file.Target);
             CheckPath(file.Root, file.Previous);
             CheckPath(file.Root, file.Staged);
-            await VerifyAsync(file.Previous, Hash.Zero, 0);
-            await VerifyAsync(file.Target, file.Before.Hash, file.Before.Size.Value);
+            await VerifyAsync(file.Previous, Hash.Zero, 0).ConfigureAwait(false);
+            await VerifyAsync(file.Target, file.Before.Hash, file.Before.Size.Value).ConfigureAwait(false);
             _publishing = true;
             var destination = file.Target.GetFullPath();
             if (file.After == Hash.Zero)
@@ -242,8 +257,8 @@ internal sealed class ApplyFiles : IDisposable
             // If a write raced the rename, retain the actual previous bytes and
             // the journal instead of committing an incorrect disk snapshot.
             if (file.Before.Hash != Hash.Zero)
-                await VerifyAsync(file.Previous, file.Before.Hash, file.Before.Size.Value);
-            await VerifyAsync(file.Target, file.After, file.Length);
+                await VerifyAsync(file.Previous, file.Before.Hash, file.Before.Size.Value).ConfigureAwait(false);
+            await VerifyAsync(file.Target, file.After, file.Length).ConfigureAwait(false);
         }
     }
 
@@ -275,7 +290,7 @@ internal sealed class ApplyFiles : IDisposable
             });
             output.Flush(flushToDisk: true);
         }
-        if (path != _journal) File.Move(path, _journal, overwrite: true);
+        if (!path.Equals(_journal, StringComparison.Ordinal)) File.Move(path, _journal, overwrite: true);
     }
 
     public void Committed()
@@ -302,7 +317,7 @@ internal sealed class ApplyFiles : IDisposable
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _logger.LogWarning(e, "Cannot clean up a deployment file {File}", file.FileName);
+            LogCleanup(_logger, e, file.FileName.ToString());
             return false;
         }
     }

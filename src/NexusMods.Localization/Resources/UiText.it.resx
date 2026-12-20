@@ -1612,4 +1612,5 @@
     <data name="ApplyReadFailed" xml:space="preserve"><value>Impossibile verificare i file su {0}. Controlla il disco e i permessi, poi riprova.</value></data>
     <data name="ApplyInterrupted" xml:space="preserve"><value>Una distribuzione è stata interrotta. Conserva entrambe le versioni dei file e verifica il registro di ripristino in {0}</value></data>
     <data name="ApplyChangedOriginal" xml:space="preserve"><value>Il file di gioco {0} è cambiato mentre una mod era attiva. Salva una copia e controlla la versione del gioco prima di applicare le modifiche.</value></data>
+    <data name="DatabaseReadFailed" xml:space="preserve"><value>Impossibile leggere il database della libreria. Conserva i file originali e verifica la copia di sicurezza prima di riprovare.</value></data>
 </root>

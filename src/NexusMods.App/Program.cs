@@ -39,6 +39,7 @@ public class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        ArgumentNullException.ThrowIfNull(args);
         // This code will not work properly if it comes after anything that uses the console. So we need to do this first.
         if (OperatingSystem.IsWindows())
             ConsoleHelper.EnsureConsole();
@@ -65,12 +66,14 @@ public class Program
                 {
                     [_, "verify", var source] => LibraryBackup.Run("verify", source),
                     [_, "backup" or "restore", var source, var target] => LibraryBackup.Run(args[1], source, target),
-                    _ => throw new ArgumentException("Usage: --library backup <DataModel> <new snapshot> | verify <snapshot> | restore <snapshot> <new DataModel>"),
+                    _ => throw new ArgumentException("Usage: --library backup <DataModel> <new snapshot> | verify <snapshot> | restore <snapshot> <new DataModel>", nameof(args)),
                 };
                 Console.WriteLine(summary);
                 return 0;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
+                                       or NmaImportException or ArgumentException or InvalidOperationException
+                                       or System.Text.Json.JsonException or NotSupportedException or OverflowException)
             {
                 Console.Error.WriteLine(ex.Message);
                 return 2;
@@ -143,14 +146,25 @@ public class Program
         {
             StartServices(host, startupMode);
         }
-        catch (Exception ex) when (ex.GetBaseException() is InvalidDataException or NmaImportException ||
-                                    ex is NmaImportException)
+        catch (Exception ex) when (DatabaseFailure(ex) is { } failure)
         {
-            _logger.LogError(ex, "Cannot safely open the application database");
-            Console.Error.WriteLine(ex.GetBaseException().Message);
+            LogMessages.DatabaseOpenFailed(_logger, ex);
+            Console.Error.WriteLine(failure.Message);
             return 2;
         }
         return RunApplication(host, startupMode);
+    }
+
+    // Wait() can wrap the failure in an AggregateException. Keep the translated
+    // database message instead of showing a native error containing local paths.
+    private static Exception? DatabaseFailure(Exception error)
+    {
+        for (Exception? cause = error; cause != null; cause = cause.InnerException)
+        {
+            if (cause is InvalidDataException or NmaImportException) return cause;
+            if (cause is AggregateException { InnerExceptions.Count: > 1 }) return null;
+        }
+        return null;
     }
 
     private static IHost CreateApplicationHost(StartupMode startupMode)

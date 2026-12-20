@@ -413,7 +413,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                 case Actions.DeleteFromDisk:
                     job?.SetStatus(UiText.StepExtract);
                     await files.PublishAsync(syncTree, generated, _fileStore, loadout.Id.ToString(),
-                        loadout.Db.BasisTxId.ToString(), p => job?.SetStatus($"({p.Current}/{p.Max}) {UiText.StepExtract}"));
+                        loadout.Db.BasisTxId.ToString(), p => job?.SetStatus($"({p.Current}/{p.Max}) {UiText.StepExtract}")).ConfigureAwait(false);
                     job?.SetStatus(UiText.StepDelete);
                     ActionDeleteFromDisk(syncTree, tx, gameMetadataId, foldersWithDeletedFiles, job);
                     break;
@@ -575,6 +575,8 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
     /// </summary>
     public async Task RunActions(Dictionary<GamePath, SyncNode> syncTree, GameInstallation gameInstallation)
     {
+        ArgumentNullException.ThrowIfNull(syncTree);
+        ArgumentNullException.ThrowIfNull(gameInstallation);
         using var _ = await _lock.LockAsync();
         using var tx = Connection.BeginTransaction();
 
@@ -611,7 +613,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
                     break;
 
                 case Actions.DeleteFromDisk:
-                    await files.PublishAsync(syncTree, [], _fileStore, "reset", metadata.Db.BasisTxId.ToString(), null);
+                    await files.PublishAsync(syncTree, [], _fileStore, "reset", metadata.Db.BasisTxId.ToString(), null).ConfigureAwait(false);
                     ActionDeleteFromDisk(syncTree, tx, metadata, foldersWithDeletedFiles);
                     break;
 
@@ -760,9 +762,9 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
             if (!isUnix)
                 continue;
 
-            var ext = resolvedPath.Extension.ToString().ToLower();
-            if (ext is not ("" or ".sh" or ".bin" or ".run" or ".py" or ".pl" or ".php" or ".rb" or ".out"
-                or ".elf")) continue;
+            var ext = resolvedPath.Extension.ToString().ToUpperInvariant();
+            if (ext is not ("" or ".SH" or ".BIN" or ".RUN" or ".PY" or ".PL" or ".PHP" or ".RB" or ".OUT"
+                or ".ELF")) continue;
 
             // Note (Sewer): I don't think we'd ever need anything other than just 'user' execute, but you can never
             // be sure. Just in case, I'll throw in group and other to match 'chmod +x' behaviour.

@@ -189,11 +189,11 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
             // partial download so a retry can resume it.
             file.Position = _resumeOffset;
             file.SetLength(_resumeOffset);
-            await ReceiveAsync(context, response, file, expected, checkpoint: ResumeFromDisk);
+            await ReceiveAsync(context, response, file, expected, checkpoint: ResumeFromDisk).ConfigureAwait(false);
         }
         else
         {
-            await ReplaceAsync(context, response, file, expected);
+            await ReplaceAsync(context, response, file, expected).ConfigureAwait(false);
         }
 
         var size = _resumeOffset > 0 ? Size.FromLong(_resumeOffset) : Size.One;
@@ -205,17 +205,19 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
     {
         var token = context.CancellationToken;
         original.Position = 0;
-        var before = await SHA256.HashDataAsync(original, token);
+        var before = await SHA256.HashDataAsync(original, token).ConfigureAwait(false);
         var staging = Destination.Parent.Combine($".nma2-{Guid.NewGuid():N}.part");
-        await using var replacement = staging.Open(FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+        var replacement = staging.Open(FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
         try
         {
-            await ReceiveAsync(context, response, replacement, expected, checkpoint: false);
-            await replacement.DisposeAsync();
-            await original.DisposeAsync();
-            await using (var current = Destination.Open(FileMode.Open, FileAccess.Read, FileShare.Read))
+            await using (replacement.ConfigureAwait(false))
             {
-                var after = await SHA256.HashDataAsync(current, token);
+                await ReceiveAsync(context, response, replacement, expected, checkpoint: false).ConfigureAwait(false);
+            }
+            await original.DisposeAsync().ConfigureAwait(false);
+            using (var current = Destination.Open(FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                var after = await SHA256.HashDataAsync(current, token).ConfigureAwait(false);
                 if (!before.AsSpan().SequenceEqual(after))
                     throw new IOException("The download destination changed during the transfer.");
             }
@@ -228,7 +230,6 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
             _resumeOffset = 0;
             _state.TotalBytesDownloaded = Size.Zero;
             _checkedDisk = false;
-            await replacement.DisposeAsync();
             if (staging.FileExists) staging.Delete();
             throw;
         }

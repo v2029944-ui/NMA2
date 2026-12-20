@@ -1612,4 +1612,5 @@
     <data name="ApplyReadFailed" xml:space="preserve"><value>Não foi possível verificar os arquivos em {0}. Verifique o disco e as permissões e tente de novo.</value></data>
     <data name="ApplyInterrupted" xml:space="preserve"><value>A aplicação anterior foi interrompida. Mantenha as duas versões dos arquivos e confira o registro de recuperação em {0}</value></data>
     <data name="ApplyChangedOriginal" xml:space="preserve"><value>O arquivo do jogo {0} foi alterado com um mod ativo. Guarde uma cópia e verifique a versão do jogo antes de aplicar as alterações.</value></data>
+    <data name="DatabaseReadFailed" xml:space="preserve"><value>Não foi possível ler o banco de dados da biblioteca. Guarde os arquivos originais e verifique o backup antes de tentar novamente.</value></data>
 </root>

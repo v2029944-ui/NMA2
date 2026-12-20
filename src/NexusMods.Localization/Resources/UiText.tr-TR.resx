@@ -1612,4 +1612,5 @@
     <data name="ApplyReadFailed" xml:space="preserve"><value>{0} üzerindeki dosyalar doğrulanamadı. Diski ve erişim izinlerini kontrol edip yeniden deneyin.</value></data>
     <data name="ApplyInterrupted" xml:space="preserve"><value>Önceki işlem yarıda kaldı. Her iki dosya sürümünü saklayıp {0} konumundaki kurtarma kaydını inceleyin.</value></data>
     <data name="ApplyChangedOriginal" xml:space="preserve"><value>Bir mod etkinken {0} oyun dosyası değişti. Değişiklikleri uygulamadan önce bir kopyasını kaydedin ve oyun sürümünü kontrol edin.</value></data>
+    <data name="DatabaseReadFailed" xml:space="preserve"><value>Kütüphane veritabanı okunamadı. Yeniden denemeden önce özgün dosyaları saklayın ve yedeği doğrulayın.</value></data>
 </root>

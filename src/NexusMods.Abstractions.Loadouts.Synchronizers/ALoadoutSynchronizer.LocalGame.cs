@@ -96,7 +96,7 @@ public partial class ALoadoutSynchronizer
                 foreach (var (path, hash) in modified)
                 {
                     if (!configs.ContainsKey(path) && originals.TryGetValue(path, out var original) && hash != original.Hash)
-                        throw new IOException(string.Format(UiText.ApplyChangedOriginal, path));
+                        throw new IOException(UiMessage.Format(UiText.ApplyChangedOriginal, path));
                 }
             }
         }

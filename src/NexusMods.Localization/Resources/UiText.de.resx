@@ -1612,4 +1612,5 @@
     <data name="ApplyReadFailed" xml:space="preserve"><value>Dateien auf {0} konnten nicht geprüft werden. Prüfe Laufwerk und Zugriffsrechte und versuche es erneut.</value></data>
     <data name="ApplyInterrupted" xml:space="preserve"><value>Eine vorherige Bereitstellung wurde unterbrochen. Behalte beide Dateiversionen und prüfe zuerst das Wiederherstellungsprotokoll unter {0}</value></data>
     <data name="ApplyChangedOriginal" xml:space="preserve"><value>Die Spieldatei {0} hat sich bei aktiver Mod geändert. Speichere eine Kopie und prüfe vor dem Anwenden die Spielversion.</value></data>
+    <data name="DatabaseReadFailed" xml:space="preserve"><value>Die Bibliotheksdatenbank konnte nicht gelesen werden. Bewahre die Originaldateien auf und prüfe vor dem nächsten Versuch die Sicherung.</value></data>
 </root>

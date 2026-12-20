@@ -33,6 +33,8 @@ public class MigrationService
     /// </summary>
     public static ushort ValidateVersion(IDb db, IEnumerable<MigrationDefinition> migrations)
     {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(migrations);
         if (!db.AttributeCache.Has(SchemaVersion.CurrentVersion.Id)) return 0;
         var versions = db.Datoms(SchemaVersion.CurrentVersion);
         if (versions.Count == 0) return 0;
@@ -40,7 +42,7 @@ public class MigrationService
         var current = (MigrationId)versions.Single().Resolved(db.Connection.AttributeResolver).ObjectValue;
         var known = migrations.Select(m => m.Id.Value).ToArray();
         if (current.Value != 0 && !known.Contains(current.Value))
-            throw new InvalidDataException(string.Format(UiText.DatabaseVersionUnsupported, current.Value, known.DefaultIfEmpty().Max()));
+            throw new InvalidDataException(UiMessage.Format(UiText.DatabaseVersionUnsupported, current.Value, known.DefaultIfEmpty().Max()));
         return current.Value;
     }
 
@@ -98,7 +100,7 @@ public class MigrationService
             {
                 case IScanningMigration scanningMigration:
                     {
-                        await _connection.ScanUpdate(scanningMigration.Update);
+                        await _connection.ScanUpdate(scanningMigration.Update).ConfigureAwait(false);
                         using var tx = _connection.BeginTransaction();
                         _ = new MigrationLogItem.New(tx)
                         {
@@ -108,7 +110,7 @@ public class MigrationService
                         };
                         var id = SchemaVersionEntityId(_connection.Db, tx, definition.Id);
                         tx.Add(id, SchemaVersion.CurrentVersion, definition.Id);
-                        await tx.Commit();
+                        await tx.Commit().ConfigureAwait(false);
                         break;
                     }
                 case ITransactionalMigration transactionalMigration:
@@ -124,7 +126,7 @@ public class MigrationService
 
                         var id = SchemaVersionEntityId(_connection.Db, tx, definition.Id);
                         tx.Add(id, SchemaVersion.CurrentVersion, definition.Id);
-                        await tx.Commit();
+                        await tx.Commit().ConfigureAwait(false);
                         break;
                     }
                 default:

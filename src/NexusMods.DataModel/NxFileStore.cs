@@ -30,8 +30,11 @@ namespace NexusMods.DataModel;
 /// <summary>
 /// A IFileStore implementation that uses the Nx format for storage.
 /// </summary>
-public class NxFileStore : IFileStore, IReadOnlyStreamSource
+public partial class NxFileStore : IFileStore, IReadOnlyStreamSource
 {
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Backing up {Count} files of {Size} in size")]
+    private static partial void LogBackup(ILogger logger, int count, Size size);
+
     private readonly AsyncFriendlyReaderWriterLock _lock = new(); // See details on struct.
     private readonly AbsolutePath[] _archiveLocations;
     private readonly ILogger<NxFileStore> _logger;
@@ -217,7 +220,7 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
             {
                 token.ThrowIfCancellationRequested();
                 var (hash, (fileToBackup, _)) = kv;
-                var stream = await fileToBackup.StreamFactory.GetStreamAsync();
+                var stream = await fileToBackup.StreamFactory.GetStreamAsync().ConfigureAwait(false);
                 filesToBackup[hash] = (fileToBackup, stream);
                 builder.AddFile(stream, new AddFileParams
                 {
@@ -225,20 +228,25 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
                 });
             }
 
-            _logger.LogDebug("Backing up {Count} files of {Size} in size", filesToBackup.Count, filesToBackup.Sum(kv => kv.Value.Item1.Size));
-            await using (var outputStream = outputPath.Open(FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                var totalSize = filesToBackup.Sum(kv => kv.Value.Item1.Size);
+                LogBackup(_logger, filesToBackup.Count, totalSize);
+            }
+            var outputStream = outputPath.Open(FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+            await using (outputStream.ConfigureAwait(false))
             {
                 created = true;
                 builder.WithOutput(outputStream);
                 builder.Build();
             }
             token.ThrowIfCancellationRequested();
-            await outputPath.MoveToAsync(finalPath, token: token);
+            await outputPath.MoveToAsync(finalPath, token: token).ConfigureAwait(false);
             created = false;
         }
         finally
         {
-            foreach (var item in filesToBackup.Values) await item.Item2.DisposeAsync();
+            foreach (var item in filesToBackup.Values) await item.Item2.DisposeAsync().ConfigureAwait(false);
             if (created && outputPath.FileExists) outputPath.Delete();
         }
 

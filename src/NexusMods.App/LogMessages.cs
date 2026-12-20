@@ -60,4 +60,11 @@ internal static partial class LogMessages
         ILogger logger,
         Exception e
     );
+
+    [LoggerMessage(
+        EventId = 5, EventName = nameof(DatabaseOpenFailed),
+        Level = LogLevel.Error,
+        Message = "Cannot safely open the application database"
+    )]
+    public static partial void DatabaseOpenFailed(ILogger logger, Exception exception);
 }

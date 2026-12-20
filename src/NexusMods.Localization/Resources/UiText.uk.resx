@@ -1612,4 +1612,5 @@
     <data name="ApplyReadFailed" xml:space="preserve"><value>Не вдалося перевірити файли на {0}. Перевірте диск і права доступу та повторіть спробу.</value></data>
     <data name="ApplyInterrupted" xml:space="preserve"><value>Попереднє застосування перервано. Збережіть обидві версії файлів і перевірте журнал відновлення у {0}</value></data>
     <data name="ApplyChangedOriginal" xml:space="preserve"><value>Файл гри {0} змінився за активного мода. Збережіть його копію та перевірте версію гри перед застосуванням змін.</value></data>
+    <data name="DatabaseReadFailed" xml:space="preserve"><value>Не вдалося прочитати базу даних бібліотеки. Збережіть вихідні файли й перевірте резервну копію перед повторною спробою.</value></data>
 </root>

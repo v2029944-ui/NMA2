@@ -380,6 +380,7 @@ public static class UiText
     public static string CriticalHint => Get(nameof(CriticalHint));
     public static string CurrentOnly => Get(nameof(CurrentOnly));
     public static string CurrentProfile => Get(nameof(CurrentProfile));
+    public static string DatabaseReadFailed => Get(nameof(DatabaseReadFailed));
     public static string DatabaseVersionUnsupported => Get(nameof(DatabaseVersionUnsupported));
     public static string DefaultHandlers => Get(nameof(DefaultHandlers));
     public static string Delete => Get(nameof(Delete));

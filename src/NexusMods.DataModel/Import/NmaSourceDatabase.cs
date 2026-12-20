@@ -9,6 +9,7 @@ using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Storage;
 using NexusMods.Paths;
 using NexusMods.Sdk.Library;
+using NexusMods.Sdk.Localization;
 using NexusMods.Sdk.Settings;
 using RocksBackend = NexusMods.MnemonicDB.Storage.RocksDbBackend.Backend;
 
@@ -84,6 +85,11 @@ internal sealed class NmaSourceDatabase : IDisposable
             _connection = new Connection(services.GetRequiredService<ILogger<Connection>>(), _store, services, [],
                 readOnlyMode: true, prefix: "nma_source");
             return identity;
+        }
+        catch (RocksDbSharp.RocksDbException ex)
+        {
+            Dispose();
+            throw new InvalidDataException(UiText.DatabaseReadFailed, ex);
         }
         catch
         {

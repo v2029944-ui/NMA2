@@ -1612,4 +1612,5 @@
     <data name="ApplyReadFailed" xml:space="preserve"><value>Cannot verify the files on {0}. Check the drive and access permissions, then try again.</value></data>
     <data name="ApplyInterrupted" xml:space="preserve"><value>An earlier deployment was interrupted. Preserve both file versions and inspect the recovery record before continuing. Record at {0}</value></data>
     <data name="ApplyChangedOriginal" xml:space="preserve"><value>The game file {0} changed while a mod was active. Keep a separate copy and verify the game version before applying changes.</value></data>
+    <data name="DatabaseReadFailed" xml:space="preserve"><value>Could not read the library database. Keep the original files and verify a backup before trying again.</value></data>
 </root>

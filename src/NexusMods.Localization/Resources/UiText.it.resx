@@ -1625,4 +1625,10 @@
     <data name="VTransferCount" xml:space="preserve"><value>File da aggiungere alla libreria · {0}</value></data>
     <data name="VChangeNamed" xml:space="preserve"><value>{0} «{1}» dalla versione {2} alla {3}</value></data>
     <data name="VRemoveNamed" xml:space="preserve"><value>Rimuovi «{0}» versione {1} dalla libreria</value></data>
+    <data name="ManagerFetchPackage" xml:space="preserve"><value>Scarica e verifica</value></data>
+    <data name="ManagerStableRelease" xml:space="preserve"><value>Versione stabile · {0} · {1}</value></data>
+    <data name="ManagerBadProof" xml:space="preserve"><value>Firma o manifesto non valido. Non installare il pacchetto.</value></data>
+    <data name="ManagerDamagedPackage" xml:space="preserve"><value>Il file non corrisponde alla somma firmata. Scaricalo di nuovo.</value></data>
+    <data name="ManagerSavedPackage" xml:space="preserve"><value>Pacchetto verificato e salvato in {0}. Installazione non avviata.</value></data>
+    <data name="ManagerMissingProof" xml:space="preserve"><value>Firma o manifesto mancante o ambiguo. Download nell’app non disponibile.</value></data>
 </root>

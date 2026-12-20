@@ -1625,4 +1625,10 @@
     <data name="VTransferCount" xml:space="preserve"><value>Kitaplığa eklenecek dosya sayısı · {0}</value></data>
     <data name="VChangeNamed" xml:space="preserve"><value>{0} · {1}, {2} sürümünden {3} sürümüne</value></data>
     <data name="VRemoveNamed" xml:space="preserve"><value>{0} sürüm {1} kitaplıktan kaldırılsın</value></data>
+    <data name="ManagerFetchPackage" xml:space="preserve"><value>İndir ve doğrula</value></data>
+    <data name="ManagerStableRelease" xml:space="preserve"><value>Kararlı sürüm · {0} · {1}</value></data>
+    <data name="ManagerBadProof" xml:space="preserve"><value>İmza veya bildirim geçersiz. Paketi yüklemeyin.</value></data>
+    <data name="ManagerDamagedPackage" xml:space="preserve"><value>Dosya imzalı sağlama toplamıyla eşleşmiyor. Yeniden indirin.</value></data>
+    <data name="ManagerSavedPackage" xml:space="preserve"><value>Paket doğrulandı ve {0} konumuna kaydedildi. Kurulum başlatılmadı.</value></data>
+    <data name="ManagerMissingProof" xml:space="preserve"><value>İmza veya bildirim eksik ya da belirsiz. Uygulama içinden indirme kullanılamıyor.</value></data>
 </root>

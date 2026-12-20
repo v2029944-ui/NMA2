@@ -1625,4 +1625,10 @@
     <data name="VTransferCount" xml:space="preserve"><value>Arquivos a adicionar à biblioteca · {0}</value></data>
     <data name="VChangeNamed" xml:space="preserve"><value>{0} «{1}» da versão {2} para {3}</value></data>
     <data name="VRemoveNamed" xml:space="preserve"><value>Remover «{0}» versão {1} da biblioteca</value></data>
+    <data name="ManagerFetchPackage" xml:space="preserve"><value>Baixar e verificar</value></data>
+    <data name="ManagerStableRelease" xml:space="preserve"><value>Versão estável · {0} · {1}</value></data>
+    <data name="ManagerBadProof" xml:space="preserve"><value>Assinatura ou manifesto inválido. Não instale o pacote.</value></data>
+    <data name="ManagerDamagedPackage" xml:space="preserve"><value>O arquivo não corresponde à soma assinada. Baixe novamente.</value></data>
+    <data name="ManagerSavedPackage" xml:space="preserve"><value>Pacote verificado e salvo em {0}. Instalação não iniciada.</value></data>
+    <data name="ManagerMissingProof" xml:space="preserve"><value>Assinatura ou manifesto ausente ou ambíguo. Download no aplicativo indisponível.</value></data>
 </root>

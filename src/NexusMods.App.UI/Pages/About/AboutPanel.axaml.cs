@@ -42,6 +42,18 @@ public sealed partial class AboutPanel : ToolPanel
         _available = state.Available > ApplicationConstants.Version ? state.Available : null;
         ReleaseLink.IsVisible = state.CheckDaily && _available != null;
         VerifyButton.IsVisible = ReleaseVerifier.Configured;
+        var offer = Page.Services.GetRequiredService<UpdateChecker>().LatestPackage;
+        var show = state.CheckDaily && state.LastSucceeded && offer != null && offer.Version == _available;
+        ReleaseDetails.IsVisible = show;
+        FetchButton.IsVisible = show && ReleaseVerifier.Configured && offer!.HasManifest;
+        PublisherInfo.Text = !ReleaseVerifier.Configured ? UiText.ManagerNoPublisher :
+            show && !offer!.HasManifest ? UiText.ManagerMissingProof : UiText.ManagerVerifyInfo;
+        if (show && offer != null)
+        {
+            var size = offer.Length > 0 ? ArchiveSize.Format(offer.Length) : UiText.VUnknown;
+            ReleaseDetails.Text = UiMessage.Format(UiText.ManagerStableRelease, offer.Name, size) +
+                Environment.NewLine + UpdateChecker.Page(offer.Version) + Environment.NewLine + offer.Notes;
+        }
         UpdateStatus.IsVisible = state.CheckDaily && state.LastAttempt.HasValue;
         UpdateStatus.Text = !state.LastSucceeded ? UiText.ManagerReleaseUnavailable :
             _available == null ? UiText.ManagerCurrent : UiMessage.Format(UiText.ManagerAvailable, _available);
@@ -53,7 +65,11 @@ public sealed partial class AboutPanel : ToolPanel
         var enabled = CheckApplication.IsChecked == true;
         _settings.Update<UpdaterSettings>(old => old with { CheckDaily = enabled });
         Refresh();
-        if (!enabled) return;
+        if (!enabled)
+        {
+            _verification?.Cancel();
+            return;
+        }
         UiOperation.Run(this, async () =>
         {
             await Page.Session.CheckManagerAsync().ConfigureAwait(true);
@@ -67,6 +83,55 @@ public sealed partial class AboutPanel : ToolPanel
         Page.Services.GetRequiredService<IOSInterop>().OpenUri(UpdateChecker.Page(_available));
     }
 
+    private void FetchPackage(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
+    {
+        if (_verification is { } active)
+        {
+            await active.CancelAsync().ConfigureAwait(true);
+            return;
+        }
+        if (Page.Host == null || !ReleaseVerifier.Configured || CheckApplication.IsChecked != true ||
+            Page.Services.GetRequiredService<UpdateChecker>().LatestPackage is not { HasManifest: true } offer ||
+            offer.Version != _available) return;
+
+        using var cancellation = new CancellationTokenSource();
+        _verification = cancellation;
+        var token = cancellation.Token;
+        FetchButton.Content = UiText.Cancel;
+        VerifyButton.IsEnabled = false;
+        ResultMessage.IsVisible = false;
+        try
+        {
+            var selected = await Page.Host.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = UiText.ManagerFetchPackage,
+                AllowMultiple = false,
+            }).ConfigureAwait(true);
+            if (token.IsCancellationRequested || selected.Count != 1 || selected[0].TryGetLocalPath() is not { } folder ||
+                Page.Services.GetRequiredService<UpdateChecker>().LatestPackage != offer || CheckApplication.IsChecked != true) return;
+            var path = await Task.Run(() => ReleaseVerifier.DownloadAsync(offer, ApplicationConstants.Version, folder, token), token)
+                .ConfigureAwait(true);
+            if (!token.IsCancellationRequested) ReportVerification(UiMessage.Format(UiText.ManagerSavedPackage, path), true);
+        }
+        catch (Exception error) when (NexusMods.App.UI.Windows.SupportDialog.CanReport(error))
+        {
+            if (!token.IsCancellationRequested) ReportVerification(VerificationError(error), false);
+        }
+        finally
+        {
+            _verification = null;
+            FetchButton.Content = UiText.ManagerFetchPackage;
+            VerifyButton.IsEnabled = true;
+        }
+    });
+
+    private static string VerificationError(Exception error) => error switch
+    {
+        System.Security.Cryptography.CryptographicException => UiText.ManagerDamagedPackage,
+        InvalidDataException or System.Text.DecoderFallbackException => UiText.ManagerBadProof,
+        _ => UiText.ManagerNotVerified,
+    };
+
     private void VerifyFile(object? sender, RoutedEventArgs e) => UiOperation.Run(this, VerifyFileAsync);
 
     private async Task VerifyFileAsync()
@@ -76,6 +141,7 @@ public sealed partial class AboutPanel : ToolPanel
         _verification = cancellation;
         var token = cancellation.Token;
         VerifyButton.IsEnabled = false;
+        FetchButton.IsEnabled = false;
         ResultMessage.IsVisible = false;
         try
         {
@@ -95,12 +161,13 @@ public sealed partial class AboutPanel : ToolPanel
         }
         catch (Exception error) when (NexusMods.App.UI.Windows.SupportDialog.CanReport(error))
         {
-            if (!token.IsCancellationRequested) ReportVerification(UiText.ManagerNotVerified, false);
+            if (!token.IsCancellationRequested) ReportVerification(VerificationError(error), false);
         }
         finally
         {
             _verification = null;
             VerifyButton.IsEnabled = true;
+            FetchButton.IsEnabled = true;
         }
     }
 

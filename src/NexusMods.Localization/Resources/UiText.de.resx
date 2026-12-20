@@ -1625,4 +1625,10 @@
     <data name="VTransferCount" xml:space="preserve"><value>Dateien für die Bibliothek · {0}</value></data>
     <data name="VChangeNamed" xml:space="preserve"><value>{0} · {1} von Version {2} auf {3}</value></data>
     <data name="VRemoveNamed" xml:space="preserve"><value>{0} Version {1} aus der Bibliothek entfernen</value></data>
+    <data name="ManagerFetchPackage" xml:space="preserve"><value>Herunterladen und prüfen</value></data>
+    <data name="ManagerStableRelease" xml:space="preserve"><value>Stabile Version · {0} · {1}</value></data>
+    <data name="ManagerBadProof" xml:space="preserve"><value>Signatur oder Prüfliste ungültig. Paket nicht installieren.</value></data>
+    <data name="ManagerDamagedPackage" xml:space="preserve"><value>Die Datei weicht von der signierten Prüfsumme ab. Erneut herunterladen.</value></data>
+    <data name="ManagerSavedPackage" xml:space="preserve"><value>Paket geprüft und in {0} gespeichert. Installation nicht gestartet.</value></data>
+    <data name="ManagerMissingProof" xml:space="preserve"><value>Signatur oder Prüfliste fehlen oder sind mehrdeutig. Download in der App nicht verfügbar.</value></data>
 </root>

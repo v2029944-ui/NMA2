@@ -1625,4 +1625,10 @@
     <data name="VTransferCount" xml:space="preserve"><value>Fichiers à ajouter à la bibliothèque · {0}</value></data>
     <data name="VChangeNamed" xml:space="preserve"><value>{0} « {1} » de la version {2} à {3}</value></data>
     <data name="VRemoveNamed" xml:space="preserve"><value>Retirer « {0} » version {1} de la bibliothèque</value></data>
+    <data name="ManagerFetchPackage" xml:space="preserve"><value>Télécharger et vérifier</value></data>
+    <data name="ManagerStableRelease" xml:space="preserve"><value>Version stable · {0} · {1}</value></data>
+    <data name="ManagerBadProof" xml:space="preserve"><value>Signature ou manifeste invalide. N’installez pas ce paquet.</value></data>
+    <data name="ManagerDamagedPackage" xml:space="preserve"><value>Le fichier diffère de la somme signée. Téléchargez-le à nouveau.</value></data>
+    <data name="ManagerSavedPackage" xml:space="preserve"><value>Paquet vérifié et enregistré dans {0}. Installation non lancée.</value></data>
+    <data name="ManagerMissingProof" xml:space="preserve"><value>Signature ou manifeste absent ou ambigu. Téléchargement intégré indisponible.</value></data>
 </root>

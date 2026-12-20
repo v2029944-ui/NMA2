@@ -245,7 +245,13 @@
     "NexusMods.Features.Updates.Tests.BrowserArchiveTests.CancellationStopsBeforeInspectingAnyFolder",
     "NexusMods.Features.Updates.Tests.BrowserArchiveTests.IncompleteUnrelatedAndNestedFilesAreNeverSuggested",
     "NexusMods.Features.Updates.Tests.BrowserArchiveTests.MovedFileCannotBeAcceptedFromAnEarlierSuggestion",
-    "NexusMods.Features.Updates.Tests.BrowserArchiveTests.SuggestsOnlyOneCompleteMatchingVariantAndChecksItsContentsAgain"
+    "NexusMods.Features.Updates.Tests.BrowserArchiveTests.SuggestsOnlyOneCompleteMatchingVariantAndChecksItsContentsAgain",
+    "NexusMods.Features.Updates.Tests.ReleaseBundleTests.ExactPackageAndSignedBytesAreRequired",
+    "NexusMods.Features.Updates.Tests.ReleaseBundleTests.IncompleteOrCancelledDownloadCannotSucceed",
+    "NexusMods.Features.Updates.Tests.ReleaseBundleTests.OnlyANewerStableDistributionWithManifestCanBePrepared",
+    "NexusMods.Features.Updates.Tests.ReleaseBundleTests.SignedManifestMustHaveOneExactEntry",
+    "NexusMods.Features.Updates.Tests.ReleaseBundleTests.SignedReleaseAssetsStayOnPublicGitHubHosts",
+    "NexusMods.Features.Updates.Tests.ReleaseBundleTests.UntrustedRedirectOrOversizedResponseStopsBeforeWriting"
   ],
   "NexusMods.Library.Tests.trx": [
     "NexusMods.Library.Tests.DownloadsService.DownloadsServiceTests.CancelledJobs_ShouldBeCompletelyRemoved_FromAllCollections",

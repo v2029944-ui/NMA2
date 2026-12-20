@@ -65,9 +65,8 @@ public class UpdaterViewModel : AOverlayViewModel<IUpdaterViewModel>, IUpdaterVi
 
         updateChecker.TryGetMatchingReleaseAsset(release, os, installationMethod, out var releaseAsset);
 
-        var signedFilesListed = ReleaseVerifier.Configured &&
-            release.Assets.Any(a => string.Equals(a?.Name, "SHA256SUMS", StringComparison.Ordinal)) &&
-            release.Assets.Any(a => string.Equals(a?.Name, "SHA256SUMS.minisig", StringComparison.Ordinal));
+        var signedFilesListed = ReleaseVerifier.Configured && updateChecker.LatestPackage is { HasManifest: true } package &&
+            package.Version == latestVersion && string.Equals(package.Name, releaseAsset?.Name, StringComparison.Ordinal);
 
         return new UpdaterViewModel(
             osInterop: serviceProvider.GetRequiredService<IOSInterop>(),

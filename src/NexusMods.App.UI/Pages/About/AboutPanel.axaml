@@ -19,10 +19,13 @@
                     </CheckBox>
                     <TextBlock Classes="hint" x:Name="CheckDescription" Text="{x:Static loc:UiText.ManagerUpdatePrivacy}"/>
                     <TextBlock Classes="hint" x:Name="UpdateStatus" IsVisible="False"/>
+                    <TextBlock Classes="hint" x:Name="ReleaseDetails" TextWrapping="Wrap" IsVisible="False"/>
                     <TextBlock Classes="hint" Text="{x:Static loc:UiText.ManagerVerifyInfo}" x:Name="PublisherInfo"/>
                     <WrapPanel>
                         <Button Classes="small" x:Name="ReleaseLink" Click="OpenRelease" IsVisible="False"
                                 Margin="0,0,8,6" Content="{x:Static loc:UiText.ManagerShowRelease}"/>
+                        <Button Classes="small" x:Name="FetchButton" Click="FetchPackage" IsVisible="False"
+                                Margin="0,0,8,6" Content="{x:Static loc:UiText.ManagerFetchPackage}"/>
                         <Button Classes="small" x:Name="VerifyButton" Click="VerifyFile" IsVisible="False"
                                 Margin="0,0,8,6" Content="{x:Static loc:UiText.ManagerVerify}"/>
                     </WrapPanel>

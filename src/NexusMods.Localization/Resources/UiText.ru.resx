@@ -1625,4 +1625,10 @@
     <data name="VTransferCount" xml:space="preserve"><value>Файлов для добавления в библиотеку · {0}</value></data>
     <data name="VChangeNamed" xml:space="preserve"><value>{0} «{1}» с версии {2} до {3}</value></data>
     <data name="VRemoveNamed" xml:space="preserve"><value>Удалить «{0}» версии {1} из библиотеки</value></data>
+    <data name="ManagerFetchPackage" xml:space="preserve"><value>Скачать и проверить</value></data>
+    <data name="ManagerStableRelease" xml:space="preserve"><value>Стабильный выпуск · {0} · {1}</value></data>
+    <data name="ManagerBadProof" xml:space="preserve"><value>Не удалось проверить подпись или список сумм. Не устанавливайте этот пакет.</value></data>
+    <data name="ManagerDamagedPackage" xml:space="preserve"><value>Сумма файла отличается от подписанной. Скачайте его заново.</value></data>
+    <data name="ManagerSavedPackage" xml:space="preserve"><value>Пакет проверен и сохранён в {0}. Установка не запускалась.</value></data>
+    <data name="ManagerMissingProof" xml:space="preserve"><value>В выпуске нет однозначной пары подписи и списка сумм. Загрузка в менеджере недоступна.</value></data>
 </root>

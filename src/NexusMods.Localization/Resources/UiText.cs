@@ -910,11 +910,17 @@ public static class UiText
     public static string ManageProtonNative => Get(nameof(ManageProtonNative));
     public static string Management => Get(nameof(Management));
     public static string ManagerAvailable => Get(nameof(ManagerAvailable));
+    public static string ManagerBadProof => Get(nameof(ManagerBadProof));
     public static string ManagerCurrent => Get(nameof(ManagerCurrent));
+    public static string ManagerDamagedPackage => Get(nameof(ManagerDamagedPackage));
+    public static string ManagerFetchPackage => Get(nameof(ManagerFetchPackage));
+    public static string ManagerMissingProof => Get(nameof(ManagerMissingProof));
     public static string ManagerNoPublisher => Get(nameof(ManagerNoPublisher));
     public static string ManagerNotVerified => Get(nameof(ManagerNotVerified));
     public static string ManagerReleaseUnavailable => Get(nameof(ManagerReleaseUnavailable));
+    public static string ManagerSavedPackage => Get(nameof(ManagerSavedPackage));
     public static string ManagerShowRelease => Get(nameof(ManagerShowRelease));
+    public static string ManagerStableRelease => Get(nameof(ManagerStableRelease));
     public static string ManagerUpdateOptIn => Get(nameof(ManagerUpdateOptIn));
     public static string ManagerUpdatePrivacy => Get(nameof(ManagerUpdatePrivacy));
     public static string ManagerVerified => Get(nameof(ManagerVerified));

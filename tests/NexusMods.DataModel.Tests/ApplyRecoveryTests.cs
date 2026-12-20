@@ -12,6 +12,7 @@ using NexusMods.Hashing.xxHash3;
 using NexusMods.Paths;
 using NexusMods.Sdk.Games;
 using NexusMods.Sdk.Hashes;
+using NexusMods.Sdk.Settings;
 using NexusMods.StandardGameLocators.TestHelpers;
 using Xunit.Abstractions;
 
@@ -88,6 +89,9 @@ public sealed class ApplyRecoveryTests(ITestOutputHelper helper)
             Assert.Equal(after, await File.ReadAllBytesAsync(file.GetFullPath()));
             if (truncateJournal) await File.WriteAllTextAsync(journal, "{");
             await file.WriteAllTextAsync("external change");
+            // The first access creates the game's default settings asynchronously.
+            _ = Synchronizer;
+            await ServiceProvider.GetRequiredService<ISettingsManager>().FlushAsync();
             var basis = Connection.Db.BasisTxId;
             await Assert.ThrowsAsync<IOException>(() => Synchronizer.ReindexState(GameInstallation));
             Assert.Throws<IOException>(() => new ApplyFiles(GameInstallation, Logger));

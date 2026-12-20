@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../src/NexusMods.App.UI/NexusMods.App.UI.csproj" />
+        <PackageReference Include="Avalonia.Headless" />
+        <PackageReference Include="NSubstitute" />
+    </ItemGroup>
+</Project>

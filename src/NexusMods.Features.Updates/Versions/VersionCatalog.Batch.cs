@@ -92,7 +92,11 @@ internal sealed partial class VersionCatalog
         var reserved = removeOld && !checkpoints && options?.Retain == true
             ? completed.Where(c => c.CanReleaseAfterUpdate && c.Installations.Any()).ToArray() : [];
         var receipt = Receipt(db, completed, reserved.Length > 0 ? DateTimeOffset.UtcNow.AddDays(7) : null);
-        void Stage(ITransaction tx) => StageReceipt(tx, db, receipt, reserved, pending);
+        void Stage(ITransaction tx)
+        {
+            if (pending != null) RequirePending(pending);
+            StageReceipt(tx, db, receipt, reserved, pending);
+        }
         if (changes.Count != 0)
         {
             var context = new ReplacementOptions(receipt.Id.ToString(), options?.RepeatChoices ?? true, StageRecords: Stage);

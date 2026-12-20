@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -24,29 +23,37 @@ public static partial class SupportBundle
     private static partial Regex BuildLine();
 
     public static string Describe(Version version, IEnumerable<Version> drivers,
-        IEnumerable<(string Game, int Profiles, int Checkpoints)> games, Exception? failure = null)
+        IEnumerable<(string Game, int Profiles, int Checkpoints)> games, Exception? failure = null) =>
+        Capture(version, drivers, games, failure, null, null).Summary(new SupportSections());
+
+    public static SupportReport Capture(Version version, IEnumerable<Version> drivers,
+        IEnumerable<(string Game, int Profiles, int Checkpoints)> games, Exception? failure, Stream? log, Stream? build)
     {
         ArgumentNullException.ThrowIfNull(version);
         ArgumentNullException.ThrowIfNull(drivers);
         ArgumentNullException.ThrowIfNull(games);
-        var text = new StringBuilder()
+        var system = new StringBuilder()
             .AppendLine(CultureInfo.InvariantCulture, $"NMA2 {version.ToString(version.Build < 0 ? 2 : 3)}")
             .AppendLine(CultureInfo.InvariantCulture, $"{RuntimeInformation.OSDescription} {RuntimeInformation.ProcessArchitecture}")
-            .AppendLine(CultureInfo.InvariantCulture, $".NET {Environment.Version}")
-            .AppendLine("GPU driver " + string.Join(", ", drivers.Distinct().DefaultIfEmpty().Select(v => v?.ToString() ?? "n/a")));
-        foreach (var (game, profiles, checkpoints) in games)
-            text.AppendLine(CultureInfo.InvariantCulture, $"{SafeGameName(game)}  profiles {profiles}  checkpoints {checkpoints}");
+            .AppendLine(CultureInfo.InvariantCulture, $".NET {Environment.Version}");
+        var versions = string.Join(", ", drivers.Distinct());
+        var driver = versions.Length == 0 ? "" : $"GPU driver {versions}{Environment.NewLine}";
+        var profiles = new StringBuilder();
+        foreach (var (game, count, checkpoints) in games)
+            profiles.AppendLine(CultureInfo.InvariantCulture, $"{SafeGameName(game)}  profiles {count}  checkpoints {checkpoints}");
+        var error = new StringBuilder();
         if (failure is not null)
         {
-            text.AppendLine(CultureInfo.InvariantCulture, $"Exception {failure.GetType().Name}");
+            error.AppendLine(CultureInfo.InvariantCulture, $"Exception {failure.GetType().Name}");
             foreach (var frame in new StackTrace(failure, false).GetFrames().Take(32))
             {
                 var method = frame.GetMethod();
                 if (method?.DeclaringType?.Namespace?.StartsWith("NexusMods.", StringComparison.Ordinal) == true)
-                    text.AppendLine(CultureInfo.InvariantCulture, $"  {method.DeclaringType.Name}.{method.Name} + {frame.GetILOffset()}");
+                    error.AppendLine(CultureInfo.InvariantCulture, $"  {method.DeclaringType.Name}.{method.Name} + {frame.GetILOffset()}");
             }
         }
-        return LogPrivacy.Redact(text.ToString());
+        return new SupportReport(system.ToString(), driver, profiles.ToString(), error.ToString(),
+            ReadBuild(build), ReadEvents(log));
     }
 
     private static string SafeGameName(string name) => name.Length is > 0 and <= 64 &&
@@ -56,55 +63,56 @@ public static partial class SupportBundle
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(summary);
-        using var archive = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
-        using (var writer = OpenEntry("summary.txt")) writer.Write(LogPrivacy.Redact(summary));
-        using (var writer = OpenEntry("BUILD-DATA.txt"))
+        new SupportReport(summary, "", "", "", ReadBuild(build), ReadEvents(log)).Write(destination, new SupportSections());
+    }
+
+    private static string ReadBuild(Stream? build)
+    {
+        if (build is not { CanSeek: true, Length: <= 16384 }) return "";
+        var text = new StringBuilder();
+        using var reader = new StreamReader(build, leaveOpen: true);
+        while (reader.ReadLine() is { } line)
         {
-            if (build is { CanSeek: true, Length: <= 16384 })
+            var hash = InputHash().Match(line);
+            if (hash.Success)
+                text.AppendLine(CultureInfo.InvariantCulture, $"{Groups(hash.Groups["hash"].Value)}  {hash.Groups["file"].Value}");
+            else if (BuildLine().IsMatch(line))
             {
-                using var reader = new StreamReader(build, leaveOpen: true);
-                while (reader.ReadLine() is { } line)
-                {
-                    var hash = InputHash().Match(line);
-                    if (hash.Success)
-                        writer.WriteLine($"{Groups(hash.Groups["hash"].Value)}  {hash.Groups["file"].Value}");
-                    else if (BuildLine().IsMatch(line))
-                    {
-                        if (line.StartsWith("Source ", StringComparison.Ordinal)) line = "Source " + Groups(line[7..]);
-                        if (line.StartsWith("rustc ", StringComparison.Ordinal)) line = string.Join(' ', line.Split(' ').Take(2));
-                        writer.WriteLine(LogPrivacy.Redact(line));
-                    }
-                }
+                if (line.StartsWith("Source ", StringComparison.Ordinal)) line = "Source " + Groups(line[7..]);
+                if (line.StartsWith("rustc ", StringComparison.Ordinal)) line = string.Join(' ', line.Split(' ').Take(2));
+                text.AppendLine(LogPrivacy.Redact(line));
             }
         }
+        return text.ToString();
 
-        using (var writer = OpenEntry("events.log"))
-        {
-            if (log == null || !log.CanSeek) return;
-            var count = (int)Math.Min(log.Length, MaxLogBytes);
-            log.Seek(-count, SeekOrigin.End);
-            var bytes = new byte[count];
-            var read = log.ReadAtLeast(bytes, count, throwOnEndOfStream: false);
-            using var reader = new StringReader(Encoding.UTF8.GetString(bytes, 0, read));
-            while (reader.ReadLine() is { } line)
-            {
-                var header = EntryHeader().Match(line);
-                if (!header.Success) continue;
-                var name = header.Groups["component"].Value;
-                var component = name.Split('.', 3) switch
-                {
-                    ["NexusMods", "App", ..] => "App",
-                    ["NexusMods", "Networking", ..] => "Networking",
-                    ["NexusMods", "DataModel", ..] => "DataModel",
-                    ["NexusMods", "Collections", ..] => "Collections",
-                    ["NexusMods", "Games", ..] => "Games",
-                    _ => "Other",
-                };
-                writer.WriteLine($"{header.Groups["time"].Value} [{header.Groups["level"].Value}] {component}");
-            }
-        }
-
-        StreamWriter OpenEntry(string name) => new(archive.CreateEntry(name, CompressionLevel.Fastest).Open());
         static string Groups(string hex) => string.Join(' ', hex.Chunk(16).Select(group => new string(group)));
+    }
+
+    private static string ReadEvents(Stream? log)
+    {
+        if (log == null || !log.CanSeek) return "";
+        var count = (int)Math.Min(log.Length, MaxLogBytes);
+        log.Seek(-count, SeekOrigin.End);
+        var bytes = new byte[count];
+        var read = log.ReadAtLeast(bytes, count, throwOnEndOfStream: false);
+        using var reader = new StringReader(Encoding.UTF8.GetString(bytes, 0, read));
+        var text = new StringBuilder();
+        while (reader.ReadLine() is { } line)
+        {
+            var header = EntryHeader().Match(line);
+            if (!header.Success) continue;
+            var name = header.Groups["component"].Value;
+            var component = name.Split('.', 3) switch
+            {
+                ["NexusMods", "App", ..] => "App",
+                ["NexusMods", "Networking", ..] => "Networking",
+                ["NexusMods", "DataModel", ..] => "DataModel",
+                ["NexusMods", "Collections", ..] => "Collections",
+                ["NexusMods", "Games", ..] => "Games",
+                _ => "Other",
+            };
+            text.AppendLine(CultureInfo.InvariantCulture, $"{header.Groups["time"].Value} [{header.Groups["level"].Value}] {component}");
+        }
+        return text.ToString();
     }
 }

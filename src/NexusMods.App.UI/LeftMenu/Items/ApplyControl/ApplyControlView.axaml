@@ -28,6 +28,9 @@
                     HorizontalAlignment="Stretch"
                     Spacing="{StaticResource Spacing-2}">
 
+            <Button x:Name="GameIndexButton" Content="{x:Static loc:UiText.GameReviewIndex}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+
             <!-- preview changes button -->
             <navigation:NavigationControl x:Name="PreviewChangesButton"
                                           Text="{x:Static resources:Language.ApplyControlView_ViewApplyChanges}"
@@ -73,6 +76,9 @@
                          Minimum="0"
                          Maximum="1"
                          ToolTip.Tip="{x:Static resources:Language.ApplyControlView__ApplyingToolTip}" />
+
+            <Button x:Name="ExtenderButton" IsVisible="False" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" AutomationProperties.Name="{x:Static loc:UiText.GameReviewExtender}"/>
 
             <!-- Launch button -->
             <items:LaunchButtonView x:Name="LaunchButtonView"

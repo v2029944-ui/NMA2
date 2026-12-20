@@ -84,6 +84,7 @@ public class NexusModsCollectionDownloadJob : IJobDefinitionWithStart<NexusModsC
     /// <inheritdoc />
     public ValueTask AddMetadata(ITransaction tx, LibraryFile.New libraryFile)
     {
+        DownloadJob?.JobDefinition.CheckAccount();
         _ = new NexusModsCollectionLibraryFile.New(tx, libraryFile.Id)
         {
             CollectionSlug = Slug,
@@ -99,12 +100,14 @@ public class NexusModsCollectionDownloadJob : IJobDefinitionWithStart<NexusModsC
         ArgumentNullException.ThrowIfNull(context);
         using var request = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, RequestCancellation);
         var token = request.Token;
+        var session = NexusModsLibrary.CaptureAccount(ServiceProvider);
         var links = await ApiClient.CollectionDownloadLinksAsync(Slug, Revision, true, token).ConfigureAwait(false);
-        var uri = links.Data.DownloadLinks.Select(static link => link.Uri).FirstOrDefault()
+        var uri = links.Data.DownloadLinks.Select(static link => link.Uri).FirstOrDefault(static link =>
+            link is { IsAbsoluteUri: true, Scheme: "https", UserInfo.Length: 0 })
             ?? throw new InvalidDataException("No download link for this collection revision");
         token.ThrowIfCancellationRequested();
         var monitor = ServiceProvider.GetRequiredService<IJobMonitor>();
-        DownloadJob = HttpDownloadJob.Create(ServiceProvider, uri, uri, Destination);
+        DownloadJob = HttpDownloadJob.Create(ServiceProvider, uri, new Uri("https://www.nexusmods.com/"), Destination, accountIsCurrent: session);
         return await monitor.AwaitJobAsync(DownloadJob, token).ConfigureAwait(false);
     }
 }

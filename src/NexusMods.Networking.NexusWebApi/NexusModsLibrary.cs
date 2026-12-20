@@ -222,10 +222,12 @@ public partial class NexusModsLibrary
         var modPage = await GetOrAddModPage(modId, nexusModsGameId, cancellationToken);
         var file = await GetOrAddFile(fileId, modPage, cancellationToken);
 
-        var uri = await GetDownloadUri(file, nxmData, cancellationToken: cancellationToken);
+        var session = CaptureAccount(_serviceProvider);
+        var uri = await GetDownloadUri(file, nxmData, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         var domain = _mappingCache[nexusModsGameId];
-        var httpJob = HttpDownloadJob.Create(_serviceProvider, uri, NexusModsUrlBuilder.GetModUri(domain, modId), destination, resumeFromDisk);
+        var httpJob = HttpDownloadJob.Create(_serviceProvider, uri, NexusModsUrlBuilder.GetModUri(domain, modId), destination,
+            resumeFromDisk, ExpectedLength(file), session);
         var nexusJob = NexusModsDownloadJob.Create(_serviceProvider, httpJob, file);
 
         return nexusJob;
@@ -237,13 +239,25 @@ public partial class NexusModsLibrary
         Optional<CollectionRevisionMetadata.ReadOnly> parentRevision = default,
         CancellationToken cancellationToken = default, bool resumeFromDisk = false)
     {
-        var uri = await GetDownloadUri(fileMetadata, Optional<(NXMKey, DateTime)>.None, cancellationToken: cancellationToken);
+        var session = CaptureAccount(_serviceProvider);
+        var uri = await GetDownloadUri(fileMetadata, Optional<(NXMKey, DateTime)>.None, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         var domain = _mappingCache[fileMetadata.Uid.GameId];
-        var httpJob = HttpDownloadJob.Create(_serviceProvider, uri, NexusModsUrlBuilder.GetModUri(domain, fileMetadata.ModPage.Uid.ModId), destination, resumeFromDisk);
+        var httpJob = HttpDownloadJob.Create(_serviceProvider, uri, NexusModsUrlBuilder.GetModUri(domain, fileMetadata.ModPage.Uid.ModId), destination,
+            resumeFromDisk, ExpectedLength(fileMetadata), session);
         var nexusJob = NexusModsDownloadJob.Create(_serviceProvider, httpJob, fileMetadata, parentRevision: parentRevision);
 
         return nexusJob;
+    }
+
+    private static long? ExpectedLength(NexusModsFileMetadata.ReadOnly file) =>
+        file.Size.HasValue && file.Size.Value.Value > 0 ? checked((long)file.Size.Value.Value) : null;
+
+    internal static Func<bool> CaptureAccount(IServiceProvider services)
+    {
+        var login = services.GetRequiredService<ILoginManager>();
+        var account = login.UserInfo?.UserId;
+        return () => login.UserInfo?.UserId == account;
     }
 
     /// <summary>

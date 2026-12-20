@@ -10,22 +10,31 @@ public partial class SupportPanel : UserControl
 
     public SupportPanel() => InitializeComponent();
 
-    private void Open(object? sender, RoutedEventArgs e) => Run((report, _) =>
+    private void Open(object? sender, RoutedEventArgs e) => Run(sender, UiText.OpenLogs, (report, _) =>
     {
         report.OpenLogs();
         return Task.FromResult(string.Empty);
     });
 
-    private void Copy(object? sender, RoutedEventArgs e) => Run(async (report, owner) =>
-    {
-        await report.CopyAsync(owner).ConfigureAwait(true);
-        return UiText.DiagnosticsCopied;
-    });
+    private void Copy(object? sender, RoutedEventArgs e) => Review(sender, export: false);
+    private void Export(object? sender, RoutedEventArgs e) => Review(sender, export: true);
 
-    private void Export(object? sender, RoutedEventArgs e) => Run(async (report, owner) =>
-        await report.ExportAsync(owner.StorageProvider).ConfigureAwait(true) ? UiText.DiagnosticsExported : string.Empty);
+    private void Review(object? sender, bool export) => Run(sender, export ? UiText.ExportDiagnostics : UiText.CopyDiagnostics,
+        async (report, owner) =>
+        {
+            var snapshot = await Task.Run(() => report.Capture(export)).ConfigureAwait(true);
+            if (!owner.IsVisible || TopLevel.GetTopLevel(this) != owner) return string.Empty;
+            var sections = await new SupportReviewWindow(snapshot, export)
+                .ShowDialog<NexusMods.Abstractions.Logging.SupportSections?>(owner).ConfigureAwait(true);
+            if (sections is null || !owner.IsVisible || TopLevel.GetTopLevel(this) != owner) return string.Empty;
+            if (export)
+                return await report.ExportAsync(owner.StorageProvider, snapshot, sections).ConfigureAwait(true)
+                    ? UiText.DiagnosticsExported : string.Empty;
+            await SupportActions.CopyAsync(owner, snapshot, sections).ConfigureAwait(true);
+            return UiText.DiagnosticsCopied;
+        });
 
-    private void Run(Func<SupportActions, Window, Task<string>> action) => UiOperation.Run(this, async () =>
+    private void Run(object? sender, string operation, Func<SupportActions, Window, Task<string>> action) => UiOperation.Run(this, async () =>
     {
         if (!Actions.IsEnabled || TopLevel.GetTopLevel(this) is not Window owner) return;
         Actions.IsEnabled = false;
@@ -38,12 +47,14 @@ public partial class SupportPanel : UserControl
         catch (Exception e) when (SupportDialog.CanReport(e))
         {
             NLog.LogManager.GetCurrentClassLogger().Warn(e, System.Globalization.CultureInfo.InvariantCulture, "Local diagnostics action failed");
-            Result.Text = UiText.DiagnosticsFailed;
+            Result.Text = SupportDialog.FailureText(e, operation, UiText.DiagnosticsFailed);
         }
         finally
         {
             Actions.IsEnabled = true;
             Result.IsVisible = !string.IsNullOrEmpty(Result.Text);
+            if (sender is Button button && owner.IsActive && TopLevel.GetTopLevel(button) == owner)
+                button.Focus(Avalonia.Input.NavigationMethod.Tab);
         }
     });
 }

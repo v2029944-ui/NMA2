@@ -1,0 +1,714 @@
+NexusMods.DataModel.SchemaVersions.Tests.LegacyDatabaseSupportTests.TestDatabase(name: "Issue-2608.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.LegacyDatabaseSupportTests.TestDatabase(name: "Migration-5.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.LegacyDatabaseSupportTests.TestDatabase(name: "Migration-6.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.LegacyDatabaseSupportTests.TestDatabase(name: "Migration-7.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.LegacyDatabaseSupportTests.TestDatabase(name: "Migration-8.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.LegacyDatabaseSupportTests.TestDatabase(name: "SDV.2_5_2025.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.LegacyDatabaseSupportTests.TestDatabase(name: "SDV.4_11_2024.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0001_ConvertTimestamps.OldTimestampsAreInRange
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0003_FixDuplicates.No_Duplicates
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0004_RemoveGameFiles.Test(databaseName: "Issue-2608.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0004_RemoveGameFiles.Test(databaseName: "Migration-5.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0004_RemoveGameFiles.Test(databaseName: "Migration-6.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0004_RemoveGameFiles.Test(databaseName: "Migration-7.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0004_RemoveGameFiles.Test(databaseName: "Migration-8.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0004_RemoveGameFiles.Test(databaseName: "SDV.2_5_2025.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0004_RemoveGameFiles.Test(databaseName: "SDV.4_11_2024.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0005_MD5Hashes.NoMd5
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0006_DirectDownload.Test
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0007_AddSortOrderParentEntity.Test
+NexusMods.DataModel.SchemaVersions.Tests.MigrationSpecificTests.TestsFor_0008_AddCollectionId.Test
+NexusMods.DataModel.SchemaVersions.Tests.OriginalPreviewTests.LegacyLibrariesRemainVisibleButProfilesWithoutPriorityDataCannotBeSelected(archive: "Issue-2608.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.OriginalPreviewTests.LegacyLibrariesRemainVisibleButProfilesWithoutPriorityDataCannotBeSelected(archive: "Migration-5.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.OriginalPreviewTests.LegacyLibrariesRemainVisibleButProfilesWithoutPriorityDataCannotBeSelected(archive: "Migration-6.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.OriginalPreviewTests.LegacyLibrariesRemainVisibleButProfilesWithoutPriorityDataCannotBeSelected(archive: "Migration-7.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.OriginalPreviewTests.LegacyLibrariesRemainVisibleButProfilesWithoutPriorityDataCannotBeSelected(archive: "SDV.2_5_2025.rocksdb.zip")
+NexusMods.DataModel.SchemaVersions.Tests.OriginalPreviewTests.MissingCoreLibraryAttributesStillFailClosed
+NexusMods.DataModel.SchemaVersions.Tests.SchemaFailsafes.SchemaFingerprintHasntChanged
+NexusMods.DataModel.Synchronizer.Tests.DateComparisonTests.DatesRoundTripCorrectlyThroughStorage
+NexusMods.DataModel.Synchronizer.Tests.ExternalChangesTests.CanDeployGameAfterUpdating
+NexusMods.DataModel.Synchronizer.Tests.ExternalChangesTests.ChangingExternalFileUpdatesExternalFiles
+NexusMods.DataModel.Synchronizer.Tests.ExternalChangesTests.ExistingFilesEndUpInOverrides
+NexusMods.DataModel.Synchronizer.Tests.GeneralFileManagementTests.SynchronizerFileManagementTest
+NexusMods.DataModel.Synchronizer.Tests.GeneralLoadoutManagementTests.DeletedFilesStayDeletedWhenModIsReenabled
+NexusMods.DataModel.Synchronizer.Tests.GeneralLoadoutManagementTests.SwappingLoadoutsDoesNotLeakFiles
+NexusMods.DataModel.Synchronizer.Tests.GeneralLoadoutManagementTests.SynchronizerIntegrationTests
+NexusMods.DataModel.Synchronizer.Tests.GeneralModManagementTests.SynchronizerAddAndDisableMods
+NexusMods.DataModel.Synchronizer.Tests.ManifestTransitionTests.AStoreManifestTakesPrecedenceAndRemovingItRestoresTheSameInstallationsBaseline
+NexusMods.DataModel.Synchronizer.Tests.SynchronizerUnitTests.EmptyChildFoldersDontDeleteNonEmptyParents
+NexusMods.DataModel.Synchronizer.Tests.SynchronizerUnitTests.EmptyFoldersAreRemovedWhenSwitchingLoadouts
+NexusMods.DataModel.Synchronizer.Tests.SynchronizerUnitTests.LoadoutsContainLocatorMetadata
+NexusMods.DataModel.Tests.CheckpointTests.CancelledCopyDoesNotLeaveAnEmptyProfile
+NexusMods.DataModel.Tests.CheckpointTests.CheckpointRestoresHierarchyAndPrioritiesWithoutChangingTheSource
+NexusMods.DataModel.Tests.CheckpointTests.CompareSnapshotMatchesDuplicatesAndDetectsRenamesStateAndPriority
+NexusMods.DataModel.Tests.CheckpointTests.ImportThroughNativeCheckAndInstallerDoesNotDeployOrTouchOriginal
+NexusMods.DataModel.Tests.DiagnosticMonitorTests.AFailedSubscriptionCanBeRestartedAndManagerDisposalDetachesIt
+NexusMods.DataModel.Tests.DiagnosticMonitorTests.ARevisionInvalidatesSuccessImmediatelyAndCancelsOlderWorkForAllSubscribers
+NexusMods.DataModel.Tests.DiagnosticMonitorTests.OnlyASuccessfulRetryCanProduceACleanResult(outcome: Cancelled)
+NexusMods.DataModel.Tests.DiagnosticMonitorTests.OnlyASuccessfulRetryCanProduceACleanResult(outcome: Failed)
+NexusMods.DataModel.Tests.DiagnosticMonitorTests.OnlyASuccessfulRetryCanProduceACleanResult(outcome: Missing)
+NexusMods.DataModel.Tests.LocalGameBaselineTests.ExistingArchiveStillGetsAnIndependentGameBackupReference
+NexusMods.DataModel.Tests.LocalGameBaselineTests.ResetWithoutAManifestPreservesTheLocalGameAndItsUpdates
+NexusMods.DataModel.Tests.LocalGameBaselineTests.UnmanageRemovesModOnlyFilesAndRestoresAnOverwrittenOriginal
+NexusMods.DataModel.Tests.NmaSourceLayoutTests.ResolvesOnlyOrdinaryDistinctLocationsAndNeverCreatesMissingDatabaseFiles
+NexusMods.Features.Updates.Tests.BatchPlanTests.ConflictingReplacementsAreDetectedWithinTheSameProfileAndParent
+NexusMods.Features.Updates.Tests.BatchPlanTests.RequirementsAreIncludedInScopeButDoNotBecomeExplicitRequests
+NexusMods.Features.Updates.Tests.BatchPlanTests.SnapshotAndLockedCopiesCannotEnableDeletionOrRetention
+NexusMods.Features.Updates.Tests.ModDetailsTests.BrowserDownloadsAreMatchedToTheOfferedFile
+NexusMods.Features.Updates.Tests.ModDetailsTests.DoesNotMistakeOtherLanguagesResolutionsPagesOrPreviewsForAnUpdate
+NexusMods.Features.Updates.Tests.ModDetailsTests.RecognizesArchiveNames(input: "A character 2077.zip", name: "A character 2077", version: "")
+NexusMods.Features.Updates.Tests.ModDetailsTests.RecognizesArchiveNames(input: "City v1.0.1 RU.zip", name: "City RU", version: "1.0.1")
+NexusMods.Features.Updates.Tests.ModDetailsTests.RecognizesArchiveNames(input: "Mистические огни.zip", name: "Mистические огни", version: "")
+NexusMods.Features.Updates.Tests.ModDetailsTests.RecognizesArchiveNames(input: "Night 4K 2.13.4.zip", name: "Night 4K", version: "2.13.4")
+NexusMods.Features.Updates.Tests.ModDetailsTests.RecognizesArchiveNames(input: "TweakXL-4197-1-11-4-1751245300.zip", name: "TweakXL", version: "1.11.4")
+NexusMods.Features.Updates.Tests.ModDetailsTests.RecognizesArchiveNames(input: "Подсветка v1.3.2.7z", name: "Подсветка", version: "1.3.2")
+NexusMods.Features.Updates.Tests.ModDetailsTests.UsesManifestIdAndNotOnlyTheDisplayName
+NexusMods.Features.Updates.Tests.ReleaseManifestTests.AcceptsTheExactSignedManifest
+NexusMods.Features.Updates.Tests.ReleaseManifestTests.RejectsAChangedAuthenticatedComment
+NexusMods.Features.Updates.Tests.ReleaseManifestTests.RejectsAChangedFileNameOrLineEnding
+NexusMods.Features.Updates.Tests.TransferFilesTests.CleanupOnlyRemovesTheSelectedBatchAndItsResumeMarker
+NexusMods.Features.Updates.Tests.UpdateServiceTests.NonUiConsumersShareTheSameUpdateSession
+NexusMods.Features.Updates.Tests.UpdateServiceTests.OnlyAvailableStableReleasesOfTheSameVariantMayReplaceAnUnpinnedArchive
+NexusMods.Features.Updates.Tests.UpdateServiceTests.RescanChecksContentOrderAndExtensionAndNeverTrustsAModifiedReport
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3InstallerTests.CanInstallBG3Mods(testCaseName: "BG3 Script Extender", installerType: typeof(NexusMods.Games.Larian.BaldursGate3.Installers.BG3SEInstaller), archivePaths: ["DWrite.dll", "ScriptExtenderSettings.json"])
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3InstallerTests.CanInstallBG3Mods(testCaseName: "Bin Mod", installerType: typeof(NexusMods.Games.Generic.Installers.GenericPatternMatchInstaller), archivePaths: ["bin/bink2w64.dll", "bink2w64_original.dll"])
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3InstallerTests.CanInstallBG3Mods(testCaseName: "Data Mod", installerType: typeof(NexusMods.Games.Generic.Installers.GenericPatternMatchInstaller), archivePaths: ["Recommended/Data/Generated/Public/Shared/Assets/Ch"···, "Recommended/Data/Generated/Public/Shared/Content/A"···])
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3InstallerTests.CanInstallBG3Mods(testCaseName: "Data Public Mod with nested Data folder", installerType: typeof(NexusMods.Games.Generic.Installers.GenericPatternMatchInstaller), archivePaths: ["Public/Shared/Stats/Generated/Data/XPData1.txt", "Public/SharedDev/Stats/Generated/Data/XPData2.txt"])
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3InstallerTests.CanInstallBG3Mods(testCaseName: "Multiple Pak files Mod", installerType: typeof(NexusMods.Games.Generic.Installers.GenericPatternMatchInstaller), archivePaths: ["myMod1.pak", "myMod2.pak", "info.json", "readme.txt"])
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3InstallerTests.CanInstallBG3Mods(testCaseName: "NativeMods Mod", installerType: typeof(NexusMods.Games.Generic.Installers.GenericPatternMatchInstaller), archivePaths: ["NativeMods/BG3NativeCameraTweaks.dll", "BG3NativeCameraTweaks.toml"])
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3InstallerTests.CanInstallBG3Mods(testCaseName: "Nested Pak Mod", installerType: typeof(NexusMods.Games.Generic.Installers.GenericPatternMatchInstaller), archivePaths: ["Mods/myMod.pak", "Mods/info.json", "readme.txt"])
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3InstallerTests.CanInstallBG3Mods(testCaseName: "Simple Pak Mod", installerType: typeof(NexusMods.Games.Generic.Installers.GenericPatternMatchInstaller), archivePaths: ["myMod.pak", "info.json"])
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3ModsettingsFileFormatTests.RoundTrip(sample: "example-modsettings-Patch7-Hotfix27.lsx")
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3ModsettingsFileFormatTests.SerializeModsettingsLoadOrder_VerifyTest
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3PakParsingTests.ParsePakMeta_ShouldParseCorrectly(pakFilePath: "AllItems.pak")
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3PakParsingTests.ParsePakMeta_ShouldParseCorrectly(pakFilePath: "Carry Weight Increased 9000 - X900.pak")
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3PakParsingTests.ParsePakMeta_ShouldParseCorrectly(pakFilePath: "MetamagicExtendedQuickenedSP2.pak")
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3PakParsingTests.ParsePakMeta_ShouldParseCorrectly(pakFilePath: "MoreSpellSlotsAndFeats.pak")
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3PakParsingTests.ParsePakMeta_ShouldParseCorrectly(pakFilePath: "Waypoint Inside Emerald Grove.pak")
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3PakParsingTests.ParsePakMeta_ShouldParseCorrectly(pakFilePath: "dnd5rbardcollegeofswordshomebr-hu6v.pak")
+NexusMods.Games.Larian.Tests.BaldursGate3.BG3PakParsingTests.ParsePakMeta_ShouldThrowOnBadPak
+NexusMods.Games.RedEngine.Tests.Cyberpunk2077DiagnosticTests.CyberpunkGameExposesPatternBasedDiagnostics
+NexusMods.Games.RedEngine.Tests.Cyberpunk2077DiagnosticTests.PathBasedDiagnosticEmittersLookAtTheCorrectPaths(diagnosticName: "Appearance Change Unlocker")
+NexusMods.Games.RedEngine.Tests.Cyberpunk2077DiagnosticTests.PathBasedDiagnosticEmittersLookAtTheCorrectPaths(diagnosticName: "Appearance Menu Mod (AMM)")
+NexusMods.Games.RedEngine.Tests.Cyberpunk2077DiagnosticTests.PathBasedDiagnosticEmittersLookAtTheCorrectPaths(diagnosticName: "ArchiveXL")
+NexusMods.Games.RedEngine.Tests.Cyberpunk2077DiagnosticTests.PathBasedDiagnosticEmittersLookAtTheCorrectPaths(diagnosticName: "Codeware")
+NexusMods.Games.RedEngine.Tests.Cyberpunk2077DiagnosticTests.PathBasedDiagnosticEmittersLookAtTheCorrectPaths(diagnosticName: "Cyber Engine Tweaks (CET)")
+NexusMods.Games.RedEngine.Tests.Cyberpunk2077DiagnosticTests.PathBasedDiagnosticEmittersLookAtTheCorrectPaths(diagnosticName: "Red4Ext")
+NexusMods.Games.RedEngine.Tests.Cyberpunk2077DiagnosticTests.PathBasedDiagnosticEmittersLookAtTheCorrectPaths(diagnosticName: "TweakXL")
+NexusMods.Games.RedEngine.Tests.Cyberpunk2077DiagnosticTests.PathBasedDiagnosticEmittersLookAtTheCorrectPaths(diagnosticName: "Virtual Atelier")
+NexusMods.Games.RedEngine.Tests.Cyberpunk2077SynchronizerTests.ContentIsIgnoredWhenSettingIsSet
+NexusMods.Games.RedEngine.Tests.LaunchArgumentsTests.DeploymentQuotesBothPathsWithSpaces
+NexusMods.Games.RedEngine.Tests.LaunchArgumentsTests.OnlyAddFlagWithRedmods
+NexusMods.Games.RedEngine.Tests.LibraryArchiveInstallerTests.PathBasedInstallerTests.CetModFoldersKeepTheirScriptsAndDoNotRemapNormalGamePaths
+NexusMods.Games.RedEngine.Tests.LibraryArchiveInstallerTests.PathBasedInstallerTests.MapsPaths(example: "All Common Prefixes", installerType: typeof(NexusMods.Games.RedEngine.ModInstallers.SimpleOverlayModInstaller), archivePaths: ["bin/x64/foo.exe", "engine/foo.exe", "r6/foo.exe", "red4ext/foo.exe", "archive/pc/mod/foo.archive"])
+NexusMods.Games.RedEngine.Tests.LibraryArchiveInstallerTests.PathBasedInstallerTests.MapsPaths(example: "Appearance Preset", installerType: typeof(NexusMods.Games.RedEngine.ModInstallers.AppearancePresetInstaller), archivePaths: ["cool_choom.preset"])
+NexusMods.Games.RedEngine.Tests.LibraryArchiveInstallerTests.PathBasedInstallerTests.MapsPaths(example: "Files Under No Folder", installerType: typeof(NexusMods.Games.RedEngine.ModInstallers.SimpleOverlayModInstaller), archivePaths: ["bin/x64/foo.exe", "archive/pc/mod/foo.archive"])
+NexusMods.Games.RedEngine.Tests.LibraryArchiveInstallerTests.PathBasedInstallerTests.MapsPaths(example: "Files Under Sub Folders", installerType: typeof(NexusMods.Games.RedEngine.ModInstallers.SimpleOverlayModInstaller), archivePaths: ["mymod/bin/x64/foo.exe", "mymod/archive/pc/mod/foo.archive"])
+NexusMods.Games.RedEngine.Tests.LibraryArchiveInstallerTests.PathBasedInstallerTests.MapsPaths(example: "Files with no folder", installerType: typeof(NexusMods.Games.RedEngine.ModInstallers.FolderlessModInstaller), archivePaths: ["folder/filea.archive", "fileb.archive"])
+NexusMods.Games.RedEngine.Tests.LibraryArchiveInstallerTests.PathBasedInstallerTests.MapsPaths(example: "Ignored Extensions", installerType: typeof(NexusMods.Games.RedEngine.ModInstallers.FolderlessModInstaller), archivePaths: ["folder/filea.archive", "file.txt", "docs/file.md", "bin/x64/file.pdf", "bin/x64/file.png"])
+NexusMods.Games.RedEngine.Tests.LibraryArchiveInstallerTests.PathBasedInstallerTests.StandaloneCetModWithoutRegularRoots
+NexusMods.Games.RedEngine.Tests.LibraryArchiveInstallerTests.PathBasedInstallerTests.UnnamedInitFileIsNeverInstalledAsAnEntireGameFolder
+NexusMods.Games.RedEngine.Tests.LibraryArchiveInstallerTests.RedModInstallerTests.CanInstallRedMod(filename: "one_mod.7z")
+NexusMods.Games.RedEngine.Tests.LibraryArchiveInstallerTests.RedModInstallerTests.CanInstallRedMod(filename: "several_red_mods.7z")
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.ConcurrentOrderRequestsAreIdempotent
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.InitializingAnotherGameKeepsTheActiveProfilesSortRules
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.LoadOrderAndModExplanationsUseTheSelectedLanguage
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.LoadorderFileDoesNotContainDisabledMods
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.LoadorderFileIsWrittenCorrectly
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.LoadorderOmitsRedmodWhenItsManifestWasRemoved
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MoveItemsMethodShouldWork(sourceIndices: [0, 1, 2], targetIndex: 11, position: AfterTarget)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MoveItemsMethodShouldWork(sourceIndices: [0, 11, 2], targetIndex: 5, position: AfterTarget)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MoveItemsMethodShouldWork(sourceIndices: [0, 5, 11], targetIndex: 5, position: BeforeTarget)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MoveItemsMethodShouldWork(sourceIndices: [0], targetIndex: 3, position: BeforeTarget)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MoveItemsMethodShouldWork(sourceIndices: [10, 11], targetIndex: 0, position: AfterTarget)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MoveItemsMethodShouldWork(sourceIndices: [10, 11], targetIndex: 0, position: BeforeTarget)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MovingModsRelativelyResultsInCorrectOrdering(name: "Driver_Shotguns", delta: -11)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MovingModsRelativelyResultsInCorrectOrdering(name: "Driver_Shotguns", delta: -3)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MovingModsRelativelyResultsInCorrectOrdering(name: "Driver_Shotguns", delta: 0)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MovingModsRelativelyResultsInCorrectOrdering(name: "Driver_Shotguns", delta: 3)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MovingModsRelativelyResultsInCorrectOrdering(name: "maestros_of_synth_body_heat_radio", delta: -1)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MovingModsRelativelyResultsInCorrectOrdering(name: "maestros_of_synth_body_heat_radio", delta: 10)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.MovingModsRelativelyResultsInCorrectOrdering(name: "maestros_of_synth_the_dirge", delta: -11)
+NexusMods.Games.RedEngine.Tests.RedModDeployToolTests.RestoreCheckpointPreservesManualRedmodOrderAndIsIndependentFromSource
+NexusMods.Games.StardewValley.Tests.LocalArchiveTests.DiagnosticsDoNotContactSmapiWithoutOptIn
+NexusMods.Games.StardewValley.Tests.LocalArchiveTests.ImportContentPackThenApplyAndReturnToOriginalProfile
+NexusMods.Games.StardewValley.Tests.StardewValleySynchronizerTests.ContentIsIgnoredWhenSettingIsSet
+NexusMods.Networking.HttpDownloader.Tests.CheckpointStorageTests.CheckpointBelongsToTheDestinationFileSystemAndOnlyValidatesTheSavedPrefix
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.CancellingDuringBackoffPreventsAnotherRequest
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.DroppedHttpConnectionTransfersOnlyTheMissingSuffixAfterRestart
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.HeadNotSupportedUsesGetAndTruncatesPreviousFile
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.MismatchedGetAndHeadNeverWriteAnInvalidCheckpoint
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.PersistentServerFailureHasABoundedRetryBudget
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.RestartsResumeOnlyAnIntactPrefixOfTheSameRemoteFile(mode: "brokenRecord")
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.RestartsResumeOnlyAnIntactPrefixOfTheSameRemoteFile(mode: "changedPrefix")
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.RestartsResumeOnlyAnIntactPrefixOfTheSameRemoteFile(mode: "different")
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.RestartsResumeOnlyAnIntactPrefixOfTheSameRemoteFile(mode: "same")
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.RestartsResumeOnlyAnIntactPrefixOfTheSameRemoteFile(mode: "validatorGone")
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.RetriesTransientReadsOnceWhenTheNextAttemptSucceeds(method: "GET", status: 404, calls: 1)
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.RetriesTransientReadsOnceWhenTheNextAttemptSucceeds(method: "GET", status: 429, calls: 2)
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.RetriesTransientReadsOnceWhenTheNextAttemptSucceeds(method: "HEAD", status: 405, calls: 1)
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.RetriesTransientReadsOnceWhenTheNextAttemptSucceeds(method: "HEAD", status: 503, calls: 2)
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.RetriesTransientReadsOnceWhenTheNextAttemptSucceeds(method: "POST", status: 503, calls: 1)
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.TestResuming(mode: "ignored", expected: "uvwxyz")
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.TestResuming(mode: "invalid", expected: "")
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.TestResuming(mode: "noValidator", expected: "abcdef")
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.TestResuming(mode: "replaced", expected: "abcdefg")
+NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.TestResuming(mode: "resume", expected: "abcdef")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: "", expected: [])
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: "1.0-alpha", expected: ["1.0-alpha", "1.0", "1_0-alpha", "1_0"])
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: "10.0.1", expected: ["10.0.1", "10_0_1"])
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: "5.2SE", expected: ["5.2SE", "5.2", "5_2SE", "5_2"])
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: "9.0P", expected: ["9.0P", "9.0", "9_0P", "9_0"])
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: "9.0VF", expected: ["9.0VF", "9.0", "9_0VF", "9_0"])
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: "v1.0-alpha", expected: ["v1.0-alpha", "1.0-alpha", "v1.0", "1.0", "v1_0-alpha", ···])
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: "v1.0beta", expected: ["v1.0beta", "1.0beta", "v1.0", "1.0", "v1_0beta", ···])
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: "v1alpha", expected: ["v1alpha", "1alpha", "v1", "1"])
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: "v5.2", expected: ["v5.2", "5.2", "v5_2", "5_2"])
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: "v5.2SE", expected: ["v5.2SE", "5.2SE", "v5.2", "5.2", "v5_2SE", ···])
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: null, expected: [])
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.NormalizeFileName_ShouldHandleEmptyInput(fileName: " ", version: "1.0", expected: "")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.NormalizeFileName_ShouldHandleEmptyInput(fileName: "", version: "1.0", expected: "")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.NormalizeFileName_ShouldHandleEmptyInput(fileName: "test", version: null, expected: "test")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.NormalizeFileName_ShouldHandleEmptyInput(fileName: null, version: "1.0", expected: "")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.NormalizeFileName_ShouldHandleVariousCases(fileName: "9.0 A Quality World Map - Paper", version: "9.0P", expected: "a quality world map - paper")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.NormalizeFileName_ShouldHandleVariousCases(fileName: "Cool_Mod_1_2alpha.7z", version: "1.2alpha", expected: "cool mod")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.NormalizeFileName_ShouldHandleVariousCases(fileName: "Maestros of Synth.zip", version: "", expected: "maestros of synth")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.NormalizeFileName_ShouldHandleVariousCases(fileName: "Mod    Name  with   multiple    spaces", version: "", expected: "mod name with multiple spaces")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.NormalizeFileName_ShouldHandleVariousCases(fileName: "Mod 1.2beta.zip", version: "1.2beta", expected: "mod")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.NormalizeFileName_ShouldHandleVariousCases(fileName: "SkyUI_5_2_SE", version: "5.2SE", expected: "skyui se")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.NormalizeFileName_ShouldHandleVariousCases(fileName: "Skyrim 202X 9.0 - Architecture PART 1", version: "9.0", expected: "skyrim 202x - architecture part 1")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.NormalizeFileName_ShouldHandleVariousCases(fileName: "Unofficial_Skyrim_Special_Edition_Patch.rar", version: "", expected: "unofficial skyrim special edition patch")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.StripFileExtensions_ShouldHandleAllowedFileExtension(input: " ", expected: " ")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.StripFileExtensions_ShouldHandleAllowedFileExtension(input: "", expected: "")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.StripFileExtensions_ShouldHandleAllowedFileExtension(input: "Maestros of Synth", expected: "Maestros of Synth")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.StripFileExtensions_ShouldHandleAllowedFileExtension(input: "Maestros of Synth.7z", expected: "Maestros of Synth")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.StripFileExtensions_ShouldHandleAllowedFileExtension(input: "Maestros of Synth.ZIP", expected: "Maestros of Synth")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.StripFileExtensions_ShouldHandleAllowedFileExtension(input: "Maestros of Synth.nx", expected: "Maestros of Synth")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.StripFileExtensions_ShouldHandleAllowedFileExtension(input: "Maestros of Synth.omod", expected: "Maestros of Synth")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.StripFileExtensions_ShouldHandleAllowedFileExtension(input: "Maestros of Synth.zip", expected: "Maestros of Synth")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.StripFileExtensions_ShouldHandleAllowedFileExtension(input: "Something.with.dots.zip", expected: "Something.with.dots")
+NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.StripFileExtensions_ShouldHandleAllowedFileExtension(input: null, expected: null)
+NexusMods.Networking.ModUpdates.Tests.GetNewerFilesSelectorTests.GetNewerFilesForExistingFile_ShouldHandleComplexExample
+NexusMods.Networking.ModUpdates.Tests.GetNewerFilesSelectorTests.GetNewerFilesForExistingFile_ShouldHandleDifferentExtensions
+NexusMods.Networking.ModUpdates.Tests.GetNewerFilesSelectorTests.GetNewerFilesForExistingFile_ShouldHandleUnderscoresAndSpaces
+NexusMods.Networking.ModUpdates.Tests.GetNewerFilesSelectorTests.GetNewerFilesForExistingFile_ShouldHandleVersionPrefixes
+NexusMods.Networking.ModUpdates.Tests.GetNewerFilesSelectorTests.GetNewerFilesForExistingFile_ShouldHandleVersionsInNames
+NexusMods.Networking.ModUpdates.Tests.GetNewerFilesSelectorTests.GetNewerFilesForExistingFile_ShouldIgnoreDifferentNames
+NexusMods.Networking.ModUpdates.Tests.GetNewerFilesSelectorTests.GetNewerFilesForExistingFile_ShouldReturnEmpty_WhenNoOtherFiles
+NexusMods.Networking.ModUpdates.Tests.GetNewerFilesSelectorTests.GetNewerFilesForExistingFile_ShouldReturnEmpty_WhenOnlyOlderFiles
+NexusMods.Networking.ModUpdates.Tests.GetNewerFilesSelectorTests.GetNewerFilesForExistingFile_ShouldReturnNewerFiles_WhenMatchingNamesExist
+NexusMods.Networking.ModUpdates.Tests.NativeUpdateMatcherTests.OnlyAcceptLikelyUpdates(a: "Dark EN", av: "1.1", b: "Dark RU", bv: "1.2", expected: False)
+NexusMods.Networking.ModUpdates.Tests.NativeUpdateMatcherTests.OnlyAcceptLikelyUpdates(a: "Light", av: "3", b: "Light v2", bv: "2", expected: False)
+NexusMods.Networking.ModUpdates.Tests.NativeUpdateMatcherTests.OnlyAcceptLikelyUpdates(a: "Night - textures", av: "1.0", b: "Night textures V2", bv: "1.0", expected: False)
+NexusMods.Networking.ModUpdates.Tests.NativeUpdateMatcherTests.OnlyAcceptLikelyUpdates(a: "Night for game 2.31", av: "2.1", b: "Night for 2.50", bv: "2.2", expected: True)
+NexusMods.Networking.ModUpdates.Tests.NativeUpdateMatcherTests.OnlyAcceptLikelyUpdates(a: "Roads Part 1", av: "1", b: "Roads Part 2", bv: "2", expected: False)
+NexusMods.Networking.ModUpdates.Tests.NativeUpdateMatcherTests.OnlyAcceptLikelyUpdates(a: "Small 2K", av: "1", b: "Small 4K", bv: "2", expected: False)
+NexusMods.Networking.ModUpdates.Tests.NativeUpdateMatcherTests.OnlyAcceptLikelyUpdates(a: "Ночной свет.zip", av: "1.2.9", b: "Ночной свет V2.7z", bv: "1.2.10", expected: True)
+NexusMods.Networking.ModUpdates.Tests.NativeUpdateMatcherTests.OnlyAcceptLikelyUpdates(a: "Один\0два", av: "1", b: "Один", bv: "2", expected: False)
+NexusMods.Networking.ModUpdates.Tests.NativeUpdateMatcherTests.VersionHistoryIncludesTheOlderName
+NexusMods.Networking.NexusWebApi.Tests.AccountStorageTests.APersonalKeyIsNeverWrittenAsPlainText
+NexusMods.Networking.NexusWebApi.Tests.AccountStorageTests.PackageClientHonorsOverrideAndRejectsOversizedInput
+NexusMods.Networking.NexusWebApi.Tests.AccountStorageTests.RegistrationCanBeChangedAndRemovedOnTheInjectedFileSystem
+NexusMods.Networking.NexusWebApi.Tests.Filters.IgnoreModUpdateFilterTests.SelectModPage_WithAllFilesInOneMappingIgnored_ShouldRemoveThatMapping
+NexusMods.Networking.NexusWebApi.Tests.Filters.IgnoreModUpdateFilterTests.SelectModPage_WithAllMappingsFiltered_ShouldReturnNull
+NexusMods.Networking.NexusWebApi.Tests.Filters.IgnoreModUpdateFilterTests.SelectModPage_WithEmptyFileMappings_ShouldReturnNull
+NexusMods.Networking.NexusWebApi.Tests.Filters.IgnoreModUpdateFilterTests.SelectModPage_WithNoIgnoredFiles_ShouldReturnAllFileMappings
+NexusMods.Networking.NexusWebApi.Tests.Filters.IgnoreModUpdateFilterTests.SelectModPage_WithSomeIgnoredFiles_ShouldFilterThem
+NexusMods.Networking.NexusWebApi.Tests.Filters.IgnoreModUpdateFilterTests.SelectMod_WithAllIgnoredFiles_ShouldReturnNull
+NexusMods.Networking.NexusWebApi.Tests.Filters.IgnoreModUpdateFilterTests.SelectMod_WithIgnoredFiles_ShouldFilterThem
+NexusMods.Networking.NexusWebApi.Tests.Filters.IgnoreModUpdateFilterTests.SelectMod_WithNoIgnoredFiles_ShouldReturnAllFiles
+NexusMods.Networking.NexusWebApi.Tests.LinuxAccountStorageTests.SecretToolIsSelectedOnlyFromKnownSystemLocations
+NexusMods.Networking.NexusWebApi.Tests.LocalMappingCacheTests.Test_Parse
+NexusMods.Networking.NexusWebApi.Tests.OAuthTests.AmbiguousOrUnexpectedCallbacksCannotSupplyACode
+NexusMods.Networking.NexusWebApi.Tests.OAuthTests.AuthorizationUsesAppRegistrationAndAFreshPkceVerifier
+NexusMods.Networking.NexusWebApi.Tests.OAuthTests.CancellationAndDenialNeverExchangeACode
+NexusMods.Networking.NexusWebApi.Tests.OAuthTests.InvalidRegistrationCannotOpenAnAuthorizationPage
+NexusMods.Networking.NexusWebApi.Tests.OAuthTests.InvalidReplyAndHttpFailureDoNotReturnCredentials
+NexusMods.Networking.NexusWebApi.Tests.OAuthTests.PackagedRegistrationIsPublicAndCanBeOverridden
+NexusMods.Networking.NexusWebApi.Tests.OAuthTests.RefreshUsesOnlyTheRegisteredClientAndDoesNotOpenAnotherBrowser
+NexusMods.Networking.NexusWebApi.Tests.Types.NXMModUrlTests.CanParseBasicModUrls
+NexusMods.Networking.NexusWebApi.Tests.Types.NXMModUrlTests.CanParseCollectionUrls
+NexusMods.Networking.NexusWebApi.Tests.Types.NXMModUrlTests.CanParseOAuthUrls
+NexusMods.Networking.NexusWebApi.Tests.Types.NXMModUrlTests.CanParsePersonalizedModUrls
+NexusMods.Networking.NexusWebApi.Tests.Types.NXMModUrlTests.RejectsInvalidUrls(url: "notnxm://skyrim/mods/123/files/456")
+NexusMods.Networking.NexusWebApi.Tests.Types.NXMModUrlTests.RejectsInvalidUrls(url: "nxm://skyrim/invalid/123/files/456")
+NexusMods.Networking.NexusWebApi.Tests.Types.NXMModUrlTests.RejectsInvalidUrls(url: "nxm://skyrim/mods/123/files")
+NexusMods.Networking.NexusWebApi.Tests.Types.NXMModUrlTests.RejectsInvalidUrls(url: "nxm://skyrim/mods/123/files/456/toomuch")
+NexusMods.Networking.NexusWebApi.Tests.Types.NXMModUrlTests.RejectsInvalidUrls(url: "nxm://skyrim/mods/123/files/notanumber")
+NexusMods.Networking.NexusWebApi.Tests.Types.NXMModUrlTests.RejectsInvalidUrls(url: "nxm://skyrim/mods/123/invalid/456")
+NexusMods.Networking.NexusWebApi.Tests.Types.NXMModUrlTests.RejectsInvalidUrls(url: "nxm://skyrim/mods/notanumber/files/456")
+NexusMods.Networking.NexusWebApi.Tests.Types.NXMModUrlTests.ToleratesUnknownParameters
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.AsUlong_ReturnsCorrectValue(gameId: 1704, fileId: 405, expectedUlong: 7318624272789)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.AsUlong_ReturnsCorrectValue(gameId: 1704, fileId: 406, expectedUlong: 7318624272790)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.AsUlong_ReturnsCorrectValue(gameId: 1704, fileId: 407, expectedUlong: 7318624272791)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.AsUlong_ReturnsCorrectValue(gameId: 3333, fileId: 1, expectedUlong: 14315125997569)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.AsUlong_ReturnsCorrectValue(gameId: 3333, fileId: 2, expectedUlong: 14315125997570)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromUlong_ReturnsCorrectUidForFile(input: 14315125997569, expectedGameId: 3333, expectedFileId: 1)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromUlong_ReturnsCorrectUidForFile(input: 14315125997570, expectedGameId: 3333, expectedFileId: 2)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromUlong_ReturnsCorrectUidForFile(input: 7318624272789, expectedGameId: 1704, expectedFileId: 405)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromUlong_ReturnsCorrectUidForFile(input: 7318624272790, expectedGameId: 1704, expectedFileId: 406)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromUlong_ReturnsCorrectUidForFile(input: 7318624272791, expectedGameId: 1704, expectedFileId: 407)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_InvalidInput_ThrowsFormatException
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 1704, expectedFileId: 163337, uidString: "7318624435721")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 1704, expectedFileId: 163338, uidString: "7318624435722")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 1704, expectedFileId: 296267, uidString: "7318624568651")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 1704, expectedFileId: 296268, uidString: "7318624568652")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 1704, expectedFileId: 405, uidString: "7318624272789")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 1704, expectedFileId: 406, uidString: "7318624272790")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 1704, expectedFileId: 407, uidString: "7318624272791")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 1704, expectedFileId: 5564, uidString: "7318624277948")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 1704, expectedFileId: 5565, uidString: "7318624277949")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 3333, expectedFileId: 1, uidString: "14315125997569")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 3333, expectedFileId: 2, uidString: "14315125997570")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 3333, expectedFileId: 4, uidString: "14315125997572")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForFile(expectedGameId: 3333, expectedFileId: 41002, uidString: "14315126038570")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.RoundTrip_UlongConversion_PreservesValues(gameId: 1704, fileId: 405)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.RoundTrip_UlongConversion_PreservesValues(gameId: 3333, fileId: 1)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.FileUidTests.UidForFile_IsCorrectSize
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.AsUlong_ReturnsCorrectValue(gameId: 1704, modId: 130167, expectedUlong: 7318624402551)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.AsUlong_ReturnsCorrectValue(gameId: 1704, modId: 130243, expectedUlong: 7318624402627)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.AsUlong_ReturnsCorrectValue(gameId: 1704, modId: 130245, expectedUlong: 7318624402629)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.AsUlong_ReturnsCorrectValue(gameId: 1704, modId: 130246, expectedUlong: 7318624402630)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.AsUlong_ReturnsCorrectValue(gameId: 1704, modId: 130248, expectedUlong: 7318624402632)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.AsUlong_ReturnsCorrectValue(gameId: 2500, modId: 72, expectedUlong: 10737418240072)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.AsUlong_ReturnsCorrectValue(gameId: 2500, modId: 73, expectedUlong: 10737418240073)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.AsUlong_ReturnsCorrectValue(gameId: 2500, modId: 74, expectedUlong: 10737418240074)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.AsUlong_ReturnsCorrectValue(gameId: 2500, modId: 75, expectedUlong: 10737418240075)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.AsUlong_ReturnsCorrectValue(gameId: 2500, modId: 76, expectedUlong: 10737418240076)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromUlong_ReturnsCorrectUidForMod(input: 10737418240072, expectedGameId: 2500, expectedModId: 72)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromUlong_ReturnsCorrectUidForMod(input: 10737418240073, expectedGameId: 2500, expectedModId: 73)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromUlong_ReturnsCorrectUidForMod(input: 10737418240074, expectedGameId: 2500, expectedModId: 74)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromUlong_ReturnsCorrectUidForMod(input: 10737418240075, expectedGameId: 2500, expectedModId: 75)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromUlong_ReturnsCorrectUidForMod(input: 10737418240076, expectedGameId: 2500, expectedModId: 76)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromUlong_ReturnsCorrectUidForMod(input: 7318624402551, expectedGameId: 1704, expectedModId: 130167)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromUlong_ReturnsCorrectUidForMod(input: 7318624402627, expectedGameId: 1704, expectedModId: 130243)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromUlong_ReturnsCorrectUidForMod(input: 7318624402629, expectedGameId: 1704, expectedModId: 130245)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromUlong_ReturnsCorrectUidForMod(input: 7318624402630, expectedGameId: 1704, expectedModId: 130246)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromUlong_ReturnsCorrectUidForMod(input: 7318624402632, expectedGameId: 1704, expectedModId: 130248)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_InvalidInput_ThrowsFormatException
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 129994, uidString: "7318624402378")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130167, uidString: "7318624402551")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130191, uidString: "7318624402575")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130230, uidString: "7318624402614")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130231, uidString: "7318624402615")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130232, uidString: "7318624402616")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130233, uidString: "7318624402617")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130234, uidString: "7318624402618")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130235, uidString: "7318624402619")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130237, uidString: "7318624402621")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130238, uidString: "7318624402622")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130239, uidString: "7318624402623")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130240, uidString: "7318624402624")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130241, uidString: "7318624402625")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130242, uidString: "7318624402626")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130243, uidString: "7318624402627")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130244, uidString: "7318624402628")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130245, uidString: "7318624402629")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130246, uidString: "7318624402630")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 1704, expectedModId: 130248, uidString: "7318624402632")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 55, uidString: "10737418240055")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 56, uidString: "10737418240056")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 57, uidString: "10737418240057")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 58, uidString: "10737418240058")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 59, uidString: "10737418240059")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 60, uidString: "10737418240060")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 62, uidString: "10737418240062")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 63, uidString: "10737418240063")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 64, uidString: "10737418240064")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 65, uidString: "10737418240065")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 66, uidString: "10737418240066")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 67, uidString: "10737418240067")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 68, uidString: "10737418240068")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 69, uidString: "10737418240069")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 70, uidString: "10737418240070")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 72, uidString: "10737418240072")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 73, uidString: "10737418240073")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 74, uidString: "10737418240074")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 75, uidString: "10737418240075")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.FromV2Api_ValidInput_ReturnsCorrectUidForMod(expectedGameId: 2500, expectedModId: 76, uidString: "10737418240076")
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.RoundTrip_UlongConversion_PreservesValues(gameId: 1704, modId: 130248)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.RoundTrip_UlongConversion_PreservesValues(gameId: 2500, modId: 76)
+NexusMods.Networking.NexusWebApi.Tests.Types.V2.ModUidTests.UidForMod_IsCorrectSize
+NexusMods.UI.Tests.ActiveGridTests.ClosingVisibleSortPagesWithoutAModel(conflicts: False)
+NexusMods.UI.Tests.ActiveGridTests.ClosingVisibleSortPagesWithoutAModel(conflicts: True)
+NexusMods.UI.Tests.ActiveGridTests.SelectAllAfterTheModelOrAdapterIsCleared(removeModel: False)
+NexusMods.UI.Tests.ActiveGridTests.SelectAllAfterTheModelOrAdapterIsCleared(removeModel: True)
+NexusMods.UI.Tests.ApplicationReleaseTests.CancellationBeforeARequestLeavesThePreviousResultUntouched
+NexusMods.UI.Tests.ApplicationReleaseTests.MultipleWindowsCannotReserveTwoRequestsWithinOneDay
+NexusMods.UI.Tests.ApplicationReleaseTests.OnlyPublishedDistributionsCanBeOfferedAndLinksAreSpecificToNma2
+NexusMods.UI.Tests.ArchiveReviewTests.BlocksUnsafeArchiveBeforeImport
+NexusMods.UI.Tests.ArchiveReviewTests.CancelledRequestReleasesHandles
+NexusMods.UI.Tests.ArchiveReviewTests.ComparesZipAgainstSevenZipAndVerifiesBoth
+NexusMods.UI.Tests.ArchiveReviewTests.ExportOmitsLocalPathsAndShowsMissingDependencies
+NexusMods.UI.Tests.ArchiveReviewTests.NativeEngineValidatesAgainAndHoldsReadLocksDuringImport
+NexusMods.UI.Tests.ArtworkCacheTests.TileEvictionKeepsVisibleBitmapsAliveAndNeverHidesAPersonalCover
+NexusMods.UI.Tests.ArtworkRevisionTests.ReplacingOnlyTheFallbackPictureShowsTheNewCoverOnAnExistingRow
+NexusMods.UI.Tests.ButtonTemplateTests.CustomContentAndBuiltInContentCanAlternate
+NexusMods.UI.Tests.ButtonTemplateTests.HiddenIconsDoNotBuildControlsOrKeepStaleValues
+NexusMods.UI.Tests.ButtonTemplateTests.LabelTracksIconOnlyAndExplicitVisibility
+NexusMods.UI.Tests.CatalogLifetimeTests.ClosingTheFirstPageKeepsTheSharedCatalogUsable
+NexusMods.UI.Tests.CheckpointProfileTransferTests.ExportsTheSavedStateAndOnlyAcceptsAWritableProfileAsTheImportBase
+NexusMods.UI.Tests.CleanupRevalidationTests.NewReleaseDuringCleanupRequiresReviewBeforeAnyDeletion(afterRead: False)
+NexusMods.UI.Tests.CleanupRevalidationTests.NewReleaseDuringCleanupRequiresReviewBeforeAnyDeletion(afterRead: True)
+NexusMods.UI.Tests.CollectionActivationTests.AnEmptyDownloadPageCanRenderAndClose
+NexusMods.UI.Tests.CollectionActivationTests.TheSelectedTabAndActivityFollowOnlyTheAttachedModel(attachLate: False, replace: False)
+NexusMods.UI.Tests.CollectionActivationTests.TheSelectedTabAndActivityFollowOnlyTheAttachedModel(attachLate: False, replace: True)
+NexusMods.UI.Tests.CollectionActivationTests.TheSelectedTabAndActivityFollowOnlyTheAttachedModel(attachLate: True, replace: True)
+NexusMods.UI.Tests.CollectionContentsTests.BundledItemsHaveRowsAndDoNotNeedASeparateDownload(required: 0, optional: 2)
+NexusMods.UI.Tests.CollectionContentsTests.BundledItemsHaveRowsAndDoNotNeedASeparateDownload(required: 1, optional: 2)
+NexusMods.UI.Tests.CollectionContentsTests.BundledItemsHaveRowsAndDoNotNeedASeparateDownload(required: 2, optional: 0)
+NexusMods.UI.Tests.CollectionManifestTests.ClosingTheLastRowCancelsPendingReadAndReopeningRetries
+NexusMods.UI.Tests.CollectionManifestTests.MissingDescriptorHasNoVersionData
+NexusMods.UI.Tests.CollectionManifestTests.RowsShareOneReadIncludingLateSubscribers
+NexusMods.UI.Tests.CollectionMemberTests.RequiredAndOptionalEntriesCanUseDifferentInstructionsForTheSameLibraryArchive
+NexusMods.UI.Tests.CollectionMemberTests.TheLinkAndItsCollectionIdentityAreVisibleInTheSameCommit
+NexusMods.UI.Tests.CollectionMenuLifetimeTests.ConnectionDoesNotKeepAClosedCollectionAlive(page: False)
+NexusMods.UI.Tests.CollectionMenuLifetimeTests.ConnectionDoesNotKeepAClosedCollectionAlive(page: True)
+NexusMods.UI.Tests.CollectionMenuLifetimeTests.DeletePermissionIsActiveOnlyWhileAttachedAndFollowsTheCurrentGroups(page: False)
+NexusMods.UI.Tests.CollectionMenuLifetimeTests.DeletePermissionIsActiveOnlyWhileAttachedAndFollowsTheCurrentGroups(page: True)
+NexusMods.UI.Tests.CollectionPageTests.ALocalCollectionInstallsInOneActionAndCanFinishAfterTheLastChildWasCommitted
+NexusMods.UI.Tests.CollectionPatchTests.AnInterruptedFilePatchResumesOnTheSameMemberWithoutPublishingTheOriginalAsInstalled
+NexusMods.UI.Tests.CollectionRemovalTests.ASecondConfirmationCannotRemoveTheLastEditableCollectionFromOneProfile
+NexusMods.UI.Tests.CollectionRemovalTests.RacingConfirmationsLeaveExactlyOneCollectionInTheProfile
+NexusMods.UI.Tests.CollectionRemovalUiTests.OnlyTheDeletedLocalCollectionLeavesItsPage
+NexusMods.UI.Tests.CollectionRemovalUiTests.RejectedRemovalKeepsTheEditorOpenAndReportsTheReason
+NexusMods.UI.Tests.CollectionRepeatTests.AQueuedJobMustNotUseTheFileOfAReplacedRevision
+NexusMods.UI.Tests.CollectionRepeatTests.AnInterruptedCollectionResumesButACompleteOneRetainsUserChoices(interrupted: False)
+NexusMods.UI.Tests.CollectionRepeatTests.AnInterruptedCollectionResumesButACompleteOneRetainsUserChoices(interrupted: True)
+NexusMods.UI.Tests.CollectionRepeatTests.MissingBundleCannotProduceAnEnabledGroupOrAnEmptyInstalledMod
+NexusMods.UI.Tests.CollectionRepeatTests.RequiredBundlesFollowRulesAndReinstallWithoutDuplicates
+NexusMods.UI.Tests.CollectionSnapshotTests.ACopyFinishesItsOwnPendingRulesWithoutCompletingTheSource
+NexusMods.UI.Tests.CollectionSnapshotTests.AQueuedRowCannotRecreateADeletedCollection
+NexusMods.UI.Tests.CollectionVersionTests.BundledVersionsAreVisibleBeforeAndAfterInstall(installed: False)
+NexusMods.UI.Tests.CollectionVersionTests.BundledVersionsAreVisibleBeforeAndAfterInstall(installed: True)
+NexusMods.UI.Tests.CollectionVersionTests.ExternalRowsSharingOneHashHaveTheirOwnDeclaredVersion
+NexusMods.UI.Tests.ColumnCellTests.ChangingTemplateDisconnectsThePreviousVisual
+NexusMods.UI.Tests.ColumnCellTests.ClearingContentRemovesTheFallback(multiple: False)
+NexusMods.UI.Tests.ColumnCellTests.ClearingContentRemovesTheFallback(multiple: True)
+NexusMods.UI.Tests.ColumnCellTests.RecycledCellRebindsAndReleasesItsPreviousRow(multiple: False)
+NexusMods.UI.Tests.ColumnCellTests.RecycledCellRebindsAndReleasesItsPreviousRow(multiple: True)
+NexusMods.UI.Tests.ConfirmationTests.ANewTargetBetweenReviewAndConfirmationInvalidatesTheWholeOperation
+NexusMods.UI.Tests.CreationTimeTests.RawTimestampsMatchTheDatabaseForOldAndCurrentSnapshots
+NexusMods.UI.Tests.CrossSessionTests.CancelledRequestsDoNotAcceptLateFilesEvenBeforeContinuationsRun
+NexusMods.UI.Tests.CrossSessionTests.ClosingASecondSessionCannotRemoveAnotherDownloadsDirectory
+NexusMods.UI.Tests.CrossSessionTests.WithdrawnFileIsNotAReplacementOrReasonToRemoveAnArchiveAfterUndo
+NexusMods.UI.Tests.DiagnosticPageTests.StaleChecksCannotTurnAnotherProfileGreenAndSettingsUpdateCountsWithRows
+NexusMods.UI.Tests.DiagnosticViewportTests.OnlyVisibleCardsAreMaterializedAndTheSameResultSurvivesARetry
+NexusMods.UI.Tests.DownloadRecoveryTests.AFailedSecondDownloadLeavesBothProfilesIntactAndResumesOnceAfterRestart
+NexusMods.UI.Tests.FomodChoiceTests.OnlyRepeatForTheSameScriptAndAvailableOptions(change: "changed labels", expectedCalls: 1)
+NexusMods.UI.Tests.FomodChoiceTests.OnlyRepeatForTheSameScriptAndAvailableOptions(change: "changed script", expectedCalls: 1)
+NexusMods.UI.Tests.FomodChoiceTests.OnlyRepeatForTheSameScriptAndAvailableOptions(change: "corrupt choice", expectedCalls: 1)
+NexusMods.UI.Tests.FomodChoiceTests.OnlyRepeatForTheSameScriptAndAvailableOptions(change: "invalid recipe", expectedCalls: 1)
+NexusMods.UI.Tests.FomodChoiceTests.OnlyRepeatForTheSameScriptAndAvailableOptions(change: "same", expectedCalls: 0)
+NexusMods.UI.Tests.FomodChoiceTests.RealFomodKeepsDistinctOptionsPerProfileAndAsksAgainForChangedComponents
+NexusMods.UI.Tests.GameDiscoveryTests.DisconnectedManualFolderStaysListedAndCannotBeManagedUntilItReturns
+NexusMods.UI.Tests.GameDiscoveryTests.PartialScanIsRetriedOnDiscoveryButNotForEveryProfileLookup
+NexusMods.UI.Tests.GameManifestTests.ModuleRegistersOneSharedGameAndDescriptor
+NexusMods.UI.Tests.GameManifestTests.UnsupportedOrConflictingModulesCannotPartiallyRegister
+NexusMods.UI.Tests.GameSupportTests.BaldursGateChecksOnlyTheWinningPackageAndEnabledDependencies
+NexusMods.UI.Tests.GameSupportTests.BaldursGateMergesEnabledModulesAndPreservesUnmanagedEntries(example: "legacy")
+NexusMods.UI.Tests.GameSupportTests.BaldursGateMergesEnabledModulesAndPreservesUnmanagedEntries(example: "new")
+NexusMods.UI.Tests.GameSupportTests.BaldursGateMergesEnabledModulesAndPreservesUnmanagedEntries(example: "patch7")
+NexusMods.UI.Tests.GameSupportTests.BaldursGateOrdersByUuidAndRejectsCycles(cycle: False)
+NexusMods.UI.Tests.GameSupportTests.BaldursGateOrdersByUuidAndRejectsCycles(cycle: True)
+NexusMods.UI.Tests.GameSupportTests.BaldursGatePreservesOtherProfileSettingsAcrossDeactivation
+NexusMods.UI.Tests.GameSupportTests.BaldursGateRejectsBrokenSettingsAndInvalidPackagesBeforeDeployment(problem: "duplicate-id")
+NexusMods.UI.Tests.GameSupportTests.BaldursGateRejectsBrokenSettingsAndInvalidPackagesBeforeDeployment(problem: "invalid-pak")
+NexusMods.UI.Tests.GameSupportTests.BaldursGateRejectsBrokenSettingsAndInvalidPackagesBeforeDeployment(problem: "invalid-xml")
+NexusMods.UI.Tests.GameSupportTests.BaldursGateResourceOnlyOverridesNeedNoModuleEntry
+NexusMods.UI.Tests.GameSupportTests.BannerlordDiscoversInstalledModulesAndLaunchesOnlyEnabledSinglePlayerModules
+NexusMods.UI.Tests.GameSupportTests.BannerlordDoesNotInventBaseModules
+NexusMods.UI.Tests.GameSupportTests.BannerlordReadsBareModuleAndBlocksLaunchWhenDependencyIsMissing
+NexusMods.UI.Tests.GameSupportTests.BannerlordRejectsCyclicModulesBeforeLaunch
+NexusMods.UI.Tests.GameSupportTests.BannerlordUsesTheActiveStoresExtenderAndRestoresNormalStartup
+NexusMods.UI.Tests.GameSupportTests.CreationEngineAppliesMastersThenDependantsAndRestoresUserFiles(fallout: False)
+NexusMods.UI.Tests.GameSupportTests.CreationEngineAppliesMastersThenDependantsAndRestoresUserFiles(fallout: True)
+NexusMods.UI.Tests.GameSupportTests.CreationEnginePlacesExtendersAndWrappedAssetsCorrectly(fallout: False)
+NexusMods.UI.Tests.GameSupportTests.CreationEnginePlacesExtendersAndWrappedAssetsCorrectly(fallout: True)
+NexusMods.UI.Tests.GameSupportTests.CreationEngineRejectsInvalidOrCyclicHeadersWithoutChangingTheGame(cycle: False)
+NexusMods.UI.Tests.GameSupportTests.CreationEngineRejectsInvalidOrCyclicHeadersWithoutChangingTheGame(cycle: True)
+NexusMods.UI.Tests.GameSupportTests.DifferentModuleIdsCannotBeUpdatedByFilenameAlone(game: "bannerlord")
+NexusMods.UI.Tests.GameSupportTests.DifferentModuleIdsCannotBeUpdatedByFilenameAlone(game: "bg3")
+NexusMods.UI.Tests.GameSupportTests.ExternalMasterMustBeActiveAndUserEncodingIsPreserved(fallout: False)
+NexusMods.UI.Tests.GameSupportTests.ExternalMasterMustBeActiveAndUserEncodingIsPreserved(fallout: True)
+NexusMods.UI.Tests.GameSupportTests.LaunchUsesTheExpectedProgramWithoutStartingRealProcesses(exe: "Fallout4.exe", extender: "f4se_loader.exe")
+NexusMods.UI.Tests.GameSupportTests.LaunchUsesTheExpectedProgramWithoutStartingRealProcesses(exe: "Fallout4.exe", extender: null)
+NexusMods.UI.Tests.GameSupportTests.LaunchUsesTheExpectedProgramWithoutStartingRealProcesses(exe: "SkyrimSE.exe", extender: "skse64_loader.exe")
+NexusMods.UI.Tests.GameSupportTests.LaunchUsesTheExpectedProgramWithoutStartingRealProcesses(exe: "SkyrimSE.exe", extender: null)
+NexusMods.UI.Tests.GameSupportTests.LaunchUsesTheExpectedProgramWithoutStartingRealProcesses(exe: "bin/Win64_Shipping_Client/Bannerlord.exe", extender: null)
+NexusMods.UI.Tests.GameSupportTests.LaunchUsesTheExpectedProgramWithoutStartingRealProcesses(exe: "bin/bg3.exe", extender: null)
+NexusMods.UI.Tests.GameSupportTests.LaunchUsesTheExpectedProgramWithoutStartingRealProcesses(exe: "bin/bg3_dx11.exe", extender: null)
+NexusMods.UI.Tests.GameSupportTests.LibraryCounterShowsAssignedAndSharedArchivesOnly
+NexusMods.UI.Tests.GameSupportTests.LibraryInstallsStandaloneFilesOnlyInTheirGameFolder(name: "AllItems.pak", exe: "bin/bg3.exe")
+NexusMods.UI.Tests.GameSupportTests.LibraryInstallsStandaloneFilesOnlyInTheirGameFolder(name: "Archive.ba2", exe: "Fallout4.exe")
+NexusMods.UI.Tests.GameSupportTests.LibraryInstallsStandaloneFilesOnlyInTheirGameFolder(name: "Archive.bsa", exe: "SkyrimSE.exe")
+NexusMods.UI.Tests.GameSupportTests.LibraryInstallsStandaloneFilesOnlyInTheirGameFolder(name: "Library.esm", exe: "Fallout4.exe")
+NexusMods.UI.Tests.GameSupportTests.LibraryInstallsStandaloneFilesOnlyInTheirGameFolder(name: "Light.esl", exe: "SkyrimSE.exe")
+NexusMods.UI.Tests.GameSupportTests.LibraryInstallsStandaloneFilesOnlyInTheirGameFolder(name: "Weather.ESP", exe: "SkyrimSE.exe")
+NexusMods.UI.Tests.GameSupportTests.LocalVersionsAndCleanupStayWithTheirGameEvenWhenPathsMatch
+NexusMods.UI.Tests.GameSupportTests.ManualCreationEngineFoldersUseTheCorrectEdition(fallout: False, marker: "EOSSDK-Win64-Shipping.dll", name: "Skyrim Special Edition EPIC")
+NexusMods.UI.Tests.GameSupportTests.ManualCreationEngineFoldersUseTheCorrectEdition(fallout: False, marker: "appxmanifest.xml", name: "Skyrim Special Edition MS")
+NexusMods.UI.Tests.GameSupportTests.ManualCreationEngineFoldersUseTheCorrectEdition(fallout: True, marker: "EOSSDK-Win64-Shipping.dll", name: "Fallout4 EPIC")
+NexusMods.UI.Tests.GameSupportTests.ManualCreationEngineFoldersUseTheCorrectEdition(fallout: True, marker: "Galaxy64.dll", name: "Fallout4")
+NexusMods.UI.Tests.GameSupportTests.ManualCreationEngineFoldersUseTheCorrectEdition(fallout: True, marker: "appxmanifest.xml", name: "Fallout4 MS")
+NexusMods.UI.Tests.GameSupportTests.ManualFoldersRecognizeGameAndRejectEmptyDirectory(exe: "Fallout4.exe", title: "Fallout 4")
+NexusMods.UI.Tests.GameSupportTests.ManualFoldersRecognizeGameAndRejectEmptyDirectory(exe: "Launcher/LariLauncher.exe", title: "Baldur's Gate 3")
+NexusMods.UI.Tests.GameSupportTests.ManualFoldersRecognizeGameAndRejectEmptyDirectory(exe: "SkyrimSE.exe", title: "Skyrim Special Edition")
+NexusMods.UI.Tests.GameSupportTests.ManualFoldersRecognizeGameAndRejectEmptyDirectory(exe: "bin/Win64_Shipping_Client/Bannerlord.exe", title: "Mount & Blade II: Bannerlord")
+NexusMods.UI.Tests.GameSupportTests.ManualFoldersRecognizeGameAndRejectEmptyDirectory(exe: "bin/Win64_Shipping_Client/TaleWorlds.MountAndBlade"···, title: "Mount & Blade II: Bannerlord")
+NexusMods.UI.Tests.GameSupportTests.ManualFoldersRecognizeGameAndRejectEmptyDirectory(exe: "bin/bg3.exe", title: "Baldur's Gate 3")
+NexusMods.UI.Tests.GameSupportTests.ManualFoldersRecognizeGameAndRejectEmptyDirectory(exe: "bin/bg3_dx11.exe", title: "Baldur's Gate 3")
+NexusMods.UI.Tests.GameSupportTests.ProfileRefusesToOverwriteSettingsEditedAfterScanning
+NexusMods.UI.Tests.GameSupportTests.ProfileSwitchHonoursManualPluginEditsAndDoesNotLeakMods
+NexusMods.UI.Tests.GameSupportTests.ProfileWithMissingMastersCannotDisplaceTheWorkingProfile
+NexusMods.UI.Tests.GameSupportTests.SkyrimGogUsesSeparatePreferencesAndPluginList
+NexusMods.UI.Tests.GameSupportTests.UpdatingTwoProfilesRemovesTheOldFileAndItsLoadOrderEntry(exe: "Fallout4.exe")
+NexusMods.UI.Tests.GameSupportTests.UpdatingTwoProfilesRemovesTheOldFileAndItsLoadOrderEntry(exe: "SkyrimSE.exe")
+NexusMods.UI.Tests.GameSupportTests.UpdatingTwoProfilesRemovesTheOldFileAndItsLoadOrderEntry(exe: "bin/Win64_Shipping_Client/Bannerlord.exe")
+NexusMods.UI.Tests.GameSupportTests.UpdatingTwoProfilesRemovesTheOldFileAndItsLoadOrderEntry(exe: "bin/bg3_dx11.exe")
+NexusMods.UI.Tests.HashSnapshotTests.NewGameManifestTakesEffectWithoutAProfileEdit
+NexusMods.UI.Tests.HintActivationTests.RowSubscriptionsShareTheFeedAndNeverReplayAClosedSession
+NexusMods.UI.Tests.HintReuseTests.AReactivatedRowCannotOfferCleanupAfterTheFileWasPinned
+NexusMods.UI.Tests.HintSortTests.EqualVersionTargetsKeepDistinctRowsAndAnUpdatedRowKeepsItsIdentity
+NexusMods.UI.Tests.ImportSearchTests.SearchUnderstandsMixedCaseComposedAndDecomposedText(culture: "en-US")
+NexusMods.UI.Tests.ImportSearchTests.SearchUnderstandsMixedCaseComposedAndDecomposedText(culture: "ru-RU")
+NexusMods.UI.Tests.ImportSelectionTests.FilteringAndReturningFromReviewCannotDropRequiredModsOrAuthorizeConnection
+NexusMods.UI.Tests.InferredVersionTests.FilenamePreviewsAreReusedButCannotStandInForAnUnreadableManifest
+NexusMods.UI.Tests.InferredVersionTests.InferredVersionIsReplacedWhenTheArchiveScanCompletes
+NexusMods.UI.Tests.InitialInstallTests.TheFirstPublishedRowAlreadyContainsItsInstalledState
+NexusMods.UI.Tests.InstallerIdentityTests.TheNextTransactionAttachesMetadataToTheCommittedGroup
+NexusMods.UI.Tests.JobObservationTests.ApplyingWhileTheJobListChangesUsesTheActiveJobStream
+NexusMods.UI.Tests.JobObservationTests.GameStateIsCurrentEvenAfterAllButtonsHadBeenClosed
+NexusMods.UI.Tests.JobObservationTests.StartingGameTrackingWhileJobsChangeDoesNotEnumerateTheUiList
+NexusMods.UI.Tests.JobObservationTests.SynchronizingTwoProfilesShowsOnlyTheCurrentProfilesStatus
+NexusMods.UI.Tests.KeyboardHelpTests.NarrowAboutPageExplainsPreviewAndOpensArchiveCheckFromKeyboard
+NexusMods.UI.Tests.LanguageSettingsTests.ExplicitChoiceSurvivesReload(selected: "en-US")
+NexusMods.UI.Tests.LanguageSettingsTests.ExplicitChoiceSurvivesReload(selected: "pt-BR")
+NexusMods.UI.Tests.LanguageSettingsTests.ExplicitChoiceSurvivesReload(selected: "ru-RU")
+NexusMods.UI.Tests.LanguageSettingsTests.FirstRunUsesSupportedSystemLanguage(installed: "", expected: "en")
+NexusMods.UI.Tests.LanguageSettingsTests.FirstRunUsesSupportedSystemLanguage(installed: "de-AT", expected: "de")
+NexusMods.UI.Tests.LanguageSettingsTests.FirstRunUsesSupportedSystemLanguage(installed: "en-GB", expected: "en")
+NexusMods.UI.Tests.LanguageSettingsTests.FirstRunUsesSupportedSystemLanguage(installed: "fr-CA", expected: "fr")
+NexusMods.UI.Tests.LanguageSettingsTests.FirstRunUsesSupportedSystemLanguage(installed: "ja-JP", expected: "en")
+NexusMods.UI.Tests.LanguageSettingsTests.FirstRunUsesSupportedSystemLanguage(installed: "pt-BR", expected: "pt-BR")
+NexusMods.UI.Tests.LanguageSettingsTests.FirstRunUsesSupportedSystemLanguage(installed: "pt-PT", expected: "en")
+NexusMods.UI.Tests.LanguageSettingsTests.FirstRunUsesSupportedSystemLanguage(installed: "ru-KZ", expected: "ru")
+NexusMods.UI.Tests.LanguageSettingsTests.FirstRunUsesSupportedSystemLanguage(installed: "ru-RU", expected: "ru")
+NexusMods.UI.Tests.LanguageSettingsTests.FirstRunUsesSupportedSystemLanguage(installed: "tr-TR", expected: "tr-TR")
+NexusMods.UI.Tests.LanguageSettingsTests.FirstRunUsesSupportedSystemLanguage(installed: "uk-UA", expected: "uk")
+NexusMods.UI.Tests.LibraryMenuTests.OnlyNexusRowsNeedTheReactiveHideUpdatesCommand(origin: Bundled)
+NexusMods.UI.Tests.LibraryMenuTests.OnlyNexusRowsNeedTheReactiveHideUpdatesCommand(origin: Local)
+NexusMods.UI.Tests.LibraryMenuTests.OnlyNexusRowsNeedTheReactiveHideUpdatesCommand(origin: Nexus)
+NexusMods.UI.Tests.LinkedVersionTests.UnavailableNewerArchiveCannotJustifyDeletingAnOlderCopy
+NexusMods.UI.Tests.LiveOfferTests.NewReleasesAndPinsChangeOnlyTheRelevantAction(installed: False)
+NexusMods.UI.Tests.LiveOfferTests.NewReleasesAndPinsChangeOnlyTheRelevantAction(installed: True)
+NexusMods.UI.Tests.LiveQueryLifetimeTests.ClosingTheLibraryUnregistersItsQueryAndReopeningShowsCurrentCollections
+NexusMods.UI.Tests.LiveQueryLifetimeTests.EachObserverOwnsItsQueryUntilItStops(sortOrder: False)
+NexusMods.UI.Tests.LiveQueryLifetimeTests.EachObserverOwnsItsQueryUntilItStops(sortOrder: True)
+NexusMods.UI.Tests.LiveVersionTests.ARowAlreadyInTheMetadataCacheShowsTheNewVersionAfterRename
+NexusMods.UI.Tests.LoadoutToggleTests.ACollectionAffectsOnlyItsChildrenAndNeverOverridesTheirOwnFlags
+NexusMods.UI.Tests.LocalThumbnailTests.AVersionCardAndVisibleRowsShareOneLocalDecode
+NexusMods.UI.Tests.LocalThumbnailTests.BoundedLocalThumbnailsDoNotDisposeAVisibleRowOnEviction
+NexusMods.UI.Tests.LocalizationCatalogTests.OriginalScreensAndNewDialogsUseTheSameLocalizedResources(catalog: "de", region: "de-AT")
+NexusMods.UI.Tests.LocalizationCatalogTests.OriginalScreensAndNewDialogsUseTheSameLocalizedResources(catalog: "fr", region: "fr-CA")
+NexusMods.UI.Tests.LocalizationCatalogTests.OriginalScreensAndNewDialogsUseTheSameLocalizedResources(catalog: "it", region: "it-IT")
+NexusMods.UI.Tests.LocalizationCatalogTests.OriginalScreensAndNewDialogsUseTheSameLocalizedResources(catalog: "pl", region: "pl-PL")
+NexusMods.UI.Tests.LocalizationCatalogTests.OriginalScreensAndNewDialogsUseTheSameLocalizedResources(catalog: "pt-BR", region: "pt-BR")
+NexusMods.UI.Tests.LocalizationCatalogTests.OriginalScreensAndNewDialogsUseTheSameLocalizedResources(catalog: "ru", region: "ru-RU")
+NexusMods.UI.Tests.LocalizationCatalogTests.OriginalScreensAndNewDialogsUseTheSameLocalizedResources(catalog: "tr-TR", region: "tr-TR")
+NexusMods.UI.Tests.LocalizationCatalogTests.OriginalScreensAndNewDialogsUseTheSameLocalizedResources(catalog: "uk", region: "uk-UA")
+NexusMods.UI.Tests.LocalizedSizeTests.TableProgressAndSpeedUseTheSameBinaryUnits(language: "en-US", kib: "KiB", mib: "MiB", rate: "1.5 KiB/s")
+NexusMods.UI.Tests.LocalizedSizeTests.TableProgressAndSpeedUseTheSameBinaryUnits(language: "fr-FR", kib: "Kio", mib: "Mio", rate: "1,5 Kio/s")
+NexusMods.UI.Tests.LocalizedSizeTests.TableProgressAndSpeedUseTheSameBinaryUnits(language: "ru-RU", kib: "КиБ", mib: "МиБ", rate: "1,5 КиБ/с")
+NexusMods.UI.Tests.LocalizedSizeTests.TableProgressAndSpeedUseTheSameBinaryUnits(language: "tr-TR", kib: "KiB", mib: "MiB", rate: "1,5 KiB/sn")
+NexusMods.UI.Tests.LocalizedSizeTests.TableProgressAndSpeedUseTheSameBinaryUnits(language: "uk-UA", kib: "КіБ", mib: "МіБ", rate: "1,5 КіБ/с")
+NexusMods.UI.Tests.LocalizedSizeTests.ZeroBytesAndInactiveTransferAreDistinctInRussian
+NexusMods.UI.Tests.ManagerUsabilityTests.LaunchFailuresAndHeadersFollowTheSelectedLanguage(language: "en-US", component: "component", code: "code", size: "Size")
+NexusMods.UI.Tests.ManagerUsabilityTests.LaunchFailuresAndHeadersFollowTheSelectedLanguage(language: "ru-RU", component: "компонент", code: "кодом", size: "Размер")
+NexusMods.UI.Tests.ManagerUsabilityTests.StorageSelectionKeepsExistingLocationsAndDoesNotAdoptUnrelatedArchives
+NexusMods.UI.Tests.MetadataCacheTests.ConcurrentReadersSharePackageMetadataAndRefreshAfterRename
+NexusMods.UI.Tests.MetadataStartupTests.ReadingVersionsInTheBackgroundDoesNotBindTheDispatcherBeforeStartup
+NexusMods.UI.Tests.ModArtworkTests.BrokenCoverFallsThroughAndCustomCoverSurvivesReloadWithoutTouchingArchive
+NexusMods.UI.Tests.ModArtworkTests.CapsLargeAlbumsAndPrefersTheDeclaredCoverRegardlessOfOrder
+NexusMods.UI.Tests.ModArtworkTests.FullImageCacheReopensOfflineAndRejectsUnsupportedHostsAndOversizedResponses
+NexusMods.UI.Tests.ModArtworkTests.KeepsNumberedShotsInOrderAndIgnoresDuplicateArtwork
+NexusMods.UI.Tests.ModArtworkTests.PreservesTheImageBounds(width: 21, height: 39, expectedWidth: 21, expectedHeight: 39, format: Png)
+NexusMods.UI.Tests.ModArtworkTests.PreservesTheImageBounds(width: 3200, height: 1600, expectedWidth: 1400, expectedHeight: 700, format: Png)
+NexusMods.UI.Tests.ModArtworkTests.PreservesTheImageBounds(width: 400, height: 600, expectedWidth: 400, expectedHeight: 600, format: Jpeg)
+NexusMods.UI.Tests.ModArtworkTests.PreservesTheImageBounds(width: 512, height: 512, expectedWidth: 512, expectedHeight: 512, format: Webp)
+NexusMods.UI.Tests.ModArtworkTests.RecognizesOnlyPreviewImages(name: "Docs/ScreenShot 02.JPG", expected: True)
+NexusMods.UI.Tests.ModArtworkTests.RecognizesOnlyPreviewImages(name: "Screenshots/video.mp4", expected: False)
+NexusMods.UI.Tests.ModArtworkTests.RecognizesOnlyPreviewImages(name: "Textures/door_diffuse.png", expected: False)
+NexusMods.UI.Tests.ModArtworkTests.RecognizesOnlyPreviewImages(name: "fomod/images/превью.webp", expected: True)
+NexusMods.UI.Tests.ModArtworkTests.RecognizesOnlyPreviewImages(name: "images/обложка (1).png", expected: True)
+NexusMods.UI.Tests.ModArtworkTests.RecognizesOnlyPreviewImages(name: "logo_normal.jpg", expected: False)
+NexusMods.UI.Tests.ModArtworkTests.RecognizesOnlyPreviewImages(name: "preview.png.bak", expected: False)
+NexusMods.UI.Tests.ModArtworkTests.RecognizesOnlyPreviewImages(name: "Примеры/Скриншоты/Ну вот.jpeg", expected: True)
+NexusMods.UI.Tests.NavigationViewTests.EmptyExtensionListsKeepTheMenuAndCustomActionsFollowTheCurrentList
+NexusMods.UI.Tests.NavigationViewTests.MenuFollowsTextIconToolTipCommandAndModelReplacement
+NexusMods.UI.Tests.NexusAccountTests.ExpiredBrowserSessionRefreshesOnceAcrossConcurrentCalls
+NexusMods.UI.Tests.NexusAccountTests.ExpiryDuringManualCheckReusesThatCheck(response: OK)
+NexusMods.UI.Tests.NexusAccountTests.ExpiryDuringManualCheckReusesThatCheck(response: TooManyRequests)
+NexusMods.UI.Tests.NexusAccountTests.FailedScheduledRefreshRetriesAtExpiryInsteadOfWaitingForTheNextHour
+NexusMods.UI.Tests.NexusAccountTests.FailedSwitchKeepsPreviousAccount(mode: "bad")
+NexusMods.UI.Tests.NexusAccountTests.FailedSwitchKeepsPreviousAccount(mode: "cancel")
+NexusMods.UI.Tests.NexusAccountTests.FailedSwitchKeepsPreviousAccount(mode: "limit")
+NexusMods.UI.Tests.NexusAccountTests.FailedSwitchKeepsPreviousAccount(mode: "missing")
+NexusMods.UI.Tests.NexusAccountTests.FailedSwitchKeepsPreviousAccount(mode: "redirect")
+NexusMods.UI.Tests.NexusAccountTests.FailedSwitchKeepsPreviousAccount(mode: "storage")
+NexusMods.UI.Tests.NexusAccountTests.NoKeyOnAssetGraphOrUntrustedRequests
+NexusMods.UI.Tests.NexusAccountTests.RateLimitWhileSignedInKeepsTheOriginalExpiryAndPausesBackgroundRequests
+NexusMods.UI.Tests.NexusAccountTests.RejectedOrThrottledSignInWaitsForAnExplicitCheck(response: "bad", expected: Rejected)
+NexusMods.UI.Tests.NexusAccountTests.RejectedOrThrottledSignInWaitsForAnExplicitCheck(response: "limit", expected: Throttled)
+NexusMods.UI.Tests.NexusAccountTests.RetryDelayStopsGrowingAndRestartsAtOneMinuteAfterRecovery
+NexusMods.UI.Tests.NexusAccountTests.SavedCredentialsRoundTripOnlyThroughWindowsProtection
+NexusMods.UI.Tests.NexusAccountTests.SavedSignInSurvivesOfflineStartupAndUsesOneCheckWhenDue
+NexusMods.UI.Tests.NexusAccountTests.StoreReadCanBeRetriedAndSignOutCancelsPendingRestore
+NexusMods.UI.Tests.NexusAccountTests.VerifiedRoleAndIdentityFollowAccountChangesAndLogout
+NexusMods.UI.Tests.NexusUpdateFlowTests.PersonalKeyThroughRestToAllProfilesAndCleanup(premium: False, page: 92662)
+NexusMods.UI.Tests.NexusUpdateFlowTests.PersonalKeyThroughRestToAllProfilesAndCleanup(premium: True, page: 92661)
+NexusMods.UI.Tests.NmaImportTests.CollectionManifestsAreExcludedBeforeCountingWithoutDroppingRealArchives
+NexusMods.UI.Tests.NmaImportTests.LinkOnlyOneVersionAndRepairLinksAfterArchivesMove
+NexusMods.UI.Tests.NmaImportTests.OriginalNexusIdsVersionsAndCachedArtworkAreAvailableWithoutAnAccount
+NexusMods.UI.Tests.NmaImportTests.OriginalSettingsCanPointToSeparateDatabaseAndArchiveFolders
+NexusMods.UI.Tests.NmaImportTests.PreviewThenLinkProfilesOnceAndReadFromTheOriginalAfterRestart
+NexusMods.UI.Tests.NmaImportTests.RejectsWrongLockedChangedAndIncompleteSourcesAndCancelsBeforeWriting
+NexusMods.UI.Tests.NmaImportWindowTests.GeneratedTilesAreSharedWithoutHidingARealCover
+NexusMods.UI.Tests.NmaImportWindowTests.InvalidThumbnailFallsBackToEmbeddedImageAndCancellationStopsBothReads
+NexusMods.UI.Tests.NmaImportWindowTests.NativeWizardNeedsSeparateReviewAndConsentAndDoesNotApplyTheNewProfile
+NexusMods.UI.Tests.NmaImportWindowTests.OriginalQoiThumbnailKeepsItsSizeAndColorsAndDoesNotReadTheArchive
+NexusMods.UI.Tests.NmaImportWindowTests.SavedToolTabsRestoreWithAndWithoutAProfile
+NexusMods.UI.Tests.NmaImportWindowTests.SearchAndSelectionStayInSyncAcrossReview(selectImmediately: False)
+NexusMods.UI.Tests.NmaImportWindowTests.SearchAndSelectionStayInSyncAcrossReview(selectImmediately: True)
+NexusMods.UI.Tests.NmaImportWindowTests.SharedGameIconsRespectRequestedSizeAndSettingsKeepFormattedText
+NexusMods.UI.Tests.NmaImportWindowTests.TenThousandRowsAreVirtualizedAndClosingCancelsAnUnfinishedPreview
+NexusMods.UI.Tests.NmaWindowTests.AccountTabRemembersByDefaultAndRespectsSessionOnlySignIn
+NexusMods.UI.Tests.NmaWindowTests.GameDetectionKeepsTheWindowResponsive(fails: False)
+NexusMods.UI.Tests.NmaWindowTests.GameDetectionKeepsTheWindowResponsive(fails: True)
+NexusMods.UI.Tests.NmaWindowTests.MainWindowStartsWithNativeHome
+NexusMods.UI.Tests.NmaWindowTests.NativePanelsKeepTheirOwnPageAndShareOneSession
+NexusMods.UI.Tests.NmaWindowTests.RememberingAFolderOnlyRegistersTheChosenGame
+NexusMods.UI.Tests.NxmPreferencesTests.ChangingTheHandlerElsewherePreventsUndoAndKeepsTheBackup
+NexusMods.UI.Tests.NxmPreferencesTests.RestorationForgetsTheBackupOnlyAfterSuccess
+NexusMods.UI.Tests.OptionalInstallTests.AQueuedExtraCannotInstallAfterTheCollectionArchiveChanged
+NexusMods.UI.Tests.OptionalInstallTests.TwoClicksOnOneExtraReturnTheSameGroupWithoutInstallingTheOtherExtra
+NexusMods.UI.Tests.PageReplacementTests.ReplacingTheCurrentTabHidesPreviousControlsImmediately
+NexusMods.UI.Tests.PictogramTests.EachBuiltInPictogramReusesOnlyItsImageAndPreservesPixels
+NexusMods.UI.Tests.PreferencesTransferTests.FileContainsOnlyPortableChoicesAndPreviewIsReversible
+NexusMods.UI.Tests.PreferencesTransferTests.MalformedUnsupportedAndCancelledReadsCannotPartiallyEditPreferences
+NexusMods.UI.Tests.ProfileTransferTests.PreviewAndImportPreserveSourceLibraryAndActiveProfileAndRemapAllRules
+NexusMods.UI.Tests.ProfileTransferTests.RejectsStalePreviewUnknownItemsDuplicateRanksAndExtraPropertiesWithoutWrites
+NexusMods.UI.Tests.ProfileTransferWindowTests.ConfirmationCanBeCancelledAndMustBeRepeatedForAChangedFile
+NexusMods.UI.Tests.ProviderLifecycleTests.BothStagesOfProfileDeletionAreReportedAsMissing
+NexusMods.UI.Tests.ProviderLifecycleTests.LibraryAndModsFollowOnlyTheSelectedProfile
+NexusMods.UI.Tests.ProviderLifecycleTests.PicturesOnlyReadForVisibleRowsAndReleaseTheLoaderOnDisposal
+NexusMods.UI.Tests.QueryShutdownTests.JoiningLiveQueriesDoesNotCloseTheDatabaseOrStartAnotherLoop
+NexusMods.UI.Tests.ReleaseJourneyTests.ScanInstallUpdateRollBackAndRemoveInATemporaryGame
+NexusMods.UI.Tests.ReleaseNotesTests.CurrentAndHistoricalNotesAreAvailableInEachLanguage(language: "de")
+NexusMods.UI.Tests.ReleaseNotesTests.CurrentAndHistoricalNotesAreAvailableInEachLanguage(language: "en")
+NexusMods.UI.Tests.ReleaseNotesTests.CurrentAndHistoricalNotesAreAvailableInEachLanguage(language: "fr")
+NexusMods.UI.Tests.ReleaseNotesTests.CurrentAndHistoricalNotesAreAvailableInEachLanguage(language: "it")
+NexusMods.UI.Tests.ReleaseNotesTests.CurrentAndHistoricalNotesAreAvailableInEachLanguage(language: "pl")
+NexusMods.UI.Tests.ReleaseNotesTests.CurrentAndHistoricalNotesAreAvailableInEachLanguage(language: "pt-BR")
+NexusMods.UI.Tests.ReleaseNotesTests.CurrentAndHistoricalNotesAreAvailableInEachLanguage(language: "ru")
+NexusMods.UI.Tests.ReleaseNotesTests.CurrentAndHistoricalNotesAreAvailableInEachLanguage(language: "tr-TR")
+NexusMods.UI.Tests.ReleaseNotesTests.CurrentAndHistoricalNotesAreAvailableInEachLanguage(language: "uk")
+NexusMods.UI.Tests.ReleaseNotesTests.NonVersionHeadingsCannotCrashThePageOrLeakIntoAnotherSection
+NexusMods.UI.Tests.ReleaseNotesTests.PlainHeadingsAndDatesBothDelimitIndividualSections
+NexusMods.UI.Tests.ReleaseVariantTests.ANewerIncompleteReleaseCannotHideTheLastUsablePackage(light: False, linux: False, method: Archive, desired: "win-x64-selfcontained.zip")
+NexusMods.UI.Tests.ReleaseVariantTests.ANewerIncompleteReleaseCannotHideTheLastUsablePackage(light: False, linux: True, method: AppImage, desired: "linux-x64.AppImage")
+NexusMods.UI.Tests.ReleaseVariantTests.ANewerIncompleteReleaseCannotHideTheLastUsablePackage(light: False, linux: True, method: Archive, desired: "linux-x64.zip")
+NexusMods.UI.Tests.ReleaseVariantTests.ANewerIncompleteReleaseCannotHideTheLastUsablePackage(light: True, linux: False, method: Archive, desired: "win-x64-framework-dependent.zip")
+NexusMods.UI.Tests.ResourceAccessorTests.EveryPublicGetterReadsTheExactCatalog(locale: "")
+NexusMods.UI.Tests.ResourceAccessorTests.EveryPublicGetterReadsTheExactCatalog(locale: "de")
+NexusMods.UI.Tests.ResourceAccessorTests.EveryPublicGetterReadsTheExactCatalog(locale: "fr")
+NexusMods.UI.Tests.ResourceAccessorTests.EveryPublicGetterReadsTheExactCatalog(locale: "it")
+NexusMods.UI.Tests.ResourceAccessorTests.EveryPublicGetterReadsTheExactCatalog(locale: "pl")
+NexusMods.UI.Tests.ResourceAccessorTests.EveryPublicGetterReadsTheExactCatalog(locale: "pt-BR")
+NexusMods.UI.Tests.ResourceAccessorTests.EveryPublicGetterReadsTheExactCatalog(locale: "ru")
+NexusMods.UI.Tests.ResourceAccessorTests.EveryPublicGetterReadsTheExactCatalog(locale: "tr-TR")
+NexusMods.UI.Tests.ResourceAccessorTests.EveryPublicGetterReadsTheExactCatalog(locale: "uk")
+NexusMods.UI.Tests.ReviewWorkerTests.AResponseCanUseTheExactLimitButNotOneByteMore
+NexusMods.UI.Tests.ReviewWorkerTests.IpcDoesNotPrettyPrint
+NexusMods.UI.Tests.ReviewWorkerTests.UnsupportedProtocolIsDifferentFromMalformedOutput
+NexusMods.UI.Tests.ReviewWorkerTests.WorkerIsReapedOnTimeoutOrOversizedOutput(oversized: False)
+NexusMods.UI.Tests.ReviewWorkerTests.WorkerIsReapedOnTimeoutOrOversizedOutput(oversized: True)
+NexusMods.UI.Tests.RowDateTests.DateTextAndFiltersStayCurrentAcrossActivation(readBeforeActivation: False)
+NexusMods.UI.Tests.RowDateTests.DateTextAndFiltersStayCurrentAcrossActivation(readBeforeActivation: True)
+NexusMods.UI.Tests.RowLifetimeTests.UninstallTextAndCommandShareAndReleaseTheirSubscription
+NexusMods.UI.Tests.RowStyleTests.AFlagAssignedBeforeTheFirstBindingIsVisibleOnlyOnItsRow
+NexusMods.UI.Tests.RowStyleTests.ExistingBindingsSeeEachChangeExactlyOnce
+NexusMods.UI.Tests.RowToggleTests.CollectionAndModSwitchesFollowTheDatabaseAcrossReactivation
+NexusMods.UI.Tests.ScopedViewStylesTests.GameCollectionAndLoginStylesFollowTheControls
+NexusMods.UI.Tests.ScopedViewStylesTests.ProfileCardsUseTheProfilePageStylesAcrossReopens
+NexusMods.UI.Tests.SelfTestStartupTests.OrdinaryArgumentsRetainWhitespaceAndTheirOrder
+NexusMods.UI.Tests.SelfTestStartupTests.SelfTestNeverForwardsToAnExistingInstance(command: "  --self-test\t")
+NexusMods.UI.Tests.SelfTestStartupTests.SelfTestNeverForwardsToAnExistingInstance(command: "--self-test")
+NexusMods.UI.Tests.SelfTestStartupTests.SelfTestNeverForwardsToAnExistingInstance(command: "--self-test\r")
+NexusMods.UI.Tests.SelfTestStartupTests.SelfTestNeverForwardsToAnExistingInstance(command: "--self-test\r\n")
+NexusMods.UI.Tests.SettingsViewportTests.AllEntriesAreReachableAndUnsavedValuesSurviveScrolling(width: 638, height: 560)
+NexusMods.UI.Tests.SettingsViewportTests.AllEntriesAreReachableAndUnsavedValuesSurviveScrolling(width: 964, height: 748)
+NexusMods.UI.Tests.SupportExportTests.CancellingTheSavePickerDoesNotReadAnythingFromTheProfile
+NexusMods.UI.Tests.SupportExportTests.ExportWithoutDatabaseOverwritesTheDestinationWithASanitizedReport
+NexusMods.UI.Tests.SupportReportTests.ExportOnlyReadsLogTailAndNeverCopiesProfileNamesOrPaths
+NexusMods.UI.Tests.SupportReportTests.FinalLayoutRemovesCredentialsFromMessagesAndExceptions
+NexusMods.UI.Tests.SupportReportTests.ReportStillWorksWithoutLogOrBuildManifest
+NexusMods.UI.Tests.SyncTreeSnapshotTests.EachCheckUsesItsOwnDiskStateAndMutableTree
+NexusMods.UI.Tests.SyncTreeSnapshotTests.SwitchingProfilesInstallingAndRemovingCannotReplayAnOldSelection
+NexusMods.UI.Tests.TableAppendTests.AppendingOneBatchPublishesOneCountAndPreservesTheCurrentFilter
+NexusMods.UI.Tests.TableInputTests.InputIsProcessedBetweenBatchesAndTransactionsKeepTheirOrder
+NexusMods.UI.Tests.ThemeScopeTests.ChangingIconClassUpdatesTheTemplateAndPreservesLocalValues
+NexusMods.UI.Tests.ThemeScopeTests.SortingHeadersAndCollectionImagesKeepTheirStylesOnReopen
+NexusMods.UI.Tests.TitleStyleTests.OnlyDirectLabelsTrackTheLeftPaneTitleClass
+NexusMods.UI.Tests.TreeBranchTests.ReopeningAnExpandedRowReusesTheSameLiveChildren(requestBeforeActivation: False)
+NexusMods.UI.Tests.TreeBranchTests.ReopeningAnExpandedRowReusesTheSameLiveChildren(requestBeforeActivation: True)
+NexusMods.UI.Tests.TreeGridLifetimeTests.ClosingConflictsWithoutDataDoesNotSaveAnAbsentSortingState
+NexusMods.UI.Tests.TreeGridLifetimeTests.GridMayReceiveInputOrDetachBeforeTheFileListIsReady(clearModel: False)
+NexusMods.UI.Tests.TreeGridLifetimeTests.GridMayReceiveInputOrDetachBeforeTheFileListIsReady(clearModel: True)
+NexusMods.UI.Tests.UiOperationTests.RequestedCancellationDoesNotOpenAnErrorDialog
+NexusMods.UI.Tests.UiOperationTests.UnexpectedFailureProducesALocalLogAndADismissibleDialog
+NexusMods.UI.Tests.UnrelatedCleanupTests.AddingAnUnrelatedArchiveDuringReviewPreservesTheConfirmedChoice
+NexusMods.UI.Tests.UpdateBatchTests.InvalidSecondProfileDiscardsStagedFirstInstallAndBothSnapshots
+NexusMods.UI.Tests.UpdateBatchTests.NewlyInstalledProfileInvalidatesOldConfirmationWithoutDeletingAnything
+NexusMods.UI.Tests.UpdateBatchTests.TwoModsThreeOldVersionsTwoProfiles(clean: False, checkpoints: False, removed: 0)
+NexusMods.UI.Tests.UpdateBatchTests.TwoModsThreeOldVersionsTwoProfiles(clean: True, checkpoints: False, removed: 3)
+NexusMods.UI.Tests.UpdateBatchTests.TwoModsThreeOldVersionsTwoProfiles(clean: True, checkpoints: True, removed: 0)
+NexusMods.UI.Tests.UpdateCheckerTests.Test_Matches(fileName: "App.AppImage", platform: LINUX, installationMethod: AppImage)
+NexusMods.UI.Tests.UpdateCheckerTests.Test_Matches(fileName: "App.exe", platform: WINDOWS, installationMethod: InnoSetup)
+NexusMods.UI.Tests.UpdateCheckerTests.Test_Matches(fileName: "App.linux-x64.zip", platform: LINUX, installationMethod: Archive)
+NexusMods.UI.Tests.UpdateCheckerTests.Test_Matches(fileName: "App.win-x64.zip", platform: WINDOWS, installationMethod: Archive)
+NexusMods.UI.Tests.UpdateHistoryTests.CircularRequirementsAndMinimumVersionsNeverAddBlockedFiles
+NexusMods.UI.Tests.UpdateHistoryTests.ExpirationOnlyRemovesReservedOlderFiles
+NexusMods.UI.Tests.UpdateHistoryTests.NativeRequirementComparison(version: "2.10", minimum: "2.9", expected: True)
+NexusMods.UI.Tests.UpdateHistoryTests.NativeRequirementComparison(version: "2.3+flavour", minimum: "2.3.0", expected: True)
+NexusMods.UI.Tests.UpdateHistoryTests.NativeRequirementComparison(version: "2.3-beta", minimum: "2.3", expected: False)
+NexusMods.UI.Tests.UpdateHistoryTests.NativeRequirementComparison(version: "nightly", minimum: "3", expected: null)
+NexusMods.UI.Tests.UpdateHistoryTests.NewerUpdatePreventsStaleUndoUntilItIsReversed
+NexusMods.UI.Tests.UpdateHistoryTests.PausedTwoFileUpdateReusesFirstFileThenRestoresNexusRecords
+NexusMods.UI.Tests.UpdateHistoryTests.PinnedCompanionHoldsParentAndStalePlansCannotBypassTheLock
+NexusMods.UI.Tests.UpdateHistoryTests.UndoReturnsExactInstallationsWithoutUndoingOtherEdits
+NexusMods.UI.Tests.UpdatePersistenceTests.RocksDbReopenPreservesQueueHistoryLinksPinsAndRollbackContent
+NexusMods.UI.Tests.UpdateQueueTests.CancellationTimeoutAndFailedBrowserReleaseTheSlotAndCannotInstallALateFile
+NexusMods.UI.Tests.UpdateQueueTests.ChecksStartAutomaticallyAndRespectTheSelectedInterval
+NexusMods.UI.Tests.UpdateQueueTests.InvalidApprovalCannotStartADownload(reason: "expired")
+NexusMods.UI.Tests.UpdateQueueTests.InvalidApprovalCannotStartADownload(reason: "malformed")
+NexusMods.UI.Tests.UpdateQueueTests.InvalidApprovalCannotStartADownload(reason: "no-key")
+NexusMods.UI.Tests.UpdateQueueTests.InvalidApprovalCannotStartADownload(reason: "other-login")
+NexusMods.UI.Tests.UpdateQueueTests.InvalidApprovalCannotStartADownload(reason: "overflow")
+NexusMods.UI.Tests.UpdateQueueTests.InvalidApprovalCannotStartADownload(reason: "wrong-user")
+NexusMods.UI.Tests.UpdateQueueTests.MatchingLinkResumesOnlyItsOwnFileOnce
+NexusMods.UI.Tests.UpdateQueueTests.SettingsContainNoCredentialsAndInvalidDataDisablesAutomaticActions
+NexusMods.UI.Tests.UpdateRevalidationTests.ChangingTheLibraryAfterPreparationRequiresFreshConsent(change: AnotherProfile)
+NexusMods.UI.Tests.UpdateRevalidationTests.ChangingTheLibraryAfterPreparationRequiresFreshConsent(change: NewVersion)
+NexusMods.UI.Tests.UpdateRevalidationTests.ChangingTheLibraryAfterPreparationRequiresFreshConsent(change: Pinned)
+NexusMods.UI.Tests.VersionCatalogTests.CachedNexusDataMatchesExactLocalFilesAndSupportsABrowserDownload
+NexusMods.UI.Tests.VersionCatalogTests.DownloadRunsOnceAndOnlyCompleteMatchingFilesEnterLibrary(mode: "cancel", number: 801002)
+NexusMods.UI.Tests.VersionCatalogTests.DownloadRunsOnceAndOnlyCompleteMatchingFilesEnterLibrary(mode: "mismatch", number: 801003)
+NexusMods.UI.Tests.VersionCatalogTests.DownloadRunsOnceAndOnlyCompleteMatchingFilesEnterLibrary(mode: "success", number: 801001)
+NexusMods.UI.Tests.VersionCatalogTests.ReadsFomodInfoAndOnlyUsesAnEmbeddedModuleImage
+NexusMods.UI.Tests.VersionCatalogTests.ThumbnailDecodingRejectsInvalidInput
+NexusMods.UI.Tests.VersionCatalogTests.UpdatingAProfilePreservesItsDisabledStateOrderAndSnapshotAndOnlyReclaimsUnusedVersions
+NexusMods.UI.Tests.VersionIndexTests.PagesShareReadsCancelOnChangeAndDoNotReplayAfterClosing
+NexusMods.UI.Tests.VersionIndexTests.SubscriptionAllocationsGrowLinearlyWithRowCount
+NexusMods.UI.Tests.VersionRenameTests.AnOpenListRevisesItsHintsOnRenameWithoutReopeningTheProfile
+NexusMods.UI.Tests.WorkspaceOrientationTests.ReopeningAWorkspaceDoesNotMultiplyOrientationChanges

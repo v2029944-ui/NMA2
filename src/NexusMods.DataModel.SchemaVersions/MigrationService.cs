@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NexusMods.MnemonicDB.Abstractions;
+using NexusMods.Sdk.Localization;
 
 namespace NexusMods.DataModel.SchemaVersions;
 
@@ -30,15 +31,24 @@ public class MigrationService
     /// <summary>
     /// Return the current schema version (0 if none exists)
     /// </summary>
-    private ushort GetCurrentMigrationId(IDb db)
+    public static ushort ValidateVersion(IDb db, IEnumerable<MigrationDefinition> migrations)
     {
-        var version = SchemaVersion.All(db).SingleOrDefault();
-        return !version.IsValid() ? (ushort)0 : version.CurrentVersion.Value;
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(migrations);
+        if (!db.AttributeCache.Has(SchemaVersion.CurrentVersion.Id)) return 0;
+        var versions = db.Datoms(SchemaVersion.CurrentVersion);
+        if (versions.Count == 0) return 0;
+        if (versions.Count != 1) throw new InvalidDataException("Ambiguous database schema version.");
+        var current = (MigrationId)versions.Single().Resolved(db.Connection.AttributeResolver).ObjectValue;
+        var known = migrations.Select(m => m.Id.Value).ToArray();
+        if (current.Value != 0 && !known.Contains(current.Value))
+            throw new InvalidDataException(UiMessage.Format(UiText.DatabaseVersionUnsupported, current.Value, known.DefaultIfEmpty().Max()));
+        return current.Value;
     }
 
     public async Task<IDb> InitialSetup()
     {
-        var currentVersion = GetCurrentMigrationId(_connection.Db);
+        var currentVersion = ValidateVersion(_connection.Db, _migrations);
         if (currentVersion != 0)
             throw new InvalidOperationException("Cannot perform a schema init on a database that already has a schema version");
 
@@ -58,7 +68,7 @@ public class MigrationService
                 WasRun = false,
             };
         }
-        
+
         var result = await tx.Commit();
         return result.Db;
     }
@@ -71,7 +81,7 @@ public class MigrationService
         var totalStopWatch = Stopwatch.StartNew();
         var numMigrations = 0;
 
-        var currentVersion = GetCurrentMigrationId(_connection.Db);
+        var currentVersion = ValidateVersion(_connection.Db, _migrations);
         foreach (var definition in _migrations.Where(m => m.Id > currentVersion))
         {
             numMigrations++;
@@ -89,36 +99,36 @@ public class MigrationService
             switch (instance)
             {
                 case IScanningMigration scanningMigration:
-                {
-                    await _connection.ScanUpdate(scanningMigration.Update);
-                    using var tx = _connection.BeginTransaction();
-                    _ = new MigrationLogItem.New(tx)
                     {
-                        RunAt = DateTimeOffset.UtcNow,
-                        MigrationId = definition.Id,
-                        WasRun = true,
-                    };
-                    var id = SchemaVersionEntityId(_connection.Db, tx, definition.Id);
-                    tx.Add(id, SchemaVersion.CurrentVersion, definition.Id);
-                    await tx.Commit();
-                    break;
-                }
+                        await _connection.ScanUpdate(scanningMigration.Update).ConfigureAwait(false);
+                        using var tx = _connection.BeginTransaction();
+                        _ = new MigrationLogItem.New(tx)
+                        {
+                            RunAt = DateTimeOffset.UtcNow,
+                            MigrationId = definition.Id,
+                            WasRun = true,
+                        };
+                        var id = SchemaVersionEntityId(_connection.Db, tx, definition.Id);
+                        tx.Add(id, SchemaVersion.CurrentVersion, definition.Id);
+                        await tx.Commit().ConfigureAwait(false);
+                        break;
+                    }
                 case ITransactionalMigration transactionalMigration:
-                {
-                    using var tx = _connection.BeginTransaction();
-                    transactionalMigration.Migrate(tx, _connection.Db);
-                    _ = new MigrationLogItem.New(tx)
                     {
-                        RunAt = DateTimeOffset.UtcNow,
-                        MigrationId = definition.Id,
-                        WasRun = true,
-                    };
-                    
-                    var id = SchemaVersionEntityId(_connection.Db, tx, definition.Id);
-                    tx.Add(id, SchemaVersion.CurrentVersion, definition.Id);
-                    await tx.Commit();
-                    break;
-                }
+                        using var tx = _connection.BeginTransaction();
+                        transactionalMigration.Migrate(tx, _connection.Db);
+                        _ = new MigrationLogItem.New(tx)
+                        {
+                            RunAt = DateTimeOffset.UtcNow,
+                            MigrationId = definition.Id,
+                            WasRun = true,
+                        };
+
+                        var id = SchemaVersionEntityId(_connection.Db, tx, definition.Id);
+                        tx.Add(id, SchemaVersion.CurrentVersion, definition.Id);
+                        await tx.Commit().ConfigureAwait(false);
+                        break;
+                    }
                 default:
                     throw new NotImplementedException("No other migration types supported (yet)");
             }

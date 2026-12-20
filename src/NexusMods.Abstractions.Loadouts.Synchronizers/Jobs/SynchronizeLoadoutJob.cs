@@ -9,10 +9,14 @@ namespace NexusMods.Abstractions.Loadouts.Synchronizers;
 /// any changes in the game folder will be added to the loadout,
 /// and any new changes in the loadout will be applied to the game folder.
 /// </summary>
-public record SynchronizeLoadoutJob(LoadoutId LoadoutId, BindableReactiveProperty<string> StatusMessage) : IJobDefinition<Unit>
+public sealed record SynchronizeLoadoutJob(LoadoutId LoadoutId) : IJobDefinition<Unit>, IDisposable
 {
-    public SynchronizeLoadoutJob(LoadoutId loadoutId) : this(loadoutId, new BindableReactiveProperty<string>()) {}
-    
+    public BindableReactiveProperty<string> StatusMessage { get; } = new();
+
+    public void Dispose() => StatusMessage.Dispose();
+
+    public PluginOrderPreview? ApprovedOrder { get; init; }
+
     public void SetStatus(string message)
     {
         try
@@ -25,4 +29,3 @@ public record SynchronizeLoadoutJob(LoadoutId LoadoutId, BindableReactivePropert
         }
     }
 }
-    

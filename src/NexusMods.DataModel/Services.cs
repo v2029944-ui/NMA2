@@ -62,8 +62,15 @@ public static class Services
                     return DatomStoreSettings.InMemory;
 
                 var path = settings.MnemonicDBPath.ToPath(fileSystem);
-                if (!path.DirectoryExists())
+                if (path.DirectoryExists())
+                {
+                    if (Directory.EnumerateFileSystemEntries(path.GetFullPath()).Any())
+                        NmaSourceDatabase.CheckCompatibility(sp, path);
+                }
+                else
+                {
                     path.CreateDirectory();
+                }
                 return new DatomStoreSettings
                 {
                     Path = settings.MnemonicDBPath.ToPath(fileSystem),

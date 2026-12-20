@@ -1,0 +1,122 @@
+[
+  {
+    "package": "DuckDB.NativeBinaries/1.4.0",
+    "archiveHash": "GdTAaJPIJ0dIxAUi9JK2lxFw9lI0vhCBVDoOt2vvOZubIyWZfRtE5ldTrr6NsCQDkdzCnKb9mp9N3l6UtJfhTg==",
+    "contentHash": "foUKl9Ev3TPCOSDUfW4zh1B/llRHaB+0d9+cTcOpS+t8O6MG2hclqdVTntYR7NjQQKxfF+oIjMKTOGJSXtfC2g==",
+    "license": "MIT",
+    "repository": "https://github.com/duckdb/duckdb",
+    "revision": "ef9b9f030262b94db11cf1f8d94f9cd18d27440f"
+  },
+  {
+    "package": "Fody/6.8.0",
+    "archiveHash": "wKIHnMF6UNrdfwAOmDF7JeEz/4p+tcjhWzy+EH8aTc1G9dBS2xk3ImZ9hbvsOzbGrBaTKTVqxNfj6miigqZOMw==",
+    "contentHash": "hfZ/f8Mezt8aTkgv9nsvFdYoQ809/AqwsJlOGOPYIfBcG2aAIG3v3ex9d8ZqQuFYyMoucjRg4eKy3VleeGodKQ==",
+    "license": "License.txt",
+    "repository": "https://github.com/Fody/Fody",
+    "revision": null
+  },
+  {
+    "package": "Microsoft.CodeAnalysis.CSharp/4.9.2",
+    "archiveHash": "oy5nUdJOaOQEjUZimhYH4xU6nVxt8ctkdP7HT2fc32ecvH50QeIwJXgjNt7MGUyhJO+Wd3SipQWQ5QyDw7VuLg==",
+    "contentHash": "HGIo7E9Mf3exAJbUdYpDFfLoYkSVaHDJXPyusWTYUTBaOPCowGw+Gap5McE1w+K+ryIXre72oiqL88sQHmHBmg==",
+    "license": "MIT",
+    "repository": "https://github.com/dotnet/roslyn",
+    "revision": "9934fb9e3527e1c0c51314e57d4aab30f97e8f9e"
+  },
+  {
+    "package": "Microsoft.CodeAnalysis.Common/4.9.2",
+    "archiveHash": "XCtqPQdnoqfrBSidFWIESm8exXVHF4yPY94e84St2PVZPc2bGeQNXdFNwadu1Bd2sr/bAgM5B0UHbCqBz+/SeQ==",
+    "contentHash": "M5PThug7b2AdxL7xKmQs50KzAQTl9jENw5jMT3iUt16k+DAFlw1S87juU3UuPs3gvBm8trMBSOEvSFDr31c9Vw==",
+    "license": "MIT",
+    "repository": "https://github.com/dotnet/roslyn",
+    "revision": "9934fb9e3527e1c0c51314e57d4aab30f97e8f9e"
+  },
+  {
+    "package": "NexusMods.Archives.Nx/0.6.4",
+    "archiveHash": "M8xyT7BNd0XlHv72/G4I4X5G/OKJel/Qt0q/dsEVm49+4ZsVccvup6ZjJKot+A4246ZID0nZTT1IbmIueBkR3A==",
+    "contentHash": "N9b7xpDbxXu2hI4Jap+7nZQBrOTsDzB9xWd7owE3zRNZfnp7rZnIOe2rjiPMC48cim0BvBTSNMu2bAlC9WPxkg==",
+    "license": "LICENSE.md",
+    "repository": "https://github.com/Nexus-Mods/NexusMods.Archives.Nx",
+    "revision": "19918f1091e1376caf55b43b00b227bfe98adc6b"
+  },
+  {
+    "package": "NexusMods.HyperDuck/0.28.2",
+    "archiveHash": "ScihbNoCMO5jCQ9ummr2PEnUZfA6qEfe3srZHw2Ob0RjKTZMguSfonvRPSL25bPVnzEtDyFUj6mBvrMyZQZj5g==",
+    "contentHash": "8cNsnejKgahK6rUW8BKIkFnwmgr62RGW0UW9XgR2CafyGjXRCMWVBSLhVxyxd/pYNevyv5Zlicz+16wina53NQ==",
+    "license": "GPL-3.0-only",
+    "repository": "https://github.com/Nexus-Mods/NexusMods.MnemonicDB",
+    "revision": "18a1e81f7cc51826f14e3c732563f321fed2745d"
+  },
+  {
+    "package": "NexusMods.MnemonicDB/0.28.2",
+    "archiveHash": "KlYDu+5rfOkyFz0yJ8Rq375/0cZavAJpt9Xu/YirDD8s9PHif+CizYvnyD35OaXqZmOt2DN73YycsCzLFqNGlQ==",
+    "contentHash": "lhHoZnBOYWuXAF4Z6AfDz3UwoCiwCXlcTCO/AbQchCslFGaylnqAWfyNo3mdNkMJlSwrpaevND3jMsQv/glziA==",
+    "license": "GPL-3.0-only",
+    "repository": "https://github.com/Nexus-Mods/NexusMods.MnemonicDB",
+    "revision": "18a1e81f7cc51826f14e3c732563f321fed2745d"
+  },
+  {
+    "package": "NexusMods.MnemonicDB.Abstractions/0.28.2",
+    "archiveHash": "w0ezihG1+lK9SQkNLPIcZovteW0PNvVMV4XMoujOsZfBzJll6luIf9Yq2g4k/8Dc3Rv1PnEDMzsC0CYwFr7qiQ==",
+    "contentHash": "dAaGsPki3f9pqC89fe6qSmk7h8qzSLcpDod9XAZ8JrkJuHBOdMNrGa0CM+IjId4ogsvLp7VqF0skRergiUzVOg==",
+    "license": "GPL-3.0-only",
+    "repository": "https://github.com/Nexus-Mods/NexusMods.MnemonicDB",
+    "revision": "18a1e81f7cc51826f14e3c732563f321fed2745d"
+  },
+  {
+    "package": "NexusMods.MnemonicDB.SourceGenerator/0.28.2",
+    "archiveHash": "xlOnt6s5iqVBPvqHF/WDHOe4oSGY28fmmiAlwG6uoFc4+RNvnVVW3CzfZu+jyyguW3xC+cST22HhzDxg+IKd3Q==",
+    "contentHash": "dhBPj/JUpYchMv/+VY5uswsjl40/7Be5r3I025njXljqD+uwkPxZTgJR8X97/pvLEQvtHAGKDexnUPBOVjfpiw==",
+    "license": "GPL-3.0-only",
+    "repository": "https://github.com/Nexus-Mods/NexusMods.MnemonicDB",
+    "revision": "18a1e81f7cc51826f14e3c732563f321fed2745d"
+  },
+  {
+    "package": "NexusMods.Paths.Extensions.Nx/0.20.0",
+    "archiveHash": "2+Wgar5+Og58SFhNWrdGkUCd9g5JCh2X7MkkKVyozq5EO5fdIQZDMxiONs2WNs5oP+KEcfFkUqZekrAvf5P9Ag==",
+    "contentHash": "Joim6/JadgTjnlvPQtH0luWKhxtcPwUN9crSZgpGGzaFF8fTUY1UssrfYCOlzPJR6XB1TlcAgWBdB1cBIkVxfQ==",
+    "license": "GPL-3.0-only",
+    "repository": "https://github.com/Nexus-Mods/NexusMods.Paths",
+    "revision": "e53e4729899b49fed5a813d092bf18b95ab5f1e2"
+  },
+  {
+    "package": "ReactiveUI.Fody/19.5.41",
+    "archiveHash": "pFHz8PEruqt5Ri921Qbo3yVpl2POO/mb1XuY5xXDYUGu026J/INSrFfBZ/6G4Km02nERmQuR/9ZYW45FbVtQeg==",
+    "contentHash": "bh6OH1WsSHf/ryUVaPnI6LWl1+lrCvq4L/AoHpzPXCKxtR4p0ogPVONnkq0jYgSQ55x7YNCVkthBKeb6uUSbpg==",
+    "license": "MIT",
+    "repository": "https://github.com/reactiveui/reactiveui",
+    "revision": "632b33dbfcc5955e4c06bbef590fae96c2f43a20"
+  },
+  {
+    "package": "RocksDB/9.10.0.55496",
+    "archiveHash": "VjtCOBrDdFfimzuuoXDCIbvI8P4LddbHaH23Uz/WQ9MIaD1A7WcTKYwvQtlXXzEXwcS3pt6DnlCbxBLIKMPt6g==",
+    "contentHash": "wHGZfcTvpIMsbDWkWEeEPfGi/E9/6TT2Klf+rAUJ1rNDxLEAmlEz1dPTCNimIptWWvIoN3VZfxSB57BomDDTKQ==",
+    "license": "BSD-2-Clause",
+    "repository": "https://github.com/curiosity-ai/rocksdb-sharp",
+    "revision": "320732edab855a7db0a1dd9a164d7684f63e8e29"
+  },
+  {
+    "package": "TransparentValueObjects/1.1.0",
+    "archiveHash": "jEy/1LDlR4FdFVXVClTCJUM/MgiVILchC8oEuJDNY/WYkPyf5k/ABSPR5Ymh+/htviqJJZQZNTwLLXK6tfv9aQ==",
+    "contentHash": "+PH9EgL1R4A0oiF8st68QrArxbmrsSslrKj7sApc5t3bLHhU52AE9td2LrUKgnQ8aDIjlSNvioW/nN96UEXdXw==",
+    "license": "MIT",
+    "repository": "https://github.com/erri120/TransparentValueObjects.git",
+    "revision": "ff32127019b0f53480f5e9c1867924b14138999c"
+  },
+  {
+    "package": "TransparentValueObjects.Abstractions/1.1.0",
+    "archiveHash": "MDzTcZ6yZlSDRQcPyJVGPT01Bd1QWOO+BnNW4+fGkuRV9/Tkrez6XsMKPqwECq4GY2WTuD9nb7kaA6me2rFfQw==",
+    "contentHash": "t3aNn6UhA2NO9uLAfBafHklhgVEuh9AxtrGZp9AdUTeDea84LCvea9W6IhjSQVkUuhuDIZ482kKzuwyVSuf+Rw==",
+    "license": null,
+    "repository": null,
+    "revision": "ff32127019b0f53480f5e9c1867924b14138999c"
+  },
+  {
+    "package": "Weave/2.1.0",
+    "archiveHash": "m81njp1U9u1bqvEaSj+BcllYtXBOTtaMFKrWoK1Q4kEPITUmvUFsqzAW/H9bpfWdQeEXrMJDy26fW7K84u27zw==",
+    "contentHash": "r/cmonNM44eo+tYc/g2DxmEP6NkmDmydlNXNcumS5eldgSP6kZmEGs4SIHgo2J7zu0qz46ZRWsrlvWzlB7urQQ==",
+    "license": "https://raw.github.com/otac0n/Weave/master/license.md",
+    "repository": "https://github.com/otac0n/Weave",
+    "revision": "393043ba0890ef5dfdf2f3a50a392a4195307b18"
+  }
+]

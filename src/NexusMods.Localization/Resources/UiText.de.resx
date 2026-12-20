@@ -1302,7 +1302,7 @@
     <data name="RedOrderRules" xml:space="preserve"><value>REDmod-Ladereihenfolge in Cyberpunk 2077 – der zuerst geladene Mod hat Vorrang</value></data>
     <data name="RedOrderTitle" xml:space="preserve"><value>REDmod-Ladereihenfolge</value></data>
     <data name="Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
-    <data name="ReleaseNotes" xml:space="preserve"><value># v0.5.3&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Die Profilprüfung meldet Erfolg erst nach der Prüfung des aktuellen Profils. Bei Fehlern kannst du es erneut versuchen.&#x0a;- Bei Änderungen an Profilen, Dateien oder Regeln fragt das Sammelupdate erneut nach. Geschlossene Seiten beenden ihre Abonnements.&#x0a;- Prüfe Einstellungen oder ein Profil aus einer Datei vor dem Übernehmen. Mod-Archive und Spielstände sind nicht enthalten.&#x0a;&#x0a;# v0.5.2&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- NMA2 prüft die gespeicherte Anmeldung erneut und berücksichtigt das Anfragelimit von Nexus.&#x0a;&#x0a;# v0.3.0&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Persönlichen Nexus-Mods-Schlüssel verbinden und Abo prüfen.&#x0a;- Einzelne oder mehrere Mods in bearbeitbaren Profilen aktualisieren.&#x0a;- Vorher optional Wiederherstellungspunkte anlegen oder ungenutzte Bibliothekskopien automatisch entfernen.&#x0a;- Mit Free nach Bestätigung im Browser fortfahren, mit Premium direkt herunterladen.&#x0a;- Bei laufendem NMA2 nach Zeitplan auf Updates prüfen.&#x0a;</value></data>
+    <data name="ReleaseNotes" xml:space="preserve"><value># v0.5.4&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Nach einem abgebrochenen Vorgang lässt sich der Wiederherstellungsplan prüfen. Bei Abweichungen stoppt NMA2 und behält die Dateien bei.&#x0a;- Vor dem Update sind zugehörige Mods und Änderungen der Sammlung sichtbar. Die Plugin-Reihenfolge lässt sich prüfen und die Dateipriorität ändern.&#x0a;- Die Vorschau für MO2 und Vortex liest Daten nur aus. Vor dem Export des Supportberichts können Sie Abschnitte auswählen und den Inhalt prüfen.&#x0a;&#x0a;# v0.5.3&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Die Profilprüfung meldet Erfolg erst nach der Prüfung des aktuellen Profils. Bei Fehlern kannst du es erneut versuchen.&#x0a;- Bei Änderungen an Profilen, Dateien oder Regeln fragt das Sammelupdate erneut nach. Geschlossene Seiten beenden ihre Abonnements.&#x0a;- Prüfe Einstellungen oder ein Profil aus einer Datei vor dem Übernehmen. Mod-Archive und Spielstände sind nicht enthalten.&#x0a;&#x0a;# v0.5.2&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- NMA2 prüft die gespeicherte Anmeldung erneut und berücksichtigt das Anfragelimit von Nexus.&#x0a;&#x0a;# v0.3.0&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Persönlichen Nexus-Mods-Schlüssel verbinden und Abo prüfen.&#x0a;- Einzelne oder mehrere Mods in bearbeitbaren Profilen aktualisieren.&#x0a;- Vorher optional Wiederherstellungspunkte anlegen oder ungenutzte Bibliothekskopien automatisch entfernen.&#x0a;- Mit Free nach Bestätigung im Browser fortfahren, mit Premium direkt herunterladen.&#x0a;- Bei laufendem NMA2 nach Zeitplan auf Updates prüfen.&#x0a;</value></data>
     <data name="RemovalDetails" xml:space="preserve"><value>Die ausgewählten Mods werden hier entfernt:&#x0a;&#x0a;{0}&#x0a;&#x0a;✓ Die Mods bleiben in deiner Bibliothek&#x0a;✓ Du kannst sie jederzeit neu installieren</value></data>
     <data name="RemoveArchive" xml:space="preserve"><value>Aus Warteschlange entfernen</value></data>
     <data name="RemoveGameOverlayViewCancelButton" xml:space="preserve"><value>Abbrechen</value><comment>Original key: RemoveGameOverlayView_CancelButton</comment></data>
@@ -1606,4 +1606,131 @@
     <data name="WorksLocally" xml:space="preserve"><value>Was NMA2 prüft</value></data>
     <data name="XboxSupported" xml:space="preserve"><value>Xbox unterstützt</value></data>
     <data name="Yes" xml:space="preserve"><value>Ja</value></data>
+    <data name="DatabaseVersionUnsupported" xml:space="preserve"><value>Bibliotheksschema {0} nicht unterstützt. Diese Version unterstützt bis {1}. Öffne die Bibliothek mit einer kompatiblen Version von NMA2.</value></data>
+    <data name="ApplySpace" xml:space="preserve"><value>Zu wenig Speicher auf {0}. Benötigt werden {1}, verfügbar sind {2}. Gib Speicher frei und versuche es erneut.</value></data>
+    <data name="ApplyBusy" xml:space="preserve"><value>Ein anderer Vorgang ändert diese Installation. Warte, bis er abgeschlossen ist, und aktualisiere das Profil.</value></data>
+    <data name="ApplyReadFailed" xml:space="preserve"><value>Dateien auf {0} konnten nicht geprüft werden. Prüfe Laufwerk und Zugriffsrechte und versuche es erneut.</value></data>
+    <data name="ApplyInterrupted" xml:space="preserve"><value>Eine vorherige Bereitstellung wurde unterbrochen. Behalte beide Dateiversionen und prüfe zuerst das Wiederherstellungsprotokoll unter {0}</value></data>
+    <data name="ApplyChangedOriginal" xml:space="preserve"><value>Die Spieldatei {0} hat sich bei aktiver Mod geändert. Speichere eine Kopie und prüfe vor dem Anwenden die Spielversion.</value></data>
+    <data name="DatabaseReadFailed" xml:space="preserve"><value>Die Bibliotheksdatenbank konnte nicht gelesen werden. Bewahre die Originaldateien auf und prüfe vor dem nächsten Versuch die Sicherung.</value></data>
+    <data name="RecoveryInvalid" xml:space="preserve"><value>Wiederherstellung nicht überprüfbar. Bewahre das Protokoll und beide Dateiversionen auf.</value></data>
+    <data name="RecoveryReview" xml:space="preserve"><value>Profilanwendung unterbrochen</value></data>
+    <data name="RecoveryRollback" xml:space="preserve"><value>Die Datenbank blieb unverändert. Ursprungszustand für {0} von {1} Dateien wiederherstellen und geprüfte temporäre Kopien löschen?</value></data>
+    <data name="RecoveryFinish" xml:space="preserve"><value>Datenbank und alle {0} Dateien stimmen überein. Geprüfte temporäre Kopien entfernen und Protokoll schließen?</value></data>
+    <data name="RecoveryDone" xml:space="preserve"><value>Wiederherstellung abgeschlossen. Prüfe vor der erneuten Anwendung das Profil.</value></data>
+    <data name="VSearchFolder" xml:space="preserve"><value>In Ordner suchen</value></data>
+    <data name="VUseCandidate" xml:space="preserve"><value>Dieses Archiv nutzen</value></data>
+    <data name="VChooseMatch" xml:space="preserve"><value>Kein eindeutiger Treffer. Wähle das Archiv manuell.</value></data>
+    <data name="VSourceUnavailable" xml:space="preserve"><value>Keine Prüfsumme der Quelle verfügbar.</value></data>
+    <data name="VTransferCount" xml:space="preserve"><value>Dateien für die Bibliothek · {0}</value></data>
+    <data name="VChangeNamed" xml:space="preserve"><value>{0} · {1} von Version {2} auf {3}</value></data>
+    <data name="VRemoveNamed" xml:space="preserve"><value>{0} Version {1} aus der Bibliothek entfernen</value></data>
+    <data name="ManagerFetchPackage" xml:space="preserve"><value>Herunterladen und prüfen</value></data>
+    <data name="ManagerStableRelease" xml:space="preserve"><value>Stabile Version · {0} · {1}</value></data>
+    <data name="ManagerBadProof" xml:space="preserve"><value>Signatur oder Prüfliste ungültig. Paket nicht installieren.</value></data>
+    <data name="ManagerDamagedPackage" xml:space="preserve"><value>Die Datei weicht von der signierten Prüfsumme ab. Erneut herunterladen.</value></data>
+    <data name="ManagerSavedPackage" xml:space="preserve"><value>Paket geprüft und in {0} gespeichert. Installation nicht gestartet.</value></data>
+    <data name="ManagerMissingProof" xml:space="preserve"><value>Signatur oder Prüfliste fehlen oder sind mehrdeutig. Download in der App nicht verfügbar.</value></data>
+    <data name="ExternalView" xml:space="preserve"><value>Nur Vorschau</value></data>
+    <data name="ExternalSource" xml:space="preserve"><value>MO2-Instanzordner oder Vortex-Bereitstellungs-JSON auswählen. Dateien und Profile bleiben unverändert.</value></data>
+    <data name="ExternalMO" xml:space="preserve"><value>MO2 · Reihenfolge aus modlist.txt. IDs aus Metadaten. Änderungen, virtuelle Pfade und Plugin-Reihenfolge separat prüfen.</value></data>
+    <data name="ExternalVX" xml:space="preserve"><value>Vortex · Anzahl bereitgestellter Dateien. Profile, deaktivierte Mods, Archive und Laderegeln unbekannt.</value></data>
+    <data name="ExternalIds" xml:space="preserve"><value>Spiel, Mod-ID und Datei-ID stimmen überein</value></data>
+    <data name="ExternalMany" xml:space="preserve"><value>Mehrere Kandidaten</value></data>
+    <data name="ExternalAbsent" xml:space="preserve"><value>Quellarchiv fehlt</value></data>
+    <data name="ExternalUnsupported" xml:space="preserve"><value>Format oder Eintrag nicht unterstützt</value></data>
+    <data name="ExternalDecide" xml:space="preserve"><value>Prüfung erforderlich</value></data>
+    <data name="ExternalDivider" xml:space="preserve"><value>Trenner</value></data>
+    <data name="ExternalGenerated" xml:space="preserve"><value>Zusammengeführte Dateien</value></data>
+    <data name="ExternalDeployed" xml:space="preserve"><value>Bereitgestellte Dateien</value></data>
+    <data name="ExternalOff" xml:space="preserve"><value>Deaktiviert</value></data>
+    <data name="ExternalOn" xml:space="preserve"><value>Aktiviert</value></data>
+    <data name="ReviewUiAlways" xml:space="preserve"><value>Prüfe den Bericht vor dem Speichern oder Kopieren. App-, System- und .NET-Versionen bleiben in der Übersicht. Private Daten werden immer gefiltert. Es wird nichts gesendet.</value></data>
+    <data name="ReviewUiSample" xml:space="preserve"><value>Vorschau der gefilterten Abschnitte</value></data>
+    <data name="ReviewUiDrivers" xml:space="preserve"><value>Grafiktreiberversionen</value></data>
+    <data name="ReviewUiProfiles" xml:space="preserve"><value>Spiele und Anzahl der Profile und Sicherungen</value></data>
+    <data name="ReviewUiError" xml:space="preserve"><value>Fehlertyp und Programmaufrufe</value></data>
+    <data name="ReviewUiBuild" xml:space="preserve"><value>Build-Versionen und Prüfsummen</value></data>
+    <data name="ReviewUiEvents" xml:space="preserve"><value>Protokollauszug nur mit Zeit, Stufe und Komponente</value></data>
+    <data name="ReviewUiDenied" xml:space="preserve"><value>Zugriff verweigert. Prüfe die Rechte oder wähle einen anderen Ordner.</value></data>
+    <data name="ReviewUiNetwork" xml:space="preserve"><value>Anfrage fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.</value></data>
+    <data name="ReviewUiData" xml:space="preserve"><value>Ungültige Daten. Prüfe die Quelle vor dem nächsten Versuch.</value></data>
+    <data name="ReviewUiRetry" xml:space="preserve"><value>Speichere bei erneutem Auftreten einen Diagnosebericht.</value></data>
+    <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Leertaste zeigt das Bild, Eingabe die Details. Strg+Eingabe prüft ein Update, Entf das Entfernen aus der Bibliothek.</value></data>
+    <data name="ReviewUiPosition" xml:space="preserve"><value>Listenposition</value></data>
+    <data name="ReviewUiManual" xml:space="preserve"><value>Manuelle Anweisungen geändert</value></data>
+    <data name="ReviewUiPatches" xml:space="preserve"><value>Patches oder Dateien geändert</value></data>
+    <data name="ReviewUiFomod" xml:space="preserve"><value>FOMOD-Optionen geändert</value></data>
+    <data name="ReviewUiRenamed" xml:space="preserve"><value>Umbenannt</value></data>
+    <data name="ReviewUiBefore" xml:space="preserve"><value>vor</value></data>
+    <data name="ReviewUiAfter" xml:space="preserve"><value>nach</value></data>
+    <data name="ReviewUiAdvisory" xml:space="preserve"><value>nur zur Information</value></data>
+    <data name="ReviewUiAdded" xml:space="preserve"><value>Hinzugefügt</value></data>
+    <data name="ReviewUiRemoved" xml:space="preserve"><value>Aus der Revision entfernt</value></data>
+    <data name="ReviewUiUpdated" xml:space="preserve"><value>Geändert</value></data>
+    <data name="ReviewUiUnchanged" xml:space="preserve"><value>Laut Liste unverändert</value></data>
+    <data name="ReviewUiUncertain" xml:space="preserve"><value>Keine eindeutige Zuordnung. Fehlende IDs oder mehrere mögliche Dateien.</value></data>
+    <data name="ReviewUiRules" xml:space="preserve"><value>Änderungen an Konflikt- und Prioritätsregeln</value></data>
+    <data name="ReviewUiCompare" xml:space="preserve"><value>Revisionen vergleichen</value></data>
+    <data name="ReviewUiOpenTarget" xml:space="preserve"><value>Revision öffnen</value></data>
+    <data name="ReviewUiSaved" xml:space="preserve"><value>Lokal gespeichert</value></data>
+    <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Verglichen werden gespeicherte Listen. Die Reihenfolge kann von lokalen Prioritäten abweichen. Beim Öffnen bleiben Mods und manuelle Änderungen erhalten.</value></data>
+    <data name="ReviewUiSingleRevision" xml:space="preserve"><value>Eine gespeicherte Revision. Ihr Inhalt wird angezeigt.</value></data>
+    <data name="ReviewUiReviewTarget" xml:space="preserve"><value>Revision {0} ansehen</value></data>
+    <data name="GameReviewOrderTitle" xml:space="preserve"><value>Ladereihenfolge der Plugins</value></data>
+    <data name="GameReviewPositions" xml:space="preserve"><value>Aktuell → Geplant · Aktive Einträge in plugins.txt. Master und benötigte Plugins haben Vorrang vor Profilprioritäten. Datensatzkonflikte werden hier nicht geprüft.</value></data>
+    <data name="GameReviewGuide" xml:space="preserve"><value>Externe Prüfung mit LOOT</value></data>
+    <data name="GameReviewGuideText" xml:space="preserve"><value>Zum Beibehalten der Liste abbrechen. LOOT für dieselbe Spielausgabe separat starten und Meldungen zu installierten Plugins prüfen. Nach Änderungen LOOT schließen und Vorschau neu öffnen. LOOT-Regeln werden nicht importiert. Dateikonflikte werden gesondert behandelt.</value></data>
+    <data name="GameReviewApply" xml:space="preserve"><value>Profil anwenden</value></data>
+    <data name="GameReviewExternal" xml:space="preserve"><value>Externer Eintrag bleibt</value></data>
+    <data name="GameReviewRemoved" xml:space="preserve"><value>Aus plugins.txt entfernt</value></data>
+    <data name="GameReviewMaster" xml:space="preserve"><value>Masterdatei</value></data>
+    <data name="GameReviewExtender" xml:space="preserve"><value>Kompatibilität</value></data>
+    <data name="GameReviewMissing" xml:space="preserve"><value>Fehlt. Nur bestimmte Mods erfordern eine Erweiterung. Vor der manuellen Installation die Spielausgabe beim Entwickler prüfen.</value></data>
+    <data name="GameReviewCompatible" xml:space="preserve"><value>Versionen kompatibel. Signaturen und Drittanbieter-Plugins wurden nicht geprüft.</value></data>
+    <data name="GameReviewMismatch" xml:space="preserve"><value>Inkompatibel. Vor dem Start Spielausgabe und Build prüfen. Vor dem manuellen Austausch eine Sicherung der installierten Dateien anlegen.</value></data>
+    <data name="GameReviewUnknown" xml:space="preserve"><value>Unbekannt. Spielausgabe, Loader und DLL beim Entwickler prüfen. Der Dateiname allein genügt nicht.</value></data>
+    <data name="GameReviewExpected" xml:space="preserve"><value>Tabellenversion</value></data>
+    <data name="GameReviewBg" xml:space="preserve"><value>DWrite.dll kann ein Updater sein. Die aktive BG3SE-Version ist daraus nicht erkennbar. Mindestens Patch 5 erforderlich.</value></data>
+    <data name="GameReviewData" xml:space="preserve"><value>Kompatibilitätsdaten</value></data>
+    <data name="GameReviewLaunch" xml:space="preserve"><value>Trotzdem starten</value></data>
+    <data name="GameReviewImplicit" xml:space="preserve"><value>Vom Spiel automatisch geladen</value></data>
+    <data name="GameReviewUnreadable" xml:space="preserve"><value>Externer Eintrag bleibt. Header nicht verfügbar, Abhängigkeiten ungeprüft.</value></data>
+    <data name="GameReviewBeforeMaster" xml:space="preserve"><value>Das externe Plugin {0} benötigt zuerst {1}. Beide im Profil verwalten oder {0} extern deaktivieren und erneut prüfen.</value></data>
+    <data name="GameReviewBlocked" xml:space="preserve"><value>Überprüfe die Datei {0} oder deaktiviere sie, bevor du die Reihenfolge anwendest.</value></data>
+    <data name="GameReviewCompare" xml:space="preserve"><value>Archiv vergleichen…</value></data>
+    <data name="GameReviewComparePrompt" xml:space="preserve"><value>Wähle eine Zeile mit gleichen IDs und ein anderes lokales Archiv, um Größe und SHA-256 zu vergleichen.</value></data>
+    <data name="GameReviewEqual" xml:space="preserve"><value>Größe und SHA-256 stimmen genau mit der ausgewählten Datei überein. Die Herkunft wurde nicht geprüft.</value></data>
+    <data name="GameReviewDifferent" xml:space="preserve"><value>Archiv und ausgewählte Datei unterscheiden sich in Größe oder SHA-256.</value></data>
+    <data name="GameReviewCompareFailed" xml:space="preserve"><value>Vergleich fehlgeschlagen. Vorschau aktualisieren und ein anderes lokales ZIP- oder 7z-Archiv wählen.</value></data>
+    <data name="GameReviewIncomplete" xml:space="preserve"><value>Download in MO2 prüfen. Er ist ausgeblendet, unvollständig oder sein Zustand ist unbekannt.</value></data>
+    <data name="RecoveryFragments" xml:space="preserve"><value>Unvollständige Dateien ({0}) bleiben mit der Endung .tmp.incomplete neben den Originalen erhalten.</value></data>
+    <data name="ReviewUiPriorityKeys" xml:space="preserve"><value>Mod auswählen und mit Alt+↑ oder Alt+↓ verschieben. Strg+Z macht die letzte Verschiebung rückgängig.</value></data>
+    <data name="ReviewUiUndoPriority" xml:space="preserve"><value>Verschiebung rückgängig machen</value></data>
+    <data name="ReviewUiPriorityRestored" xml:space="preserve"><value>Die vorherigen Prioritäten wurden wiederhergestellt.</value></data>
+    <data name="ReviewUiPriorityApplied" xml:space="preserve"><value>Prioritäten geändert. Die Dateiliste zeigt, welcher Mod bei jedem Konflikt Vorrang hat.</value></data>
+    <data name="ReviewUiPriorityTie" xml:space="preserve"><value>Mehrere Dateien haben die höchste Priorität. Legen Sie verschiedene Prioritäten für eine eindeutige Auswahl fest.</value></data>
+    <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Priorität 0 · schreibgeschützt</value></data>
+    <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Lokale Profiländerung · hat Vorrang vor Mods</value></data>
+    <data name="ReviewUiOrderTie" xml:space="preserve"><value>Bei gleicher Priorität gewinnt die höhere Gruppen-ID, danach die höhere Datei-ID.</value></data>
+    <data name="GameReviewIndexStale" xml:space="preserve"><value>Spiel, Profil oder Manifest geändert. Erneut prüfen.</value></data>
+    <data name="GameReviewIndexMoved" xml:space="preserve"><value>Installation verschoben oder nicht verfügbar. Spielordner prüfen.</value></data>
+    <data name="GameReviewIndexBlocked" xml:space="preserve"><value>Unbestätigte Dateien. Spiel im Store reparieren und erneut prüfen.</value></data>
+    <data name="GameReviewIndexAmbiguous" xml:space="preserve"><value>Widersprüchliche Hashwerte im Manifest. Index unverändert.</value></data>
+    <data name="GameReviewIndex" xml:space="preserve"><value>Spieldateiindex</value></data>
+    <data name="GameReviewIndexVersion" xml:space="preserve"><value>Indexversion → erkannte Version</value></data>
+    <data name="GameReviewIndexScan" xml:space="preserve"><value>Spieldateien und vollständige Hashwerte werden geprüft…</value></data>
+    <data name="GameReviewIndexManifest" xml:space="preserve"><value>Entspricht dem Store-Manifest</value></data>
+    <data name="GameReviewIndexLocal" xml:space="preserve"><value>Nur lokal erfasst</value></data>
+    <data name="GameReviewIndexUnknown" xml:space="preserve"><value>Herkunft unbekannt</value></data>
+    <data name="GameReviewIndexOwned" xml:space="preserve"><value>Profilpfad</value></data>
+    <data name="GameReviewIndexChanged" xml:space="preserve"><value>Geändert</value></data>
+    <data name="GameReviewIndexRemoved" xml:space="preserve"><value>Fehlt auf dem Datenträger</value></data>
+    <data name="GameReviewIndexUnchanged" xml:space="preserve"><value>Unverändert</value></data>
+    <data name="GameReviewIndexActive" xml:space="preserve"><value>Ein aktives Profil kann Spieldateien ersetzen. Vor einer Indexänderung das Profil deaktivieren.</value></data>
+    <data name="GameReviewIndexNoStore" xml:space="preserve"><value>Kein lokales Manifest für diese Version. Eine lokale Prüfung bestätigt keine Originaldateien.</value></data>
+    <data name="GameReviewIndexReady" xml:space="preserve"><value>Die Dateien entsprechen dem Store-Manifest. Eine Indexaktualisierung ändert keine Spieldateien.</value></data>
+    <data name="GameReviewIndexConsent" xml:space="preserve"><value>Ich habe diese Installation im Store repariert oder überprüft</value></data>
+    <data name="GameReviewIndexApply" xml:space="preserve"><value>Index aktualisieren</value></data>
+    <data name="GameReviewIndexSuccess" xml:space="preserve"><value>Spieldateiindex aktualisiert.</value></data>
 </root>

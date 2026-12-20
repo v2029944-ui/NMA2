@@ -28,18 +28,33 @@ public partial class ALoadoutSynchronizer
     private bool OrderChanged(Loadout.ReadOnly loadout)
     {
         if (IntrinsicFiles(loadout).Count == 0 || AppliedProfile(loadout.Installation) is not { } applied) return false;
-        static IEnumerable<EntityId> Order(Loadout.ReadOnly profile) =>
+        static IEnumerable<(EntityId Target, ulong Priority)> Order(Loadout.ReadOnly profile) =>
             LoadoutItemGroupPriority.FindByLoadout(profile.Db, profile)
-                .OrderBy(p => p.Priority).ThenBy(p => p.TargetId.Value).Select(p => p.TargetId.Value);
+                .OrderBy(p => p.Priority).ThenBy(p => p.TargetId.Value).Select(p => (p.TargetId.Value, p.Priority.Value));
         return applied.Id != loadout.Id || !Order(applied).SequenceEqual(Order(loadout));
     }
 
+    public async Task<PluginOrderPreview?> PreviewPluginOrderAsync(Loadout.ReadOnly profile)
+    {
+        if (!IntrinsicFiles(profile).Values.OfType<IPluginOrderSource>().Any()) return null;
+        var tree = await BuildSyncTree(profile).ConfigureAwait(false);
+        ProcessSyncTree(tree);
+        PluginOrderPreview? preview = null;
+        await PrepareConfigurations(profile, tree, tx: null, present: order => preview = order).ConfigureAwait(false);
+        return preview ?? throw new IOException(UiMessage.Format(UiText.ConfigChanged, "plugins.txt"));
+    }
+
     private async Task<Dictionary<GamePath, byte[]>> PrepareConfigurations(
-        Loadout.ReadOnly profile, Dictionary<GamePath, SyncNode> tree, ITransaction? tx)
+        Loadout.ReadOnly profile, Dictionary<GamePath, SyncNode> tree, ITransaction? tx,
+        PluginOrderPreview? approved = null, Action<PluginOrderPreview>? present = null)
     {
         var results = new Dictionary<GamePath, byte[]>();
         var generators = IntrinsicFiles(profile);
-        if (generators.Count == 0) return results;
+        if (generators.Count == 0)
+        {
+            approved?.Verify(null);
+            return results;
+        }
 
         var previous = new Dictionary<GamePath, Hash>();
         var lastProfile = AppliedProfile(profile.Installation);
@@ -55,7 +70,20 @@ public partial class ALoadoutSynchronizer
             if (!tree.TryGetValue(path, out var node) || node.SourceItemType != LoadoutSourceItemType.Intrinsic) continue;
             var target = profile.InstallationInstance.Locations.ToAbsolutePath(path);
             var before = await ReadConfiguration(target, node);
-            var bytes = await generator.RenderAsync(profile, tree, previous, before);
+            byte[]? bytes;
+            if ((approved != null || present != null) && generator is IPluginOrderSource source)
+            {
+                var description = await source.DescribeAsync(profile, tree, previous, before).ConfigureAwait(false);
+                bytes = description.Content;
+                var order = new PluginOrderPreview(profile.LoadoutId, path, before, bytes, description.Positions);
+                approved?.Verify(order);
+                approved = null;
+                present?.Invoke(order);
+            }
+            else
+            {
+                bytes = await generator.RenderAsync(profile, tree, previous, before).ConfigureAwait(false);
+            }
             if (tx != null && lastProfile is { } last && node.Previous.Hash != node.Disk.Hash)
             {
                 // Separate edits made by the game or user from the old profile's own lines.
@@ -73,6 +101,7 @@ public partial class ALoadoutSynchronizer
             }
             tree[path] = node;
         }
+        approved?.Verify(null);
         return results;
     }
 
@@ -111,27 +140,13 @@ public partial class ALoadoutSynchronizer
         throw new IOException(string.Format(UiText.ConfigChanged, path.FileName));
     }
 
-    private static async Task WriteConfigurations(Dictionary<GamePath, byte[]> generated,
+    private static void RecordConfigurations(Dictionary<GamePath, byte[]> generated,
         Dictionary<GamePath, SyncNode> tree, GameLocations locations, ITransaction tx, EntityId installation)
     {
         foreach (var (path, bytes) in generated)
         {
             var node = tree[path];
             var destination = locations.ToAbsolutePath(path);
-            destination.Parent.CreateDirectory();
-            var temporary = destination.Parent / $".nma2-{Guid.NewGuid():N}.tmp";
-            try
-            {
-                await temporary.WriteAllBytesAsync(bytes);
-                // Do not discard an edit made during a long extraction.
-                await ReadConfiguration(destination, node);
-                await temporary.MoveToAsync(destination, node.HaveDisk, CancellationToken.None);
-            }
-            finally
-            {
-                if (temporary.FileExists) temporary.Delete();
-            }
-
             var hash = Xx3Hasher.Hash(bytes);
             var size = Size.FromLong(bytes.LongLength);
             var modified = new DateTimeOffset(destination.FileInfo.LastWriteTimeUtc);

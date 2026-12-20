@@ -18,6 +18,8 @@
     </ItemGroup>
     <ItemGroup>
       <InternalsVisibleTo Include="NexusMods.Benchmarks" />
+      <InternalsVisibleTo Include="NexusMods.DataModel.Tests" />
+      <InternalsVisibleTo Include="NexusMods.DataModel" />
     </ItemGroup>
 
 </Project>

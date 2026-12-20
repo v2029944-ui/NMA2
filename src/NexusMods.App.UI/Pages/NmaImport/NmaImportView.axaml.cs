@@ -4,6 +4,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using NexusMods.App.UI.Workbench;
+using NexusMods.Features.Updates;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Localization;
@@ -12,7 +13,7 @@ namespace NexusMods.App.UI.Pages.ModTools;
 
 public partial class NmaImportView : UserControl
 {
-    internal enum Step { Source, Pick, Confirm, Complete }
+    internal enum Step { Source, Pick, Confirm, Complete, External }
     internal Step Current { get; private set; }
     internal bool Busy => _operation != null;
     private readonly INmaImportService _service = null!;
@@ -58,6 +59,7 @@ public partial class NmaImportView : UserControl
             FolderOptions.IsVisible = CustomFolders.IsChecked == true;
             SetActions();
         };
+        HookExternal();
         BrowseSource.Click += (_, _) => UiOperation.Run(this, () => Browse(false));
         AddFolder.Click += (_, _) => UiOperation.Run(this, () => Browse(true));
         Next.Click += (_, _) => UiOperation.Run(this, () => Advance());
@@ -108,6 +110,9 @@ public partial class NmaImportView : UserControl
     private void ShowStep(Step step)
     {
         Current = step;
+        ExternalPanel.IsVisible = step == Step.External;
+        ImportTitle.Text = step == Step.External ? UiText.ExternalView : UiText.NmaImportTitle;
+        StepBar.IsVisible = Next.IsVisible = step != Step.External;
         SourcePanel.IsVisible = step == Step.Source;
         PickPanel.IsVisible = step == Step.Pick;
         ConfirmPanel.IsVisible = step == Step.Confirm;
@@ -125,7 +130,7 @@ public partial class NmaImportView : UserControl
     private void SetActions()
     {
         Body.IsEnabled = !Busy;
-        Back.IsVisible = Busy || Current is Step.Pick or Step.Confirm;
+        Back.IsVisible = Busy || Current is Step.Pick or Step.Confirm or Step.External;
         Back.Content = Busy ? UiText.Cancel : UiText.NmaImportBack;
         Next.IsEnabled = !Busy && Current switch
         {
@@ -133,6 +138,7 @@ public partial class NmaImportView : UserControl
                 (CustomFolders.IsChecked != true || Locations().Length > 0),
             Step.Pick => _mods.Any(r => r.Explicit) || _profiles.Any(r => r.Explicit),
             Step.Confirm => Acknowledge.IsChecked == true,
+            Step.External => false,
             _ => true,
         };
         Next.Content = Current switch
@@ -165,6 +171,7 @@ public partial class NmaImportView : UserControl
     private void Reset()
     {
         _filterTimer.Stop();
+        ClearExternal();
         Rows.ItemsSource = ReviewRows.ItemsSource = null;
         _mods = _profiles = _visible = [];
         _byId.Clear();

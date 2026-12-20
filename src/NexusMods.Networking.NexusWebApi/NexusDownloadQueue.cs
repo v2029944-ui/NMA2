@@ -10,7 +10,8 @@ public sealed class NexusDownloadQueue
 
     public sealed class Source
     {
-        internal Source(NXMModUrl? link, string? path) => (Link, Archive) = (link, path);
+        internal Source(NXMModUrl? link, string? path, string? fingerprint = null) => (Link, Archive, Fingerprint) = (link, path, fingerprint);
+        public string? Fingerprint { get; }
         public NXMModUrl? Link { get; }
         public string? Archive { get; }
     }
@@ -47,11 +48,11 @@ public sealed class NexusDownloadQueue
         finally { Interlocked.CompareExchange(ref _pending, null, current); }
     }
 
-    public bool SelectArchive(Request request, string path)
+    public bool SelectArchive(Request request, string path, string? fingerprint = null)
     {
         var current = Volatile.Read(ref _pending);
         return current != null && current.Request == request && !string.IsNullOrWhiteSpace(path) &&
-            current.Completion.TrySetResult(new Source(null, path));
+            current.Completion.TrySetResult(new Source(null, path, fingerprint));
     }
 
     /// <summary>Unrelated links are left to the ordinary library handler.</summary>

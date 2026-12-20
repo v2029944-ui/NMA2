@@ -1,0 +1,34 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
+        x:Class="NexusMods.App.UI.LeftMenu.Items.GameIndexDialog"
+        Title="{x:Static loc:UiText.GameReviewIndex}" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Width="800" Height="600" MinWidth="460" MinHeight="420">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="12" Margin="20">
+        <TextBlock Text="{x:Static loc:UiText.GameReviewIndex}" FontSize="21" FontWeight="SemiBold"/>
+        <ScrollViewer Grid.Row="1" MaxHeight="156" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="8" Margin="0,0,12,0">
+                <TextBlock x:Name="Versions" TextWrapping="Wrap"/>
+                <TextBlock x:Name="Counts" TextWrapping="Wrap"/>
+                <TextBlock x:Name="Message" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                <ProgressBar x:Name="Progress" IsIndeterminate="True" IsVisible="False"/>
+            </StackPanel>
+        </ScrollViewer>
+        <ListBox Grid.Row="2" x:Name="Entries" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 AutomationProperties.Name="{x:Static loc:UiText.GameReviewIndex}">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="4"/>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <CheckBox Grid.Row="3" x:Name="Verified" IsVisible="False">
+            <TextBlock Text="{x:Static loc:UiText.GameReviewIndexConsent}" TextWrapping="Wrap"/>
+        </CheckBox>
+        <WrapPanel Grid.Row="4" HorizontalAlignment="Right">
+            <Button x:Name="Rescan" Content="{x:Static loc:UiText.Rescan}" Margin="0,4,8,0"/>
+            <Button x:Name="Dismiss" Content="{x:Static loc:UiText.Close}" IsCancel="True" Margin="0,4,8,0"/>
+            <Button x:Name="Confirm" Content="{x:Static loc:UiText.GameReviewIndexApply}" IsEnabled="False" Margin="0,4,0,0"/>
+        </WrapPanel>
+    </Grid>
+</Window>

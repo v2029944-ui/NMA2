@@ -2,10 +2,16 @@ using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using DynamicData;
 using Microsoft.Extensions.DependencyInjection;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Exceptions;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.App.UI.Controls.Navigation;
+using NexusMods.App.UI.Dialog;
+using NexusMods.App.UI.Dialog.Enums;
+using NexusMods.UI.Sdk.Dialog;
+using NexusMods.UI.Sdk.Dialog.Enums;
+using NexusMods.Sdk.Localization;
 using NexusMods.App.UI.Overlays;
 using NexusMods.App.UI.Overlays.Generic.MessageBox.Ok;
 using NexusMods.App.UI.Pages.Diff.ApplyDiff;
@@ -41,6 +47,10 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
     [Reactive] public bool IsApplying { get; private set; }
 
     public ReactiveUI.ReactiveCommand<Unit, Unit> ApplyCommand { get; }
+    public ReactiveUI.ReactiveCommand<Unit, Unit> ReviewExtenderCommand { get; }
+    public ReactiveUI.ReactiveCommand<Unit, Unit> ReviewGameIndexCommand { get; }
+    [Reactive] private bool CanReviewGameIndex { get; set; }
+    public string? ExtenderName { get; }
     public ReactiveUI.ReactiveCommand<NavigationInformation, Unit> ShowApplyDiffCommand { get; }
 
     [Reactive] public bool IsProcessing { get; private set; }
@@ -62,7 +72,11 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
         var windowManager = serviceProvider.GetRequiredService<IWindowManager>();
         _gameRegistry = serviceProvider.GetRequiredService<IGameRegistry>();
 
-        _gameMetadataId = Sdk.Loadouts.Loadout.Load(_conn.Db, loadoutId).InstallationId;
+        var profile = Sdk.Loadouts.Loadout.Load(_conn.Db, loadoutId);
+        _gameMetadataId = profile.InstallationId;
+        if (ExtenderReview.Identify(profile.Game.GameId) is { } kind) ExtenderName = $"{kind} · {UiText.GameReviewExtender}";
+        ReviewExtenderCommand = ReactiveCommand.CreateFromTask(ReviewExtenderAsync);
+        ReviewGameIndexCommand = ReactiveCommand.CreateFromTask(ReviewIndexAsync, this.WhenAnyValue(vm => vm.CanReviewGameIndex));
 
         LaunchButtonViewModel = serviceProvider.GetRequiredService<ILaunchButtonViewModel>();
         LaunchButtonViewModel.LoadoutId = loadoutId;
@@ -120,6 +134,7 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
                     {
                         var (ldStatus, isProcessing, gameStatus, running, isUnmanaging) = status;
                         IsProcessing = isProcessing;
+                        CanReviewGameIndex = !isProcessing && !running && gameStatus != GameSynchronizerState.Busy && !isUnmanaging;
                         CanApply = !isProcessing
                                    && !running
                                    && gameStatus != GameSynchronizerState.Busy
@@ -157,21 +172,73 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
         );
     }
 
+    private Task ReviewIndexAsync()
+    {
+        var profile = Sdk.Loadouts.Loadout.Load(_conn.Db, _loadoutId);
+        if (!profile.IsValid() || !_gameRegistry.TryGetGameInstallation(profile, out var installation) ||
+            installation.GetGame().Synchronizer is not ALoadoutSynchronizer sync)
+        {
+            _notificationService.ShowToast(UiText.GameReviewIndexMoved, ToastNotificationVariant.Failure);
+            return Task.CompletedTask;
+        }
+        return GameIndexDialog.OpenAsync(sync, _loadoutId);
+    }
+
+    private async Task ReviewExtenderAsync()
+    {
+        var profile = Sdk.Loadouts.Loadout.Load(_conn.Db, _loadoutId);
+        if (!profile.IsValid()) return;
+        await ExtenderReview.ShowAsync(_serviceProvider, profile.InstallationInstance, launching: false).ConfigureAwait(true);
+    }
+
+    private async Task ConfirmRecoveryAsync(Sdk.Loadouts.Loadout.ReadOnly loadout, ApplyRecoveryPlan plan)
+    {
+        var text = plan.Committed
+            ? UiMessage.Format(UiText.RecoveryFinish, plan.Files)
+            : UiMessage.Format(UiText.RecoveryRollback, plan.Replacements, plan.Files);
+        var dialog = DialogFactory.CreateStandardDialog(
+            title: UiText.RecoveryReview,
+            new StandardDialogParameters { Text = text + Environment.NewLine + Environment.NewLine + plan.Examples },
+            buttonDefinitions: [DialogStandardButtons.Cancel,
+                new DialogButtonDefinition(plan.Committed ? UiText.Yes : UiText.Restore,
+                    ButtonDefinitionId.Accept, ButtonAction.Accept, ButtonStyling.Destructive)]);
+        var result = await _serviceProvider.GetRequiredService<IWindowManager>().ShowDialog(dialog, DialogWindowType.Modal).ConfigureAwait(true);
+        if (result.ButtonId != ButtonDefinitionId.Accept) return;
+        await Task.Run(() => plan.ResolveAsync(loadout)).ConfigureAwait(true);
+        _notificationService.ShowToast(UiText.RecoveryDone, ToastNotificationVariant.Success);
+    }
+
     private async Task Apply()
     {
         var loadout = Sdk.Loadouts.Loadout.Load(_conn.Db, _loadoutId);
         try
         {
-            await Task.Run(async () =>
+            if (ALoadoutSynchronizer.HasInterruptedApply(loadout.InstallationInstance))
             {
-                await _syncService.Synchronize(_loadoutId);
-            });
+                var plan = await Task.Run(() => ApplyRecoveryPlan.InspectAsync(loadout)).ConfigureAwait(true);
+                if (plan != null) await ConfirmRecoveryAsync(loadout, plan).ConfigureAwait(true);
+                return;
+            }
+            if (_syncService is IReviewedOrderService reviewed)
+            {
+                var applied = await Task.Run(() => reviewed.SynchronizeReviewedAsync(_loadoutId, PluginOrderDialog.ConfirmAsync))
+                    .ConfigureAwait(true);
+                if (!applied) return;
+            }
+            else
+            {
+                await Task.Run(() => _syncService.Synchronize(_loadoutId)).ConfigureAwait(true);
+            }
 
             _notificationService.ShowToast(Language.ToastNotification_Applied__0__successfully, ToastNotificationVariant.Success);
         }
         catch (ExecutableInUseException)
         {
             await MessageBoxOkViewModel.ShowGameAlreadyRunningError(_serviceProvider, loadout.Installation.Name);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            _notificationService.ShowToast(error.Message, ToastNotificationVariant.Failure);
         }
     }
 }

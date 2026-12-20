@@ -1,6 +1,5 @@
 using System.Buffers;
 using System.Diagnostics;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using NexusMods.Paths;
@@ -32,9 +31,68 @@ internal static class ReleaseVerifier
     {
         token.ThrowIfCancellationRequested();
         if (!Configured || !ArchiveReview.EngineAvailable) throw new InvalidOperationException("Publisher key or worker unavailable");
+        if (!LocalDownloadPath.IsDirectory(package.Parent.GetFullPath()) || !IsRegularFile(package) ||
+            !IsRegularFile(package.Parent.Combine("SHA256SUMS")) ||
+            !IsRegularFile(package.Parent.Combine("SHA256SUMS.minisig")))
+            throw new IOException("Missing or redirected release file.");
         var folder = package.Parent;
         var checksums = Utf8.GetString(LocalFiles.ReadBounded(folder.Combine("SHA256SUMS"), ManifestLimit));
         var signature = Utf8.GetString(LocalFiles.ReadBounded(folder.Combine("SHA256SUMS.minisig"), ManifestLimit));
+        var name = Path.GetFileName(package.GetFullPath());
+        var parts = name.Split('-', 3);
+        if (parts.Length != 3 || !Version.TryParse(parts[1], out var version) || !ReleaseBundle.IsDistribution(name, version))
+            throw new InvalidDataException("Unrecognized distribution filename.");
+        var expected = await AuthenticateAsync(checksums, signature, name, token).ConfigureAwait(false);
+        var input = package.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
+        await using (input.ConfigureAwait(false))
+        {
+            await ReleaseBundle.CheckBytesAsync(input, expected, token).ConfigureAwait(false);
+        }
+    }
+
+    private static bool IsRegularFile(AbsolutePath path)
+    {
+        var file = new FileInfo(path.GetFullPath());
+        return file.Exists && !file.Attributes.HasFlag(FileAttributes.ReparsePoint) && file.LinkTarget == null;
+    }
+
+    public static async Task<string> DownloadAsync(ReleaseBundle offer, Version installed, string folder, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        offer.Validate(installed);
+        if (!Configured || !ArchiveReview.EngineAvailable) throw new InvalidOperationException("Publisher key or worker unavailable");
+        ReleaseStaging.CheckDestination(offer, folder);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromMinutes(15));
+        using var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false };
+        using var client = new HttpClient(handler, disposeHandler: false);
+        client.DefaultRequestHeaders.UserAgent.Add(Sdk.ApplicationConstants.UserAgent);
+        using var checksums = new MemoryStream();
+        using var signature = new MemoryStream();
+        await offer.DownloadPartAsync(client, "SHA256SUMS", checksums, timeout.Token).ConfigureAwait(false);
+        await offer.DownloadPartAsync(client, "SHA256SUMS.minisig", signature, timeout.Token).ConfigureAwait(false);
+        var manifest = checksums.ToArray();
+        var proof = signature.ToArray();
+        var expected = await AuthenticateAsync(Utf8.GetString(manifest), Utf8.GetString(proof), offer.Name, timeout.Token).ConfigureAwait(false);
+
+        // A failed transfer never receives an executable name. The final directory appears
+        // only after the publisher proof, complete file and checksum have been verified.
+        timeout.Token.ThrowIfCancellationRequested();
+        var stage = ReleaseStaging.Create(offer, folder);
+        var payload = new FileStream(stage.Partial, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 131072, FileOptions.Asynchronous);
+        await using (payload.ConfigureAwait(false))
+        {
+            await offer.DownloadPartAsync(client, offer.Name, payload, timeout.Token).ConfigureAwait(false);
+            await payload.FlushAsync(timeout.Token).ConfigureAwait(false);
+            payload.Position = 0;
+            await ReleaseBundle.CheckBytesAsync(payload, expected, timeout.Token).ConfigureAwait(false);
+        }
+
+        return await stage.PublishAsync(manifest, proof, expected, timeout.Token).ConfigureAwait(false);
+    }
+
+    private static async Task<byte[]> AuthenticateAsync(string checksums, string signature, string name, CancellationToken token)
+    {
         var request = JsonSerializer.SerializeToUtf8Bytes(new
         {
             version = ArchiveReview.Protocol,
@@ -49,26 +107,20 @@ internal static class ReleaseVerifier
             .ConfigureAwait(false);
         if (!reply.Span.SequenceEqual("verified\n"u8)) throw new InvalidDataException("Invalid signature response");
 
-        var name = Path.GetFileName(package.GetFullPath());
-        var expected = GetChecksum(checksums, name);
-        var input = package.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
-        await using (input.ConfigureAwait(false))
-        {
-            var digest = await SHA256.HashDataAsync(input, token).ConfigureAwait(false);
-            if (!digest.AsSpan().SequenceEqual(expected)) throw new InvalidDataException("File does not match signed checksum");
-        }
+        return GetChecksum(checksums, name);
     }
 
-    private static byte[] GetChecksum(string manifest, string name)
+    internal static byte[] GetChecksum(string manifest, string name)
     {
         byte[]? result = null;
         using var reader = new StringReader(manifest);
         while (reader.ReadLine() is { } line)
         {
             if (line.Length <= 66 || !line.AsSpan(64, 2).SequenceEqual("  ") ||
-                !line.AsSpan(66).Equals(name, StringComparison.Ordinal)) continue;
-
-            if (result != null || line.AsSpan(0, 64).ContainsAnyExcept(HexDigits))
+                line.AsSpan(0, 64).ContainsAnyExcept(HexDigits) || line.AsSpan(66).ContainsAny('/', '\\', '\0'))
+                throw new InvalidDataException("Malformed checksum line");
+            if (!line.AsSpan(66).Equals(name, StringComparison.Ordinal)) continue;
+            if (result != null)
                 throw new InvalidDataException("Ambiguous or invalid checksum");
             result = Convert.FromHexString(line.AsSpan(0, 64));
         }

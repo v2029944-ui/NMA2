@@ -16,7 +16,7 @@ internal static class UpdatePlan
     {
         var selected = requested.Where(x => x.HasUpdate).DistinctBy(x => x.File.Id).ToArray();
         var targets = InstalledTargets(selected);
-        return selected.Concat(catalog.Where(x => x.HasUpdate && targets.Contains(x.Target) && x.Installations.Any()))
+        return selected.Concat(catalog.Where(x => targets.Contains(x.Target) && x.HasUpdate && x.Installations.Any()))
             .DistinctBy(x => x.File.Id).ToArray();
     }
 

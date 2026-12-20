@@ -16,6 +16,14 @@ internal static class BatchSummary
         if (changed) sections.Add(UiText.ReviewChanges);
         if (plan.Review.Notes.Count != 0) sections.Add(string.Join("\n", plan.Review.Notes));
         sections.Add(scope);
+        var transfers = choices.Where(item => item.Next == null && item.Download.HasValue).Select(item => item.Download!.Value)
+            .DistinctBy(file => file.Id).ToArray();
+        if (transfers.Length != 0)
+        {
+            var sizes = transfers.Select(file => file.Size.HasValue ? checked((long)file.Size.Value.Value) : 0L).ToArray();
+            var size = sizes.All(bytes => bytes > 0) ? ArchiveSize.Format(sizes.Sum()) : UiText.VUnknown;
+            sections.Add($"{UiMessage.Format(UiText.VTransferCount, transfers.Length)} · {size}\n{UiText.VSourceUnavailable}");
+        }
         sections.AddRange(choices.Select(x => DescribeChoice(plan, x)));
         if (plan.Snapshot) sections.Add(UiText.VBackupInfo);
         if (choices.Any(x => !x.CanReleaseAfterUpdate)) sections.Add(UiText.VProtected);

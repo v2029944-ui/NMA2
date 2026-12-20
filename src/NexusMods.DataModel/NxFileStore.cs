@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using NexusMods.DataModel.Import;
+using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Sdk.Settings;
 using NexusMods.Archives.Nx.FileProviders;
 using NexusMods.Archives.Nx.Headers;
@@ -29,8 +30,11 @@ namespace NexusMods.DataModel;
 /// <summary>
 /// A IFileStore implementation that uses the Nx format for storage.
 /// </summary>
-public class NxFileStore : IFileStore, IReadOnlyStreamSource
+public partial class NxFileStore : IFileStore, IReadOnlyStreamSource
 {
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Backing up {Count} files of {Size} in size")]
+    private static partial void LogBackup(ILogger logger, int count, Size size);
+
     private readonly AsyncFriendlyReaderWriterLock _lock = new(); // See details on struct.
     private readonly AbsolutePath[] _archiveLocations;
     private readonly ILogger<NxFileStore> _logger;
@@ -206,37 +210,45 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
 
         if (filesToBackup.Count == 0) return;
 
-        foreach (var kv in filesToBackup)
-        {
-            var (hash, (fileToBackup, _)) = kv;
-
-            var stream = await fileToBackup.StreamFactory.GetStreamAsync();
-            filesToBackup[hash] = (fileToBackup, stream);
-
-            builder.AddFile(stream, new AddFileParams
-            {
-                RelativePath = fileToBackup.Hash.ToHex(),
-            });
-        }
-
-        _logger.LogDebug("Backing up {Count} files of {Size} in size", filesToBackup.Count, filesToBackup.Sum(kv => kv.Value.Item1.Size));
-        var guid = Guid.NewGuid();
-        var id = guid.ToString();
-        var outputPath = _archiveLocations.First().Combine(id).AppendExtension(KnownExtensions.Tmp);
-
-        await using (var outputStream = outputPath.Create())
-        {
-            builder.WithOutput(outputStream);
-            builder.Build();
-        }
-
-        foreach (var kv in filesToBackup)
-        {
-            await kv.Value.Item2.DisposeAsync();
-        }
-
+        var outputPath = _archiveLocations.First().Combine(Guid.NewGuid().ToString()).AppendExtension(KnownExtensions.Tmp);
         var finalPath = outputPath.ReplaceExtension(KnownExtensions.Nx);
-        await outputPath.MoveToAsync(finalPath, token: token);
+        ApplyFiles.CheckVolumes(filesToBackup.Values.Select(item => (outputPath, item.Item1.Size.Value)));
+        var created = false;
+        try
+        {
+            foreach (var kv in filesToBackup)
+            {
+                token.ThrowIfCancellationRequested();
+                var (hash, (fileToBackup, _)) = kv;
+                var stream = await fileToBackup.StreamFactory.GetStreamAsync().ConfigureAwait(false);
+                filesToBackup[hash] = (fileToBackup, stream);
+                builder.AddFile(stream, new AddFileParams
+                {
+                    RelativePath = fileToBackup.Hash.ToHex(),
+                });
+            }
+
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                var totalSize = filesToBackup.Sum(kv => kv.Value.Item1.Size);
+                LogBackup(_logger, filesToBackup.Count, totalSize);
+            }
+            var outputStream = outputPath.Open(FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+            await using (outputStream.ConfigureAwait(false))
+            {
+                created = true;
+                builder.WithOutput(outputStream);
+                builder.Build();
+            }
+            token.ThrowIfCancellationRequested();
+            await outputPath.MoveToAsync(finalPath, token: token).ConfigureAwait(false);
+            created = false;
+        }
+        finally
+        {
+            foreach (var item in filesToBackup.Values) await item.Item2.DisposeAsync().ConfigureAwait(false);
+            if (created && outputPath.FileExists) outputPath.Delete();
+        }
 
         AddArchiveToCache(finalPath, filesToBackup);
     }
@@ -308,14 +320,14 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
 
             // Make all output providers.
             var toExtract = GC.AllocateUninitializedArray<IOutputDataProvider>(group.Value.Count);
-            Parallel.For(0, group.Value.Count, x =>
-            {
-                var entry = group.Value[x];
-                toExtract[x] = new OutputFileProvider(entry.Dest.Parent.GetFullPath(), entry.Dest.FileName, entry.FileEntry);
-            });
-
             try
             {
+                Parallel.For(0, group.Value.Count, x =>
+                {
+                    var entry = group.Value[x];
+                    toExtract[x] = new OutputFileProvider(entry.Dest.Parent.GetFullPath(), entry.Dest.FileName, entry.FileEntry);
+                });
+
                 unpacker.ExtractFiles(toExtract, new UnpackerSettings());
             }
             catch (Exception e)
@@ -323,10 +335,9 @@ public class NxFileStore : IFileStore, IReadOnlyStreamSource
                 _logger.LogError(e, "Failed to extract files");
                 throw;
             }
-
-            foreach (var toDispose in toExtract)
+            finally
             {
-                toDispose.Dispose();
+                foreach (var output in toExtract) output?.Dispose();
             }
         }
     }

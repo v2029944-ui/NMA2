@@ -10,7 +10,7 @@ using NexusMods.Sdk.Settings;
 
 namespace NexusMods.Backend.Process;
 
-internal class ProcessRunner : IProcessRunner
+internal partial class ProcessRunner : IProcessRunner
 {
     private readonly ILogger _logger;
     private readonly IFileSystem _fileSystem;
@@ -110,46 +110,35 @@ internal class ProcessRunner : IProcessRunner
             .WithStandardErrorPipe(mergedStdErrPipe);
     }
 
-    public Task RunAsync(System.Diagnostics.Process process, CancellationToken cancellationToken = default)
+    [LoggerMessage(Level = LogLevel.Information, Message = "Executing process `{Process}`")]
+    private static partial void LogProcessStart(ILogger logger, string process);
+
+    public async Task RunAsync(System.Diagnostics.Process process, CancellationToken cancellationToken = default)
     {
-        var tcs = new TaskCompletionSource();
+        ArgumentNullException.ThrowIfNull(process);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_logger.IsEnabled(LogLevel.Information)) LogProcessStart(_logger, process.StartInfo.FileName);
+        if (!process.Start()) throw new InvalidOperationException("No process was started.");
 
-        process.EnableRaisingEvents = true;
-        var hasExited = false;
-
-        process.Exited += (_, _) =>
-        {
-            hasExited = true;
-            tcs.SetResult();
-            process.Dispose();
-        };
-        
-        cancellationToken.Register(() =>
-        {
-            if (hasExited) return;
-            try
-            {
-                _logger.LogInformation("Killing process `{Process}`", process.StartInfo.FileName);
-                process.Kill();
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Failed to kill process `{Process}`", process.StartInfo.FileName);
-                tcs.SetException(e);
-            }
-        });
-
+        // The caller owns this instance and may need ExitCode after the await.
+        // WaitForExitAsync removes its cancellation registration on completion.
         try
         {
-            _logger.LogInformation("Executing process `{Process}`", process.StartInfo.FileName);
-            process.Start();
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception e)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            _logger.LogError(e, "Failed to start process `{Process}`", process.StartInfo.FileName);
-            tcs.SetException(e);
-        }
+            try
+            {
+                if (!process.HasExited) process.Kill(entireProcessTree: false);
+            }
+            catch (Exception error) when ((error is InvalidOperationException or System.ComponentModel.Win32Exception) && process.HasExited)
+            {
+                // The child exited between HasExited and Kill.
+            }
 
-        return tcs.Task; 
+            await process.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15), CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
     }
 }

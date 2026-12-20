@@ -1302,7 +1302,7 @@
     <data name="RedOrderRules" xml:space="preserve"><value>Cyberpunk 2077 REDmod yükleme sırası – ilk yüklenen mod önceliklidir</value></data>
     <data name="RedOrderTitle" xml:space="preserve"><value>REDmod yükleme sırası</value></data>
     <data name="Refresh" xml:space="preserve"><value>Yenile</value></data>
-    <data name="ReleaseNotes" xml:space="preserve"><value># v0.5.3&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Sağlık denetimi yalnızca geçerli profil denetlendikten sonra başarı bildirir. Hata durumunda yeniden deneyebilirsiniz.&#x0a;- Profil, dosya veya kural değişirse toplu güncelleme yeniden onay ister. Kapatılan sayfalar olay aboneliklerini sonlandırır.&#x0a;- Dosyadaki ayarları veya profili onaylamadan önce gözden geçirin. Mod arşivleri ve oyun kayıtları dosyaya dahil edilmez.&#x0a;&#x0a;# v0.5.2&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- NMA2 kayıtlı oturumu yeniden denetler ve Nexus istek sınırına uyar.&#x0a;&#x0a;# v0.3.0&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Kişisel Nexus Mods anahtarınızı bağlayıp aboneliğinizi kontrol edin.&#x0a;- Düzenlenebilir profillerde tek bir modu veya birden fazla modu güncelleyin.&#x0a;- Güncelleme öncesi isteğe bağlı geri yükleme noktaları oluşturun veya kullanılmayan kütüphane kopyalarını otomatik kaldırın.&#x0a;- Free ile tarayıcıda onayladıktan sonra devam edin, Premium ile doğrudan indirin.&#x0a;- NMA2 açıkken belirlenen aralıklarla güncellemeleri denetleyin.&#x0a;</value></data>
+    <data name="ReleaseNotes" xml:space="preserve"><value># v0.5.4&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Yarım kalan bir işlemden sonra kurtarma planını inceleyebilirsiniz. Dosyalar değişmişse NMA2 işlemi durdurur ve dosyaları korur.&#x0a;- Güncellemeden önce ilgili modları ve koleksiyondaki değişiklikleri inceleyin. Eklenti sırasını kontrol edebilir ve dosya önceliklerini değiştirebilirsiniz.&#x0a;- MO2 ve Vortex önizlemeleri salt okunurdur. Destek raporunu dışa aktarmadan önce bölümleri seçin ve içeriği kontrol edin.&#x0a;&#x0a;# v0.5.3&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Sağlık denetimi yalnızca geçerli profil denetlendikten sonra başarı bildirir. Hata durumunda yeniden deneyebilirsiniz.&#x0a;- Profil, dosya veya kural değişirse toplu güncelleme yeniden onay ister. Kapatılan sayfalar olay aboneliklerini sonlandırır.&#x0a;- Dosyadaki ayarları veya profili onaylamadan önce gözden geçirin. Mod arşivleri ve oyun kayıtları dosyaya dahil edilmez.&#x0a;&#x0a;# v0.5.2&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- NMA2 kayıtlı oturumu yeniden denetler ve Nexus istek sınırına uyar.&#x0a;&#x0a;# v0.3.0&#x0a;&#x0a;## NMA2&#x0a;&#x0a;- Kişisel Nexus Mods anahtarınızı bağlayıp aboneliğinizi kontrol edin.&#x0a;- Düzenlenebilir profillerde tek bir modu veya birden fazla modu güncelleyin.&#x0a;- Güncelleme öncesi isteğe bağlı geri yükleme noktaları oluşturun veya kullanılmayan kütüphane kopyalarını otomatik kaldırın.&#x0a;- Free ile tarayıcıda onayladıktan sonra devam edin, Premium ile doğrudan indirin.&#x0a;- NMA2 açıkken belirlenen aralıklarla güncellemeleri denetleyin.&#x0a;</value></data>
     <data name="RemovalDetails" xml:space="preserve"><value>Seçili modlar şuradan kaldırılacak:&#x0a;&#x0a;{0}&#x0a;&#x0a;✓ Modlar kütüphanenizde kalır&#x0a;✓ İstediğiniz zaman yeniden kurabilirsiniz</value></data>
     <data name="RemoveArchive" xml:space="preserve"><value>Kuyruktan kaldır</value></data>
     <data name="RemoveGameOverlayViewCancelButton" xml:space="preserve"><value>İptal</value><comment>Original key: RemoveGameOverlayView_CancelButton</comment></data>
@@ -1606,4 +1606,131 @@
     <data name="WorksLocally" xml:space="preserve"><value>NMA2 neleri denetler</value></data>
     <data name="XboxSupported" xml:space="preserve"><value>Xbox destekleniyor</value></data>
     <data name="Yes" xml:space="preserve"><value>Evet</value></data>
+    <data name="DatabaseVersionUnsupported" xml:space="preserve"><value>Kitaplık şeması {0} desteklenmiyor. Bu sürüm en fazla {1} sürümünü destekler. Uyumlu bir NMA2 sürümü kullanın.</value></data>
+    <data name="ApplySpace" xml:space="preserve"><value>{0} üzerinde yeterli alan yok. Profil için {1} gerekli, {2} kullanılabilir. Yer açıp tekrar deneyin.</value></data>
+    <data name="ApplyBusy" xml:space="preserve"><value>Bu kurulumda başka bir işlem yapılıyor. Bitmesini bekleyip profili yenileyin.</value></data>
+    <data name="ApplyReadFailed" xml:space="preserve"><value>{0} üzerindeki dosyalar doğrulanamadı. Diski ve erişim izinlerini kontrol edip yeniden deneyin.</value></data>
+    <data name="ApplyInterrupted" xml:space="preserve"><value>Önceki işlem yarıda kaldı. Her iki dosya sürümünü saklayıp {0} konumundaki kurtarma kaydını inceleyin.</value></data>
+    <data name="ApplyChangedOriginal" xml:space="preserve"><value>Bir mod etkinken {0} oyun dosyası değişti. Değişiklikleri uygulamadan önce bir kopyasını kaydedin ve oyun sürümünü kontrol edin.</value></data>
+    <data name="DatabaseReadFailed" xml:space="preserve"><value>Kütüphane veritabanı okunamadı. Yeniden denemeden önce özgün dosyaları saklayın ve yedeği doğrulayın.</value></data>
+    <data name="RecoveryInvalid" xml:space="preserve"><value>Kurtarma doğrulanamadı. Günlüğü ve her iki dosya sürümünü saklayın.</value></data>
+    <data name="RecoveryReview" xml:space="preserve"><value>Profil uygulaması kesintiye uğradı</value></data>
+    <data name="RecoveryRollback" xml:space="preserve"><value>Veritabanı değişmedi. {1} dosyadan {0} tanesi geri yüklensin ve doğrulanmış geçici kopyalar silinsin mi?</value></data>
+    <data name="RecoveryFinish" xml:space="preserve"><value>Veritabanı ve {0} dosya eşleşiyor. Doğrulanmış geçici kopyalar silinsin ve günlük kapatılsın mı?</value></data>
+    <data name="RecoveryDone" xml:space="preserve"><value>Kurtarma tamamlandı. Yeniden uygulamadan önce profili kontrol edin.</value></data>
+    <data name="VSearchFolder" xml:space="preserve"><value>Klasörde bul</value></data>
+    <data name="VUseCandidate" xml:space="preserve"><value>Bu arşivi kullan</value></data>
+    <data name="VChooseMatch" xml:space="preserve"><value>Tek bir eşleşme bulunamadı. Arşivi elle seçin.</value></data>
+    <data name="VSourceUnavailable" xml:space="preserve"><value>Kaynak sağlama toplamı yok.</value></data>
+    <data name="VTransferCount" xml:space="preserve"><value>Kitaplığa eklenecek dosya sayısı · {0}</value></data>
+    <data name="VChangeNamed" xml:space="preserve"><value>{0} · {1}, {2} sürümünden {3} sürümüne</value></data>
+    <data name="VRemoveNamed" xml:space="preserve"><value>{0} sürüm {1} kitaplıktan kaldırılsın</value></data>
+    <data name="ManagerFetchPackage" xml:space="preserve"><value>İndir ve doğrula</value></data>
+    <data name="ManagerStableRelease" xml:space="preserve"><value>Kararlı sürüm · {0} · {1}</value></data>
+    <data name="ManagerBadProof" xml:space="preserve"><value>İmza veya bildirim geçersiz. Paketi yüklemeyin.</value></data>
+    <data name="ManagerDamagedPackage" xml:space="preserve"><value>Dosya imzalı sağlama toplamıyla eşleşmiyor. Yeniden indirin.</value></data>
+    <data name="ManagerSavedPackage" xml:space="preserve"><value>Paket doğrulandı ve {0} konumuna kaydedildi. Kurulum başlatılmadı.</value></data>
+    <data name="ManagerMissingProof" xml:space="preserve"><value>İmza veya bildirim eksik ya da belirsiz. Uygulama içinden indirme kullanılamıyor.</value></data>
+    <data name="ExternalView" xml:space="preserve"><value>Salt okunur önizleme</value></data>
+    <data name="ExternalSource" xml:space="preserve"><value>MO2 örnek klasörünü veya Vortex dağıtım JSON dosyasını seçin. Dosyalar ve profiller yerinde kalır.</value></data>
+    <data name="ExternalMO" xml:space="preserve"><value>MO2 · modlist.txt sırası. Kimlikler üst veriden alınır. Elle değişiklikleri, sanal yolları ve eklenti sırasını ayrıca denetleyin.</value></data>
+    <data name="ExternalVX" xml:space="preserve"><value>Vortex · Dağıtılan dosya sayıları. Profiller, devre dışı modlar, arşivler ve yükleme kuralları bilinmiyor.</value></data>
+    <data name="ExternalIds" xml:space="preserve"><value>Oyun, mod ve dosya kimlikleri eşleşiyor</value></data>
+    <data name="ExternalMany" xml:space="preserve"><value>Birden fazla aday</value></data>
+    <data name="ExternalAbsent" xml:space="preserve"><value>Kaynak arşivi yok</value></data>
+    <data name="ExternalUnsupported" xml:space="preserve"><value>Biçim veya kayıt desteklenmiyor</value></data>
+    <data name="ExternalDecide" xml:space="preserve"><value>İnceleme gerekli</value></data>
+    <data name="ExternalDivider" xml:space="preserve"><value>Ayırıcı</value></data>
+    <data name="ExternalGenerated" xml:space="preserve"><value>Birleştirilen dosyalar</value></data>
+    <data name="ExternalDeployed" xml:space="preserve"><value>Dağıtılan dosyalar</value></data>
+    <data name="ExternalOff" xml:space="preserve"><value>Devre dışı</value></data>
+    <data name="ExternalOn" xml:space="preserve"><value>Etkin</value></data>
+    <data name="ReviewUiAlways" xml:space="preserve"><value>Kaydetmeden veya kopyalamadan önce raporu inceleyin. Uygulama, sistem ve .NET sürümleri özette kalır. Özel bilgiler daima filtrelenir. Hiçbir şey gönderilmez.</value></data>
+    <data name="ReviewUiSample" xml:space="preserve"><value>Filtrelenen bölümlerin önizlemesi</value></data>
+    <data name="ReviewUiDrivers" xml:space="preserve"><value>Ekran sürücüsü sürümleri</value></data>
+    <data name="ReviewUiProfiles" xml:space="preserve"><value>Oyunlar, profil ve anlık görüntü sayıları</value></data>
+    <data name="ReviewUiError" xml:space="preserve"><value>Hata türü ve uygulama çağrıları</value></data>
+    <data name="ReviewUiBuild" xml:space="preserve"><value>Derleme sürümleri ve sağlama toplamları</value></data>
+    <data name="ReviewUiEvents" xml:space="preserve"><value>Yalnızca zaman, düzey ve bileşen içeren günlük kayıtları</value></data>
+    <data name="ReviewUiDenied" xml:space="preserve"><value>Erişim reddedildi. İzinleri kontrol edin veya başka bir klasör seçin.</value></data>
+    <data name="ReviewUiNetwork" xml:space="preserve"><value>İstek başarısız oldu. Bağlantınızı kontrol edip yeniden deneyin.</value></data>
+    <data name="ReviewUiData" xml:space="preserve"><value>Veriler geçersiz. Yeniden denemeden önce kaynağı kontrol edin.</value></data>
+    <data name="ReviewUiRetry" xml:space="preserve"><value>Bu durum tekrarlanırsa tanılama raporu kaydedin.</value></data>
+    <data name="ReviewUiVersionKeys" xml:space="preserve"><value>Boşluk kapağı, Enter ayrıntıları açar. Ctrl+Enter güncellemeyi, Delete kitaplıktan kaldırmayı gözden geçirir.</value></data>
+    <data name="ReviewUiPosition" xml:space="preserve"><value>Liste sırası</value></data>
+    <data name="ReviewUiManual" xml:space="preserve"><value>Elle kurulum talimatları değişti</value></data>
+    <data name="ReviewUiPatches" xml:space="preserve"><value>Yamalar veya dosyalar değişti</value></data>
+    <data name="ReviewUiFomod" xml:space="preserve"><value>FOMOD seçenekleri değişti</value></data>
+    <data name="ReviewUiRenamed" xml:space="preserve"><value>Yeniden adlandırılanlar</value></data>
+    <data name="ReviewUiBefore" xml:space="preserve"><value>önce</value></data>
+    <data name="ReviewUiAfter" xml:space="preserve"><value>sonra</value></data>
+    <data name="ReviewUiAdvisory" xml:space="preserve"><value>yalnızca bilgi</value></data>
+    <data name="ReviewUiAdded" xml:space="preserve"><value>Eklenenler</value></data>
+    <data name="ReviewUiRemoved" xml:space="preserve"><value>Sürümden kaldırılanlar</value></data>
+    <data name="ReviewUiUpdated" xml:space="preserve"><value>Değişenler</value></data>
+    <data name="ReviewUiUnchanged" xml:space="preserve"><value>Listede değişmeyenler</value></data>
+    <data name="ReviewUiUncertain" xml:space="preserve"><value>Eşleşme belirsiz. Kimlik yok veya birden fazla dosya eşleşiyor.</value></data>
+    <data name="ReviewUiRules" xml:space="preserve"><value>Çakışma ve öncelik kurallarındaki değişiklikler</value></data>
+    <data name="ReviewUiCompare" xml:space="preserve"><value>Sürümleri karşılaştır</value></data>
+    <data name="ReviewUiOpenTarget" xml:space="preserve"><value>Sürümü aç</value></data>
+    <data name="ReviewUiSaved" xml:space="preserve"><value>Yerel kayıt</value></data>
+    <data name="ReviewUiCompareNotice" xml:space="preserve"><value>Kayıtlı listeler karşılaştırılır. Sıralama yerel önceliklerden farklı olabilir. Sürümü açmak modları ve elle yapılan değişiklikleri korur.</value></data>
+    <data name="ReviewUiSingleRevision" xml:space="preserve"><value>Bir sürüm kayıtlı. İçeriği gösteriliyor.</value></data>
+    <data name="ReviewUiReviewTarget" xml:space="preserve"><value>{0} sürümünü incele</value></data>
+    <data name="GameReviewOrderTitle" xml:space="preserve"><value>Eklenti yükleme sırası</value></data>
+    <data name="GameReviewPositions" xml:space="preserve"><value>Mevcut → Planlanan · plugins.txt içindeki etkin girdiler. Ana dosyalar ve bağımlılıklar, profil önceliklerinden önce gelir. Kayıt çakışmaları denetlenmez.</value></data>
+    <data name="GameReviewGuide" xml:space="preserve"><value>LOOT ile harici denetim</value></data>
+    <data name="GameReviewGuideText" xml:space="preserve"><value>Listeyi korumak için iptal edin. Aynı oyun sürümü için LOOT’u ayrıca çalıştırın ve kurulu eklenti uyarılarını inceleyin. Değişiklikten sonra LOOT’u kapatıp önizlemeyi yeniden açın. LOOT kuralları içe aktarılmaz. Dosya çakışmaları ayrı çözülür.</value></data>
+    <data name="GameReviewApply" xml:space="preserve"><value>Profili uygula</value></data>
+    <data name="GameReviewExternal" xml:space="preserve"><value>Harici girdi korunuyor</value></data>
+    <data name="GameReviewRemoved" xml:space="preserve"><value>plugins.txt listesinden çıkarıldı</value></data>
+    <data name="GameReviewMaster" xml:space="preserve"><value>Ana dosya</value></data>
+    <data name="GameReviewExtender" xml:space="preserve"><value>Uyumluluk</value></data>
+    <data name="GameReviewMissing" xml:space="preserve"><value>Yüklü değil. Yalnızca bazı modlar gerektirir. Elle kurmadan önce resmî sitede oyun sürümünü doğrulayın.</value></data>
+    <data name="GameReviewCompatible" xml:space="preserve"><value>Sürümler uyumlu. İmzalar ve üçüncü taraf eklentileri denetlenmedi.</value></data>
+    <data name="GameReviewMismatch" xml:space="preserve"><value>Uyumsuz. Başlatmadan önce oyunun sürümünü ve derlemesini doğrulayın. Elle değiştirmeden önce dosyaları yedekleyin.</value></data>
+    <data name="GameReviewUnknown" xml:space="preserve"><value>Bilinmiyor. Oyun sürümünü, yükleyiciyi ve DLL dosyasını resmî kaynakla karşılaştırın. Dosya adı tek başına yeterli değil.</value></data>
+    <data name="GameReviewExpected" xml:space="preserve"><value>Listedeki sürüm</value></data>
+    <data name="GameReviewBg" xml:space="preserve"><value>DWrite.dll güncelleyici olabilir. Etkin BG3SE sürümünü doğrulamaz. Yama 5 veya sonrası gerekir.</value></data>
+    <data name="GameReviewData" xml:space="preserve"><value>Uyumluluk bilgileri</value></data>
+    <data name="GameReviewLaunch" xml:space="preserve"><value>Yine de başlat</value></data>
+    <data name="GameReviewImplicit" xml:space="preserve"><value>Oyun otomatik yükler</value></data>
+    <data name="GameReviewUnreadable" xml:space="preserve"><value>Harici girdi korunuyor. Başlık okunamadı, bağımlılıklar doğrulanmadı.</value></data>
+    <data name="GameReviewBeforeMaster" xml:space="preserve"><value>Harici {0} eklentisi önce {1} yüklenmesini gerektirir. İkisini de bu profilden yönetin veya {0} eklentisini diğer yöneticide devre dışı bırakıp yeniden denetleyin.</value></data>
+    <data name="GameReviewBlocked" xml:space="preserve"><value>Sıralamayı uygulamadan önce {0} dosyasını kontrol edin veya devre dışı bırakın.</value></data>
+    <data name="GameReviewCompare" xml:space="preserve"><value>Arşivi karşılaştır…</value></data>
+    <data name="GameReviewComparePrompt" xml:space="preserve"><value>Kimlikleri eşleşen satırı ve boyut ile SHA-256 karşılaştırması için başka bir yerel arşiv seçin.</value></data>
+    <data name="GameReviewEqual" xml:space="preserve"><value>Boyut ve SHA-256 seçilen dosyayla tam eşleşiyor. Kaynak doğrulanmadı.</value></data>
+    <data name="GameReviewDifferent" xml:space="preserve"><value>Arşiv ve seçilen dosyanın boyutu veya SHA-256 değeri farklı.</value></data>
+    <data name="GameReviewCompareFailed" xml:space="preserve"><value>Karşılaştırma başarısız. Önizlemeyi yenileyip başka bir yerel ZIP veya 7z arşivi seçin.</value></data>
+    <data name="GameReviewIncomplete" xml:space="preserve"><value>MO2 indirmesini kontrol edin. Gizli, eksik veya durumu bilinmiyor.</value></data>
+    <data name="RecoveryFragments" xml:space="preserve"><value>Eksik dosyalar ({0}) asıllarının yanında .tmp.incomplete son ekiyle saklanacak.</value></data>
+    <data name="ReviewUiPriorityKeys" xml:space="preserve"><value>Bir mod seçip Alt+↑ veya Alt+↓ ile taşıyın. Ctrl+Z son taşımayı geri alır.</value></data>
+    <data name="ReviewUiUndoPriority" xml:space="preserve"><value>Taşımayı geri al</value></data>
+    <data name="ReviewUiPriorityRestored" xml:space="preserve"><value>Önceki öncelikler geri yüklendi.</value></data>
+    <data name="ReviewUiPriorityApplied" xml:space="preserve"><value>Öncelikler güncellendi. Her çakışmada hangi modun kazandığını görmek için dosya listesini açın.</value></data>
+    <data name="ReviewUiPriorityTie" xml:space="preserve"><value>Birkaç dosya aynı en yüksek önceliğe sahip. Seçimi netleştirmek için farklı öncelikler belirleyin.</value></data>
+    <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Öncelik 0 · salt okunur</value></data>
+    <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Yerel profil değişikliği · modlardan önceliklidir</value></data>
+    <data name="ReviewUiOrderTie" xml:space="preserve"><value>Öncelikler eşitse önce büyük grup kimliği, ardından büyük dosya kimliği kazanır.</value></data>
+    <data name="GameReviewIndexStale" xml:space="preserve"><value>Oyun, profil veya bildirim değişti. Yeniden tarayın.</value></data>
+    <data name="GameReviewIndexMoved" xml:space="preserve"><value>Kurulum taşındı veya kullanılamıyor. Oyun klasörünü kontrol edin.</value></data>
+    <data name="GameReviewIndexBlocked" xml:space="preserve"><value>Doğrulanmamış dosyalar var. Oyunu mağazadan onarıp yeniden tarayın.</value></data>
+    <data name="GameReviewIndexAmbiguous" xml:space="preserve"><value>Bildirimde çelişen özetler var. Dizin değişmedi.</value></data>
+    <data name="GameReviewIndex" xml:space="preserve"><value>Oyun dosya dizini</value></data>
+    <data name="GameReviewIndexVersion" xml:space="preserve"><value>Dizindeki sürüm → algılanan sürüm</value></data>
+    <data name="GameReviewIndexScan" xml:space="preserve"><value>Oyun dosyaları okunuyor ve tam özetler denetleniyor…</value></data>
+    <data name="GameReviewIndexManifest" xml:space="preserve"><value>Mağaza bildirimiyle eşleşiyor</value></data>
+    <data name="GameReviewIndexLocal" xml:space="preserve"><value>Yalnızca yerel tarama</value></data>
+    <data name="GameReviewIndexUnknown" xml:space="preserve"><value>Kaynak bilinmiyor</value></data>
+    <data name="GameReviewIndexOwned" xml:space="preserve"><value>Profil yolu</value></data>
+    <data name="GameReviewIndexChanged" xml:space="preserve"><value>Değişti</value></data>
+    <data name="GameReviewIndexRemoved" xml:space="preserve"><value>Diskte yok</value></data>
+    <data name="GameReviewIndexUnchanged" xml:space="preserve"><value>Değişmedi</value></data>
+    <data name="GameReviewIndexActive" xml:space="preserve"><value>Etkin profil oyun dosyalarını değiştirebilir. Dizini güncellemeden önce profili devre dışı bırakın.</value></data>
+    <data name="GameReviewIndexNoStore" xml:space="preserve"><value>Bu sürümün yerel bildirimi yok. Yerel tarama özgün dosyaları doğrulayamaz.</value></data>
+    <data name="GameReviewIndexReady" xml:space="preserve"><value>Dosyalar mağaza bildirimiyle eşleşiyor. Dizin güncellemesi oyun dosyalarını değiştirmez.</value></data>
+    <data name="GameReviewIndexConsent" xml:space="preserve"><value>Bu kurulumu mağazadan onardım veya doğruladım</value></data>
+    <data name="GameReviewIndexApply" xml:space="preserve"><value>Dizini güncelle</value></data>
+    <data name="GameReviewIndexSuccess" xml:space="preserve"><value>Oyun dosya dizini güncellendi.</value></data>
 </root>

@@ -132,6 +132,9 @@
                                 <StackPanel>
                                     <TextBlock x:Name="Title" Text="{x:Static loc:UiText.CollectionDownloadTitle}" />
                                     <TextBlock x:Name="CollectionName" />
+                                    <Button x:Name="ReviewRevisions" IsVisible="False" Click="ReviewSaved"
+                                            Margin="0,4,0,0" Padding="8,4" HorizontalAlignment="Left"
+                                            Content="{x:Static loc:UiText.ReviewUiCompare}" />
                                 </StackPanel>
                             </DockPanel>
 

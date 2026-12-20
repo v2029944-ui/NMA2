@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.App.UI.Settings;
+using NexusMods.Features.Updates;
 using NexusMods.Networking.GitHub;
 using NexusMods.Networking.GitHub.DTOs;
 using NexusMods.Paths;
@@ -15,6 +16,7 @@ public sealed class UpdateChecker(IServiceProvider services)
     private const string Repository = "NMA2";
     private const string Releases = "https://github.com/" + Organization + "/" + Repository + "/releases/";
     private readonly Lock _gate = new();
+    internal ReleaseBundle? LatestPackage { get; private set; }
 
     public static bool ShouldCheckForUpdate() => ShouldCheckForUpdate(ApplicationConstants.Version, ApplicationConstants.InstallationMethod);
 
@@ -32,10 +34,7 @@ public sealed class UpdateChecker(IServiceProvider services)
 
     internal static bool IsDistribution(string name, Version version)
     {
-        var prefix = $"NMA2-{version.ToString(3)}-";
-        return name.StartsWith(prefix, StringComparison.Ordinal) &&
-               name[prefix.Length..] is "win-x64-selfcontained.zip" or "win-x64-framework-dependent.zip" or
-                   "linux-x64.zip" or "linux-x64.AppImage";
+        return ReleaseBundle.IsDistribution(name, version);
     }
 
     internal bool ReserveCheck(ISettingsManager settings, DateTimeOffset now)
@@ -77,6 +76,17 @@ public sealed class UpdateChecker(IServiceProvider services)
                 !TryGetMatchingReleaseAsset(item, os, installationMethod, out _)) continue;
             latest = version;
             result = item;
+        }
+        LatestPackage = null;
+        if (result != null && TryGetMatchingReleaseAsset(result, os, installationMethod, out var asset))
+        {
+            bool Unique(string name) =>
+                result.Assets.Count(a => string.Equals(a?.Name, name, StringComparison.Ordinal)) == 1 &&
+                result.Assets.Any(a => a is { State: "uploaded", Size: > 0 } && string.Equals(a.Name, name, StringComparison.Ordinal));
+            var notes = (result.Body ?? string.Empty).Trim();
+            LatestPackage = new ReleaseBundle(latest, asset.Name, asset.Size,
+                notes.Length <= 2048 ? notes : notes[..2048] + "…",
+                Unique(asset.Name) && Unique("SHA256SUMS") && Unique("SHA256SUMS.minisig"));
         }
         services.GetRequiredService<ISettingsManager>().Update<UpdaterSettings>(old => old with
         {

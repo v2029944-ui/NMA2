@@ -110,8 +110,12 @@ try {
         $session = "$PSScriptRoot/linux-tests/session.sh"
         $accountTests = 'tests/Networking/NexusMods.Networking.NexusWebApi.Tests/NexusMods.Networking.NexusWebApi.Tests.csproj'
         $suites = [ordered]@{
-            'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' = 'SelfTestStartupTests|NmaImportTests|NmaImportWindowTests|ImportSearchTests|NexusAccountTests|ArchiveReviewTests|ApplicationReleaseTests|ReleaseVariantTests|NxmPreferencesTests|LocalizedSizeTests|UpdateCheckerTests|SupportExportTests|SupportReportTests|DownloadRecoveryTests|ReleaseJourneyTests|ButtonTemplateTests|NavigationViewTests|ColumnCellTests|TreeGridLifetimeTests|ActiveGridTests|CollectionActivationTests|CollectionContentsTests|CollectionVersionTests|CollectionManifestTests|ThemeScopeTests|ScopedViewStylesTests|RowToggleTests|CollectionMenuLifetimeTests|CollectionRemovalTests|CollectionRemovalUiTests|LiveQueryLifetimeTests|WorkspaceOrientationTests|RowStyleTests|CleanupRevalidationTests|UnrelatedCleanupTests|SyncTreeSnapshotTests|HashSnapshotTests|JobObservationTests|PictogramTests|LibraryMenuTests|LocalThumbnailTests|ArtworkRevisionTests'
+            'tests/NexusMods.Features.Updates.Tests/NexusMods.Features.Updates.Tests.csproj' = 'BrowserArchiveTests|PipeExchangeTests|ReleaseBundleTests|ExternalProfilePreviewTests|CompanionReviewTests|ReleaseStagingTests|ExternalArchiveMatchTests|ExternalOriginConflictTests|CompanionReachabilityTests'
+            'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' = 'SelfTestStartupTests|NmaImportTests|NmaImportWindowTests|ImportSearchTests|NexusAccountTests|ArchiveReviewTests|ChunkedStreamLifetimeTests|RuntimeDependencyLifetimeTests|ProcessOwnershipTests|LegacyResourceLifetimeTests|SubscriptionCloseTests|ReviewWorkerTests|ApplicationReleaseTests|ReleaseVariantTests|NxmPreferencesTests|LocalizedSizeTests|SizeSearchTests|TextFilter_ShouldMatchPartialSizeText|UpdateCheckerTests|SupportExportTests|SupportReportTests|DownloadRecoveryTests|ReleaseJourneyTests|ButtonTemplateTests|NavigationViewTests|ColumnCellTests|TreeGridLifetimeTests|ActiveGridTests|CollectionActivationTests|CollectionContentsTests|CollectionVersionTests|CollectionManifestTests|ThemeScopeTests|ScopedViewStylesTests|RowToggleTests|CollectionMenuLifetimeTests|CollectionRemovalTests|CollectionRemovalUiTests|LiveQueryLifetimeTests|WorkspaceOrientationTests|RowStyleTests|CleanupRevalidationTests|UnrelatedCleanupTests|SyncTreeSnapshotTests|HashSnapshotTests|JobObservationTests|PictogramTests|LibraryMenuTests|LocalThumbnailTests|ArtworkRevisionTests'
             'tests/NexusMods.Library.Tests/NexusMods.Library.Tests.csproj' = 'DownloadsServiceTests'
+            'tests/NexusMods.DataModel.Tests/NexusMods.DataModel.Tests.csproj' = 'SynchronizerRuleTests|ApplyProtectionTests|ApplyResolutionTests|DependencyCommandOrderTests|DependencyQueryContractTests|ApplyPreparationTests|FragmentVerificationTests|ApplyRecoveryTests|ChangedGameOriginalTests'
+            'tests/NexusMods.DataModel.SchemaVersions.Tests/NexusMods.DataModel.SchemaVersions.Tests.csproj' = 'DatabaseOpenTests|FutureSchemaTests|LibraryBackupTests|DamagedStoreTests|PortableSnapshotTests'
+            'tests/Networking/NexusMods.Networking.HttpDownloader.Tests/NexusMods.Networking.HttpDownloader.Tests.csproj' = 'DownloadDestinationTests|DownloadPublicationTests'
             $accountTests = 'AccountStorageTests|OAuthTests|NXMModUrlTests'
         }
         foreach ($project in $suites.Keys) {
@@ -128,6 +132,7 @@ try {
             if (!$counters -or [int]$counters.passed -lt 1 -or $counters.total -ne $counters.passed) {
                 throw "Incomplete Linux suite $project"
             }
+            & "$PSScriptRoot/Test-Nma2TestRun.ps1" -Report "$work/tests/$report" -Filter $filter
         }
         Invoke-LinuxBuild bash (@($session, '--keyring', 'dotnet', 'test', $accountTests,
             '--no-restore', '--no-build', '--filter', 'FullyQualifiedName~LinuxKeyringProbe',
@@ -136,6 +141,8 @@ try {
         if (!$keyring -or [int]$keyring.passed -ne 1 -or $keyring.total -ne $keyring.passed) {
             throw "The Linux Secret Service check did not pass"
         }
+        & "$PSScriptRoot/Test-Nma2TestRun.ps1" -Report "$work/tests/keyring.trx" -Filter 'FullyQualifiedName~LinuxKeyringProbe'
+        & "$PSScriptRoot/Test-Nma2RunManifest.ps1" -Directory "$work/tests" -Platform linux
     }
     $app = 'src/NexusMods.App/NexusMods.App.csproj'
     Invoke-LinuxBuild dotnet (@('restore', $app, '--source', $source) + $options)
@@ -145,7 +152,7 @@ try {
     # The portable data folder is named NMA2. Keep the extensionless Linux
     # apphost out of that path while retaining NMA2.dll as the entry assembly.
     Rename-Item -LiteralPath "$publish/NMA2" -NewName 'nma2-app'
-    foreach ($file in @('LICENSE.md', 'NOTICE', 'docs/nma2/README-ru.txt', 'docs/nma2/OAuth-ru.txt',
+    foreach ($file in @('LICENSE.md', 'NOTICE', 'docs/nma2/README-ru.txt', 'docs/nma2/OAuth-ru.txt', 'docs/nma2/BACKUP.md',
                           'src/NexusMods.App.UI/Assets/NMA2.svg', 'docs/nma2/Linux.md')) {
         Copy-Item -LiteralPath $file -Destination $publish
     }

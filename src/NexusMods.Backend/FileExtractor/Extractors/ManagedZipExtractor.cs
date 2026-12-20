@@ -28,16 +28,34 @@ internal class ManagedZipExtractor : IExtractor
     {
         await using var stream = await source.GetStreamAsync().ConfigureAwait(false);
 
+        ArchiveEntryPolicy.RequireEmpty(destination.ToString());
         using var zipFile = new ZipFile(stream, leaveOpen: false, stringCodec: _stringCodec);
+        var policy = new ArchiveEntryPolicy();
+        var entries = new List<(ZipEntry Entry, AbsolutePath Path)>();
         for (var i = 0; i < zipFile.Count; i++)
         {
-            var zipEntry = zipFile[i];
+            cancellationToken.ThrowIfCancellationRequested();
+            var entry = zipFile[i];
+            var attributes = entry.ExternalFileAttributes;
+            var unixType = (attributes >> 16) & 0xf000;
+            var special = attributes != -1 &&
+                ((attributes & 0x400) != 0 || (entry.HostSystem == 3 && unixType is not (0 or 0x4000 or 0x8000)));
+            if (entry.IsCrypted) throw new FileExtractionException("Encrypted entry.");
+            var path = policy.Register(GetName(entry), entry.IsDirectory, special, entry.Size);
+            if (path.Length == 0) continue;
+            var target = destination.Combine(RelativePath.FromUnsanitizedInput(path));
+            if (!entry.IsDirectory && target.FileExists) throw new FileExtractionException("Target already exists.");
+            entries.Add((entry, target));
+        }
 
-            var originalName = GetName(zipEntry);
-            var fixedPath = PathsHelper.FixPath(originalName);
-            var relativePath = RelativePath.FromUnsanitizedInput(fixedPath);
-            var absolutePath = destination.Combine(relativePath);
+        // An unsupported method must be handed off before creating the first file.
+        if (entries.Any(item => !item.Entry.CanDecompress && !item.Entry.IsDirectory))
+            throw new NotSupportedException("ZIP compression method requires an external reader.");
 
+        var buffer = new byte[65536];
+        foreach (var (zipEntry, absolutePath) in entries)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
             if (zipEntry.IsDirectory)
             {
                 if (!absolutePath.DirectoryExists()) absolutePath.CreateDirectory();
@@ -47,11 +65,23 @@ internal class ManagedZipExtractor : IExtractor
             var parent = absolutePath.Parent;
             if (!parent.DirectoryExists()) parent.CreateDirectory();
 
-            await using var outputStream = absolutePath.Open(mode: FileMode.Create, access: FileAccess.ReadWrite, share: FileShare.Read);
-            outputStream.SetLength(zipEntry.Size);
-
-            await using var inputStream = zipFile.GetInputStream(zipEntry);
-            await inputStream.CopyToAsync(outputStream, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var inputStream = zipFile.GetInputStream(zipEntry);
+            await using var closeInput = inputStream.ConfigureAwait(false);
+            var outputStream = absolutePath.Open(mode: FileMode.CreateNew, access: FileAccess.Write, share: FileShare.None);
+            await using var closeOutput = outputStream.ConfigureAwait(false);
+            var crc = new Crc32();
+            long left = zipEntry.Size;
+            while (true)
+            {
+                var read = await inputStream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+                if (read == 0) break;
+                if (read > left) throw new FileExtractionException("Entry exceeds declared size.");
+                crc.Append(buffer.AsSpan(0, read));
+                await outputStream.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                left -= read;
+            }
+            if (left != 0 || zipEntry.Crc != crc.GetCurrentHashAsUInt32())
+                throw new FileExtractionException("Entry size or checksum mismatch.");
         }
     }
 

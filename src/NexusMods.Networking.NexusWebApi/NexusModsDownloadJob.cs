@@ -10,11 +10,15 @@ using DynamicData.Kernel;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
 using NexusMods.Sdk.Jobs;
 using NexusMods.Sdk.Library;
+using NexusMods.Sdk.NexusModsApi;
 
 namespace NexusMods.Networking.NexusWebApi;
 
-public class NexusModsDownloadJob : INexusModsDownloadJob, IJobDefinitionWithStart<NexusModsDownloadJob, AbsolutePath>
+public partial class NexusModsDownloadJob : INexusModsDownloadJob, IJobDefinitionWithStart<NexusModsDownloadJob, AbsolutePath>
 {
+    [LoggerMessage(Level = LogLevel.Error, Message = "Download of {GameId}/{ModId}/{FileId} failed with {ErrorType}")]
+    private static partial void LogDownloadError(ILogger logger, NexusModsGameId gameId, ModId modId, FileId fileId, string errorType);
+
     public required ILogger Logger { private get; init; }
     public required IJobTask<IHttpDownloadJob, AbsolutePath> HttpDownloadJob { get; init; }
     public required NexusModsFileMetadata.ReadOnly FileMetadata { get; init; }
@@ -58,7 +62,7 @@ public class NexusModsDownloadJob : INexusModsDownloadJob, IJobDefinitionWithSta
         catch (Exception e)
         {
 
-            Logger.LogError(e, "Exception while downloading file `{GameId}/{ModId}/{FileId}`", FileMetadata.Uid.GameId, FileMetadata.ModPage.Uid.ModId, FileMetadata.Uid.FileId);
+            LogDownloadError(Logger, FileMetadata.Uid.GameId, FileMetadata.ModPage.Uid.ModId, FileMetadata.Uid.FileId, e.GetType().Name);
             throw;
         }
     }
@@ -66,6 +70,7 @@ public class NexusModsDownloadJob : INexusModsDownloadJob, IJobDefinitionWithSta
     /// <inheritdoc/>
     public ValueTask AddMetadata(ITransaction tx, LibraryFile.New libraryFile)
     {
+        if (HttpDownloadJob.JobDefinition is HttpDownloadJob job) job.CheckAccount();
         libraryFile.GetLibraryItem(tx).Name = FileMetadata.Name;
 
         // Not using .New here because we can't use the LibraryItem Id and don't have the LibraryItem in this method

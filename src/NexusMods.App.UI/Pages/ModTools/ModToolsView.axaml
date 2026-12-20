@@ -31,20 +31,23 @@
                 </StackPanel>
             </Grid>
             <ContentControl x:Name="PageBody" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-            <Grid Grid.Row="2" x:Name="BusyPanel" IsVisible="False" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
-                <TextBlock x:Name="BusyText" Text="{x:Static loc:UiText.Analyzing}" TextTrimming="CharacterEllipsis" FontSize="14"/>
+            <Grid Grid.Row="2" x:Name="BusyPanel" IsVisible="False" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                <TextBlock x:Name="BusyText" AutomationProperties.LiveSetting="Polite" Text="{x:Static loc:UiText.Analyzing}" TextTrimming="CharacterEllipsis" FontSize="14"/>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="8,0,0,0">
+                    <Button x:Name="PendingFolderButton" IsVisible="False" Classes="small" Content="{x:Static loc:UiText.VSearchFolder}" Click="SearchPendingFolder"
+                            AutomationProperties.HelpText="{Binding #PendingMatchText.Text}"/>
                     <Button x:Name="PendingArchiveButton" IsVisible="False" Classes="small" Content="{x:Static loc:UiText.VQueueFile}" Click="SelectPendingArchive"/>
                     <Button x:Name="CancelButton" Classes="small" Content="{x:Static loc:UiText.Cancel}" Click="Cancel"/>
                 </StackPanel>
-                <ProgressBar x:Name="BusyProgress" Grid.Row="1" Grid.ColumnSpan="2" Height="4" Margin="0,10,0,0" Foreground="#B797FF"/>
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" x:Name="PendingMatchText" IsVisible="False" Margin="0,6,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                <ProgressBar x:Name="BusyProgress" Grid.Row="2" Grid.ColumnSpan="2" Height="4" Margin="0,10,0,0" Foreground="#B797FF"/>
             </Grid>
         </Grid>
 
         <Border Grid.Row="1" x:Name="NoticePanel" Background="#342E48" Margin="24,0,24,16"
                 CornerRadius="10" Padding="14,7,5,7" IsVisible="False">
             <Grid ColumnDefinitions="*,Auto">
-                <TextBlock TextWrapping="Wrap" FontSize="14" x:Name="Notice"/>
+                <TextBlock TextWrapping="Wrap" FontSize="14" x:Name="Notice" AutomationProperties.LiveSetting="Polite"/>
                 <Button Classes="small ghost" Grid.Column="1" Click="Dismiss" ToolTip.Tip="{x:Static loc:UiText.HideNotice}" AutomationProperties.Name="{x:Static loc:UiText.HideNotice}">
                     <Path Stroke="#D3C6F0" StrokeThickness="1.6" Data="M0 0L10 10M10 0L0 10"/>
                 </Button>
@@ -54,24 +57,35 @@
         <Grid x:Name="OverlayLayer" Grid.RowSpan="2" ZIndex="3"/>
         <Border x:Name="ConfirmPanel" Grid.RowSpan="2" Background="#AD080911" IsVisible="False"
                 KeyboardNavigation.TabNavigation="Cycle" ZIndex="2">
-            <Border Classes="card" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26" Width="546">
-                <StackPanel Spacing="15">
-                    <TextBlock FontSize="20" LineHeight="32" FontWeight="SemiBold" x:Name="ConfirmTitle" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                    <ScrollViewer x:Name="ConfirmationScroll" HorizontalScrollBarVisibility="Disabled">
-                        <TextBlock Classes="hint" FontSize="14" LineHeight="21" x:Name="ConfirmInfo" Margin="0,0,12,0" TextWrapping="Wrap"/>
+            <Border Classes="card" HorizontalAlignment="Stretch" VerticalAlignment="Center" Padding="20" MaxWidth="546" Margin="8">
+                <Grid RowDefinitions="Auto,Auto" RowSpacing="15">
+                    <ScrollViewer x:Name="ConfirmationScroll" HorizontalScrollBarVisibility="Disabled"
+                                  Focusable="True" AutomationProperties.Name="{Binding #ConfirmTitle.Text}">
+                        <StackPanel Spacing="12" Margin="0,0,12,0">
+                            <TextBlock FontSize="20" LineHeight="30" FontWeight="SemiBold" x:Name="ConfirmTitle" TextWrapping="Wrap"/>
+                            <TextBlock Classes="hint" FontSize="14" LineHeight="21" x:Name="ConfirmInfo" TextWrapping="Wrap"/>
+                            <CheckBox x:Name="RemovePreviousVersion" IsVisible="False" AutomationProperties.Name="{x:Static loc:UiText.VUpdateCleanup}">
+                                <TextBlock FontSize="14" Text="{x:Static loc:UiText.VUpdateCleanup}" TextWrapping="Wrap"/>
+                            </CheckBox>
+                            <CheckBox x:Name="RetainPreviousVersion" IsVisible="False" IsEnabled="{Binding #RemovePreviousVersion.IsChecked}"
+                                      AutomationProperties.Name="{x:Static loc:UiText.RKeep}" AutomationProperties.HelpText="{x:Static loc:UiText.RKeepHint}">
+                                <TextBlock FontSize="14" Text="{x:Static loc:UiText.RKeep}" TextWrapping="Wrap"/>
+                            </CheckBox>
+                            <TextBox x:Name="ConfirmName" Watermark="{x:Static loc:UiText.ProfileName}" AutomationProperties.Name="{x:Static loc:UiText.ProfileName}" MaxLength="96"/>
+                        </StackPanel>
                     </ScrollViewer>
-                    <CheckBox x:Name="RemovePreviousVersion" IsVisible="False">
-                        <TextBlock FontSize="14" Text="{x:Static loc:UiText.VUpdateCleanup}" TextWrapping="Wrap"/>
-                    </CheckBox>
-                    <CheckBox x:Name="RetainPreviousVersion" IsVisible="False" IsEnabled="{Binding #RemovePreviousVersion.IsChecked}">
-                        <TextBlock FontSize="14" Text="{x:Static loc:UiText.RKeep}" TextWrapping="Wrap"/>
-                    </CheckBox>
-                    <TextBox x:Name="ConfirmName" Watermark="{x:Static loc:UiText.ProfileName}" AutomationProperties.Name="{x:Static loc:UiText.ProfileName}" MaxLength="96"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                        <Button x:Name="ConfirmCancel" Content="{x:Static loc:UiText.Cancel}" Click="CloseConfirm"/>
-                        <Button Classes="primary" x:Name="ConfirmButton" Click="Confirm"/>
-                    </StackPanel>
-                </StackPanel>
+                    <WrapPanel Grid.Row="1" HorizontalAlignment="Right">
+                        <Button x:Name="ConfirmCancel" Content="{x:Static loc:UiText.Cancel}" Click="CloseConfirm" Margin="0,2,8,2"
+                                AutomationProperties.HelpText="{Binding #ConfirmTitle.Text}"/>
+                        <Button Classes="primary" x:Name="ConfirmButton" Click="Confirm" Margin="0,2" AutomationProperties.HelpText="{Binding #ConfirmInfo.Text}">
+                            <Button.ContentTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+                                </DataTemplate>
+                            </Button.ContentTemplate>
+                        </Button>
+                    </WrapPanel>
+                </Grid>
             </Border>
         </Border>
     </Grid>

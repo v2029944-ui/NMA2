@@ -1,32 +1,12 @@
-use semver::Version;
-use std::ffi::{CStr, c_char};
-
-fn version(raw: &str) -> Option<Version> {
-    let text = raw.trim().trim_start_matches(['v', 'V']);
-    if text.is_empty() || text.len() > 512 {
-        return None;
-    }
-    let numeric = text.split(['-', '+']).next()?;
-    let suffix = &text[numeric.len()..];
-    match numeric.bytes().filter(|b| *b == b'.').count() {
-        0 => Version::parse(&format!("{numeric}.0.0{suffix}")).ok(),
-        1 => Version::parse(&format!("{numeric}.0{suffix}")).ok(),
-        _ => Version::parse(text).ok(),
-    }
-}
-
-/// Compare a declared dependency, ignoring build metadata. An unknown version
-/// never silently satisfies a minimum. Archive checks and the desktop UI share this rule.
-pub fn meets_version(installed: &str, minimum: &str) -> Option<bool> {
-    let required = version(minimum)?;
-    Some(version(installed)?.cmp_precedence(&required).is_ge())
-}
+use crate::meets_version;
+use std::ffi::c_char;
 
 /// 0 = unknown, 1 = older than required, 2 = satisfies the minimum.
 ///
 /// # Safety
 /// Both arguments must be null or valid NUL-terminated strings for the
-/// duration of the call. The caller retains ownership.
+/// duration of the call. The caller retains ownership. Nothing is retained.
+/// Invalid UTF-8 or inputs over 512 bytes yield "unknown" before normalization.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nma2_requirement_v1(
     installed: *const c_char,
@@ -37,8 +17,9 @@ pub unsafe extern "C" fn nma2_requirement_v1(
     }
     std::panic::catch_unwind(|| {
         // SAFETY: the interop marshaler keeps both C strings alive until return.
-        let (installed, minimum) = unsafe { (CStr::from_ptr(installed), CStr::from_ptr(minimum)) };
-        let (Ok(installed), Ok(minimum)) = (installed.to_str(), minimum.to_str()) else {
+        let (Some(installed), Some(minimum)) =
+            (unsafe { (crate::input(installed, 512), crate::input(minimum, 512)) })
+        else {
             return 0;
         };
         match meets_version(installed, minimum) {

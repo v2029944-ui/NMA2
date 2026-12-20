@@ -1,0 +1,15 @@
+{
+  "os": "Windows-10-10.0.19045-SP0",
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "logical_processors": 20,
+  "dotnet_processor_count": "2",
+  "sizes": [
+    150,
+    1000,
+    10000
+  ],
+  "runs": 1,
+  "probe_sha256": "51c83d9b0099be242da599d8666c95bf17b0c249f84ee313a2127181d0741e29",
+  "synchronizer_sha256": "165a9572a7dd382cea8d85af90c09cf0f4c6e13d66e095b59f3744dd5390fbaa",
+  "space_only": true
+}

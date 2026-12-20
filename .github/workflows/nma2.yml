@@ -7,6 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      archive_stress:
+        description: Run the extended deterministic archive corpus
+        type: boolean
+        default: false
       sign_windows:
         description: Sign the Windows builds of this protected release tag
         type: boolean
@@ -83,11 +87,30 @@ jobs:
           ./scripts/Test-Nma2Network.ps1
           ./scripts/Test-Nma2GameSnapshot.ps1
           ./scripts/Test-Nma2QualityFixtures.ps1
+          ./scripts/Test-Nma2InventoryFixtures.ps1
+          ./scripts/Test-Nma2ManifestFixtures.ps1
+          ./scripts/Test-Nma2BackendManifestFixtures.ps1
           ./scripts/Test-Nma2AnalysisResults.ps1
           ./scripts/Test-Nma2Signing.ps1
       - name: Build and test all release suites
         run: |
           ./build-nma2.ps1 -Test -Coverage -OutputDirectory ./artifacts/ci -PackageDirectory ./artifacts/packages -DeslopPath deslop-please.exe
+      - name: Test the packaged archive worker with bounded synthetic inputs
+        run: python -B -X utf8 scripts/test_archive_corpus.py artifacts/ci/nma2-engine.exe --results artifacts/quality/corpus
+      - name: Exercise extended archive corpus
+        if: github.event_name == 'workflow_dispatch' && inputs.archive_stress
+        timeout-minutes: 16
+        run: python -B -X utf8 scripts/test_archive_corpus.py artifacts/ci/nma2-engine.exe --results artifacts/quality/corpus-extended --extended
+      - name: Exercise distribution inventory safeguards
+        run: python -B -X utf8 scripts/test_distribution_inventory.py -v
+      - name: Check build receipt evidence
+        run: python -B -X utf8 scripts/test_build_receipts.py -v
+      - name: Test dependency verification
+        run: python -B -X utf8 scripts/test_dependency_contract.py -v
+      - name: Verify restored packages and reproduce SQL generation
+        run: python -B -X utf8 scripts/dependency_contract.py --sql
+      - name: Inventory final Windows distributions and audit the application graph
+        run: python -B -X utf8 scripts/distribution_inventory.py artifacts/packages artifacts/quality/components $env:GITHUB_SHA --audit
       - name: Verify data pins reject changes
         run: |
           New-Item -ItemType Directory -Path ./artifacts/input-check | Out-Null
@@ -105,9 +128,10 @@ jobs:
           name: test-results
           path: |
             artifacts/tests/**/*.trx
+            artifacts/tests/**/*.trx.inventory.json
             artifacts/quality/
           retention-days: 10
-          if-no-files-found: warn
+          if-no-files-found: error
       - name: Upload verified archives
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -158,16 +182,44 @@ jobs:
       - name: Build and test Linux distributions
         shell: pwsh
         run: ./scripts/Build-Nma2Linux.ps1 -Test
+      - name: Test the packaged archive worker with bounded synthetic inputs
+        run: python3 -B -X utf8 scripts/test_archive_corpus.py artifacts/linux/publish/nma2-engine --results artifacts/linux/tests/corpus
+      - name: Exercise extended archive corpus
+        if: github.event_name == 'workflow_dispatch' && inputs.archive_stress
+        timeout-minutes: 16
+        run: python3 -B -X utf8 scripts/test_archive_corpus.py artifacts/linux/publish/nma2-engine --results artifacts/linux/tests/corpus-extended --extended
+      - name: Exercise distribution inventory safeguards
+        run: python3 -B scripts/test_distribution_inventory.py -v
+      - name: Check build receipt evidence
+        run: python3 -B scripts/test_build_receipts.py -v
+      - name: Test dependency verification
+        run: python3 -B scripts/test_dependency_contract.py -v
+      - name: Verify restored packages and reproduce SQL generation
+        run: python3 -B scripts/dependency_contract.py --sql
+      - name: Inventory final Linux distributions and audit the application graph
+        run: python3 -B scripts/distribution_inventory.py artifacts/linux/packages artifacts/linux/components "$GITHUB_SHA" --runtime artifacts/linux-inputs/runtime-x86_64 --audit
       - name: Start ZIP under X11 and AppImage under XWayland
         run: dbus-run-session -- bash scripts/smoke-linux.sh
       - name: Confirm the AppImage self-test leaves a pre-existing profile intact
         run: dbus-run-session -- bash scripts/linux-tests/profile.sh
+      - name: Upload Linux package inventories
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-components
+          path: artifacts/linux/components/
+          if-no-files-found: error
+          retention-days: 10
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-test-results
-          path: artifacts/linux/tests/*.trx
+          path: |
+            artifacts/linux/tests/*.trx
+            artifacts/linux/tests/*.trx.inventory.json
+            artifacts/linux/tests/corpus*/**
+          if-no-files-found: error
           retention-days: 10
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -255,6 +307,15 @@ jobs:
           ./scripts/New-Nma2SignedPackages.ps1 -Candidate artifacts/unsigned -Binaries artifacts/signing `
             -Tag $env:GITHUB_REF_NAME -SourceRevision $env:GITHUB_SHA -Publisher $env:PUBLISHER `
             -Stage artifacts/repack -Distribution artifacts/signed
+      - name: Recompute inventory from the final signed archives
+        shell: pwsh
+        run: python -B -X utf8 scripts/distribution_inventory.py artifacts/signed artifacts/signed-components $env:GITHUB_SHA
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-windows-components
+          path: artifacts/signed-components/
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nma2-windows-signed

@@ -45,7 +45,7 @@ public class SevenZipExtractor : IExtractor
     public SevenZipExtractor(
         ILogger<SevenZipExtractor> logger,
         TemporaryFileManager fileTemporaryFileManager,
-        IFileSystem fileSystem, 
+        IFileSystem fileSystem,
         IProcessRunner processRunner,
         IOSInformation osInformation)
     {
@@ -64,7 +64,9 @@ public class SevenZipExtractor : IExtractor
         var (source, sourceDisposable) = await GetSource(streamFactory, cancellationToken: cancellationToken);
         using var _ = sourceDisposable;
 
-        var trimmablePathsInArchive = await GetTrimmablePathsInArchive(source, cancellationToken: cancellationToken);
+        ArchiveEntryPolicy.RequireEmpty(destination.ToNativeSeparators(_osInformation));
+        using var stable = source.Open(mode: FileMode.Open, access: FileAccess.Read, share: FileShare.Read);
+        var trimmablePathsInArchive = await GetTrimmablePathsInArchive(source, cancellationToken: cancellationToken).ConfigureAwait(false);
         await ExtractArchive(source, destination, cancellationToken: cancellationToken);
 
         if (trimmablePathsInArchive.Count == 0) return;
@@ -113,46 +115,10 @@ public class SevenZipExtractor : IExtractor
             var source = System.IO.Path.Combine(nativePath, fileNameOnDisk);
             var destination = System.IO.Path.Combine(nativePath, fixedFileName);
 
-            if (isDirectory)
-            {
-                try
-                {
-                    _logger.LogWarning("Fixing path by moving directory from `{From}` to `{To}`", source, destination);
-                    if (System.IO.Directory.Exists(destination))
-                    {
-                        _logger.LogWarning("Destination directory `{Destination}` already exists, deleting source instead", destination);
-                        System.IO.Directory.Delete(source, recursive: true);
-                    }
-                    else
-                    {
-                        System.IO.Directory.Move(source, destination);
-                    }
-                }
-                catch (Exception e)
-                {
-                    _logger.LogError(e, "Failed to fix path by moving directory from `{From}` to `{To}`", source, destination);
-                }
-            }
-            else
-            {
-                try
-                {
-                    _logger.LogWarning("Fixing path by moving file from `{From}` to `{To}`", source, destination);
-                    if (System.IO.File.Exists(destination))
-                    {
-                        _logger.LogWarning("Destination file `{Destination}` already exists, deleting source instead", destination);
-                        System.IO.File.Delete(source);
-                    }
-                    else
-                    {
-                        System.IO.File.Move(source, destination);
-                    }
-                }
-                catch (Exception e)
-                {
-                    _logger.LogError(e, "Failed to fix path by moving file from `{From}` to `{To}`", source, destination);
-                }
-            }
+            if (System.IO.Directory.Exists(destination) || System.IO.File.Exists(destination))
+                throw new FileExtractionException("A trimmed path would replace another entry.");
+            if (isDirectory) System.IO.Directory.Move(source, destination);
+            else System.IO.File.Move(source, destination);
         }
     }
 
@@ -180,21 +146,90 @@ public class SevenZipExtractor : IExtractor
     /// </summary>
     private async ValueTask<IReadOnlyList<(string fileName, bool isDirectory)>> GetTrimmablePathsInArchive(AbsolutePath source, CancellationToken cancellationToken)
     {
-        var pathsWithInvalidCharacters = new List<(string fileName, bool isDirectory)>();
-
-        // NOTE(erri120): "l -ba" is an undocumented command that skips the table header and footer
+        var listing = new Listing();
         var process = Cli
             .Wrap(_exePath)
-            .WithArguments(["l", "-ba", $"{source.ToNativeSeparators(_osInformation)}"])
-            .WithStandardOutputPipe(PipeTarget.ToDelegate(line =>
-            {
-                if (!TryParseListCommandOutput(line, out var fileName, out var isDirectory)) return;
-                pathsWithInvalidCharacters.Add((fileName, isDirectory));
-            }))
+            .WithArguments(["l", "-ba", "-slt", "-sccUTF-8", "--", source.ToNativeSeparators(_osInformation)])
+            .WithStandardOutputPipe(PipeTarget.ToDelegate(listing.Accept, System.Text.Encoding.UTF8))
             .WithValidation(CommandResultValidation.ZeroExitCode);
 
-        await _processRunner.RunAsync(process, logOutput: true, cancellationToken: cancellationToken);
-        return pathsWithInvalidCharacters;
+        await _processRunner.RunAsync(process, logOutput: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return listing.Complete();
+    }
+
+    // The technical listing distinguishes directories, link entries and logical size.
+    // Reject malformed metadata and ambiguous destinations before invoking extraction.
+    private sealed class Listing
+    {
+        private readonly ArchiveEntryPolicy _policy = new();
+        private readonly List<(string fileName, bool isDirectory)> _trim = [];
+        private string? _path;
+        private bool _directory;
+        private bool _link;
+        private long? _length;
+        private int _count;
+
+        internal void Accept(string line)
+        {
+            if (line.Length == 0)
+            {
+                Finish();
+                return;
+            }
+            var split = line.IndexOf(" = ", StringComparison.Ordinal);
+            if (split < 1 || line.Length > 16_384)
+                throw new FileExtractionException("Invalid archive listing.");
+            var name = line[..split];
+            var value = line[(split + 3)..];
+            switch (name)
+            {
+                case "Path":
+                    if (_path != null) throw new FileExtractionException("Duplicate archive entry path.");
+                    _path = value;
+                    break;
+                case "Folder":
+                    _directory |= value is "+";
+                    break;
+                case "Size":
+                    if (_length.HasValue || !long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var size))
+                        throw new FileExtractionException("Invalid archive entry size.");
+                    _length = size;
+                    break;
+                case "Attributes":
+                    _directory |= value.StartsWith('D');
+                    _link |= value.StartsWith('l') || value.Contains(" l", StringComparison.Ordinal) ||
+                             value.Split(' ')[0].Contains('L', StringComparison.Ordinal);
+                    break;
+                case "Symbolic Link":
+                case "Hard Link":
+                case "Alternate Stream":
+                case "Anti":
+                case "Encrypted":
+                    _link |= value is not ("" or "-");
+                    break;
+            }
+        }
+
+        private void Finish()
+        {
+            if (_path == null && !_length.HasValue && !_directory && !_link) return;
+            if (string.IsNullOrEmpty(_path) || !_length.HasValue)
+                throw new FileExtractionException("Incomplete archive entry.");
+            var destination = _policy.Register(_path, _directory, _link, _length.Value);
+            _count++;
+            if (destination.Length != 0 && PathsHelper.IsInvalidChar(_path[^1]))
+                _trim.Add((_path, _directory));
+            _path = null;
+            _length = null;
+            _directory = _link = false;
+        }
+
+        internal List<(string fileName, bool isDirectory)> Complete()
+        {
+            Finish();
+            if (_count == 0) throw new FileExtractionException("Empty archive listing.");
+            return _trim;
+        }
     }
 
     /// <summary>
@@ -210,7 +245,7 @@ public class SevenZipExtractor : IExtractor
         fileName = null;
         isDirectory = false;
 
-        if (line.Length < fixedLengthBeforeFileName) return false;
+        if (line.Length <= fixedLengthBeforeFileName) return false;
 
         var attributesSlice = line.SliceFast(start: fixedLengthBeforeAttributes);
         isDirectory = attributesSlice[0] == 'D';
@@ -277,9 +312,9 @@ public class SevenZipExtractor : IExtractor
         // Yes this is O(n*m) but the search space (should) be very small.
         // 'signatures' should usually be only 1 element :)
         if ((from supported in SupportedSignatures
-                from sig in signatures
-                where supported == sig
-                select supported).Any())
+             from sig in signatures
+             where supported == sig
+             select supported).Any())
         {
             return Priority.Low;
         }
@@ -338,11 +373,11 @@ public class SevenZipExtractor : IExtractor
         var pathDirectories = Environment.GetEnvironmentVariable("PATH")!.Split(':');
 
         foreach (var pathDir in pathDirectories)
-        foreach (var binaryName in potentialBinaryNames)
-        {
-            if (File.Exists(Path.Combine(pathDir, binaryName)))
-                return binaryName;
-        }
+            foreach (var binaryName in potentialBinaryNames)
+            {
+                if (File.Exists(Path.Combine(pathDir, binaryName)))
+                    return binaryName;
+            }
 
         throw new Exception("Cannot find system 7z binary in PATH");
     }

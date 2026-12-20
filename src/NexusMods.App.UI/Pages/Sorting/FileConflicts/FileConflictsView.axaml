@@ -25,7 +25,16 @@
         </controls:EmptyState.Subtitle>
 
         <!-- treedatagrid and trophy bar -->
-        <Grid x:Name="MainGrid" ColumnDefinitions="*, Auto">
+        <Grid x:Name="MainGrid" ColumnDefinitions="*, Auto" RowDefinitions="*,Auto">
+            <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="8,8,8,4">
+                <StackPanel VerticalAlignment="Center" Spacing="3">
+                    <TextBlock x:Name="PriorityStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Text="{x:Static loc:UiText.ReviewUiPriorityKeys}" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button x:Name="UndoPriority" Grid.Column="1" VerticalAlignment="Center"
+                        Content="{x:Static loc:UiText.ReviewUiUndoPriority}" IsEnabled="False"
+                        ToolTip.Tip="Ctrl+Z" Click="UndoClick" />
+            </Grid>
 
             <TreeDataGrid Grid.Column="0"
                           x:Name="FileConflictsTreeDataGrid"
@@ -58,6 +67,8 @@
                                                     </Border>
 
                                                     <controls:StandardButton x:Name="UpButton"
+                                                                             AutomationProperties.Name="{x:Static loc:UiText.MoveUp}"
+                                                                             ToolTip.Tip="Alt+↑"
                                                                              Command="{CompiledBinding MoveUp}"
                                                                              LeftIcon="{x:Static icons:IconValues.ArrowUp}"
                                                                              ShowIcon="Left"
@@ -69,6 +80,8 @@
                                                         <TextBlock x:Name="ItemIndex" Text="{CompiledBinding DisplaySortIndex}" />
                                                     </Border>
                                                     <controls:StandardButton x:Name="DownButton"
+                                                                             AutomationProperties.Name="{x:Static loc:UiText.MoveDown}"
+                                                                             ToolTip.Tip="Alt+↓"
                                                                              Command="{CompiledBinding MoveDown}"
                                                                              LeftIcon="{x:Static icons:IconValues.ArrowDown}"
                                                                              ShowIcon="Left"

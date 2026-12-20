@@ -18,28 +18,63 @@ public class DisposableObservableWrapper<T>(IObservable<T> source, IDisposable a
 {
     private readonly IObservable<T> _source = source ?? throw new ArgumentNullException(nameof(source));
     private readonly IDisposable _additionalResource = additionalResource ?? throw new ArgumentNullException(nameof(additionalResource));
-    private bool _disposed;
+    private readonly Lock _gate = new();
+    private int _registering;
+    private bool _closed;
 
     /// <inheritdoc />
     public IDisposable Subscribe(IObserver<T> observer)
     {
-        ObjectDisposedException.ThrowIf(_disposed, nameof(DisposableObservableWrapper<T>));
-        return _source.Subscribe(observer);
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_closed, this);
+            _registering++;
+        }
+
+        try
+        {
+            // A source may synchronously invoke its observer or close this wrapper.
+            // Never run external callbacks while holding the lifetime lock.
+            var subscription = _source.Subscribe(observer);
+            lock (_gate)
+            {
+                if (!_closed) return subscription;
+            }
+
+            subscription.Dispose();
+            throw new ObjectDisposedException(nameof(DisposableObservableWrapper<T>));
+        }
+        finally
+        {
+            bool release;
+            lock (_gate) release = --_registering == 0 && _closed;
+            if (release) ReleaseResources();
+        }
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_disposed)
-            return;
+        lock (_gate)
+        {
+            if (_closed) return;
+            _closed = true;
+            if (_registering != 0) return;
+        }
 
-        _disposed = true;
-            
-        // Dispose the additional resource when this wrapper is disposed
-        _additionalResource.Dispose();
-            
-        // If the source is also IDisposable, dispose it too
-        if (_source is IDisposable disposableSource)
-            disposableSource.Dispose();
+        ReleaseResources();
+    }
+
+    private void ReleaseResources()
+    {
+        try
+        {
+            _additionalResource.Dispose();
+        }
+        finally
+        {
+            if (_source is IDisposable sourceResource && !ReferenceEquals(sourceResource, _additionalResource))
+                sourceResource.Dispose();
+        }
     }
 }

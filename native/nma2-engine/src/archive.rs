@@ -92,7 +92,8 @@ struct Scanner<'a> {
     report: &'a mut Report,
     budget: &'a mut Budget,
     package: Package,
-    names: BTreeSet<String>,
+    // A listed directory can be empty and therefore absent from the file index.
+    names: BTreeMap<String, bool>,
     pending: Vec<(String, Entry)>,
     buffer: Vec<u8>,
 }
@@ -115,6 +116,10 @@ impl Scanner<'_> {
         stream: &mut dyn Read,
     ) -> Fallible<()> {
         let i = self.source;
+        // An empty root marker is common in archives created from a whole folder.
+        if directory && !link && size == 0 && matches!(name, "." | "./" | ".\\") {
+            return Ok(());
+        }
         let Some((key, display)) = paths::normalize(name, directory) else {
             self.report.add(Issue::error("unsafePath", i, name));
             return Ok(());
@@ -123,11 +128,20 @@ impl Scanner<'_> {
             self.report.add(Issue::error("link", i, &display));
             return Ok(());
         }
-        if directory {
+        if directory && size != 0 {
+            return Err("badData");
+        }
+        if let Some(was_dir) = self.names.get(&key) {
+            if *was_dir != directory {
+                self.report
+                    .add(Issue::error("fileAsDirectory", i, &display));
+            } else if !directory {
+                self.report.add(Issue::error("repeatedName", i, &display));
+            }
             return Ok(());
         }
-        if !self.names.insert(key.clone()) {
-            self.report.add(Issue::error("repeatedName", i, &display));
+        self.names.insert(key.clone(), directory);
+        if directory {
             return Ok(());
         }
         let manifest_file = key.rsplit('/').next() == Some("manifest.json");
@@ -198,6 +212,10 @@ impl Scanner<'_> {
         let mut zip = ZipArchive::new(BufReader::new(file)).map_err(|_| "invalidZip")?;
         if zip.len() != count {
             return Err("repeatedName");
+        }
+        // Two central records must not share any local header or compressed data.
+        if zip.has_overlapping_entries().map_err(|_| "invalidZip")? {
+            return Err("invalidZip");
         }
         for n in 0..zip.len() {
             let mut entry = zip.by_index(n).map_err(|e| match e {
@@ -327,7 +345,7 @@ pub fn scan(
         report,
         budget,
         package: Package::default(),
-        names: BTreeSet::new(),
+        names: BTreeMap::new(),
         pending: Vec::new(),
         buffer: vec![0_u8; 64 * 1024],
     };

@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.Logging;
 using NexusMods.Abstractions.Serialization;
 using NexusMods.Sdk.Settings;
+using NexusMods.Sdk.Library;
 using NexusMods.App.Commandline;
 using NexusMods.App.UI;
 using NexusMods.App.UI.Settings;
@@ -38,6 +39,7 @@ public class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        ArgumentNullException.ThrowIfNull(args);
         // This code will not work properly if it comes after anything that uses the console. So we need to do this first.
         if (OperatingSystem.IsWindows())
             ConsoleHelper.EnsureConsole();
@@ -55,6 +57,30 @@ public class Program
                 NLog.LogManager.GetLogger("NexusMods.App.Program").Error(e.Exception, CultureInfo.InvariantCulture, "Unobserved background task failure");
             e.SetObserved();
         };
+
+        if (args is ["--library", ..])
+        {
+            try
+            {
+                var summary = args switch
+                {
+                    [_, "verify", var source] => LibraryBackup.Run("verify", source),
+                    [_, "backup" or "restore", var source, var target] => LibraryBackup.Run(args[1], source, target),
+                    [_, "match", var source, var folder] => LibraryBackup.Run(args[1], source, archiveFolder: folder),
+                    [_, "pack" or "restore-with-archives", var source, var target, var folder] => LibraryBackup.Run(args[1], source, target, folder),
+                    _ => throw new ArgumentException("Usage: --library backup <DataModel> <new snapshot> | verify <snapshot> | restore <snapshot> <new DataModel> | match <snapshot> <NX folder> | pack <snapshot> <new snapshot> <NX folder> | restore-with-archives <snapshot> <new DataModel> <NX folder>", nameof(args)),
+                };
+                Console.WriteLine(summary);
+                return 0;
+            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
+                                       or NmaImportException or ArgumentException or InvalidOperationException
+                                       or System.Text.Json.JsonException or NotSupportedException or OverflowException)
+            {
+                Console.Error.WriteLine(ex.Message);
+                return 2;
+            }
+        }
 
         var startupMode = StartupMode.Parse(args);
         if (startupMode.SelfTest)
@@ -118,8 +144,29 @@ public class Program
         MainThreadData.SetMainThread();
 
         using var host = CreateApplicationHost(startupMode);
-        StartServices(host, startupMode);
+        try
+        {
+            StartServices(host, startupMode);
+        }
+        catch (Exception ex) when (DatabaseFailure(ex) is { } failure)
+        {
+            LogMessages.DatabaseOpenFailed(_logger, ex);
+            Console.Error.WriteLine(failure.Message);
+            return 2;
+        }
         return RunApplication(host, startupMode);
+    }
+
+    // Wait() can wrap the failure in an AggregateException. Keep the translated
+    // database message instead of showing a native error containing local paths.
+    private static Exception? DatabaseFailure(Exception error)
+    {
+        for (Exception? cause = error; cause != null; cause = cause.InnerException)
+        {
+            if (cause is InvalidDataException or NmaImportException) return cause;
+            if (cause is AggregateException { InnerExceptions.Count: > 1 }) return null;
+        }
+        return null;
     }
 
     private static IHost CreateApplicationHost(StartupMode startupMode)

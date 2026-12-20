@@ -3,6 +3,7 @@ using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Paths;
 using NexusMods.Sdk.Games;
 using NexusMods.Sdk.Loadouts;
+using NexusMods.Sdk.Localization;
 
 namespace NexusMods.Abstractions.Loadouts.Synchronizers;
 
@@ -49,6 +50,34 @@ public partial class ALoadoutSynchronizer
         }
     }
 
+    // With no active profile the normal previous tree is empty. A reviewed patch
+    // would be mistaken for a new override when a mod next replaces it. Use only
+    // an exact match recorded BEFORE this scan, never a newly observed edit.
+    private void MergeInactiveBaseline(Loadout.ReadOnly loadout, Dictionary<GamePath, SyncNode> tree)
+    {
+        var prior = loadout.Installation;
+        if (prior.Contains(GameInstallMetadata.LastSyncedLoadout) ||
+            !prior.Contains(GameInstallMetadata.InitialDiskStateTransactionId)) return;
+
+        Dictionary<GamePath, GameFileFingerprint>? manifest = null;
+        foreach (var entry in LocalGameChange.FindByGame(prior.Db, prior))
+        {
+            GamePath path = entry.Path;
+            if (entry.Removed || entry.Hash == Hash.Zero || path.LocationId != LocationId.Game || IsIgnoredBackupPath(path) ||
+                !tree.TryGetValue(path, out var node) || node.SourceItemType != LoadoutSourceItemType.Loadout ||
+                !node.HaveLoadout || !node.HaveDisk || node.HavePrevious ||
+                node.Disk.Hash != entry.Hash || node.Disk.Size != entry.Size) continue;
+
+            manifest ??= ManifestForReview(prior.Store, loadout.LocatorIds.ToArray());
+            if (manifest.Count != 0 && (!manifest.TryGetValue(path, out var current) ||
+                                        current.Hash != entry.Hash || current.Size != entry.Size)) continue;
+
+            // Keep the normal backup and pre-write verification rules for replacements.
+            node.Previous = node.Disk;
+            tree[path] = node;
+        }
+    }
+
     /// <summary>
     /// Indexing observes changes made outside NMA2. Capture additions, replacements and removals
     /// only for paths not owned by the profile that was actually applied. Looking at that
@@ -57,9 +86,10 @@ public partial class ALoadoutSynchronizer
     private void RecordLocalChanges(ITransaction tx, GameInstallMetadata.ReadOnly metadata,
         GameInstallation installation, IndexGameResult index)
     {
-        if (!metadata.Contains(GameInstallMetadata.InitialDiskStateTransactionId) ||
-            HasManifest(installation.LocatorResult.Store, installation.LocatorResult.LocatorIds.ToArray()))
-            return;
+        if (!metadata.Contains(GameInstallMetadata.InitialDiskStateTransactionId)) return;
+        var ids = installation.LocatorResult.LocatorIds.ToArray();
+        var hasManifest = HasManifest(installation.LocatorResult.Store, ids);
+        if (hasManifest && index.ModifiedFiles.Count == 0) return;
 
         HashSet<GamePath> owned = [];
         if (GameInstallMetadata.LastSyncedLoadoutTransactionId.TryGetValue(metadata, out var appliedAt) &&
@@ -69,12 +99,37 @@ public partial class ALoadoutSynchronizer
             var profile = Loadout.Load(applied, appliedId);
             if (!profile.IsValid())
                 throw new InvalidDataException("Missing applied profile history");
+            var modified = new Dictionary<GamePath, Hash>();
             foreach (var file in WinningFilesQuery(applied, profile))
-                if (ToItemType(file.ItemType) != LoadoutSourceItemType.Game)
-                    owned.Add(new GamePath(file.Location, file.Path));
-            owned.UnionWith(IntrinsicFiles(profile).Keys);
+            {
+                var type = ToItemType(file.ItemType);
+                if (type == LoadoutSourceItemType.Game) continue;
+                var path = new GamePath(file.Location, file.Path);
+                owned.Add(path);
+                if (type == LoadoutSourceItemType.Loadout && index.ModifiedFiles.TryGetValue(path, out var current) &&
+                    current.Hash != file.Hash)
+                    modified[path] = current.Hash;
+            }
+            var configs = IntrinsicFiles(profile);
+            owned.UnionWith(configs.Keys);
+
+            // A store patch can replace an active mod at the same path. Ingesting
+            // these bytes into the profile and then deleting it would lose the patch.
+            if (modified.Count > 0)
+            {
+                var originals = hasManifest
+                    ? _fileHashService.GetGameFiles((installation.LocatorResult.Store, ids))
+                        .ToDictionary(item => item.Path, item => FilePart(item.Hash, item.Size))
+                    : LocalGameFiles(metadata);
+                foreach (var (path, hash) in modified)
+                {
+                    if (!configs.ContainsKey(path) && originals.TryGetValue(path, out var original) && hash != original.Hash)
+                        throw new IOException(UiMessage.Format(UiText.ApplyChangedOriginal, path));
+                }
+            }
         }
 
+        if (hasManifest) return;
         var changes = LocalGameChange.FindByGame(metadata.Db, metadata)
             .ToDictionary(file => (GamePath)file.Path);
         foreach (var (path, file) in index.NewFiles) Update(path, file.Hash, file.Size, false);

@@ -169,7 +169,7 @@ public partial class ModToolsView : UserControl
         Classes.Set("compact", Bounds.Width < 766);
         Classes.Set("narrow", Bounds.Width < 835);
         Classes.Set("medium", Bounds.Width < 942);
-        ConfirmationScroll.MaxHeight = Math.Clamp(Bounds.Height - 320, 160, 510);
+        ConfirmationScroll.MaxHeight = Math.Clamp(Bounds.Height - (Bounds.Width < 510 ? 172 : 124), 52, 640);
         var compact = Bounds.Height < 630 || NoticePanel.IsVisible;
         if (_panel is ArchivePanel archive) archive.AdjustHeight(compact);
         Versions?.Resize(Bounds.Width);
@@ -299,6 +299,7 @@ public partial class ModToolsView : UserControl
         else e.Handled = true;
     }
 
+    private void SearchPendingFolder(object? sender, RoutedEventArgs e) => Versions?.SearchPendingFolder();
     private void SelectPendingArchive(object? sender, RoutedEventArgs e) => Versions?.SelectPendingArchive(sender, e);
 
     public Task AddArchivesAsync(IEnumerable<string?> paths) =>

@@ -3,11 +3,13 @@ using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Synchronizers.Conflicts;
+using NexusMods.DataModel.SchemaVersions;
 using NexusMods.MnemonicDB;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Storage;
 using NexusMods.Paths;
 using NexusMods.Sdk.Library;
+using NexusMods.Sdk.Localization;
 using NexusMods.Sdk.Settings;
 using RocksBackend = NexusMods.MnemonicDB.Storage.RocksDbBackend.Backend;
 
@@ -34,15 +36,9 @@ internal sealed class NmaSourceDatabase : IDisposable
         // AbsolutePath uses '/' internally. The wizard and persisted links expose native paths.
         Location = new NmaSource(Path.GetFullPath(source.Folder), source.Archives.Select(Path.GetFullPath).ToArray());
         var path = fs.FromUnsanitizedFullPath(Location.Folder);
+        Identity = Open(services, path);
         try
         {
-            _guard = NmaSourceLayout.OpenGuard(path);
-            Identity = NmaSourceLayout.ReadIdentity(path);
-            _backend = new RocksBackend(readOnly: true);
-            _store = new DatomStore(services.GetRequiredService<ILogger<DatomStore>>(),
-                new DatomStoreSettings { Path = path }, _backend);
-            _connection = new Connection(services.GetRequiredService<ILogger<Connection>>(), _store, services, [],
-                readOnlyMode: true, prefix: "nma_source");
             var ids = Db.AttributeCache.AllAttributeIds.ToHashSet();
             if (!ids.Contains(LibraryFile.Hash.Id) || !ids.Contains(LibraryArchiveFileEntry.Parent.Id) ||
                 !ids.Contains(Sdk.Loadouts.Loadout.Installation.Id))
@@ -55,6 +51,45 @@ internal sealed class NmaSourceDatabase : IDisposable
                                    ids.Contains(LoadoutItemGroupPriority.Priority.Id) &&
                                    ids.Contains(SortOrder.Loadout.Id) &&
                                    ids.Contains(SortOrderItem.ParentSortOrder.Id);
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
+    }
+
+    internal NmaSourceDatabase(IServiceProvider services, AbsolutePath path)
+    {
+        Location = new NmaSource(path.GetFullPath(), []);
+        Identity = Open(services, path);
+    }
+
+    // This connection has no writers, migrations or analyzers. Do this before
+    // resolving the application's writable backend, which can update attributes.
+    internal static ushort CheckCompatibility(IServiceProvider services, AbsolutePath path)
+    {
+        using var source = new NmaSourceDatabase(services, path);
+        return MigrationService.ValidateVersion(source.Db, services.GetServices<MigrationDefinition>());
+    }
+
+    private string Open(IServiceProvider services, AbsolutePath path)
+    {
+        try
+        {
+            _guard = NmaSourceLayout.OpenGuard(path);
+            var identity = NmaSourceLayout.ReadIdentity(path);
+            _backend = new RocksBackend(readOnly: true);
+            _store = new DatomStore(services.GetRequiredService<ILogger<DatomStore>>(),
+                new DatomStoreSettings { Path = path }, _backend);
+            _connection = new Connection(services.GetRequiredService<ILogger<Connection>>(), _store, services, [],
+                readOnlyMode: true, prefix: "nma_source");
+            return identity;
+        }
+        catch (RocksDbSharp.RocksDbException ex)
+        {
+            Dispose();
+            throw new InvalidDataException(UiText.DatabaseReadFailed, ex);
         }
         catch
         {

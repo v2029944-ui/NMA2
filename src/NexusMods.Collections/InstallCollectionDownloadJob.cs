@@ -15,10 +15,11 @@ using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
+using NexusMods.Abstractions.NexusWebApi;
 using NexusMods.Games.FOMOD;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Abstractions.ElementComparers;
-using NexusMods.MnemonicDB.Abstractions.IndexSegments;
+using NexusMods.MnemonicDB.Abstractions.TxFunctions;
 using NexusMods.Networking.NexusWebApi;
 using NexusMods.Paths;
 using NexusMods.Sdk;
@@ -74,7 +75,8 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
         var nexusModsLibrary = serviceProvider.GetRequiredService<NexusModsLibrary>();
 
         var root = await nexusModsLibrary.ParseCollectionJsonFile(sourceCollection, cancellationToken);
-        var collectionMod = root.Mods[download.ArrayIndex];
+        var domains = serviceProvider.GetRequiredService<IGameDomainToGameIdMappingCache>();
+        var collectionMod = CollectionInstallSelection.RequireMod(download, root, domains);
 
         return new InstallCollectionDownloadJob
         {
@@ -117,7 +119,11 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
         }
 
         if (Item.TryGetAsCollectionDownloadBundled(out var bundled))
+        {
+            if (CollectionMod.Patches.Count > 0)
+                throw new InvalidDataException("A bundled mod cannot apply archive patches.");
             return await InstallBundledModAsync(bundled, token).ConfigureAwait(false);
+        }
 
         var file = GetLibraryFile(Item, Connection.Db);
         PatchedFile[] patchedFiles = [];
@@ -140,25 +146,66 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
         token.ThrowIfCancellationRequested();
         using var tx = Connection.BeginTransaction();
 
-        // Patch files
-        foreach (var patchedFile in patchedFiles)
+        tx.Add(new PublishPatches(this, group.Id, file, patchedFiles, token));
+        var result = await tx.Commit().ConfigureAwait(false);
+        return LoadoutItemGroup.Load(result.Db, group.Id);
+    }
+
+    private sealed class PatchSource(InstallCollectionDownloadJob job, LibraryFile.ReadOnly archive,
+        CancellationToken cancellationToken) : ITxFunction
+    {
+        private readonly NexusModsLibrary _library = job.ServiceProvider.GetRequiredService<NexusModsLibrary>();
+
+        public bool Equals(ITxFunction? other) => ReferenceEquals(this, other);
+
+        public void Apply(ITransaction tx, IDb basis)
         {
-            if (!group.Children.TryGetFirst(x => LoadoutFile.Hash.TryGetValue(x, out var hash) && hash == patchedFile.OriginalFileHashes.XxHash3, out var fileToPatch))
+            cancellationToken.ThrowIfCancellationRequested();
+            CollectionInstallSelection.ValidatePatchSource(basis, job, archive, _library);
+        }
+    }
+
+    // The installer may remap paths. Hash alone is only safe when it names a single
+    // child, and the list can change between staging and resuming an installation.
+    private sealed class PublishPatches(InstallCollectionDownloadJob job, EntityId groupId,
+        LibraryFile.ReadOnly archive, PatchedFile[] patches, CancellationToken cancellationToken) : ITxFunction
+    {
+        private readonly PatchSource _source = new(job, archive, cancellationToken);
+
+        public bool Equals(ITxFunction? other) => ReferenceEquals(this, other);
+
+        public void Apply(ITransaction tx, IDb basis)
+        {
+            _source.Apply(tx, basis);
+            var link = LibraryLinkedLoadoutItem.Load(basis, groupId);
+            if (!link.IsValid() || link.AsLoadoutItem().LoadoutId != job.TargetLoadout ||
+                !link.AsLoadoutItem().IsDisabled || !link.AsLoadoutItem().HasParent() ||
+                link.AsLoadoutItem().ParentId.Value != job.Group.Id || link.LibraryItem.Id != archive.Id ||
+                !NexusCollectionItemLoadoutGroup.PendingDownload.Find(basis, job.Item).Contains(groupId) ||
+                NexusCollectionItemLoadoutGroup.Download.TryGetValue(link, out _))
+                throw new InvalidDataException("The pending collection member changed before its patches could be applied.");
+
+            var children = link.AsLoadoutItemGroup().Children
+                .Select(child => LoadoutFile.Load(basis, child.Id))
+                .Where(file => file.IsValid())
+                .ToLookup(file => (file.Hash, file.Size));
+            var patched = new HashSet<EntityId>();
+            foreach (var patch in patches)
             {
-                Logger.LogWarning("Unable to find original file of patched file `{Path}` by hash `{OriginalHash}` in loadout group", patchedFile.FileName, patchedFile.OriginalFileHashes);
-                continue;
+                cancellationToken.ThrowIfCancellationRequested();
+                var originals = children[(patch.OriginalFileHashes.XxHash3, patch.OriginalFileHashes.Size)];
+                if (originals.Count() != 1 || !patched.Add(originals.Single().Id))
+                    throw new InvalidDataException("A collection patch has no unambiguous installed target.");
+
+                var id = originals.Single().Id;
+                tx.Add(id, LoadoutFile.Hash, patch.PatchedFileHashes.XxHash3);
+                tx.Add(id, LoadoutFile.Size, patch.PatchedFileHashes.Size);
             }
 
-            tx.Add(fileToPatch.Id, LoadoutFile.Hash, patchedFile.PatchedFileHashes.XxHash3);
-            tx.Add(fileToPatch.Id, LoadoutFile.Size, patchedFile.PatchedFileHashes.Size);
+            tx.Retract(groupId, NexusCollectionItemLoadoutGroup.PendingDownload, job.Item);
+            tx.Retract(groupId, LoadoutItem.Disabled, Null.Instance);
+            job.AttachMembership(tx, groupId, pending: false);
         }
-
-        // Publish the membership and all patched file hashes together.
-        tx.Retract(group.Id, NexusCollectionItemLoadoutGroup.PendingDownload, Item);
-        tx.Retract(group.Id, LoadoutItem.Disabled, Null.Instance);
-        AttachMembership(tx, group.Id, pending: false);
-        var result = await tx.Commit();
-        return LoadoutItemGroup.Load(result.Db, group.Id);
     }
 
     private string GroupName => CollectionMod.Source.LogicalFilename ?? CollectionMod.Name;
@@ -324,6 +371,8 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
         if (!libraryFile.TryGetAsLibraryArchive(out var libraryArchive))
             throw new NotSupportedException("Expected an archive");
 
+        if (CollectionMod.Hashes.Select(pair => pair.Path).Distinct().Count() != CollectionMod.Hashes.Length)
+            throw new InvalidDataException("The collection maps multiple files to the same destination.");
         var hashes = new ConcurrentDictionary<Md5Value, HashMapping>();
         await Parallel.ForEachAsync(libraryArchive.Children, cancellationToken, async (child, token) =>
         {
@@ -336,21 +385,20 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
             }
         }).ConfigureAwait(false);
 
+        var destinations = CollectionMod.Hashes.ToLookup(pair => pair.MD5);
+        var uses = new Dictionary<Md5Value, int>();
         foreach (var patchedFile in patchedFiles)
         {
-            if (!hashes.ContainsKey(patchedFile.OriginalFileHashes.Md5))
-            {
-                Logger.LogWarning("Archive doesn't contain a file matching the MD5 hash {MD5Hash} of a file to patch", patchedFile.OriginalFileHashes.Md5);
-                continue;
-            }
+            cancellationToken.ThrowIfCancellationRequested();
+            var original = patchedFile.OriginalFileHashes;
+            var patched = patchedFile.PatchedFileHashes;
+            if (!hashes.TryGetValue(original.Md5, out var source) || source.Hash != original.XxHash3 || source.Size != original.Size)
+                throw new InvalidDataException("The archive is missing the declared patch source.");
+            var count = uses[patched.Md5] = uses.GetValueOrDefault(patched.Md5) + 1;
+            if (destinations[patched.Md5].Count() < count)
+                throw new InvalidDataException("The collection omits a patched file from its installation map.");
 
-            var hashMapping = new HashMapping
-            {
-                Hash = patchedFile.PatchedFileHashes.XxHash3,
-                Size = patchedFile.PatchedFileHashes.Size,
-            };
-
-            hashes[patchedFile.PatchedFileHashes.Md5] = hashMapping;
+            hashes[patched.Md5] = new HashMapping { Hash = patched.XxHash3, Size = patched.Size };
         }
 
         return hashes;
@@ -360,6 +408,7 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
         LibraryFile.ReadOnly libraryFile, PatchedFile[] patchedFiles, CancellationToken cancellationToken) => LoadoutManager.InstallItemWrapper(TargetLoadout, async tx =>
     {
         var hashes = await ReadMappingsAsync(libraryFile, patchedFiles, cancellationToken).ConfigureAwait(false);
+        if (patchedFiles.Length != 0) tx.Add(new PatchSource(this, libraryFile, cancellationToken));
         var group = new NexusCollectionReplicatedLoadoutGroup.New(tx, out var id)
         {
             IsReplicated = true,

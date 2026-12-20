@@ -35,21 +35,32 @@ FROM
   LEFT JOIN MDB_DELETEDFILE (Db => db) deleted_file ON loadout_item.Id = deleted_file.Id
   LEFT JOIN MDB_LOADOUTFILE (Db => db) loadout_file on loadout_item.Id = loadout_file.Id;
 
--- All winning leaf loadout items with a target path
-CREATE OR REPLACE MACRO synchronizer.WinningLeafLoadoutItem (db) AS TABLE
+-- Match OrderChanged: higher priority wins, then higher target ID, then
+-- higher file ID within the same target. A missing priority still means 0.
+CREATE OR REPLACE MACRO synchronizer.EnabledCandidates (db) AS TABLE
 SELECT
-  loadout_item.Loadout,
-  arg_max(loadout_item.Id, coalesce(group_priority.Priority, 0)) AS Id,
-  arg_max(loadout_item.Parent, coalesce(group_priority.Priority, 0)) AS Parent,
-  arg_max(loadout_item.TargetPath, coalesce(group_priority.Priority, 0)) AS TargetPath,
-  arg_max(loadout_item.Hash, coalesce(group_priority.Priority, 0)) AS Hash,
-  arg_max(loadout_item.Size, coalesce(group_priority.Priority, 0)) AS Size,
-  arg_max(loadout_item.IsDeleted, coalesce(group_priority.Priority, 0)) AS IsDeleted
+  loadout_item.*,
+  group_priority.Id AS PriorityId,
+  CASE WHEN overrides_group.Id IS NULL THEN 1 ELSE 2 END AS Layer,
+  (Layer, coalesce(group_priority.Priority, 0), loadout_item.Parent IS NOT NULL, loadout_item.Parent,
+   loadout_item.Id IS NOT NULL, loadout_item.Id) AS SelectionKey
 FROM
   synchronizer.LeafLoadoutItems (db) loadout_item
   LEFT JOIN MDB_LOADOUTITEMGROUPPRIORITY(DB => db) group_priority ON loadout_item.Parent = group_priority.Target
-WHERE loadout_item.IsEnabled
-GROUP BY loadout_item.Loadout, loadout_item.TargetPath.Item2, loadout_item.TargetPath.Item3;
+  LEFT JOIN MDB_LOADOUTOVERRIDESGROUP (Db => db) overrides_group ON loadout_item.Parent = overrides_group.Id
+WHERE loadout_item.IsEnabled;
+
+-- Aggregate the entire row. Independent arg_max calls skip NULL fields and
+-- can attach the hash and size of a losing file to a winning deletion.
+CREATE OR REPLACE MACRO synchronizer.WinningLeafLoadoutItem (db) AS TABLE
+SELECT Loadout, winner.Id AS Id, winner.Parent AS Parent, winner.TargetPath AS TargetPath,
+       winner.Hash AS Hash, winner.Size AS Size, winner.IsDeleted AS IsDeleted, winner.Layer AS Layer
+FROM (
+  SELECT Loadout, arg_max(struct_pack(Id := Id, Parent := Parent, TargetPath := TargetPath,
+                                     Hash := Hash, Size := Size, IsDeleted := IsDeleted, Layer := Layer), SelectionKey) AS winner
+  FROM synchronizer.EnabledCandidates (db)
+  GROUP BY Loadout, TargetPath.Item2, TargetPath.Item3
+);
 
 -- All the files in the overrides group
 CREATE OR REPLACE MACRO synchronizer.OverrideFiles (db) AS TABLE
@@ -76,7 +87,7 @@ WITH all_files AS
     0 Layer 
   FROM file_hashes.loadout_files(db)
   UNION
-  -- Loadout files on Layer 1
+  -- Loadout files on Layer 1 and overrides on Layer 2 share one selection.
   SELECT
     loadout_item.Loadout,
     loadout_item.Id,
@@ -84,20 +95,8 @@ WITH all_files AS
     loadout_item.Hash,
     loadout_item.Size,
     (CASE WHEN loadout_item.IsDeleted THEN 'Deleted' ELSE 'Loadout' END)::synchronizer.ItemType ItemType,
-    1 Layer
+    loadout_item.Layer
   FROM synchronizer.WinningLeafLoadoutItem(db) loadout_item
-  UNION
-  -- Override files on Layer 2
-  SELECT
-    override_file.Loadout,
-    override_file.Id,
-    {Location: override_file.TargetPath.Item2, Path: override_file.TargetPath.Item3} Path,
-    override_file.Hash,
-    override_file.Size,
-    (CASE WHEN override_file.IsDeleted THEN 'Deleted' ELSE 'Loadout' END)::synchronizer.ItemType ItemType,
-    2 Layer
-  FROM synchronizer.OverrideFiles(db) override_file
-    WHERE override_file.IsEnabled
   UNION
   -- Intrinsic files on Layer 3
   SELECT
@@ -110,16 +109,14 @@ WITH all_files AS
     3 Layer
   FROM intrinsic_files(Db=>db) intrinsic_file
 )
--- Group by loadout, path and take the winning file
-SELECT
-  arg_max(Id, Layer) Id,
-  arg_max(Hash, Layer) Hash,
-  arg_max(Size, Layer) Size,
-  arg_max(ItemType, Layer) ItemType,
-  Loadout,
-  Path
-FROM all_files
-GROUP BY Loadout, Path;
+-- A missing ID sorts before any real ID within its layer.
+SELECT winner.Id AS Id, winner.Hash AS Hash, winner.Size AS Size, winner.ItemType AS ItemType, Loadout, Path
+FROM (
+  SELECT Loadout, Path, arg_max(struct_pack(Id := Id, Hash := Hash, Size := Size, ItemType := ItemType),
+                               (Layer, Id IS NOT NULL, Id)) AS winner
+  FROM all_files
+  GROUP BY Loadout, Path
+);
 
 -- Highest loadout item group priority
 CREATE OR REPLACE MACRO synchronizer.MaxPriority (db) AS TABLE
@@ -132,43 +129,41 @@ GROUP BY item_group.Loadout;
 
 -- Gets all conflicting paths
 CREATE OR REPLACE MACRO synchronizer.ConflictingPaths(db) AS TABLE
-SELECT
-  loadout_item.Loadout AS Loadout,
-  {LocationId: loadout_item.TargetPath.Item2, Path: loadout_item.TargetPath.Item3} AS Path,
-  list(struct_pack(PriorityId := priority.Id, LoadoutItemId := loadout_item.Id) ORDER BY priority.Priority) AS Conflicts,
-  first(struct_pack(PriorityId := priority.Id, LoadoutItemId := loadout_item.Id) ORDER BY priority.Priority DESC) AS Winner,
-  list_slice(list(struct_pack(PriorityId := priority.Id, LoadoutItemId := loadout_item.Id) ORDER BY priority.Priority), 1, -2) AS Losers,
-FROM
-  synchronizer.LeafLoadoutItems (db) loadout_item
-  LEFT JOIN MDB_LOADOUTITEMGROUPPRIORITY (Db => db) priority ON priority.Target = loadout_item.Parent
-WHERE
-  priority.Id IS NOT NULL AND loadout_item.IsEnabled
-GROUP BY loadout_item.Loadout, loadout_item.TargetPath.Item2, loadout_item.TargetPath.Item3
-HAVING count(DISTINCT loadout_item.Hash) > 1;
+SELECT Loadout, Path, Conflicts, Conflicts[-1] AS Winner, list_slice(Conflicts, 1, -2) AS Losers
+FROM (
+  SELECT Loadout, {LocationId: TargetPath.Item2, Path: TargetPath.Item3} AS Path,
+         list(struct_pack(PriorityId := PriorityId, LoadoutItemId := Id) ORDER BY SelectionKey) AS Conflicts
+  FROM synchronizer.EnabledCandidates (db)
+  GROUP BY Loadout, TargetPath.Item2, TargetPath.Item3
+  HAVING count(DISTINCT (Hash, IsDeleted)) > 1
+);
 
 -- Returns all priority groups with additional per-loadout data
 CREATE OR REPLACE MACRO synchronizer.PriorityGroups (db) AS TABLE
 WITH
   winnersAndLosers AS (
     SELECT
-      priority.Id,
-      coalesce(list(conflicting_path.Winner.LoadoutItemId) FILTER (WHERE conflicting_path.Winner.PriorityId = priority.Id), []) AS WinningFiles,
-      coalesce(flatten(list(list_transform(list_filter(conflicting_path.Losers, x -> x.PriorityId = priority.Id), x -> x.LoadoutItemId))), []) AS LosingFiles
+      item.PriorityId AS Id,
+      coalesce(list(item.LoadoutItemId) FILTER (WHERE item.LoadoutItemId = Winner.LoadoutItemId), []) AS WinningFiles,
+      coalesce(list(item.LoadoutItemId) FILTER (WHERE item.LoadoutItemId <> Winner.LoadoutItemId), []) AS LosingFiles
     FROM
-      synchronizer.ConflictingPaths(NULL) conflicting_path
-      CROSS JOIN unnest(conflicting_path.Conflicts) conflict
-      JOIN MDB_LOADOUTITEMGROUPPRIORITY (Db => NULL) priority ON conflict."unnest".PriorityId = priority.Id
-    GROUP BY priority.Id
+      synchronizer.ConflictingPaths(db) conflicting_path
+      CROSS JOIN unnest(conflicting_path.Conflicts) AS entries(item)
+    WHERE item.PriorityId IS NOT NULL
+    GROUP BY item.PriorityId
   )
 SELECT
   priority.*,
-  row_number() OVER (PARTITION BY priority.Loadout ORDER BY priority.Priority) AS Index,
-  lead(priority.Id, -1, 0) OVER (PARTITION BY priority.Loadout ORDER BY priority.Priority) As Prev,
-  lead(priority.Id, 1, 0) OVER (PARTITION BY priority.Loadout ORDER BY priority.Priority) As Next,
+  row_number() OVER group_order AS Index,
+  lag(priority.Id, 1, 0) OVER group_order AS Prev,
+  lead(priority.Id, 1, 0) OVER group_order AS Next,
   coalesce(winnersAndLoser.WinningFiles, []) AS WinningFiles,
   coalesce(winnersAndLoser.LosingFiles, []) AS LosingFiles
 FROM
   MDB_LOADOUTITEMGROUPPRIORITY (Db => db) priority
   LEFT JOIN winnersAndLosers winnersAndLoser ON winnersAndLoser.Id = priority.Id
   LEFT JOIN synchronizer.LoadoutGroups (db) loadout_item_group ON priority.Target = loadout_item_group.Id
-WHERE loadout_item_group.IsEnabled;
+WHERE loadout_item_group.IsEnabled
+WINDOW group_order AS (
+  PARTITION BY priority.Loadout ORDER BY coalesce(priority.Priority, 0), priority.Target NULLS FIRST, priority.Id NULLS FIRST
+);

@@ -78,8 +78,61 @@ public sealed partial class VersionPanel
     }
 
     private bool _awaitingDownload;
-    private Action<string>? _pendingArchive;
+    private Action<string, string?>? _pendingArchive;
+    private BrowserArchive? _candidate;
+    private NexusModsFileMetadata.ReadOnly? _waitingFor;
     private int _downloadSequence;
+
+    private void ShowPending(Action<string, string?>? accept, NexusModsFileMetadata.ReadOnly? remote)
+    {
+        _pendingArchive = accept;
+        _waitingFor = remote;
+        _candidate = null;
+        Page.PendingArchiveButton.IsVisible = accept != null;
+        Page.PendingFolderButton.IsVisible = accept != null && remote is { } file && file.Size.HasValue && file.Size.Value.Value > 0;
+        Page.PendingFolderButton.Content = UiText.VSearchFolder;
+        Page.PendingFolderButton.IsEnabled = true;
+        Page.PendingMatchText.Text = null;
+        Page.PendingMatchText.IsVisible = false;
+    }
+
+    internal void SearchPendingFolder() => UiOperation.Run(this, async () =>
+    {
+        if (_pendingArchive is not { } accept || _waitingFor is not { } remote || Page.Host == null ||
+            Page.CurrentToken is not { } token || token.IsCancellationRequested || !remote.Size.HasValue) return;
+        if (_candidate is { } found)
+        {
+            accept(found.FullPath, found.Fingerprint);
+            return;
+        }
+        Page.PendingFolderButton.IsEnabled = false;
+        try
+        {
+            var selected = await Page.Host.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = UiText.VSearchFolder,
+                AllowMultiple = false,
+            }).ConfigureAwait(true);
+            if (_pendingArchive != accept || selected.Count != 1 || selected[0].TryGetLocalPath() is not { } folder) return;
+            var match = await Task.Run(() => BrowserArchive.FindAsync(folder, remote.ModPage.Uid.ModId.Value,
+                remote.Name, remote.Version, checked((long)remote.Size.Value.Value), token), token).ConfigureAwait(true);
+            if (_pendingArchive != accept || token.IsCancellationRequested) return;
+            _candidate = match;
+            Page.PendingMatchText.Text = match == null ? UiText.VChooseMatch :
+                $"{System.IO.Path.GetFileName(match.FullPath)} · {remote.Version} · {ArchiveSize.Format((long)remote.Size.Value.Value)} · {UiText.VSourceUnavailable}";
+            Page.PendingMatchText.IsVisible = true;
+            if (match != null) Page.PendingFolderButton.Content = UiText.VUseCandidate;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+        catch (Exception ex) when (SupportDialog.CanReport(ex))
+        {
+            if (_pendingArchive == accept) Page.Failure(ex, UiText.VBadArchive);
+        }
+        finally
+        {
+            if (_pendingArchive == accept) Page.PendingFolderButton.IsEnabled = true;
+        }
+    });
 
     internal void SelectPendingArchive(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
     {
@@ -93,7 +146,7 @@ public sealed partial class VersionPanel
                 FileTypeFilter = [new FilePickerFileType(UiText.ArchiveFilter) { Patterns = ["*.zip", "*.7z"] }],
             }).ConfigureAwait(true);
             if (_pendingArchive == accept && selection.Count == 1 && selection[0].TryGetLocalPath() is { } path)
-                accept(path);
+                accept(path, null);
         }
         catch (Exception ex) when (SupportDialog.CanReport(ex)) { Page.Failure(ex, UiText.VBadArchive); }
     });
@@ -122,16 +175,14 @@ public sealed partial class VersionPanel
             return await Catalog.FetchAsync(remote, token, progress, accept => Dispatcher.UIThread.Post(() =>
             {
                 if (!_awaitingDownload || sequence != _downloadSequence || Page.CurrentToken != token || token.IsCancellationRequested) return;
-                _pendingArchive = accept;
-                Page.PendingArchiveButton.IsVisible = accept != null;
+                ShowPending(accept, accept == null ? null : remote);
                 Page.BusyText.Text = accept == null ? label :
                     UiMessage.Format(Catalog.SignedIn ? UiText.VQueueWait : UiText.VQueueArchive, number, count, remote.Name);
             })).ConfigureAwait(true);
         }
         finally
         {
-            _pendingArchive = null;
-            Page.PendingArchiveButton.IsVisible = false;
+            ShowPending(null, null);
             _awaitingDownload = false;
             Page.CancelButton.IsVisible = false;
             Page.CancelButton.Content = UiText.Cancel;
@@ -180,14 +231,14 @@ public sealed partial class VersionPanel
         catch (Exception ex) when (SupportDialog.CanReport(ex))
         {
             LogUpdateFailure(Page.Log, ex.GetType().Name);
-            Page.Notify(ex switch
+            Page.Notify(SupportDialog.FailureText(ex, UiText.VBusy, ex switch
             {
                 TimeoutException => UiText.VQueueTimedOut,
                 InvalidBrowserLinkException => UiText.VQueueBadLink,
                 VersionMismatchException => UiText.VWrongDownload,
                 InvalidOperationException => UiText.VChanged,
                 _ => UiText.VQueueFail,
-            }, true);
+            }), true);
         }
         // Completed downloads are useful even if a later item was cancelled.
         Page.RefreshProfiles(selected);

@@ -1,15 +1,13 @@
-﻿using System.Reactive.Linq;
+using System.Reactive.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Games.FileHashes;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Files.Diff;
-using NexusMods.Abstractions.Loadouts.Exceptions;
 using NexusMods.Abstractions.Loadouts.Ids;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.MnemonicDB.Abstractions;
-using NexusMods.Paths;
 using NexusMods.Sdk.Games;
 using NexusMods.Sdk.Jobs;
 using NexusMods.Sdk.Loadouts;
@@ -20,7 +18,7 @@ using GameInstallMetadata = NexusMods.Sdk.Games.GameInstallMetadata;
 namespace NexusMods.DataModel.Synchronizer;
 
 /// <inheritdoc />
-public class SynchronizerService : ISynchronizerService
+public sealed class SynchronizerService : ISynchronizerService, IReviewedOrderService, IDisposable
 {
     private readonly ILogger<SynchronizerService> _logger;
     private readonly IConnection _conn;
@@ -58,7 +56,7 @@ public class SynchronizerService : ISynchronizerService
 
         var lastScannedDiskState = synchronizer.GetLastScannedDiskState(metaData);
         var previousDiskState = hasPreviousLoadout ? synchronizer.GetPreviouslyAppliedDiskState(metaData) : lastScannedDiskState;
-        
+
         return synchronizer.LoadoutToDiskDiffAsync(loadout, previousDiskState, lastScannedDiskState);
     }
 
@@ -77,15 +75,31 @@ public class SynchronizerService : ISynchronizerService
 
                 var lastScannedDiskState = synchronizer.GetDiskStateForGame(metaData);
                 var previousDiskState = hasPreviousLoadout ? synchronizer.GetLastScannedDiskState(metaData) : lastScannedDiskState;
-        
+
                 return ValueTask.FromResult(synchronizer.ShouldSynchronize(loadout, previousDiskState, lastScannedDiskState));
             });
     }
-    
+
     /// <inheritdoc />
-    public async Task Synchronize(LoadoutId loadoutId)
+    public Task Synchronize(LoadoutId loadout) => SynchronizeCoreAsync(loadout, null);
+
+    public async Task<bool> SynchronizeReviewedAsync(LoadoutId id, Func<PluginOrderPreview, Task<bool>> confirm)
     {
-        await _jobMonitor.Begin(new SynchronizeLoadoutJob(loadoutId),
+        ArgumentNullException.ThrowIfNull(confirm);
+        var profile = Loadout.Load(_conn.Db, id);
+        if (!profile.IsValid()) return false;
+        var order = profile.InstallationInstance.GetGame().Synchronizer is ALoadoutSynchronizer sync
+            ? await sync.PreviewPluginOrderAsync(profile).ConfigureAwait(false)
+            : null;
+        if (order is { ChangesOrder: true } && !await confirm(order).ConfigureAwait(false)) return false;
+        await SynchronizeCoreAsync(id, order).ConfigureAwait(false);
+        return true;
+    }
+
+    private async Task SynchronizeCoreAsync(LoadoutId loadoutId, PluginOrderPreview? order)
+    {
+        using var definition = new SynchronizeLoadoutJob(loadoutId) { ApprovedOrder = order };
+        await _jobMonitor.Begin(definition,
             async ctx =>
             {
                 var job = ctx.Definition;
@@ -97,7 +111,7 @@ public class SynchronizerService : ISynchronizerService
                     {
                         return Unit.Default;
                     }
-                    ThrowIfMainBinaryInUse(loadout);
+                    ApplyFiles.CheckGame(loadout.InstallationInstance);
 
                     var loadoutState = GetOrAddLoadoutState(loadoutId);
                     using var _ = loadoutState.WithLock();
@@ -111,7 +125,7 @@ public class SynchronizerService : ISynchronizerService
                 {
                     _semaphore.Release();
                 }
-                
+
                 return Unit.Default;
             }
         );
@@ -144,7 +158,7 @@ public class SynchronizerService : ISynchronizerService
             return state;
         }
     }
-    
+
     private SynchronizerState GetOrAddGameState(GameInstallMetadataId metadataId)
     {
         lock (_lock)
@@ -168,7 +182,7 @@ public class SynchronizerService : ISynchronizerService
             loadout = Loadout.Load(_conn.Db, lastId);
             return true;
         }
-        
+
         loadout = default(Loadout.ReadOnly);
         return false;
     }
@@ -179,7 +193,7 @@ public class SynchronizerService : ISynchronizerService
         return GameInstallMetadata.Observe(_conn, _gameRegistry.ForceGetMetadata(gameInstallation))
             .Select(metadata =>
                 {
-                    if (GameInstallMetadata.LastSyncedLoadout.TryGetValue(metadata, out var lastId) 
+                    if (GameInstallMetadata.LastSyncedLoadout.TryGetValue(metadata, out var lastId)
                         && GameInstallMetadata.LastSyncedLoadoutTransaction.TryGetValue(metadata, out var txId))
                     {
                         return new LoadoutWithTxId(lastId, TxId.From(txId.Value));
@@ -190,17 +204,26 @@ public class SynchronizerService : ISynchronizerService
             );
     }
 
-    
+
     /// <inheritdoc />
     public IObservable<GameSynchronizerState> StatusForGame(GameInstallMetadataId gameInstallId)
     {
         var gameState = GetOrAddGameState(gameInstallId);
         return gameState.ObservableForProperty(s => s.Busy, beforeChange: false, skipInitial: false)
             .Select(e => e.Value ? GameSynchronizerState.Busy : GameSynchronizerState.Idle);
-    } 
-    
+    }
+
     private readonly Dictionary<LoadoutId, Observable<LoadoutSynchronizerState>> _statusObservables = new();
     private readonly SemaphoreSlim _statusSemaphore = new(1, 1);
+    private int _disposed;
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _statusSemaphore.Dispose();
+        _semaphore.Dispose();
+    }
+
     private readonly IFileHashesService _fileHashesService;
 
     /// <inheritdoc />
@@ -241,25 +264,28 @@ public class SynchronizerService : ISynchronizerService
                 revisions,
                 (busy, last, rev) => (busy, last, rev.loadout, rev.revDbTx)
             )
-            
+
             .DistinctUntilChanged()
             .SelectAwait(
                 async (tuple, cancellationToken) =>
                 {
                     // To make sure the DB is loaded, before we start diffing
                     await _fileHashesService.GetFileHashesDb();
-                 
+
                     var (busy, last, rev, revDbTx) = tuple;
-                    
+
                     // if the loadout is not found, it means it was deleted
                     if (!rev.IsValid())
                         return LoadoutSynchronizerState.OtherLoadoutSynced;
-                    
+
                     if (busy)
                         return LoadoutSynchronizerState.Pending;
 
                     if (last.Id != loadoutId && last != default(LoadoutWithTxId))
                         return LoadoutSynchronizerState.OtherLoadoutSynced;
+
+                    if (ALoadoutSynchronizer.HasInterruptedApply(rev.InstallationInstance))
+                        return LoadoutSynchronizerState.NeedsSync;
 
                     // Last DB revision is the same in the applied loadout
                     if (last.Id == rev.LoadoutId && revDbTx == last.Tx)
@@ -282,47 +308,5 @@ public class SynchronizerService : ISynchronizerService
             .RefCount();
 
         return statusObservable;
-    }
-    
-    private void ThrowIfMainBinaryInUse(Loadout.ReadOnly loadout)
-    {   
-        // Note(sewer):
-        // Problem: Game may already be running.
-        // Edge Cases: - User may have multiple copies of a given game running.
-        //             - Only on Windows.
-        // Solution: Check if EXE (primaryfile) is in use.
-        // Note: This doesn't account for CLI calls. I think that's fine; an external CLI user/caller
-        var game = loadout.InstallationInstance.GetGame();
-        var primaryFile = game.GetPrimaryFile(loadout.InstallationInstance).Combine(loadout.InstallationInstance.Locations[LocationId.Game].Path);
-        if (IsFileInUse(primaryFile))
-            throw new ExecutableInUseException("Game's main executable file is in use.\n" +
-                                               "This is an indicator the game may have been started outside of the App; and therefore files may be in use.\n" +
-                                               "This means that we are unable to perform a Synchronize (Apply) operation.");
-        return;
-
-        static bool IsFileInUse(AbsolutePath filePath)
-        {
-            if (!FileSystem.Shared.OS.IsWindows)
-                return false;
-
-            if (!filePath.FileExists)
-                return false;
-
-            try
-            {
-                using var fs = filePath.Open(FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                return false;
-            }
-            catch (IOException)
-            {
-                // The file is in use by another process
-                return true;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // The file is in use or you don't have permission
-                return true;
-            }
-        }
     }
 }

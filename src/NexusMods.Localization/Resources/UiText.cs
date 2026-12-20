@@ -12,12 +12,6 @@ public static class UiText
 
     internal static string Get(string key) => ResourceManager.GetString(key, CultureInfo.CurrentUICulture) ?? key;
 
-    public static string DatabaseVersionUnsupported => Get(nameof(DatabaseVersionUnsupported));
-    public static string ApplySpace => Get(nameof(ApplySpace));
-    public static string ApplyBusy => Get(nameof(ApplyBusy));
-    public static string ApplyReadFailed => Get(nameof(ApplyReadFailed));
-    public static string ApplyInterrupted => Get(nameof(ApplyInterrupted));
-    public static string ApplyChangedOriginal => Get(nameof(ApplyChangedOriginal));
     public static string About => Get(nameof(About));
     public static string AboutInfo => Get(nameof(AboutInfo));
     public static string AccountApiPage => Get(nameof(AccountApiPage));
@@ -107,6 +101,8 @@ public static class UiText
     public static string AlreadyDetected => Get(nameof(AlreadyDetected));
     public static string Analyzing => Get(nameof(Analyzing));
     public static string ApplicationDescription => Get(nameof(ApplicationDescription));
+    public static string ApplyBusy => Get(nameof(ApplyBusy));
+    public static string ApplyChangedOriginal => Get(nameof(ApplyChangedOriginal));
     public static string ApplyControlViewApplyToolTip => Get(nameof(ApplyControlViewApplyToolTip));
     public static string ApplyControlViewApplyingToolTip => Get(nameof(ApplyControlViewApplyingToolTip));
     public static string ApplyControlViewModelActivateAndApply => Get(nameof(ApplyControlViewModelActivateAndApply));
@@ -116,6 +112,9 @@ public static class UiText
     public static string ApplyControlViewViewApplyChangesToolTip => Get(nameof(ApplyControlViewViewApplyChangesToolTip));
     public static string ApplyDiffRefresh => Get(nameof(ApplyDiffRefresh));
     public static string ApplyDiffViewModelPageTitle => Get(nameof(ApplyDiffViewModelPageTitle));
+    public static string ApplyInterrupted => Get(nameof(ApplyInterrupted));
+    public static string ApplyReadFailed => Get(nameof(ApplyReadFailed));
+    public static string ApplySpace => Get(nameof(ApplySpace));
     public static string ApplyingControlViewApplyingText => Get(nameof(ApplyingControlViewApplyingText));
     public static string ArchiveCheck => Get(nameof(ArchiveCheck));
     public static string ArchiveFilter => Get(nameof(ArchiveFilter));
@@ -381,6 +380,7 @@ public static class UiText
     public static string CriticalHint => Get(nameof(CriticalHint));
     public static string CurrentOnly => Get(nameof(CurrentOnly));
     public static string CurrentProfile => Get(nameof(CurrentProfile));
+    public static string DatabaseVersionUnsupported => Get(nameof(DatabaseVersionUnsupported));
     public static string DefaultHandlers => Get(nameof(DefaultHandlers));
     public static string Delete => Get(nameof(Delete));
     public static string DeleteCollection => Get(nameof(DeleteCollection));

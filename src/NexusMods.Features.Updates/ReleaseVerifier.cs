@@ -31,6 +31,10 @@ internal static class ReleaseVerifier
     {
         token.ThrowIfCancellationRequested();
         if (!Configured || !ArchiveReview.EngineAvailable) throw new InvalidOperationException("Publisher key or worker unavailable");
+        if (!LocalDownloadPath.IsDirectory(package.Parent.GetFullPath()) || !IsRegularFile(package) ||
+            !IsRegularFile(package.Parent.Combine("SHA256SUMS")) ||
+            !IsRegularFile(package.Parent.Combine("SHA256SUMS.minisig")))
+            throw new IOException("Missing or redirected release file.");
         var folder = package.Parent;
         var checksums = Utf8.GetString(LocalFiles.ReadBounded(folder.Combine("SHA256SUMS"), ManifestLimit));
         var signature = Utf8.GetString(LocalFiles.ReadBounded(folder.Combine("SHA256SUMS.minisig"), ManifestLimit));
@@ -46,12 +50,18 @@ internal static class ReleaseVerifier
         }
     }
 
+    private static bool IsRegularFile(AbsolutePath path)
+    {
+        var file = new FileInfo(path.GetFullPath());
+        return file.Exists && !file.Attributes.HasFlag(FileAttributes.ReparsePoint) && file.LinkTarget == null;
+    }
+
     public static async Task<string> DownloadAsync(ReleaseBundle offer, Version installed, string folder, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         offer.Validate(installed);
         if (!Configured || !ArchiveReview.EngineAvailable) throw new InvalidOperationException("Publisher key or worker unavailable");
-        var destination = CheckDestination(offer, folder);
+        ReleaseStaging.CheckDestination(offer, folder);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromMinutes(15));
         using var handler = new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false };
@@ -67,10 +77,9 @@ internal static class ReleaseVerifier
 
         // A failed transfer never receives an executable name. The final directory appears
         // only after the publisher proof, complete file and checksum have been verified.
-        var stage = Path.Combine(folder, $".nma2-{Guid.NewGuid():N}.incomplete");
-        var partial = Path.Combine(stage, "payload.part");
-        Directory.CreateDirectory(stage);
-        var payload = new FileStream(partial, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 131072, FileOptions.Asynchronous);
+        timeout.Token.ThrowIfCancellationRequested();
+        var stage = ReleaseStaging.Create(offer, folder);
+        var payload = new FileStream(stage.Partial, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 131072, FileOptions.Asynchronous);
         await using (payload.ConfigureAwait(false))
         {
             await offer.DownloadPartAsync(client, offer.Name, payload, timeout.Token).ConfigureAwait(false);
@@ -79,33 +88,7 @@ internal static class ReleaseVerifier
             await ReleaseBundle.CheckBytesAsync(payload, expected, timeout.Token).ConfigureAwait(false);
         }
 
-        using (var sums = new FileStream(Path.Combine(stage, "SHA256SUMS"), FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            await sums.WriteAsync(manifest, timeout.Token).ConfigureAwait(false);
-        using (var sig = new FileStream(Path.Combine(stage, "SHA256SUMS.minisig"), FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            await sig.WriteAsync(proof, timeout.Token).ConfigureAwait(false);
-        timeout.Token.ThrowIfCancellationRequested();
-        File.Move(partial, Path.Combine(stage, offer.Name));
-        Directory.Move(stage, destination);
-        return destination;
-    }
-
-    private static string CheckDestination(ReleaseBundle offer, string folder)
-    {
-        if (!Path.IsPathFullyQualified(folder) || (OperatingSystem.IsWindows() && folder.StartsWith(@"\\", StringComparison.Ordinal)))
-            throw new IOException("Select a local folder.");
-        var parent = new DirectoryInfo(folder);
-        for (var current = parent; current != null; current = current.Parent)
-            if (!current.Exists || current.Attributes.HasFlag(FileAttributes.ReparsePoint))
-                throw new IOException("Missing or redirected download folder.");
-        var destination = Path.Combine(parent.FullName, $"NMA2-{offer.Version.ToString(3)}");
-        if (Directory.Exists(destination) || File.Exists(destination) || new FileInfo(destination).LinkTarget != null)
-            throw new IOException("Release folder already exists.");
-        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        var drive = DriveInfo.GetDrives().OrderByDescending(item => item.Name.Length).FirstOrDefault(item =>
-            destination.StartsWith(Path.EndsInDirectorySeparator(item.Name) ? item.Name : item.Name + Path.DirectorySeparatorChar, comparison));
-        if (drive == null || drive.AvailableFreeSpace < (long)offer.Length + 1024 * 1024)
-            throw new IOException("Insufficient space for the release.");
-        return destination;
+        return await stage.PublishAsync(manifest, proof, expected, timeout.Token).ConfigureAwait(false);
     }
 
     private static async Task<byte[]> AuthenticateAsync(string checksums, string signature, string name, CancellationToken token)

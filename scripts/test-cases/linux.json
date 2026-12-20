@@ -282,7 +282,14 @@
     "NexusMods.Features.Updates.Tests.ReleaseBundleTests.OnlyANewerStableDistributionWithManifestCanBePrepared",
     "NexusMods.Features.Updates.Tests.ReleaseBundleTests.SignedManifestMustHaveOneExactEntry",
     "NexusMods.Features.Updates.Tests.ReleaseBundleTests.SignedReleaseAssetsStayOnPublicGitHubHosts",
-    "NexusMods.Features.Updates.Tests.ReleaseBundleTests.UntrustedRedirectOrOversizedResponseStopsBeforeWriting"
+    "NexusMods.Features.Updates.Tests.ReleaseBundleTests.UntrustedRedirectOrOversizedResponseStopsBeforeWriting",
+    "NexusMods.Features.Updates.Tests.ReleaseStagingTests.CancellationLeavesOnlyIncompleteData",
+    "NexusMods.Features.Updates.Tests.ReleaseStagingTests.DoesNotReplaceDestinationCreatedDuringDownload",
+    "NexusMods.Features.Updates.Tests.ReleaseStagingTests.PublishesOnlyTheVerifiedBytesAndBothDocuments",
+    "NexusMods.Features.Updates.Tests.ReleaseStagingTests.RechecksSameLengthReplacementAfterTransfer",
+    "NexusMods.Features.Updates.Tests.ReleaseStagingTests.RejectsAdditionalEntriesAndPreservesThem",
+    "NexusMods.Features.Updates.Tests.ReleaseStagingTests.RejectsMissingPayloadOrDirectoryInItsPlace",
+    "NexusMods.Features.Updates.Tests.ReleaseStagingTests.RejectsNetworkAndDevicePrefixesWithoutAccessingTheNetwork"
   ],
   "NexusMods.Library.Tests.trx": [
     "NexusMods.Library.Tests.DownloadsService.DownloadsServiceTests.CancelledJobs_ShouldBeCompletelyRemoved_FromAllCollections",

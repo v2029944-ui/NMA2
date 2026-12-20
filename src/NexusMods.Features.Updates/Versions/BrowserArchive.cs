@@ -8,26 +8,17 @@ internal sealed record BrowserArchive(string FullPath, string Fingerprint)
 {
     internal static bool IsLocalFile(string path)
     {
-        if (!ArchiveReview.Supports(path) || !Path.IsPathFullyQualified(path) ||
-            !IsLocalDirectory(Path.GetDirectoryName(path))) return false;
+        if (!ArchiveReview.Supports(path) || !LocalDownloadPath.IsLocal(path) ||
+            !LocalDownloadPath.IsDirectory(Path.GetDirectoryName(path))) return false;
         var file = new FileInfo(path);
         return file.Exists && !file.Attributes.HasFlag(FileAttributes.ReparsePoint);
-    }
-
-    private static bool IsLocalDirectory(string? path)
-    {
-        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path) ||
-            (OperatingSystem.IsWindows() && path.StartsWith(@"\\", StringComparison.Ordinal))) return false;
-        for (var dir = new DirectoryInfo(path); dir != null; dir = dir.Parent)
-            if (!dir.Exists || dir.Attributes.HasFlag(FileAttributes.ReparsePoint)) return false;
-        return true;
     }
 
     internal static async Task<BrowserArchive?> FindAsync(string folder, ulong page, string name, string version,
         long expectedSize, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (!IsLocalDirectory(folder) || expectedSize <= 0) return null;
+        if (!LocalDownloadPath.IsDirectory(folder) || expectedSize <= 0) return null;
         FileInfo? candidate = null;
         foreach (var file in new DirectoryInfo(folder).EnumerateFiles())
         {

@@ -30,11 +30,9 @@ internal sealed partial class ExternalProfilePreview
     {
         token.ThrowIfCancellationRequested();
         var root = vortex ? Path.GetDirectoryName(path) : path;
-        if (root == null || !Path.IsPathFullyQualified(root) ||
-            (OperatingSystem.IsWindows() && Path.GetFullPath(root).StartsWith(@"\\", StringComparison.Ordinal)))
+        if (root == null || !LocalDownloadPath.IsLocal(path) || !LocalDownloadPath.IsLocal(root))
             throw new InvalidDataException("Choose a local source.");
-        for (var dir = new DirectoryInfo(root); dir != null; dir = dir.Parent)
-            CheckEntry(dir);
+        if (!LocalDownloadPath.IsDirectory(root)) throw new IOException("Missing or redirected source.");
 
         var reader = new ExternalProfilePreview();
         if (vortex) reader.ReadVortex(path, token);

@@ -108,8 +108,7 @@ internal sealed partial class ExternalProfilePreview
     {
         token.ThrowIfCancellationRequested();
         if (row is not { Status: Evidence.Identifiers, Candidate: { } candidate } ||
-            !Path.IsPathFullyQualified(reference) || !ArchiveReview.Supports(reference) ||
-            (OperatingSystem.IsWindows() && Path.GetFullPath(reference).StartsWith(@"\\", StringComparison.Ordinal)))
+            !LocalDownloadPath.IsLocal(reference) || !ArchiveReview.Supports(reference))
             throw new InvalidDataException("Expected a local reference archive.");
         VerifyRow();
         var file = new FileInfo(Path.Combine(root, "downloads", candidate.Name));
@@ -141,7 +140,7 @@ internal sealed partial class ExternalProfilePreview
 
         static (long Size, long Modified) Snapshot(FileInfo input)
         {
-            for (var dir = input.Directory; dir != null; dir = dir.Parent) CheckEntry(dir);
+            if (!LocalDownloadPath.IsDirectory(input.DirectoryName)) throw new IOException("Missing or redirected source.");
             CheckEntry(input);
             return (input.Length, input.LastWriteTimeUtc.Ticks);
         }

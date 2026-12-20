@@ -15,6 +15,7 @@ public static class LocalizedSize
     // as standalone search terms without changing the displayed byte count.
     public static bool MatchesUnitAlias(ulong bytes, string text, StringComparison comparison)
     {
+        ArgumentNullException.ThrowIfNull(text);
         if (text.Length is < 1 or > 3) return false;
         var unit = UnitFor(bytes);
         return text.Equals(unit.Legacy, comparison) || text.Equals(unit.Binary, comparison);

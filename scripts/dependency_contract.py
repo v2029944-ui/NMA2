@@ -31,8 +31,35 @@ MULTILINE = {
 }
 
 
+def windows_long_name(path):
+    # GetLongPathNameW expands 8.3 components without resolving link targets.
+    import ctypes
+    from ctypes import wintypes
+
+    expand = ctypes.WinDLL("kernel32", use_last_error=True).GetLongPathNameW
+    expand.argtypes = (wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD)
+    expand.restype = wintypes.DWORD
+    output = ctypes.create_unicode_buffer(32768)
+    length = expand(str(path), output, len(output))
+    require(0 < length < len(output), f"Cannot expand file name: {path.name}")
+    return Path(output.value)
+
+
 def regular(path):
-    require(path.is_file() and path.resolve(strict=True) == path.absolute(), f"Missing or linked file: {path.name}")
+    error = f"Missing or linked file: {path.name}"
+    require(path.is_file(), error)
+    absolute = path.absolute()
+    resolved = path.resolve(strict=True)
+    if os.name == "nt" and absolute != resolved:
+        # The runner's TEMP can contain a short account directory name. Only
+        # accept the same spelling after expansion, never a redirected path.
+        import stat
+        require(".." not in absolute.parts and all(
+            not item.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            for item in (absolute, *absolute.parents)
+        ), error)
+        absolute = windows_long_name(absolute)
+    require(resolved == absolute, error)
     return path
 
 

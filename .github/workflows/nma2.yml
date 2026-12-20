@@ -89,6 +89,7 @@ jobs:
           ./scripts/Test-Nma2QualityFixtures.ps1
           ./scripts/Test-Nma2InventoryFixtures.ps1
           ./scripts/Test-Nma2ManifestFixtures.ps1
+          ./scripts/Test-Nma2BackendManifestFixtures.ps1
           ./scripts/Test-Nma2AnalysisResults.ps1
           ./scripts/Test-Nma2Signing.ps1
       - name: Build and test all release suites
@@ -102,6 +103,12 @@ jobs:
         run: python -B -X utf8 scripts/test_archive_corpus.py artifacts/ci/nma2-engine.exe --results artifacts/quality/corpus-extended --extended
       - name: Exercise distribution inventory safeguards
         run: python -B -X utf8 scripts/test_distribution_inventory.py -v
+      - name: Check build receipt evidence
+        run: python -B -X utf8 scripts/test_build_receipts.py -v
+      - name: Test dependency verification
+        run: python -B -X utf8 scripts/test_dependency_contract.py -v
+      - name: Verify restored packages and reproduce SQL generation
+        run: python -B -X utf8 scripts/dependency_contract.py --sql
       - name: Inventory final Windows distributions and audit the application graph
         run: python -B -X utf8 scripts/distribution_inventory.py artifacts/packages artifacts/quality/components $env:GITHUB_SHA --audit
       - name: Verify data pins reject changes
@@ -183,6 +190,12 @@ jobs:
         run: python3 -B -X utf8 scripts/test_archive_corpus.py artifacts/linux/publish/nma2-engine --results artifacts/linux/tests/corpus-extended --extended
       - name: Exercise distribution inventory safeguards
         run: python3 -B scripts/test_distribution_inventory.py -v
+      - name: Check build receipt evidence
+        run: python3 -B scripts/test_build_receipts.py -v
+      - name: Test dependency verification
+        run: python3 -B scripts/test_dependency_contract.py -v
+      - name: Verify restored packages and reproduce SQL generation
+        run: python3 -B scripts/dependency_contract.py --sql
       - name: Inventory final Linux distributions and audit the application graph
         run: python3 -B scripts/distribution_inventory.py artifacts/linux/packages artifacts/linux/components "$GITHUB_SHA" --runtime artifacts/linux-inputs/runtime-x86_64 --audit
       - name: Start ZIP under X11 and AppImage under XWayland

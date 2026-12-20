@@ -187,6 +187,13 @@ def inventory(directory, output, revision, runtime=None):
                 {stem + "win-x64-selfcontained.zip", stem + "win-x64-framework-dependent.zip",
                  stem + "symbols.zip", "BUILD-DATA.txt"})
     require(set(checks) == expected, "Wrong distribution members")
+    receipt = None
+    if not runtime:
+        receipt_file = directory / "BUILD-DATA.txt"
+        require(receipt_file.stat().st_size <= 16 * 1024 * 1024, "Build receipt is too large")
+        # Disk text and zip entries may use different platform line endings.
+        # Keep the original byte digests for both in the inventory.
+        receipt = receipt_file.read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
     delivered = set()
     documents = {}
     for name in sorted(checks):
@@ -199,6 +206,9 @@ def inventory(directory, output, revision, runtime=None):
         else:
             require({"NMA2.dll", "licenses/SMAPI.txt", "LICENSE.md"}.issubset(files), "Missing application or notices")
             packages, sdk = components(metadata, revision)
+            if not runtime:
+                require(metadata["BUILD-DATA.txt"].replace("\r\n", "\n") == receipt,
+                        f"Windows build receipt differs from {name}")
             delivered.update(packages)
             if not name.endswith("-framework-dependent.zip"):
                 require(any(c["properties"][1]["value"] == "runtimepack" for c in packages.values()),
@@ -208,6 +218,9 @@ def inventory(directory, output, revision, runtime=None):
                 embedded = image_files(directory / image, runtime, files)
                 documents[image] = make_bom(image, checks[image], revision, embedded, packages, sdk)
         documents[name] = make_bom(name, checks[name], revision, files, packages, sdk)
+        if not runtime:
+            documents[name]["metadata"]["properties"].append(
+                prop("build-receipt-sha256", checks["BUILD-DATA.txt"]))
     require(manifest(directory) == checks, "Distribution changed during review")
     output.mkdir(parents=True, exist_ok=True)
     for name, report in documents.items():

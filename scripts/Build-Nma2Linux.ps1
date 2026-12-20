@@ -115,7 +115,7 @@ try {
             'tests/NexusMods.Library.Tests/NexusMods.Library.Tests.csproj' = 'DownloadsServiceTests'
             'tests/NexusMods.DataModel.Tests/NexusMods.DataModel.Tests.csproj' = 'SynchronizerRuleTests|ApplyProtectionTests|ApplyResolutionTests|DependencyCommandOrderTests|DependencyQueryContractTests|ApplyPreparationTests|FragmentVerificationTests|ApplyRecoveryTests|ChangedGameOriginalTests'
             'tests/NexusMods.DataModel.SchemaVersions.Tests/NexusMods.DataModel.SchemaVersions.Tests.csproj' = 'DatabaseOpenTests|FutureSchemaTests|LibraryBackupTests|DamagedStoreTests|PortableSnapshotTests'
-            'tests/Networking/NexusMods.Networking.HttpDownloader.Tests/NexusMods.Networking.HttpDownloader.Tests.csproj' = 'DownloadDestinationTests|DownloadPublicationTests'
+            'tests/Networking/NexusMods.Networking.HttpDownloader.Tests/NexusMods.Networking.HttpDownloader.Tests.csproj' = 'DownloadDestinationTests|DownloadPublicationTests|PartialContentMetadataTests'
             $accountTests = 'AccountStorageTests|OAuthTests|NXMModUrlTests'
         }
         foreach ($project in $suites.Keys) {

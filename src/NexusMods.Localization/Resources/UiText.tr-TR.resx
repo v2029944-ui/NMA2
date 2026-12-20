@@ -1713,4 +1713,24 @@
     <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Öncelik 0 · salt okunur</value></data>
     <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Yerel profil değişikliği · modlardan önceliklidir</value></data>
     <data name="ReviewUiOrderTie" xml:space="preserve"><value>Öncelikler eşitse önce büyük grup kimliği, ardından büyük dosya kimliği kazanır.</value></data>
+    <data name="GameReviewIndexStale" xml:space="preserve"><value>Oyun, profil veya bildirim değişti. Yeniden tarayın.</value></data>
+    <data name="GameReviewIndexMoved" xml:space="preserve"><value>Kurulum taşındı veya kullanılamıyor. Oyun klasörünü kontrol edin.</value></data>
+    <data name="GameReviewIndexBlocked" xml:space="preserve"><value>Doğrulanmamış dosyalar var. Oyunu mağazadan onarıp yeniden tarayın.</value></data>
+    <data name="GameReviewIndexAmbiguous" xml:space="preserve"><value>Bildirimde çelişen özetler var. Dizin değişmedi.</value></data>
+    <data name="GameReviewIndex" xml:space="preserve"><value>Oyun dosya dizini</value></data>
+    <data name="GameReviewIndexVersion" xml:space="preserve"><value>Dizindeki sürüm → algılanan sürüm</value></data>
+    <data name="GameReviewIndexScan" xml:space="preserve"><value>Oyun dosyaları okunuyor ve tam özetler denetleniyor…</value></data>
+    <data name="GameReviewIndexManifest" xml:space="preserve"><value>Mağaza bildirimiyle eşleşiyor</value></data>
+    <data name="GameReviewIndexLocal" xml:space="preserve"><value>Yalnızca yerel tarama</value></data>
+    <data name="GameReviewIndexUnknown" xml:space="preserve"><value>Kaynak bilinmiyor</value></data>
+    <data name="GameReviewIndexOwned" xml:space="preserve"><value>Profil yolu</value></data>
+    <data name="GameReviewIndexChanged" xml:space="preserve"><value>Değişti</value></data>
+    <data name="GameReviewIndexRemoved" xml:space="preserve"><value>Diskte yok</value></data>
+    <data name="GameReviewIndexUnchanged" xml:space="preserve"><value>Değişmedi</value></data>
+    <data name="GameReviewIndexActive" xml:space="preserve"><value>Etkin profil oyun dosyalarını değiştirebilir. Dizini güncellemeden önce profili devre dışı bırakın.</value></data>
+    <data name="GameReviewIndexNoStore" xml:space="preserve"><value>Bu sürümün yerel bildirimi yok. Yerel tarama özgün dosyaları doğrulayamaz.</value></data>
+    <data name="GameReviewIndexReady" xml:space="preserve"><value>Dosyalar mağaza bildirimiyle eşleşiyor. Dizin güncellemesi oyun dosyalarını değiştirmez.</value></data>
+    <data name="GameReviewIndexConsent" xml:space="preserve"><value>Bu kurulumu mağazadan onardım veya doğruladım</value></data>
+    <data name="GameReviewIndexApply" xml:space="preserve"><value>Dizini güncelle</value></data>
+    <data name="GameReviewIndexSuccess" xml:space="preserve"><value>Oyun dosya dizini güncellendi.</value></data>
 </root>

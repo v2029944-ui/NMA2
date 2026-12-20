@@ -50,6 +50,34 @@ public partial class ALoadoutSynchronizer
         }
     }
 
+    // With no active profile the normal previous tree is empty. A reviewed patch
+    // would be mistaken for a new override when a mod next replaces it. Use only
+    // an exact match recorded BEFORE this scan, never a newly observed edit.
+    private void MergeInactiveBaseline(Loadout.ReadOnly loadout, Dictionary<GamePath, SyncNode> tree)
+    {
+        var prior = loadout.Installation;
+        if (prior.Contains(GameInstallMetadata.LastSyncedLoadout) ||
+            !prior.Contains(GameInstallMetadata.InitialDiskStateTransactionId)) return;
+
+        Dictionary<GamePath, GameFileFingerprint>? manifest = null;
+        foreach (var entry in LocalGameChange.FindByGame(prior.Db, prior))
+        {
+            GamePath path = entry.Path;
+            if (entry.Removed || entry.Hash == Hash.Zero || path.LocationId != LocationId.Game || IsIgnoredBackupPath(path) ||
+                !tree.TryGetValue(path, out var node) || node.SourceItemType != LoadoutSourceItemType.Loadout ||
+                !node.HaveLoadout || !node.HaveDisk || node.HavePrevious ||
+                node.Disk.Hash != entry.Hash || node.Disk.Size != entry.Size) continue;
+
+            manifest ??= ManifestForReview(prior.Store, loadout.LocatorIds.ToArray());
+            if (manifest.Count != 0 && (!manifest.TryGetValue(path, out var current) ||
+                                        current.Hash != entry.Hash || current.Size != entry.Size)) continue;
+
+            // Keep the normal backup and pre-write verification rules for replacements.
+            node.Previous = node.Disk;
+            tree[path] = node;
+        }
+    }
+
     /// <summary>
     /// Indexing observes changes made outside NMA2. Capture additions, replacements and removals
     /// only for paths not owned by the profile that was actually applied. Looking at that

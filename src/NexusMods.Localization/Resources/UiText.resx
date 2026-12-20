@@ -1713,4 +1713,24 @@
     <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Priority 0 · read-only</value></data>
     <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Local profile override · takes precedence over mods</value></data>
     <data name="ReviewUiOrderTie" xml:space="preserve"><value>For equal priorities, the higher group ID wins, followed by the higher file ID.</value></data>
+    <data name="GameReviewIndexStale" xml:space="preserve"><value>The game, profile or manifest changed. Scan again.</value></data>
+    <data name="GameReviewIndexMoved" xml:space="preserve"><value>The installation moved or is unavailable. Check the game folder before continuing.</value></data>
+    <data name="GameReviewIndexBlocked" xml:space="preserve"><value>Unverified files. Restore the game through the store and scan again.</value></data>
+    <data name="GameReviewIndexAmbiguous" xml:space="preserve"><value>The store manifest contains conflicting hashes. The index was not changed.</value></data>
+    <data name="GameReviewIndex" xml:space="preserve"><value>Game file index</value></data>
+    <data name="GameReviewIndexVersion" xml:space="preserve"><value>Indexed version → detected version</value></data>
+    <data name="GameReviewIndexScan" xml:space="preserve"><value>Reading game files and checking full hashes…</value></data>
+    <data name="GameReviewIndexManifest" xml:space="preserve"><value>Matches store manifest</value></data>
+    <data name="GameReviewIndexLocal" xml:space="preserve"><value>Local scan only</value></data>
+    <data name="GameReviewIndexUnknown" xml:space="preserve"><value>Origin unknown</value></data>
+    <data name="GameReviewIndexOwned" xml:space="preserve"><value>Profile path</value></data>
+    <data name="GameReviewIndexChanged" xml:space="preserve"><value>Changed</value></data>
+    <data name="GameReviewIndexRemoved" xml:space="preserve"><value>Missing on disk</value></data>
+    <data name="GameReviewIndexUnchanged" xml:space="preserve"><value>Unchanged</value></data>
+    <data name="GameReviewIndexActive" xml:space="preserve"><value>An active profile may be overriding game files. Index updates are disabled until it is deactivated.</value></data>
+    <data name="GameReviewIndexNoStore" xml:space="preserve"><value>No local manifest for this build. A local scan cannot establish the original game files.</value></data>
+    <data name="GameReviewIndexReady" xml:space="preserve"><value>The files match the store manifest. Updating this index does not change game files.</value></data>
+    <data name="GameReviewIndexConsent" xml:space="preserve"><value>I restored or verified this installation through the store</value></data>
+    <data name="GameReviewIndexApply" xml:space="preserve"><value>Update index</value></data>
+    <data name="GameReviewIndexSuccess" xml:space="preserve"><value>Game file index updated.</value></data>
 </root>

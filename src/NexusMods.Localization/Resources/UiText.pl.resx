@@ -1713,4 +1713,24 @@
     <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Priorytet 0 · tylko do odczytu</value></data>
     <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Lokalna zmiana profilu · ma pierwszeństwo przed modami</value></data>
     <data name="ReviewUiOrderTie" xml:space="preserve"><value>Przy równym priorytecie wygrywa wyższy identyfikator grupy, a następnie pliku.</value></data>
+    <data name="GameReviewIndexStale" xml:space="preserve"><value>Gra, profil lub manifest uległ zmianie. Sprawdź ponownie.</value></data>
+    <data name="GameReviewIndexMoved" xml:space="preserve"><value>Instalacja została przeniesiona lub jest niedostępna. Sprawdź folder gry.</value></data>
+    <data name="GameReviewIndexBlocked" xml:space="preserve"><value>Niezweryfikowane pliki. Napraw grę w sklepie i sprawdź ponownie.</value></data>
+    <data name="GameReviewIndexAmbiguous" xml:space="preserve"><value>Sprzeczne sumy w manifeście. Indeks bez zmian.</value></data>
+    <data name="GameReviewIndex" xml:space="preserve"><value>Indeks plików gry</value></data>
+    <data name="GameReviewIndexVersion" xml:space="preserve"><value>Wersja w indeksie → wykryta wersja</value></data>
+    <data name="GameReviewIndexScan" xml:space="preserve"><value>Odczytywanie plików gry i sprawdzanie pełnych sum…</value></data>
+    <data name="GameReviewIndexManifest" xml:space="preserve"><value>Zgodny z manifestem sklepu</value></data>
+    <data name="GameReviewIndexLocal" xml:space="preserve"><value>Tylko skan lokalny</value></data>
+    <data name="GameReviewIndexUnknown" xml:space="preserve"><value>Nieznane pochodzenie</value></data>
+    <data name="GameReviewIndexOwned" xml:space="preserve"><value>Ścieżka profilu</value></data>
+    <data name="GameReviewIndexChanged" xml:space="preserve"><value>Zmieniony</value></data>
+    <data name="GameReviewIndexRemoved" xml:space="preserve"><value>Brak na dysku</value></data>
+    <data name="GameReviewIndexUnchanged" xml:space="preserve"><value>Bez zmian</value></data>
+    <data name="GameReviewIndexActive" xml:space="preserve"><value>Aktywny profil może zastępować pliki gry. Wyłącz go przed aktualizacją indeksu.</value></data>
+    <data name="GameReviewIndexNoStore" xml:space="preserve"><value>Brak lokalnego manifestu tej wersji. Skan lokalny nie potwierdza oryginalności plików.</value></data>
+    <data name="GameReviewIndexReady" xml:space="preserve"><value>Pliki są zgodne z manifestem sklepu. Aktualizacja indeksu nie zmienia plików gry.</value></data>
+    <data name="GameReviewIndexConsent" xml:space="preserve"><value>Naprawiono lub sprawdzono tę instalację w sklepie</value></data>
+    <data name="GameReviewIndexApply" xml:space="preserve"><value>Aktualizuj indeks</value></data>
+    <data name="GameReviewIndexSuccess" xml:space="preserve"><value>Zaktualizowano indeks plików gry.</value></data>
 </root>

@@ -13,6 +13,8 @@ public partial class ApplyControlView : ReactiveUserControl<IApplyControlViewMod
 
         this.WhenActivated(disposables =>
             {
+                this.BindCommand(ViewModel, vm => vm.ReviewGameIndexCommand, v => v.GameIndexButton)
+                    .DisposeWith(disposables);
                 this.BindCommand(ViewModel, vm => vm.ReviewExtenderCommand, v => v.ExtenderButton)
                     .DisposeWith(disposables);
                 this.WhenAnyValue(v => v.ViewModel!.ExtenderName)

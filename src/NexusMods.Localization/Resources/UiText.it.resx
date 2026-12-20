@@ -1713,4 +1713,24 @@
     <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Priorità 0 · sola lettura</value></data>
     <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Modifica locale del profilo · ha precedenza sulle mod</value></data>
     <data name="ReviewUiOrderTie" xml:space="preserve"><value>A parità di priorità prevale l’ID di gruppo più alto, poi l’ID di file più alto.</value></data>
+    <data name="GameReviewIndexStale" xml:space="preserve"><value>Gioco, profilo o manifesto cambiato. Ripeti il controllo.</value></data>
+    <data name="GameReviewIndexMoved" xml:space="preserve"><value>Installazione spostata o non disponibile. Verifica la cartella del gioco.</value></data>
+    <data name="GameReviewIndexBlocked" xml:space="preserve"><value>File non verificati. Ripristina il gioco dallo store e riprova.</value></data>
+    <data name="GameReviewIndexAmbiguous" xml:space="preserve"><value>Hash in conflitto nel manifesto. Indice invariato.</value></data>
+    <data name="GameReviewIndex" xml:space="preserve"><value>Indice dei file di gioco</value></data>
+    <data name="GameReviewIndexVersion" xml:space="preserve"><value>Versione indicizzata → versione rilevata</value></data>
+    <data name="GameReviewIndexScan" xml:space="preserve"><value>Lettura dei file e verifica degli hash completi…</value></data>
+    <data name="GameReviewIndexManifest" xml:space="preserve"><value>Corrisponde al manifesto dello store</value></data>
+    <data name="GameReviewIndexLocal" xml:space="preserve"><value>Solo indice locale</value></data>
+    <data name="GameReviewIndexUnknown" xml:space="preserve"><value>Origine sconosciuta</value></data>
+    <data name="GameReviewIndexOwned" xml:space="preserve"><value>Percorso del profilo</value></data>
+    <data name="GameReviewIndexChanged" xml:space="preserve"><value>Modificato</value></data>
+    <data name="GameReviewIndexRemoved" xml:space="preserve"><value>Assente dal disco</value></data>
+    <data name="GameReviewIndexUnchanged" xml:space="preserve"><value>Invariato</value></data>
+    <data name="GameReviewIndexActive" xml:space="preserve"><value>Un profilo attivo può sostituire i file di gioco. Disattivalo prima di aggiornare l’indice.</value></data>
+    <data name="GameReviewIndexNoStore" xml:space="preserve"><value>Nessun manifesto locale per questa versione. La verifica locale non conferma l’origine dei file.</value></data>
+    <data name="GameReviewIndexReady" xml:space="preserve"><value>File conformi al manifesto dello store. L’aggiornamento dell’indice non modifica i file di gioco.</value></data>
+    <data name="GameReviewIndexConsent" xml:space="preserve"><value>Ho ripristinato o verificato questa installazione dallo store</value></data>
+    <data name="GameReviewIndexApply" xml:space="preserve"><value>Aggiorna indice</value></data>
+    <data name="GameReviewIndexSuccess" xml:space="preserve"><value>Indice dei file di gioco aggiornato.</value></data>
 </root>

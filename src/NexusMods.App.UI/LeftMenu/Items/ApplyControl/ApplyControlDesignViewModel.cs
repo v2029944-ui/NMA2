@@ -12,6 +12,7 @@ public class ApplyControlDesignViewModel : AViewModel<IApplyControlViewModel>, I
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
     public ReactiveCommand<Unit, Unit> IngestCommand { get; }
     public string? ExtenderName => null;
+    public ReactiveCommand<Unit, Unit> ReviewGameIndexCommand { get; } = ReactiveCommand.Create(() => { });
     public ReactiveCommand<Unit, Unit> ReviewExtenderCommand { get; } = ReactiveCommand.Create(() => { });
 
     public ReactiveCommand<NavigationInformation, Unit> ShowApplyDiffCommand { get; }

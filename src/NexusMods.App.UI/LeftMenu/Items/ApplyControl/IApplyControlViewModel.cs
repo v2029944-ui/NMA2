@@ -12,6 +12,7 @@ public interface IApplyControlViewModel : IViewModelInterface
     string? ExtenderName { get; }
 
     ReactiveCommand<Unit, Unit> ReviewExtenderCommand { get; }
+    ReactiveCommand<Unit, Unit> ReviewGameIndexCommand { get; }
 
     ReactiveCommand<NavigationInformation, Unit> ShowApplyDiffCommand { get; }
 

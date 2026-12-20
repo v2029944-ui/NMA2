@@ -1713,4 +1713,24 @@
     <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Priorité 0 · lecture seule</value></data>
     <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Modification locale du profil · prioritaire sur les mods</value></data>
     <data name="ReviewUiOrderTie" xml:space="preserve"><value>À priorité égale, l’identifiant de groupe le plus élevé l’emporte, puis celui du fichier.</value></data>
+    <data name="GameReviewIndexStale" xml:space="preserve"><value>Le jeu, le profil ou le manifeste a changé. Relancez la vérification.</value></data>
+    <data name="GameReviewIndexMoved" xml:space="preserve"><value>Installation déplacée ou inaccessible. Vérifiez le dossier du jeu.</value></data>
+    <data name="GameReviewIndexBlocked" xml:space="preserve"><value>Fichiers non vérifiés. Réparez le jeu via la boutique et réessayez.</value></data>
+    <data name="GameReviewIndexAmbiguous" xml:space="preserve"><value>Empreintes contradictoires dans le manifeste. Index inchangé.</value></data>
+    <data name="GameReviewIndex" xml:space="preserve"><value>Index des fichiers du jeu</value></data>
+    <data name="GameReviewIndexVersion" xml:space="preserve"><value>Version indexée → version détectée</value></data>
+    <data name="GameReviewIndexScan" xml:space="preserve"><value>Lecture du jeu et vérification des empreintes complètes…</value></data>
+    <data name="GameReviewIndexManifest" xml:space="preserve"><value>Conforme au manifeste de la boutique</value></data>
+    <data name="GameReviewIndexLocal" xml:space="preserve"><value>Index local uniquement</value></data>
+    <data name="GameReviewIndexUnknown" xml:space="preserve"><value>Origine inconnue</value></data>
+    <data name="GameReviewIndexOwned" xml:space="preserve"><value>Chemin du profil</value></data>
+    <data name="GameReviewIndexChanged" xml:space="preserve"><value>Modifié</value></data>
+    <data name="GameReviewIndexRemoved" xml:space="preserve"><value>Absent du disque</value></data>
+    <data name="GameReviewIndexUnchanged" xml:space="preserve"><value>Inchangé</value></data>
+    <data name="GameReviewIndexActive" xml:space="preserve"><value>Un profil actif peut remplacer les fichiers du jeu. Désactivez-le avant de mettre à jour l’index.</value></data>
+    <data name="GameReviewIndexNoStore" xml:space="preserve"><value>Aucun manifeste local pour cette version. Une vérification locale ne confirme pas l’origine des fichiers.</value></data>
+    <data name="GameReviewIndexReady" xml:space="preserve"><value>Fichiers conformes au manifeste de la boutique. La mise à jour de l’index ne modifie pas le jeu.</value></data>
+    <data name="GameReviewIndexConsent" xml:space="preserve"><value>J’ai réparé ou vérifié cette installation via la boutique</value></data>
+    <data name="GameReviewIndexApply" xml:space="preserve"><value>Mettre à jour l’index</value></data>
+    <data name="GameReviewIndexSuccess" xml:space="preserve"><value>Index des fichiers du jeu mis à jour.</value></data>
 </root>

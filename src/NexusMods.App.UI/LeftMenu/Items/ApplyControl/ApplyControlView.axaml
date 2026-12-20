@@ -28,6 +28,9 @@
                     HorizontalAlignment="Stretch"
                     Spacing="{StaticResource Spacing-2}">
 
+            <Button x:Name="GameIndexButton" Content="{x:Static loc:UiText.GameReviewIndex}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+
             <!-- preview changes button -->
             <navigation:NavigationControl x:Name="PreviewChangesButton"
                                           Text="{x:Static resources:Language.ApplyControlView_ViewApplyChanges}"

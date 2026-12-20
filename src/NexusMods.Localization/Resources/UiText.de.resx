@@ -1713,4 +1713,24 @@
     <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Priorität 0 · schreibgeschützt</value></data>
     <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Lokale Profiländerung · hat Vorrang vor Mods</value></data>
     <data name="ReviewUiOrderTie" xml:space="preserve"><value>Bei gleicher Priorität gewinnt die höhere Gruppen-ID, danach die höhere Datei-ID.</value></data>
+    <data name="GameReviewIndexStale" xml:space="preserve"><value>Spiel, Profil oder Manifest geändert. Erneut prüfen.</value></data>
+    <data name="GameReviewIndexMoved" xml:space="preserve"><value>Installation verschoben oder nicht verfügbar. Spielordner prüfen.</value></data>
+    <data name="GameReviewIndexBlocked" xml:space="preserve"><value>Unbestätigte Dateien. Spiel im Store reparieren und erneut prüfen.</value></data>
+    <data name="GameReviewIndexAmbiguous" xml:space="preserve"><value>Widersprüchliche Hashwerte im Manifest. Index unverändert.</value></data>
+    <data name="GameReviewIndex" xml:space="preserve"><value>Spieldateiindex</value></data>
+    <data name="GameReviewIndexVersion" xml:space="preserve"><value>Indexversion → erkannte Version</value></data>
+    <data name="GameReviewIndexScan" xml:space="preserve"><value>Spieldateien und vollständige Hashwerte werden geprüft…</value></data>
+    <data name="GameReviewIndexManifest" xml:space="preserve"><value>Entspricht dem Store-Manifest</value></data>
+    <data name="GameReviewIndexLocal" xml:space="preserve"><value>Nur lokal erfasst</value></data>
+    <data name="GameReviewIndexUnknown" xml:space="preserve"><value>Herkunft unbekannt</value></data>
+    <data name="GameReviewIndexOwned" xml:space="preserve"><value>Profilpfad</value></data>
+    <data name="GameReviewIndexChanged" xml:space="preserve"><value>Geändert</value></data>
+    <data name="GameReviewIndexRemoved" xml:space="preserve"><value>Fehlt auf dem Datenträger</value></data>
+    <data name="GameReviewIndexUnchanged" xml:space="preserve"><value>Unverändert</value></data>
+    <data name="GameReviewIndexActive" xml:space="preserve"><value>Ein aktives Profil kann Spieldateien ersetzen. Vor einer Indexänderung das Profil deaktivieren.</value></data>
+    <data name="GameReviewIndexNoStore" xml:space="preserve"><value>Kein lokales Manifest für diese Version. Eine lokale Prüfung bestätigt keine Originaldateien.</value></data>
+    <data name="GameReviewIndexReady" xml:space="preserve"><value>Die Dateien entsprechen dem Store-Manifest. Eine Indexaktualisierung ändert keine Spieldateien.</value></data>
+    <data name="GameReviewIndexConsent" xml:space="preserve"><value>Ich habe diese Installation im Store repariert oder überprüft</value></data>
+    <data name="GameReviewIndexApply" xml:space="preserve"><value>Index aktualisieren</value></data>
+    <data name="GameReviewIndexSuccess" xml:space="preserve"><value>Spieldateiindex aktualisiert.</value></data>
 </root>

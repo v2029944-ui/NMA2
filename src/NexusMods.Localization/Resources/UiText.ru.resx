@@ -1713,4 +1713,24 @@
     <data name="ReviewUiRankReadOnly" xml:space="preserve"><value>Приоритет 0 · только чтение</value></data>
     <data name="ReviewUiProfileOverride" xml:space="preserve"><value>Локальное переопределение профиля · выше модов</value></data>
     <data name="ReviewUiOrderTie" xml:space="preserve"><value>При равном приоритете выбирается больший ID группы, затем больший ID файла.</value></data>
+    <data name="GameReviewIndexStale" xml:space="preserve"><value>Файлы игры, профиль или манифест изменились. Повторите проверку.</value></data>
+    <data name="GameReviewIndexMoved" xml:space="preserve"><value>Игра перемещена или недоступна. Проверьте путь к установке.</value></data>
+    <data name="GameReviewIndexBlocked" xml:space="preserve"><value>Есть неподтверждённые файлы. Выполните восстановление через магазин и повторите проверку.</value></data>
+    <data name="GameReviewIndexAmbiguous" xml:space="preserve"><value>Манифест содержит противоречивые хеши. Индекс не изменён.</value></data>
+    <data name="GameReviewIndex" xml:space="preserve"><value>Индекс файлов игры</value></data>
+    <data name="GameReviewIndexVersion" xml:space="preserve"><value>Версия в индексе → обнаруженная версия</value></data>
+    <data name="GameReviewIndexScan" xml:space="preserve"><value>Читаю файлы игры и сверяю полные хеши…</value></data>
+    <data name="GameReviewIndexManifest" xml:space="preserve"><value>Совпадает с манифестом магазина</value></data>
+    <data name="GameReviewIndexLocal" xml:space="preserve"><value>Только локальная индексация</value></data>
+    <data name="GameReviewIndexUnknown" xml:space="preserve"><value>Происхождение неизвестно</value></data>
+    <data name="GameReviewIndexOwned" xml:space="preserve"><value>Путь занят профилем</value></data>
+    <data name="GameReviewIndexChanged" xml:space="preserve"><value>Изменён</value></data>
+    <data name="GameReviewIndexRemoved" xml:space="preserve"><value>Отсутствует на диске</value></data>
+    <data name="GameReviewIndexUnchanged" xml:space="preserve"><value>Без изменений</value></data>
+    <data name="GameReviewIndexActive" xml:space="preserve"><value>Активный профиль может заменять файлы игры. Обновление индекса недоступно до отключения профиля.</value></data>
+    <data name="GameReviewIndexNoStore" xml:space="preserve"><value>Нет локального манифеста для этой сборки. Локальная проверка не подтверждает, что файлы игры оригинальные.</value></data>
+    <data name="GameReviewIndexReady" xml:space="preserve"><value>Файлы совпадают с манифестом магазина. Обновление индекса не изменит файлы игры.</value></data>
+    <data name="GameReviewIndexConsent" xml:space="preserve"><value>Я восстановил или проверил эту установку через магазин</value></data>
+    <data name="GameReviewIndexApply" xml:space="preserve"><value>Обновить индекс</value></data>
+    <data name="GameReviewIndexSuccess" xml:space="preserve"><value>Индекс файлов игры обновлён.</value></data>
 </root>

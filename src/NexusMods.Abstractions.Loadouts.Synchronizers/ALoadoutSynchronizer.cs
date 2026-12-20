@@ -273,7 +273,10 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         var currentItems = GetDiskStateForGame(metadata);
         var prevItems = ((ILoadoutSynchronizer)this).GetPreviouslyAppliedDiskState(metadata);
 
-        return BuildSyncTree(currentItems, prevItems, loadout);
+        var tree = BuildSyncTree(currentItems, prevItems, loadout);
+        if (!metadata.Contains(GameInstallMetadata.LastSyncedLoadout))
+            MergeInactiveBaseline(loadout, tree);
+        return tree;
     }
 
     /// <summary>
@@ -529,21 +532,30 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
 
     private async ValueTask<Loadout.ReadOnly> ReprocessOverrides(Loadout.ReadOnly loadout)
     {
-        // Make a lookup set of the new files based on current locator IDs
+        var source = _fileHashService.Current;
         var versionFiles = _fileHashService
             .GetGameFiles((loadout.Installation.Store, loadout.LocatorIds.ToArray()))
-            .Select(file => file.Path)
-            .ToHashSet();
+            .ToLookup(file => file.Path);
+
+        // A store patch can introduce a path already occupied by an external edit.
+        // Keep explicit deletions and any ambiguous or different content in the profile.
+        bool MatchesManifest(LoadoutItemWithTargetPath.ReadOnly item)
+        {
+            if (!item.TryGetAsLoadoutFile(out var file) || file.Hash == Hash.Zero) return false;
+            GamePath path = item.TargetPath;
+            return versionFiles.Contains(path) &&
+                   versionFiles[path].All(expected => expected.Hash == file.Hash && expected.Size == file.Size);
+        }
 
         // Find all files in the overrides that match a path in the new files
-        var toDelete = from grp in LoadoutItem.FindByLoadout(loadout.Db, loadout).OfTypeLoadoutItemGroup().OfTypeLoadoutOverridesGroup()
-                       from item in grp.AsLoadoutItemGroup().Children.OfTypeLoadoutItemWithTargetPath()
-                       let path = (GamePath)item.TargetPath
-                       where versionFiles.Contains(path)
-                       select item;
+        var toDelete = LoadoutItem.FindByLoadout(loadout.Db, loadout)
+            .OfTypeLoadoutItemGroup().OfTypeLoadoutOverridesGroup()
+            .SelectMany(group => group.AsLoadoutItemGroup().Children.OfTypeLoadoutItemWithTargetPath())
+            .Where(MatchesManifest)
+            .ToArray();
 
         // No files to process, return early
-        if (!toDelete.Any())
+        if (toDelete.Length == 0 || !ReferenceEquals(source, _fileHashService.Current))
             return loadout;
 
         using var tx = Connection.BeginTransaction();

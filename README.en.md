@@ -6,7 +6,13 @@ NMA2 is an independent continuation of [Nexus Mods App](https://github.com/Nexus
 
 ## Install and run
 
-The 0.5.2 pre-release contains two Windows ZIP files and checksums without a minisign signature. Windows and experimental Linux builds of 0.5.3 are under development. Pull request artifacts are for testing.
+The 0.5.2 pre-release contains two Windows ZIP files and checksums without a minisign signature. The Windows and experimental Linux builds of 0.5.4 are for testing. Use a new directory and an empty library. On Windows, start with `NMA2-Portable.cmd` and leave your regular installation and game files untouched.
+
+- Review recovery after an interrupted deployment. If the files no longer match, NMA2 stops and preserves them.
+- Review related mods and collection changes before updating. Inspect plugin order and change file priorities.
+- MO2 and Vortex previews are read-only. Choose the sections of a support report and review the contents before export.
+- [Back up and restore a library](docs/nma2/BACKUP.md) into a new directory. Linked NX archives require a separate match.
+- LOOT is still a separate tool. Script extender diagnostics do not install executables. See [verification status and limitations](PROGRESS.md).
 
 1. Choose the self-contained ZIP for Windows x64. The smaller framework-dependent ZIP requires the x64 .NET 10 runtime.
 2. Compare `Get-FileHash -Algorithm SHA256 .\filename.zip` with the entry in the same release's `SHA256SUMS`. A checksum alone cannot establish the publisher's identity. For a signed release, verify the manifest using the publisher's independently obtained public key first.

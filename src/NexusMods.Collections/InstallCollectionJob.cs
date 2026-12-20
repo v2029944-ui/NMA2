@@ -11,8 +11,10 @@ using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
+using NexusMods.Abstractions.NexusWebApi;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Abstractions.ElementComparers;
+using NexusMods.MnemonicDB.Abstractions.TxFunctions;
 using NexusMods.Networking.NexusWebApi;
 using NexusMods.Sdk.FileStore;
 using NexusMods.Sdk.Games;
@@ -70,7 +72,7 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
 
         var job = new InstallCollectionJob
         {
-            Items = items,
+            Items = [.. items],
             ExpectedGroup = expectedGroup,
             TargetLoadout = target,
             SourceCollection = source,
@@ -106,19 +108,16 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
             game.NexusModsGameId != RevisionMetadata.Collection.GameId)
             throw new InvalidOperationException("The collection does not match the selected profile");
 
+        var selection = new CollectionInstallSelection(this, token);
+        selection.Validate(db);
         var revision = RevisionMetadata.Rebase(db);
         var file = SourceCollection.Rebase(db);
-        if (!revision.IsValid() || !revision.Collection.IsValid() || !file.IsValid() ||
-            revision.Collection.Slug != RevisionMetadata.Collection.Slug ||
-            revision.Collection.GameId != RevisionMetadata.Collection.GameId ||
-            revision.RevisionNumber != RevisionMetadata.RevisionNumber ||
-            file.CollectionSlug != revision.Collection.Slug || file.CollectionRevisionNumber != revision.RevisionNumber ||
-            file.AsLibraryFile().Hash != SourceCollection.AsLibraryFile().Hash)
-            throw new InvalidDataException("The collection changed while the install was queued");
 
         var current = CollectionDownloader.GetCollectionGroup(revision, TargetLoadout, db);
         if (ExpectedGroup is { } expected && (!current.HasValue || current.Value.Id != expected))
             throw new InvalidDataException("The collection group changed while the install was queued");
+        if (current.HasValue && current.Value.LibraryFile.Id != file.Id)
+            throw new InvalidDataException("The installed collection uses a different descriptor.");
         var parent = current.Convert(static x => x.AsCollectionGroup());
         var requested = Items.Select(item => item.Rebase(db)).ToArray();
         if (requested.Any(item => !item.IsValid() || item.CollectionRevision.Id != revision.Id))
@@ -134,12 +133,12 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
         var skipCount = Items.Length - items.Length;
         if (skipCount > 0) Logger.LogInformation("Skipping `{Count}` already installed items for `{CollectionName}/{RevisionNumber}`", skipCount, RevisionMetadata.Collection.Name, RevisionMetadata.RevisionNumber);
 
-        var isFullyDownloaded = CollectionDownloader.IsFullyDownloaded(items, db);
-        if (!isFullyDownloaded) throw new InvalidOperationException("The collection hasn't fully been downloaded!");
-
-
         var root = await NexusModsLibrary.ParseCollectionJsonFile(file, token).ConfigureAwait(false);
-        var modsAndDownloads = GatherDownloads(items, root);
+        selection.Validate(Connection.Db);
+        var modsAndDownloads = GatherDownloads(items, root, ServiceProvider.GetRequiredService<IGameDomainToGameIdMappingCache>());
+
+        if (!CollectionDownloader.IsFullyDownloaded(items, db))
+            throw new InvalidOperationException("The collection hasn't fully been downloaded!");
 
         NexusCollectionLoadoutGroup.ReadOnly collectionGroup;
         token.ThrowIfCancellationRequested();
@@ -171,6 +170,7 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
                 },
             };
 
+            tx.Add(selection);
             tx.Add(id, NexusCollectionLoadoutGroup.SetupPending, Null.Instance);
             var groupResult = await tx.Commit().ConfigureAwait(false);
             collectionGroup = groupResult.Remap(group);
@@ -202,14 +202,19 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
         token.ThrowIfCancellationRequested();
         var allRequiredItems = CollectionDownloader.GetItems(revision, CollectionDownloader.ItemType.Required);
         var installed = Connection.Db;
+        selection.Validate(installed);
         var allRequiredItemsInstalled = allRequiredItems.All(item => CollectionDownloader
             .GetStatus(item, collectionGroup.AsCollectionGroup(), installed)
             .IsInstalled(out _));
 
-        await LoadoutManager.ApplyCollectionDownloadRules(collectionGroup).ConfigureAwait(false);
+        // Initial setup owns the order. A later optional install must preserve local
+        // conflict priorities on existing members, including a disabled parent.
+        if (needsSetup && allRequiredItemsInstalled)
+            await LoadoutManager.ApplyCollectionDownloadRules(collectionGroup).ConfigureAwait(false);
         if (allRequiredItemsInstalled && !needsSetup) return collectionGroup.Rebase(Connection.Db);
 
         using var finish = Connection.BeginTransaction();
+        finish.Add(selection);
         if (allRequiredItemsInstalled)
         {
             finish.Retract(collectionGroup.Id, LoadoutItem.Disabled, Null.Instance);
@@ -255,15 +260,15 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
         return monitor.Begin<InstallCollectionDownloadJob, LoadoutItemGroup.ReadOnly>(job);
     }
 
-    private static List<ModAndDownload> GatherDownloads(CollectionDownload.ReadOnly[] items, CollectionRoot root)
+    private static List<ModAndDownload> GatherDownloads(CollectionDownload.ReadOnly[] items, CollectionRoot root,
+        IGameDomainToGameIdMappingCache domains)
     {
         var map = items.ToDictionary(static download => download.ArrayIndex, static download => download);
         var list = new List<ModAndDownload>();
 
-        foreach (var kv in map)
+        foreach (var download in map.Values)
         {
-            var (index, download) = kv;
-            var mod = root.Mods[index];
+            var mod = CollectionInstallSelection.RequireMod(download, root, domains);
 
             list.Add((mod, download));
         }

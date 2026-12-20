@@ -59,8 +59,7 @@ public partial class NmaImportView : UserControl
             FolderOptions.IsVisible = CustomFolders.IsChecked == true;
             SetActions();
         };
-        BrowseMo2.Click += (_, _) => UiOperation.Run(this, () => InspectExternalAsync(false));
-        BrowseVortex.Click += (_, _) => UiOperation.Run(this, () => InspectExternalAsync(true));
+        HookExternal();
         BrowseSource.Click += (_, _) => UiOperation.Run(this, () => Browse(false));
         AddFolder.Click += (_, _) => UiOperation.Run(this, () => Browse(true));
         Next.Click += (_, _) => UiOperation.Run(this, () => Advance());
@@ -83,83 +82,6 @@ public partial class NmaImportView : UserControl
         };
         _filterTimer.Tick += (_, _) => Filter();
         ShowStep(Step.Source);
-    }
-
-    private async Task InspectExternalAsync(bool vortex)
-    {
-        if (Busy || Current != Step.Source || TopLevel.GetTopLevel(this) is not { } window) return;
-        using var operation = new CancellationTokenSource();
-        _operation = operation;
-        _session.BeginImport(operation);
-        MessagePanel.IsVisible = false;
-        SetActions();
-        try
-        {
-            var path = await PickExternalAsync(window.StorageProvider, vortex).ConfigureAwait(true);
-            if (path == null || operation.IsCancellationRequested) return;
-            ProgressBar.IsIndeterminate = ProgressBar.IsVisible = true;
-            var token = operation.Token;
-            var rows = await Task.Run(() => ExternalProfilePreview.Inspect(path, vortex, token)
-                .Select(DescribeExternal).ToArray(), token).ConfigureAwait(true);
-            token.ThrowIfCancellationRequested();
-            ExternalInfo.Text = (vortex ? UiText.ExternalVX : UiText.ExternalMO) + $" · {rows.Length}";
-            ExternalRows.ItemsSource = rows;
-            ShowStep(Step.External);
-        }
-        catch (OperationCanceledException) { ShowMessage(UiText.NmaImportCancelled, error: false); }
-        catch (Exception error) when (error is InvalidDataException or System.Text.Json.JsonException or System.Text.DecoderFallbackException)
-        {
-            ShowMessage(UiText.ExternalUnsupported, error: true);
-        }
-        catch (Exception error) when (Windows.SupportDialog.CanReport(error)) { ShowMessage(UiText.ReadFailed, error: true); }
-        finally
-        {
-            _operation = null;
-            _session.EndImport(operation);
-            ProgressBar.IsIndeterminate = ProgressBar.IsVisible = false;
-            Back.IsEnabled = true;
-            SetActions();
-            if (Current == Step.External) Back.Focus();
-        }
-    }
-
-    private static async Task<string?> PickExternalAsync(IStorageProvider storage, bool vortex)
-    {
-        if (vortex)
-        {
-            var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Vortex · vortex.deployment.json",
-                FileTypeFilter = [new FilePickerFileType("Vortex") { Patterns = ["vortex.deployment*.json"] }],
-                AllowMultiple = false,
-            }).ConfigureAwait(true);
-            return files.Count == 1 ? files[0].TryGetLocalPath() : null;
-        }
-        var dirs = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        {
-            Title = "Mod Organizer 2 · " + UiText.ExternalView,
-            AllowMultiple = false,
-        }).ConfigureAwait(true);
-        return dirs.Count == 1 ? dirs[0].TryGetLocalPath() : null;
-    }
-
-    private static string DescribeExternal(ExternalProfilePreview.Row row)
-    {
-        var status = row.Status switch
-        {
-            ExternalProfilePreview.Evidence.Identifiers => UiText.ExternalIds,
-            ExternalProfilePreview.Evidence.Missing => UiText.ExternalAbsent,
-            ExternalProfilePreview.Evidence.Unsupported => UiText.ExternalUnsupported,
-            ExternalProfilePreview.Evidence.Ambiguous => UiText.ExternalMany,
-            ExternalProfilePreview.Evidence.Separator => UiText.ExternalDivider,
-            ExternalProfilePreview.Evidence.Deployed => UiText.ExternalDeployed,
-            ExternalProfilePreview.Evidence.Merged => UiText.ExternalGenerated,
-            _ => UiText.ExternalDecide,
-        };
-        var position = row.Position > 0 ? $" · #{row.Position}" : "";
-        var enabled = row.Enabled switch { true => " · " + UiText.ExternalOn, false => " · " + UiText.ExternalOff, _ => "" };
-        return $"{row.Profile}{position} · {row.Name}{enabled}\n{status}" +
-            (row.Detail.Length > 0 ? " · " + row.Detail : "");
     }
 
     private async Task Browse(bool archives)
@@ -249,7 +171,7 @@ public partial class NmaImportView : UserControl
     private void Reset()
     {
         _filterTimer.Stop();
-        ExternalRows.ItemsSource = null;
+        ClearExternal();
         Rows.ItemsSource = ReviewRows.ItemsSource = null;
         _mods = _profiles = _visible = [];
         _byId.Clear();

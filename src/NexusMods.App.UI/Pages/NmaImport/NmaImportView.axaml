@@ -166,7 +166,7 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <Grid x:Name="ExternalPanel" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="10">
+            <Grid x:Name="ExternalPanel" IsVisible="False" RowDefinitions="Auto,*,Auto" RowSpacing="10">
                 <TextBlock x:Name="ExternalInfo" Classes="hint" TextWrapping="Wrap"/>
                 <ListBox x:Name="ExternalRows" Grid.Row="1" AutomationProperties.Name="{x:Static loc:UiText.ExternalView}">
                     <ListBox.ItemTemplate>
@@ -175,6 +175,9 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+                <Button x:Name="CompareArchive" Grid.Row="2" IsVisible="False" HorizontalAlignment="Right"
+                        Content="{x:Static loc:UiText.GameReviewCompare}"
+                        ToolTip.Tip="{x:Static loc:UiText.GameReviewComparePrompt}"/>
             </Grid>
 
             <Grid x:Name="PickPanel" IsVisible="False" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="9">

@@ -1698,4 +1698,10 @@
     <data name="GameReviewUnreadable" xml:space="preserve"><value>External entry kept. Header unavailable, dependencies unverified.</value></data>
     <data name="GameReviewBeforeMaster" xml:space="preserve"><value>External plugin {0} requires {1} to load first. Manage both in this profile or disable {0} in the other manager and review again.</value></data>
     <data name="GameReviewBlocked" xml:space="preserve"><value>Check the file {0} or disable it before applying the order.</value></data>
+    <data name="GameReviewCompare" xml:space="preserve"><value>Compare archive…</value></data>
+    <data name="GameReviewComparePrompt" xml:space="preserve"><value>Select a row with matching IDs and choose a separate local archive to compare size and SHA-256.</value></data>
+    <data name="GameReviewEqual" xml:space="preserve"><value>Exact match with the selected file by size and SHA-256. Origin has not been verified.</value></data>
+    <data name="GameReviewDifferent" xml:space="preserve"><value>The archive and the selected file differ in size or SHA-256.</value></data>
+    <data name="GameReviewCompareFailed" xml:space="preserve"><value>Could not compare the files. Refresh the preview and select a separate local ZIP or 7z archive.</value></data>
+    <data name="GameReviewIncomplete" xml:space="preserve"><value>Check the transfer in MO2. It is hidden, incomplete or has an unknown state.</value></data>
 </root>

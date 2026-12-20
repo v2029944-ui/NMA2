@@ -1698,4 +1698,10 @@
     <data name="GameReviewUnreadable" xml:space="preserve"><value>Зовнішній запис збережено. Заголовок недоступний, залежності не перевірено.</value></data>
     <data name="GameReviewBeforeMaster" xml:space="preserve"><value>Зовнішній плагін {0} потребує попереднього завантаження {1}. Додайте обидва до профілю або вимкніть {0} в іншому менеджері й перевірте знову.</value></data>
     <data name="GameReviewBlocked" xml:space="preserve"><value>Перевірте файл {0} або вимкніть його, щоб застосувати порядок завантаження.</value></data>
+    <data name="GameReviewCompare" xml:space="preserve"><value>Порівняти архів…</value></data>
+    <data name="GameReviewComparePrompt" xml:space="preserve"><value>Виберіть рядок зі збігом ID, потім інший локальний архів для порівняння розміру та SHA-256.</value></data>
+    <data name="GameReviewEqual" xml:space="preserve"><value>Точний збіг із вибраним файлом за розміром і SHA-256. Походження не перевірено.</value></data>
+    <data name="GameReviewDifferent" xml:space="preserve"><value>Архів і вибраний файл відрізняються розміром або SHA-256.</value></data>
+    <data name="GameReviewCompareFailed" xml:space="preserve"><value>Не вдалося порівняти файли. Оновіть перегляд і виберіть інший локальний архів ZIP або 7z.</value></data>
+    <data name="GameReviewIncomplete" xml:space="preserve"><value>Перевірте завантаження в MO2. Воно приховане, незавершене або його стан невідомий.</value></data>
 </root>

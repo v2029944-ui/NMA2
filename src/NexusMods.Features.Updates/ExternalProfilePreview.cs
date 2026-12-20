@@ -7,11 +7,14 @@ namespace NexusMods.Features.Updates;
 
 /// <summary>Read-only adapters for a standard MO2 instance and a Vortex deployment manifest.
 /// No access to the NMA2 connection, games, account or installers.</summary>
-internal sealed class ExternalProfilePreview
+internal sealed partial class ExternalProfilePreview
 {
-    internal enum Evidence { Identifiers, Ambiguous, Missing, Unsupported, Decide, Separator, Overwrite, Deployed, Merged }
+    internal enum Evidence { Identifiers, Ambiguous, Missing, Unsupported, Decide, Separator, Overwrite, Deployed, Merged, Incomplete }
 
-    internal sealed record Row(string Profile, string Name, bool? Enabled, int Position, Evidence Status, string Detail);
+    internal sealed record Row(string Profile, string Name, bool? Enabled, int Position, Evidence Status, string Detail)
+    {
+        internal Archive? Candidate { get; init; }
+    }
 
     private const int MaxRows = 20_000;
     private const int MaxFiles = 50_000;
@@ -28,7 +31,7 @@ internal sealed class ExternalProfilePreview
         token.ThrowIfCancellationRequested();
         var root = vortex ? Path.GetDirectoryName(path) : path;
         if (root == null || !Path.IsPathFullyQualified(root) ||
-            (OperatingSystem.IsWindows() && root.StartsWith(@"\\", StringComparison.Ordinal)))
+            (OperatingSystem.IsWindows() && Path.GetFullPath(root).StartsWith(@"\\", StringComparison.Ordinal)))
             throw new InvalidDataException("Choose a local source.");
         for (var dir = new DirectoryInfo(root); dir != null; dir = dir.Parent)
             CheckEntry(dir);
@@ -128,6 +131,7 @@ internal sealed class ExternalProfilePreview
             var key = line[..split].Trim();
             if (section is "INSTALLEDFILES") key = "files/" + key;
             if (key.ToUpperInvariant() is not ("GAMENAME" or "MODID" or "FILEID" or "INSTALLATIONFILE" or
+                "PAUSED" or "REMOVED" or "REPOSITORY" or
                 "FILES/SIZE" or "FILES/1\\MODID" or "FILES/1\\FILEID")) continue;
             var value = line[(split + 1)..].Trim().Trim('"');
             if (value.Length > 512 || value.Any(char.IsControl) || !fields.TryAdd(key, value))
@@ -192,11 +196,11 @@ internal sealed class ExternalProfilePreview
             if (name.EndsWith("_separator", StringComparison.OrdinalIgnoreCase))
                 Add(row with { Enabled = null, Status = Evidence.Separator });
             else if (marker == '*') Add(row with { Status = Evidence.Unsupported });
-            else Add(DescribeMod(row, mods, downloads));
+            else Add(DescribeMod(row, mods, downloads, token));
         }
     }
 
-    private Row DescribeMod(Row row, DirectoryInfo mods, DirectoryInfo downloads)
+    private Row DescribeMod(Row row, DirectoryInfo mods, DirectoryInfo downloads, CancellationToken token)
     {
         if (!mods.Exists) return row with { Status = Evidence.Missing };
         CheckEntry(mods);
@@ -204,36 +208,7 @@ internal sealed class ExternalProfilePreview
         if (!folder.Exists) return row with { Status = Evidence.Missing };
         CheckEntry(folder);
         var mod = Metadata(Path.Combine(folder.FullName, "meta.ini"));
-        var archive = mod.GetValueOrDefault("installationFile", "");
-        if (!Leaf(archive) || !downloads.Exists) return row with { Status = Evidence.Missing };
-        CheckEntry(downloads);
-        var file = new FileInfo(Path.Combine(downloads.FullName, archive));
-        if (!file.Exists) return row with { Status = Evidence.Missing, Detail = archive };
-        CheckEntry(file);
-        _archives.TryAdd(file.FullName, (file.Length, file.LastWriteTimeUtc.Ticks));
-        var result = row with { Detail = $"{archive} · {ArchiveSize.Format(file.Length)}" };
-        if (!ArchiveReview.Supports(archive)) return result with { Status = Evidence.Unsupported };
-        if (file.Length == 0) return result with { Status = Evidence.Missing };
-        var source = Metadata(file.FullName + ".meta");
-        return result with { Status = Match(mod, source) };
-    }
-
-    private static Evidence Match(Dictionary<string, string> mod, Dictionary<string, string> source)
-    {
-        if (!uint.TryParse(mod.GetValueOrDefault("files/size"), CultureInfo.InvariantCulture, out var count) || count == 0)
-            return Evidence.Decide;
-        if (count > 1) return Evidence.Ambiguous;
-        var game = mod.GetValueOrDefault("gameName");
-        if (string.IsNullOrWhiteSpace(game) || !string.Equals(game, source.GetValueOrDefault("gameName"), StringComparison.OrdinalIgnoreCase))
-            return Evidence.Decide;
-        foreach (var key in new[] { "modid", "fileid" })
-        {
-            if (!uint.TryParse(source.GetValueOrDefault(key), CultureInfo.InvariantCulture, out var id) || id == 0 ||
-                !uint.TryParse(mod.GetValueOrDefault("files/1\\" + key), CultureInfo.InvariantCulture, out var installed) ||
-                id != installed) return Evidence.Decide;
-        }
-        return string.Equals(mod.GetValueOrDefault("modid"), source.GetValueOrDefault("modid"), StringComparison.Ordinal)
-            ? Evidence.Identifiers : Evidence.Decide;
+        return FindArchive(row, downloads, mod, token);
     }
 
     private void ReadVortex(string path, CancellationToken token)
@@ -261,10 +236,18 @@ internal sealed class ExternalProfilePreview
             if (mod == null || !Leaf(mod) || relative == null || !SafeRelative(relative) ||
                 (!string.IsNullOrEmpty(target) && !SafeRelative(target)))
                 throw new InvalidDataException("Invalid Vortex entry.");
-            var key = $"{target}/{relative}".Replace('\\', '/');
+            var key = (string.IsNullOrEmpty(target) ? relative : $"{target}/{relative}").Replace('\\', '/');
             if (!paths.Add(key)) throw new InvalidDataException("Duplicate Vortex destination.");
-            var combined = item.TryGetProperty("merged", out var merged) && merged.ValueKind == JsonValueKind.Array &&
-                merged.GetArrayLength() != 0;
+            var combined = false;
+            if (item.TryGetProperty("merged", out var merged))
+            {
+                if (merged.ValueKind != JsonValueKind.Array || merged.GetArrayLength() > MaxRows)
+                    throw new InvalidDataException("Invalid Vortex merge metadata.");
+                foreach (var source in merged.EnumerateArray())
+                    if (source.ValueKind != JsonValueKind.String || source.GetString() is not { } name || !Leaf(name))
+                        throw new InvalidDataException("Invalid Vortex merge source.");
+                combined = merged.GetArrayLength() > 0;
+            }
             counts[(mod, combined)] = counts.GetValueOrDefault((mod, combined)) + 1;
         }
         foreach (var (key, count) in counts.OrderBy(pair => pair.Key.Name, StringComparer.Ordinal))

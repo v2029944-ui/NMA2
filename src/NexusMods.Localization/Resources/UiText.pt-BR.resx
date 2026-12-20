@@ -1698,4 +1698,10 @@
     <data name="GameReviewUnreadable" xml:space="preserve"><value>Entrada externa mantida. Cabeçalho indisponível, dependências não verificadas.</value></data>
     <data name="GameReviewBeforeMaster" xml:space="preserve"><value>O plugin externo {0} exige que {1} seja carregado antes dele. Gerencie ambos no perfil ou desative {0} no outro gerenciador e verifique novamente.</value></data>
     <data name="GameReviewBlocked" xml:space="preserve"><value>Verifique o arquivo {0} ou desative-o antes de aplicar a ordem.</value></data>
+    <data name="GameReviewCompare" xml:space="preserve"><value>Comparar arquivo…</value></data>
+    <data name="GameReviewComparePrompt" xml:space="preserve"><value>Selecione uma linha com IDs iguais e outro arquivo local para comparar tamanho e SHA-256.</value></data>
+    <data name="GameReviewEqual" xml:space="preserve"><value>Tamanho e SHA-256 idênticos aos do arquivo selecionado. Origem não verificada.</value></data>
+    <data name="GameReviewDifferent" xml:space="preserve"><value>O arquivo compactado e o selecionado diferem em tamanho ou SHA-256.</value></data>
+    <data name="GameReviewCompareFailed" xml:space="preserve"><value>Falha ao comparar. Atualize a prévia e escolha outro arquivo ZIP ou 7z local.</value></data>
+    <data name="GameReviewIncomplete" xml:space="preserve"><value>Verifique o download no MO2. Está oculto, incompleto ou com estado desconhecido.</value></data>
 </root>

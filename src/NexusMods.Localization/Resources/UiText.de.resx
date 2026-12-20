@@ -1698,4 +1698,10 @@
     <data name="GameReviewUnreadable" xml:space="preserve"><value>Externer Eintrag bleibt. Header nicht verfügbar, Abhängigkeiten ungeprüft.</value></data>
     <data name="GameReviewBeforeMaster" xml:space="preserve"><value>Das externe Plugin {0} benötigt zuerst {1}. Beide im Profil verwalten oder {0} extern deaktivieren und erneut prüfen.</value></data>
     <data name="GameReviewBlocked" xml:space="preserve"><value>Überprüfe die Datei {0} oder deaktiviere sie, bevor du die Reihenfolge anwendest.</value></data>
+    <data name="GameReviewCompare" xml:space="preserve"><value>Archiv vergleichen…</value></data>
+    <data name="GameReviewComparePrompt" xml:space="preserve"><value>Wähle eine Zeile mit gleichen IDs und ein anderes lokales Archiv, um Größe und SHA-256 zu vergleichen.</value></data>
+    <data name="GameReviewEqual" xml:space="preserve"><value>Größe und SHA-256 stimmen genau mit der ausgewählten Datei überein. Die Herkunft wurde nicht geprüft.</value></data>
+    <data name="GameReviewDifferent" xml:space="preserve"><value>Archiv und ausgewählte Datei unterscheiden sich in Größe oder SHA-256.</value></data>
+    <data name="GameReviewCompareFailed" xml:space="preserve"><value>Vergleich fehlgeschlagen. Vorschau aktualisieren und ein anderes lokales ZIP- oder 7z-Archiv wählen.</value></data>
+    <data name="GameReviewIncomplete" xml:space="preserve"><value>Download in MO2 prüfen. Er ist ausgeblendet, unvollständig oder sein Zustand ist unbekannt.</value></data>
 </root>

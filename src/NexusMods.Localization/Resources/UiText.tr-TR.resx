@@ -1698,4 +1698,10 @@
     <data name="GameReviewUnreadable" xml:space="preserve"><value>Harici girdi korunuyor. Başlık okunamadı, bağımlılıklar doğrulanmadı.</value></data>
     <data name="GameReviewBeforeMaster" xml:space="preserve"><value>Harici {0} eklentisi önce {1} yüklenmesini gerektirir. İkisini de bu profilden yönetin veya {0} eklentisini diğer yöneticide devre dışı bırakıp yeniden denetleyin.</value></data>
     <data name="GameReviewBlocked" xml:space="preserve"><value>Sıralamayı uygulamadan önce {0} dosyasını kontrol edin veya devre dışı bırakın.</value></data>
+    <data name="GameReviewCompare" xml:space="preserve"><value>Arşivi karşılaştır…</value></data>
+    <data name="GameReviewComparePrompt" xml:space="preserve"><value>Kimlikleri eşleşen satırı ve boyut ile SHA-256 karşılaştırması için başka bir yerel arşiv seçin.</value></data>
+    <data name="GameReviewEqual" xml:space="preserve"><value>Boyut ve SHA-256 seçilen dosyayla tam eşleşiyor. Kaynak doğrulanmadı.</value></data>
+    <data name="GameReviewDifferent" xml:space="preserve"><value>Arşiv ve seçilen dosyanın boyutu veya SHA-256 değeri farklı.</value></data>
+    <data name="GameReviewCompareFailed" xml:space="preserve"><value>Karşılaştırma başarısız. Önizlemeyi yenileyip başka bir yerel ZIP veya 7z arşivi seçin.</value></data>
+    <data name="GameReviewIncomplete" xml:space="preserve"><value>MO2 indirmesini kontrol edin. Gizli, eksik veya durumu bilinmiyor.</value></data>
 </root>

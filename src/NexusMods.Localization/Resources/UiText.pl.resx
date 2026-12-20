@@ -1698,4 +1698,10 @@
     <data name="GameReviewUnreadable" xml:space="preserve"><value>Zachowano wpis zewnętrzny. Brak nagłówka, zależności niezweryfikowane.</value></data>
     <data name="GameReviewBeforeMaster" xml:space="preserve"><value>Wtyczka zewnętrzna {0} wymaga wcześniejszego wczytania {1}. Dodaj obie do profilu albo wyłącz {0} w innym menedżerze i sprawdź ponownie.</value></data>
     <data name="GameReviewBlocked" xml:space="preserve"><value>Sprawdź plik {0} lub wyłącz go przed zastosowaniem kolejności.</value></data>
+    <data name="GameReviewCompare" xml:space="preserve"><value>Porównaj archiwum…</value></data>
+    <data name="GameReviewComparePrompt" xml:space="preserve"><value>Wybierz wiersz ze zgodnymi ID i inne lokalne archiwum, aby porównać rozmiar i SHA-256.</value></data>
+    <data name="GameReviewEqual" xml:space="preserve"><value>Rozmiar i SHA-256 są zgodne z wybranym plikiem. Pochodzenie nie zostało sprawdzone.</value></data>
+    <data name="GameReviewDifferent" xml:space="preserve"><value>Archiwum i wybrany plik różnią się rozmiarem lub SHA-256.</value></data>
+    <data name="GameReviewCompareFailed" xml:space="preserve"><value>Porównanie nie powiodło się. Odśwież podgląd i wybierz inne lokalne archiwum ZIP lub 7z.</value></data>
+    <data name="GameReviewIncomplete" xml:space="preserve"><value>Sprawdź pobieranie w MO2. Jest ukryte, nieukończone lub jego stan jest nieznany.</value></data>
 </root>

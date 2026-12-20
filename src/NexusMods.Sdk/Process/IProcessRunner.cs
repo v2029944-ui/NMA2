@@ -24,8 +24,10 @@ public interface IProcessRunner
     Task<CommandResult> RunAsync(Command command, bool logOutput = false, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Runs a process.
+    /// Starts a new process and waits for it to exit. The caller owns the
+    /// process object and disposes it after reading the exit code.
+    /// Cancellation stops only the process started by this call.
     /// </summary>
-    /// <returns>A task that completes when the spawned process exists.</returns>
+    /// <returns>A task that completes when the spawned process exits.</returns>
     Task RunAsync(System.Diagnostics.Process process, CancellationToken cancellationToken = default);
 }

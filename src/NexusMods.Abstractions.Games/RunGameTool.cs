@@ -55,9 +55,10 @@ public class RunGameTool<T> : IRunGameTool
     /// <summary/>
     public virtual async Task Execute(Loadout.ReadOnly loadout, CancellationToken cancellationToken, string[]? commandLineArgs)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         commandLineArgs ??= [];
         _logger.LogInformation("Starting {Name}", Name);
-        
+
         var program = await GetGamePath(loadout);
         var primaryFile = loadout.InstallationInstance.Locations.ToAbsolutePath(_game.GetPrimaryFile(loadout.InstallationInstance));
 
@@ -93,12 +94,12 @@ public class RunGameTool<T> : IRunGameTool
         // In the case of something like Skyrim this means we will start with loading skse64_loader.exe then
         // notice that SkyrimSE.exe is running and wait for that to exit.
 
-        var existing = FindMatchingProcesses(names).Select(p => p.Id).ToHashSet();
-            
+        var existing = FindMatchingProcesses(names);
+
         if (UseShell)
         {
             _logger.LogInformation("Running {Program} through shell", program);
-            await RunWithShell(cancellationToken, program);
+            await RunWithShellAsync(program, cancellationToken).ConfigureAwait(false);
         }
         else
         {
@@ -110,7 +111,8 @@ public class RunGameTool<T> : IRunGameTool
         _logger.LogInformation("Waiting for processes to exit");
         while (true)
         {
-            var newProcesses = CheckForNewProcesses();
+            var newProcesses = FindMatchingProcesses(names);
+            newProcesses.ExceptWith(existing);
             if (newProcesses.Count == 0)
                 break;
             maxProcessCount = Math.Max(maxProcessCount, newProcesses.Count);
@@ -119,15 +121,6 @@ public class RunGameTool<T> : IRunGameTool
         _logger.LogInformation("All {Count} processes have exited", maxProcessCount);
 
         _logger.LogInformation("Finished running {Program}", program);
-
-        HashSet<Process> CheckForNewProcesses()
-        {
-            // Check if the process has spawned any new processes that we need to wait for (e.g. Launcher -> Game)
-            var hashSet = FindMatchingProcesses(names)
-                .Where(p => !existing.Contains(p.Id))
-                .ToHashSet();
-            return hashSet;
-        }
     }
 
     private async Task<CommandResult> RunCommand(CancellationToken cancellationToken, string[] arguments, AbsolutePath program)
@@ -140,9 +133,9 @@ public class RunGameTool<T> : IRunGameTool
         return result;
     }
 
-    private async Task<Process> RunWithShell(CancellationToken cancellationToken, AbsolutePath program)
+    private async Task RunWithShellAsync(AbsolutePath program, CancellationToken cancellationToken)
     {
-        var process = new Process
+        using var process = new Process
         {
             StartInfo = new ProcessStartInfo
             {
@@ -151,22 +144,11 @@ public class RunGameTool<T> : IRunGameTool
                 UseShellExecute = true,
                 CreateNoWindow = false,
             },
-            EnableRaisingEvents = true,
         };
-        
-        try
-        {
-            await _processRunner.RunAsync(process, cancellationToken);
-        }
-        catch (Exception e)
-        {
-            if (!cancellationToken.IsCancellationRequested)
-                _logger.LogError(e, "While Running {Filename}", program);
-        }
-        
+
+        await _processRunner.RunAsync(process, cancellationToken).ConfigureAwait(false);
         if (process.ExitCode != 0)
             _logger.LogWarning("Application closed with a non-zero exit code ({ExitCode}): {Application}", process.ExitCode, program);
-        return process;
     }
 
     private async Task RunThroughSteam(string appId, CancellationToken cancellationToken, string[] commandLineArgs)
@@ -177,7 +159,7 @@ public class RunGameTool<T> : IRunGameTool
 
         // NOTE(erri120): This should be empty for most of the time. We want to wait until the reaper process for
         // the current starts, so we ignore every reaper process that already exists.
-        var existingReaperProcesses = Process.GetProcessesByName("reaper").Select(x => x.Id).ToHashSet();
+        var existingReaperProcesses = CollectProcessIds(Process.GetProcessesByName("reaper"), null);
 
         // Build the Steam URL with optional command line arguments
         // https://developer.valvesoftware.com/wiki/Steam_browser_protocol
@@ -192,12 +174,12 @@ public class RunGameTool<T> : IRunGameTool
 
         _osInterop.OpenUri(new Uri(steamUrl));
 
-        var steam = await WaitForProcessToStart("steam", timeout, existingProcesses: null, cancellationToken);
+        using var steam = await WaitForProcessToStart("steam", timeout, existingProcesses: null, cancellationToken).ConfigureAwait(false);
         if (steam is null) return;
 
         // NOTE(erri120): Reaper is a custom tool for cleaning up child processes
         // See https://github.com/sonic2kk/steamtinkerlaunch/wiki/Steam-Reaper for details.
-        var reaper = await WaitForProcessToStart("reaper", timeout, existingReaperProcesses, cancellationToken);
+        using var reaper = await WaitForProcessToStart("reaper", timeout, existingReaperProcesses, cancellationToken).ConfigureAwait(false);
         if (reaper is null) return;
 
         await reaper.WaitForExitAsync(cancellationToken);
@@ -229,11 +211,17 @@ public class RunGameTool<T> : IRunGameTool
             while (!cancellationToken.IsCancellationRequested && start + timeout > DateTime.UtcNow)
             {
                 var processes = Process.GetProcessesByName(processName);
-                var target = existingProcesses is not null
-                    ? processes.FirstOrDefault(x => !existingProcesses.Contains(x.Id))
-                    : processes.FirstOrDefault();
-
-                if (target is not null) return target;
+                Process? target = null;
+                try
+                {
+                    target = processes.FirstOrDefault(x => existingProcesses == null || !existingProcesses.Contains(x.Id));
+                    if (target != null) return target;
+                }
+                finally
+                {
+                    foreach (var item in processes)
+                        if (!ReferenceEquals(item, target)) item.Dispose();
+                }
 
                 await Task.Delay(TimeSpan.FromMilliseconds(300), cancellationToken);
             }
@@ -252,11 +240,19 @@ public class RunGameTool<T> : IRunGameTool
         }
     }
 
-    private static HashSet<Process> FindMatchingProcesses(HashSet<string> names)
+    private static HashSet<int> FindMatchingProcesses(HashSet<string> names) =>
+        CollectProcessIds(Process.GetProcesses(), names);
+
+    private static HashSet<int> CollectProcessIds(Process[] processes, HashSet<string>? names)
     {
-        return Process.GetProcesses()
-            .Where(p => names.Contains(p.ProcessName))
-            .ToHashSet();
+        try
+        {
+            return processes.Where(p => names == null || names.Contains(p.ProcessName)).Select(p => p.Id).ToHashSet();
+        }
+        finally
+        {
+            foreach (var item in processes) item.Dispose();
+        }
     }
 
     /// <summary>

@@ -46,6 +46,7 @@ public record ExternalDownloadJob : HttpDownloadJob
         {
             Logger = provider.GetRequiredService<ILogger<ExternalDownloadJob>>(),
             ExpectedMd5 = expectedMd5,
+            SourceMd5 = expectedMd5,
             LogicalFileName = logicalFileName,
             FileName = fileName,
             DownloadPageUri = uri,

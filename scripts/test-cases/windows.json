@@ -412,7 +412,14 @@
     "NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.TestResuming(mode: \"invalid\", expected: \"\")",
     "NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.TestResuming(mode: \"noValidator\", expected: \"abcdef\")",
     "NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.TestResuming(mode: \"replaced\", expected: \"abcdefg\")",
-    "NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.TestResuming(mode: \"resume\", expected: \"abcdef\")"
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadIntegrityTests.TestResuming(mode: \"resume\", expected: \"abcdef\")",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.AccountChangedDuringBackoffCannotReuseSignedLink",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.AllHttpOperationsShareOneAttemptLimit",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.BadDigestCannotReplaceThePreviousArchive",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.DifferentAccountCannotPublishAReceivedResponse",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.ServerDelayCannotExceedTheRemainingRetryWindow",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.SourceLengthIsCheckedEvenWhenHeadIsUnsupported",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.VerifiedContentsReplaceThePreviousArchive"
   ],
   "NexusMods.Networking.ModUpdates.Tests.trx": [
     "NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: \"\", expected: [])",

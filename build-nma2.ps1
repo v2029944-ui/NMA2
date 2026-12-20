@@ -210,7 +210,7 @@ try {
         Test-Project 'tests/Games/NexusMods.Games.Larian.Tests/NexusMods.Games.Larian.Tests.csproj' 'FullyQualifiedName~NexusMods.Games.Larian.Tests'
         Test-Project 'tests/Games/NexusMods.Games.RedEngine.Tests/NexusMods.Games.RedEngine.Tests.csproj' 'FullyQualifiedName~NexusMods.Games.RedEngine.Tests'
         Test-Project 'tests/Games/NexusMods.Games.StardewValley.Tests/NexusMods.Games.StardewValley.Tests.csproj' 'FullyQualifiedName~LocalArchiveTests|FullyQualifiedName~StardewValleySynchronizerTests'
-        Test-Project 'tests/Networking/NexusMods.Networking.HttpDownloader.Tests/NexusMods.Networking.HttpDownloader.Tests.csproj' 'FullyQualifiedName~DownloadDestinationTests|FullyQualifiedName~DownloadIntegrityTests|FullyQualifiedName~CheckpointStorageTests'
+        Test-Project 'tests/Networking/NexusMods.Networking.HttpDownloader.Tests/NexusMods.Networking.HttpDownloader.Tests.csproj' 'FullyQualifiedName~DownloadDestinationTests|FullyQualifiedName~DownloadIntegrityTests|FullyQualifiedName~CheckpointStorageTests|FullyQualifiedName~DownloadPublicationTests'
         Test-Project 'tests/Networking/NexusMods.Networking.ModUpdates.Tests/NexusMods.Networking.ModUpdates.Tests.csproj' 'FullyQualifiedName~GetNewerFilesSelectorTests|FullyQualifiedName~FuzzySearchTests|FullyQualifiedName~NativeUpdateMatcherTests'
         if (!$SkipWindowsProtection) {
             & "$PSScriptRoot/scripts/Test-Nma2WindowsInventory.ps1" -Directory $testResults

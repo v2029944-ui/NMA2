@@ -248,7 +248,14 @@
     "NexusMods.Networking.HttpDownloader.Tests.DownloadDestinationTests.FailedGetCannotDestroyAnExistingFile(status: Forbidden, resume: False)",
     "NexusMods.Networking.HttpDownloader.Tests.DownloadDestinationTests.FailedGetCannotDestroyAnExistingFile(status: Forbidden, resume: True)",
     "NexusMods.Networking.HttpDownloader.Tests.DownloadDestinationTests.FailedGetCannotDestroyAnExistingFile(status: OK, resume: False)",
-    "NexusMods.Networking.HttpDownloader.Tests.DownloadDestinationTests.FailedGetCannotDestroyAnExistingFile(status: OK, resume: True)"
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadDestinationTests.FailedGetCannotDestroyAnExistingFile(status: OK, resume: True)",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.AccountChangedDuringBackoffCannotReuseSignedLink",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.AllHttpOperationsShareOneAttemptLimit",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.BadDigestCannotReplaceThePreviousArchive",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.DifferentAccountCannotPublishAReceivedResponse",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.ServerDelayCannotExceedTheRemainingRetryWindow",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.SourceLengthIsCheckedEvenWhenHeadIsUnsupported",
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.VerifiedContentsReplaceThePreviousArchive"
   ],
   "NexusMods.Networking.NexusWebApi.Tests.trx": [
     "NexusMods.Networking.NexusWebApi.Tests.AccountStorageTests.APersonalKeyIsNeverWrittenAsPlainText",

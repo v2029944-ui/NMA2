@@ -12,6 +12,7 @@ using NexusMods.Paths;
 using Polly;
 using Polly.Retry;
 using System.ComponentModel;
+using NexusMods.Sdk.Hashes;
 using NexusMods.Sdk.Jobs;
 using NexusMods.Sdk.Library;
 using ReactiveUI;
@@ -55,6 +56,12 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
     /// </summary>
     public required AbsolutePath Destination { get; init; }
     public bool ResumeFromDisk { get; init; }
+    public long? ExpectedBytes { get; init; }
+    public Md5Value? SourceMd5 { get; init; }
+    public Func<bool>? AccountIsCurrent { get; init; }
+    private DownloadBudget? _budget;
+    private DownloadBudget Budget => _budget ??= new DownloadBudget(AccountIsCurrent, TimeProvider.System);
+    public void CheckAccount() => Budget.CheckAccount();
     private bool _checkedDisk;
 
     /// <summary>
@@ -84,7 +91,7 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
         Uri uri,
         Uri downloadPage,
         AbsolutePath destination,
-        bool resumeFromDisk = false)
+        bool resumeFromDisk = false, long? expectedBytes = null, Func<bool>? accountIsCurrent = null)
     {
         var monitor = provider.GetRequiredService<IJobMonitor>();
         var job = new HttpDownloadJob
@@ -93,6 +100,8 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
             DownloadPageUri = downloadPage,
             Destination = destination,
             ResumeFromDisk = resumeFromDisk,
+            ExpectedBytes = expectedBytes,
+            AccountIsCurrent = accountIsCurrent,
             Logger = provider.GetRequiredService<ILogger<HttpDownloadJob>>(),
             Client = provider.GetRequiredService<HttpClient>(),
         };
@@ -103,6 +112,7 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
     /// <inheritdoc/>
     public async ValueTask<AbsolutePath> StartAsync(IJobContext<HttpDownloadJob> context)
     {
+        _budget = new DownloadBudget(AccountIsCurrent, TimeProvider.System);
         var result = await ResiliencePipeline.ExecuteAsync(
             callback: static (tuple, _) =>
             {
@@ -121,13 +131,15 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
         await context.YieldAsync();
         await FetchMetadata(context);
         await context.YieldAsync();
-        await using var file = Destination.Open(FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+        Budget.CheckAccount();
+        var file = await OpenDestinationAsync(context.CancellationToken).ConfigureAwait(false);
+        await using var closeDestination = file.ConfigureAwait(false);
         if (ResumeFromDisk && !_checkedDisk)
         {
             _resumeOffset = await DownloadCheckpoint.Resume(Destination, file, _state, context.CancellationToken);
             _checkedDisk = true;
         }
-        if (!_state.AcceptRanges.Value || file.Length != _resumeOffset ||
+        if (SourceMd5.HasValue || !_state.AcceptRanges.Value || file.Length != _resumeOffset ||
             (_state.ContentLength.HasValue && (ulong)_resumeOffset >= _state.ContentLength.Value.Value))
             _resumeOffset = 0;
 
@@ -135,6 +147,7 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
         _state.TotalBytesDownloaded = Size.FromLong(_resumeOffset);
 
         using var request = PrepareRequest();
+        Budget.Begin(request);
         using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.CancellationToken);
         response.EnsureSuccessStatusCode();
         var length = response.Content.Headers.ContentLength;
@@ -182,8 +195,12 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
             throw new HttpIOException(HttpRequestError.InvalidResponse, "Unexpected download status");
         }
 
+        if (ExpectedBytes.HasValue && expected.HasValue && ExpectedBytes.Value != expected.Value)
+            throw new InvalidDataException("Download length does not match the source metadata.");
+        expected ??= ExpectedBytes;
+        Budget.CheckAccount();
         _state.ContentLength = expected.HasValue ? Size.FromLong(expected.Value) : Optional<Size>.None;
-        if (file.Length == 0 || _resumeOffset > 0)
+        if (SourceMd5 is null && (file.Length == 0 || _resumeOffset > 0))
         {
             // Only append to a known prefix. An empty destination can retain a
             // partial download so a retry can resume it.
@@ -201,6 +218,52 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
         return Destination;
     }
 
+    private async Task<Stream> OpenDestinationAsync(CancellationToken token)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            token.ThrowIfCancellationRequested();
+            try
+            {
+                return Destination.Open(FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+            }
+            catch (IOException ex) when (SharingViolation(ex, attempt))
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(125 << attempt), token).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static bool SharingViolation(IOException error, int attempt) =>
+        OperatingSystem.IsWindows() && attempt < 3 && (error.HResult & 0xffff) is 32 or 33;
+
+    private async Task PublishAsync(AbsolutePath staging, byte[] before, CancellationToken token)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            token.ThrowIfCancellationRequested();
+            try
+            {
+                // A lock may outlive the transfer. Retry only the local operation,
+                // checking that nobody changed the target during the wait.
+                using (var current = Destination.Open(FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    var after = await SHA256.HashDataAsync(current, token).ConfigureAwait(false);
+                    if (!before.AsSpan().SequenceEqual(after))
+                        throw new IOException("The download destination changed during the transfer.");
+                }
+                token.ThrowIfCancellationRequested();
+                Budget.CheckAccount();
+                Destination.FileSystem.MoveFile(staging, Destination, overwrite: true);
+                return;
+            }
+            catch (IOException ex) when (SharingViolation(ex, attempt))
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(125 << attempt), token).ConfigureAwait(false);
+            }
+        }
+    }
+
     private async Task ReplaceAsync(IJobContext<HttpDownloadJob> context, HttpResponseMessage response, Stream original, long? expected)
     {
         var token = context.CancellationToken;
@@ -215,14 +278,7 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
                 await ReceiveAsync(context, response, replacement, expected, checkpoint: false).ConfigureAwait(false);
             }
             await original.DisposeAsync().ConfigureAwait(false);
-            using (var current = Destination.Open(FileMode.Open, FileAccess.Read, FileShare.Read))
-            {
-                var after = await SHA256.HashDataAsync(current, token).ConfigureAwait(false);
-                if (!before.AsSpan().SequenceEqual(after))
-                    throw new IOException("The download destination changed during the transfer.");
-            }
-            token.ThrowIfCancellationRequested();
-            Destination.FileSystem.MoveFile(staging, Destination, overwrite: true);
+            await PublishAsync(staging, before, token).ConfigureAwait(false);
         }
         catch
         {
@@ -258,7 +314,16 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
                 }
                 throw new HttpIOException(HttpRequestError.ResponseEnded, "Incomplete download");
             }
-            await file.FlushAsync(context.CancellationToken);
+            await file.FlushAsync(context.CancellationToken).ConfigureAwait(false);
+            if (SourceMd5 is { } digest)
+            {
+                // Compare provider metadata for compatibility before publishing.
+                // This is not an authenticity check.
+                file.Position = 0;
+                var actual = await Md5Hasher.HashAsync(file, cancellationToken: context.CancellationToken).ConfigureAwait(false);
+                if (actual != digest) throw new InvalidDataException("Download checksum does not match the source metadata.");
+            }
+            Budget.CheckAccount();
         }
         catch
         {
@@ -298,6 +363,7 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
     private async ValueTask FetchMetadata(IJobContext context)
     {
         using var request = new HttpRequestMessage(HttpMethod.Head, Uri);
+        Budget.Begin(request);
         using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.CancellationToken).ConfigureAwait(false);
         if (response.StatusCode is HttpStatusCode.MethodNotAllowed or HttpStatusCode.NotImplemented)
         {

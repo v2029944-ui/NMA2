@@ -1040,6 +1040,8 @@
     "NexusMods.UI.Tests.LocalizedSizeTests.TableProgressAndSpeedUseTheSameBinaryUnits(language: \"tr-TR\", kib: \"KiB\", mib: \"MiB\", rate: \"1,5 KiB/sn\")",
     "NexusMods.UI.Tests.LocalizedSizeTests.TableProgressAndSpeedUseTheSameBinaryUnits(language: \"uk-UA\", kib: \"КіБ\", mib: \"МіБ\", rate: \"1,5 КіБ/с\")",
     "NexusMods.UI.Tests.LocalizedSizeTests.ZeroBytesAndInactiveTransferAreDistinctInRussian",
+    "NexusMods.UI.Tests.MainWindowActivationTests.ActivationBeforeWorkspaceRestorationDoesNotNavigate",
+    "NexusMods.UI.Tests.MainWindowActivationTests.EachReactivationRefreshesTheVisibleAccount",
     "NexusMods.UI.Tests.ManagerUsabilityTests.LaunchFailuresAndHeadersFollowTheSelectedLanguage(language: \"en-US\", component: \"component\", code: \"code\", size: \"Size\")",
     "NexusMods.UI.Tests.ManagerUsabilityTests.LaunchFailuresAndHeadersFollowTheSelectedLanguage(language: \"ru-RU\", component: \"компонент\", code: \"кодом\", size: \"Размер\")",
     "NexusMods.UI.Tests.ManagerUsabilityTests.StorageSelectionKeepsExistingLocationsAndDoesNotAdoptUnrelatedArchives",

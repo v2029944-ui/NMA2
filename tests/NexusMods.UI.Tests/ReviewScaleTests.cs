@@ -19,16 +19,17 @@ public sealed class ReviewScaleTests(AvaloniaApp app)
     // Scale the actual rendered control and its measure/arrange pass, keeping a fixed-size
     // host. This exercises effective space without changing the machine's DPI or theme.
     [Theory]
-    [InlineData(1.00, false)]
-    [InlineData(1.00, true)]
-    [InlineData(1.25, false)]
-    [InlineData(1.25, true)]
-    [InlineData(1.50, false)]
-    [InlineData(1.50, true)]
-    [InlineData(2.00, false)]
-    [InlineData(2.00, true)]
-    public async Task DeletionRemainsReadableAndCancellableAtEveryScale(double scale, bool light)
+    [InlineData(100, false)]
+    [InlineData(100, true)]
+    [InlineData(125, false)]
+    [InlineData(125, true)]
+    [InlineData(150, false)]
+    [InlineData(150, true)]
+    [InlineData(200, false)]
+    [InlineData(200, true)]
+    public async Task DeletionRemainsReadableAndCancellableAtEveryScale(int scalePercent, bool light)
     {
+        var scale = scalePercent / 100.0;
         await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
         await WindowHost.OnUi(async () =>
         {

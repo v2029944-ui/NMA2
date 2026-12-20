@@ -62,7 +62,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <reactiveUi:ViewModelViewHost Grid.Row="1" x:Name="ApplyControlViewHost" />
+        <reactiveUi:ViewModelViewHost Grid.Row="1" x:Name="ApplyControlViewHost" PageTransition="{x:Null}" />
     </Grid>
 
 

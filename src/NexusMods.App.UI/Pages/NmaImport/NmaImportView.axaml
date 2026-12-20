@@ -105,8 +105,8 @@
     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
       <Grid x:Name="Layout" RowDefinitions="Auto,*,Auto,Auto" Margin="24,20,24,18" RowSpacing="14">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBlock Text="{x:Static loc:UiText.NmaImportTitle}" FontWeight="SemiBold" FontSize="23" LineHeight="32"/>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <TextBlock x:Name="ImportTitle" Text="{x:Static loc:UiText.NmaImportTitle}" FontWeight="SemiBold" FontSize="23" LineHeight="32"/>
+            <StackPanel x:Name="StepBar" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                 <Border Classes="step active" x:Name="SourceStep"><StackPanel Orientation="Horizontal" Spacing="6">
                     <TextBlock Text="1"/><TextBlock Text="{x:Static loc:UiText.NmaImportSource}"/>
                 </StackPanel></Border>
@@ -153,8 +153,29 @@
                             </StackPanel>
                         </Grid>
                     </Border>
+                    <Border Classes="card">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{x:Static loc:UiText.ExternalView}" FontWeight="SemiBold"/>
+                            <TextBlock Classes="hint" Text="{x:Static loc:UiText.ExternalSource}"/>
+                            <WrapPanel>
+                                <Button x:Name="BrowseMo2" Content="Mod Organizer 2…" Margin="0,0,8,4"/>
+                                <Button x:Name="BrowseVortex" Content="Vortex…" Margin="0,0,0,4"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
+
+            <Grid x:Name="ExternalPanel" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="10">
+                <TextBlock x:Name="ExternalInfo" Classes="hint" TextWrapping="Wrap"/>
+                <ListBox x:Name="ExternalRows" Grid.Row="1" AutomationProperties.Name="{x:Static loc:UiText.ExternalView}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
 
             <Grid x:Name="PickPanel" IsVisible="False" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="9">
                 <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="5">

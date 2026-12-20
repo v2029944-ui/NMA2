@@ -1631,4 +1631,18 @@
     <data name="ManagerDamagedPackage" xml:space="preserve"><value>Le fichier diffère de la somme signée. Téléchargez-le à nouveau.</value></data>
     <data name="ManagerSavedPackage" xml:space="preserve"><value>Paquet vérifié et enregistré dans {0}. Installation non lancée.</value></data>
     <data name="ManagerMissingProof" xml:space="preserve"><value>Signature ou manifeste absent ou ambigu. Téléchargement intégré indisponible.</value></data>
+    <data name="ExternalView" xml:space="preserve"><value>Aperçu en lecture seule</value></data>
+    <data name="ExternalSource" xml:space="preserve"><value>Sélectionnez le dossier d’instance MO2 ou le JSON de déploiement Vortex. Les profils et fichiers restent en place.</value></data>
+    <data name="ExternalMO" xml:space="preserve"><value>MO2 · Ordre de modlist.txt. ID issus des métadonnées. Vérifiez les modifications, chemins virtuels et plugins séparément.</value></data>
+    <data name="ExternalVX" xml:space="preserve"><value>Vortex · Nombre de fichiers déployés. Profils, mods désactivés, archives et règles de chargement inconnus.</value></data>
+    <data name="ExternalIds" xml:space="preserve"><value>Jeu et ID du mod et du fichier concordent</value></data>
+    <data name="ExternalMany" xml:space="preserve"><value>Plusieurs possibilités</value></data>
+    <data name="ExternalAbsent" xml:space="preserve"><value>Archive source manquante</value></data>
+    <data name="ExternalUnsupported" xml:space="preserve"><value>Format ou entrée non pris en charge</value></data>
+    <data name="ExternalDecide" xml:space="preserve"><value>À examiner</value></data>
+    <data name="ExternalDivider" xml:space="preserve"><value>Séparateur</value></data>
+    <data name="ExternalGenerated" xml:space="preserve"><value>Fichiers fusionnés</value></data>
+    <data name="ExternalDeployed" xml:space="preserve"><value>Fichiers déployés</value></data>
+    <data name="ExternalOff" xml:space="preserve"><value>Désactivé</value></data>
+    <data name="ExternalOn" xml:space="preserve"><value>Activé</value></data>
 </root>

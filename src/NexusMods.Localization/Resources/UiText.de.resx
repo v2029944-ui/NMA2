@@ -1631,4 +1631,18 @@
     <data name="ManagerDamagedPackage" xml:space="preserve"><value>Die Datei weicht von der signierten Prüfsumme ab. Erneut herunterladen.</value></data>
     <data name="ManagerSavedPackage" xml:space="preserve"><value>Paket geprüft und in {0} gespeichert. Installation nicht gestartet.</value></data>
     <data name="ManagerMissingProof" xml:space="preserve"><value>Signatur oder Prüfliste fehlen oder sind mehrdeutig. Download in der App nicht verfügbar.</value></data>
+    <data name="ExternalView" xml:space="preserve"><value>Nur Vorschau</value></data>
+    <data name="ExternalSource" xml:space="preserve"><value>MO2-Instanzordner oder Vortex-Bereitstellungs-JSON auswählen. Dateien und Profile bleiben unverändert.</value></data>
+    <data name="ExternalMO" xml:space="preserve"><value>MO2 · Reihenfolge aus modlist.txt. IDs aus Metadaten. Änderungen, virtuelle Pfade und Plugin-Reihenfolge separat prüfen.</value></data>
+    <data name="ExternalVX" xml:space="preserve"><value>Vortex · Anzahl bereitgestellter Dateien. Profile, deaktivierte Mods, Archive und Laderegeln unbekannt.</value></data>
+    <data name="ExternalIds" xml:space="preserve"><value>Spiel, Mod-ID und Datei-ID stimmen überein</value></data>
+    <data name="ExternalMany" xml:space="preserve"><value>Mehrere Kandidaten</value></data>
+    <data name="ExternalAbsent" xml:space="preserve"><value>Quellarchiv fehlt</value></data>
+    <data name="ExternalUnsupported" xml:space="preserve"><value>Format oder Eintrag nicht unterstützt</value></data>
+    <data name="ExternalDecide" xml:space="preserve"><value>Prüfung erforderlich</value></data>
+    <data name="ExternalDivider" xml:space="preserve"><value>Trenner</value></data>
+    <data name="ExternalGenerated" xml:space="preserve"><value>Zusammengeführte Dateien</value></data>
+    <data name="ExternalDeployed" xml:space="preserve"><value>Bereitgestellte Dateien</value></data>
+    <data name="ExternalOff" xml:space="preserve"><value>Deaktiviert</value></data>
+    <data name="ExternalOn" xml:space="preserve"><value>Aktiviert</value></data>
 </root>

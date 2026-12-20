@@ -1631,4 +1631,18 @@
     <data name="ManagerDamagedPackage" xml:space="preserve"><value>Il file non corrisponde alla somma firmata. Scaricalo di nuovo.</value></data>
     <data name="ManagerSavedPackage" xml:space="preserve"><value>Pacchetto verificato e salvato in {0}. Installazione non avviata.</value></data>
     <data name="ManagerMissingProof" xml:space="preserve"><value>Firma o manifesto mancante o ambiguo. Download nell’app non disponibile.</value></data>
+    <data name="ExternalView" xml:space="preserve"><value>Solo anteprima</value></data>
+    <data name="ExternalSource" xml:space="preserve"><value>Scegli la cartella di MO2 o il JSON di distribuzione Vortex. File e profili resteranno invariati.</value></data>
+    <data name="ExternalMO" xml:space="preserve"><value>MO2 · Ordine di modlist.txt. ID dai metadati. Verifica modifiche, percorsi virtuali e ordine dei plugin a parte.</value></data>
+    <data name="ExternalVX" xml:space="preserve"><value>Vortex · Conteggio file distribuiti. Profili, mod disattivate, archivi e regole sconosciuti.</value></data>
+    <data name="ExternalIds" xml:space="preserve"><value>Gioco e ID mod e file corrispondono</value></data>
+    <data name="ExternalMany" xml:space="preserve"><value>Più opzioni</value></data>
+    <data name="ExternalAbsent" xml:space="preserve"><value>Archivio sorgente mancante</value></data>
+    <data name="ExternalUnsupported" xml:space="preserve"><value>Formato o voce non supportati</value></data>
+    <data name="ExternalDecide" xml:space="preserve"><value>Da verificare</value></data>
+    <data name="ExternalDivider" xml:space="preserve"><value>Separatore</value></data>
+    <data name="ExternalGenerated" xml:space="preserve"><value>File uniti</value></data>
+    <data name="ExternalDeployed" xml:space="preserve"><value>File distribuiti</value></data>
+    <data name="ExternalOff" xml:space="preserve"><value>Disattivata</value></data>
+    <data name="ExternalOn" xml:space="preserve"><value>Attivata</value></data>
 </root>

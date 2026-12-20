@@ -1631,4 +1631,18 @@
     <data name="ManagerDamagedPackage" xml:space="preserve"><value>Сумма файла отличается от подписанной. Скачайте его заново.</value></data>
     <data name="ManagerSavedPackage" xml:space="preserve"><value>Пакет проверен и сохранён в {0}. Установка не запускалась.</value></data>
     <data name="ManagerMissingProof" xml:space="preserve"><value>В выпуске нет однозначной пары подписи и списка сумм. Загрузка в менеджере недоступна.</value></data>
+    <data name="ExternalView" xml:space="preserve"><value>Только просмотр</value></data>
+    <data name="ExternalSource" xml:space="preserve"><value>Выберите папку экземпляра MO2 или JSON развёртывания Vortex. Файлы и профили останутся на месте.</value></data>
+    <data name="ExternalMO" xml:space="preserve"><value>MO2 · Порядок строк modlist.txt. ID сверены по метаданным. Ручные правки, виртуальные пути и порядок плагинов проверьте отдельно.</value></data>
+    <data name="ExternalVX" xml:space="preserve"><value>Vortex · Показано число развёрнутых файлов. Профили, отключённые моды, архивы и правила загрузки неизвестны.</value></data>
+    <data name="ExternalIds" xml:space="preserve"><value>Совпали игра, ID мода и файла</value></data>
+    <data name="ExternalMany" xml:space="preserve"><value>Несколько вариантов</value></data>
+    <data name="ExternalAbsent" xml:space="preserve"><value>Нет исходного архива</value></data>
+    <data name="ExternalUnsupported" xml:space="preserve"><value>Формат или запись не поддерживаются</value></data>
+    <data name="ExternalDecide" xml:space="preserve"><value>Требуется решение</value></data>
+    <data name="ExternalDivider" xml:space="preserve"><value>Разделитель</value></data>
+    <data name="ExternalGenerated" xml:space="preserve"><value>Объединённые файлы</value></data>
+    <data name="ExternalDeployed" xml:space="preserve"><value>Развёрнутые файлы</value></data>
+    <data name="ExternalOff" xml:space="preserve"><value>Отключён</value></data>
+    <data name="ExternalOn" xml:space="preserve"><value>Включён</value></data>
 </root>

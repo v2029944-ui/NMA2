@@ -1631,4 +1631,18 @@
     <data name="ManagerDamagedPackage" xml:space="preserve"><value>O arquivo não corresponde à soma assinada. Baixe novamente.</value></data>
     <data name="ManagerSavedPackage" xml:space="preserve"><value>Pacote verificado e salvo em {0}. Instalação não iniciada.</value></data>
     <data name="ManagerMissingProof" xml:space="preserve"><value>Assinatura ou manifesto ausente ou ambíguo. Download no aplicativo indisponível.</value></data>
+    <data name="ExternalView" xml:space="preserve"><value>Apenas prévia</value></data>
+    <data name="ExternalSource" xml:space="preserve"><value>Escolha a pasta da instância do MO2 ou o JSON de implantação do Vortex. Arquivos e perfis permanecerão no lugar.</value></data>
+    <data name="ExternalMO" xml:space="preserve"><value>MO2 · Ordem de modlist.txt. IDs dos metadados. Confira alterações, caminhos virtuais e ordem dos plugins separadamente.</value></data>
+    <data name="ExternalVX" xml:space="preserve"><value>Vortex · Contagem de arquivos implantados. Perfis, mods desativados, arquivos de origem e regras desconhecidos.</value></data>
+    <data name="ExternalIds" xml:space="preserve"><value>Jogo, IDs de mod e arquivo conferem</value></data>
+    <data name="ExternalMany" xml:space="preserve"><value>Várias opções</value></data>
+    <data name="ExternalAbsent" xml:space="preserve"><value>Arquivo de origem ausente</value></data>
+    <data name="ExternalUnsupported" xml:space="preserve"><value>Formato ou entrada sem suporte</value></data>
+    <data name="ExternalDecide" xml:space="preserve"><value>Requer análise</value></data>
+    <data name="ExternalDivider" xml:space="preserve"><value>Separador</value></data>
+    <data name="ExternalGenerated" xml:space="preserve"><value>Arquivos mesclados</value></data>
+    <data name="ExternalDeployed" xml:space="preserve"><value>Arquivos implantados</value></data>
+    <data name="ExternalOff" xml:space="preserve"><value>Desativado</value></data>
+    <data name="ExternalOn" xml:space="preserve"><value>Ativado</value></data>
 </root>

@@ -1631,4 +1631,18 @@
     <data name="ManagerDamagedPackage" xml:space="preserve"><value>The file differs from the signed checksum. Download it again.</value></data>
     <data name="ManagerSavedPackage" xml:space="preserve"><value>Package verified and saved to {0}. Installation has not started.</value></data>
     <data name="ManagerMissingProof" xml:space="preserve"><value>The release lacks a unique signature or manifest. Automatic download is unavailable.</value></data>
+    <data name="ExternalView" xml:space="preserve"><value>Read-only preview</value></data>
+    <data name="ExternalSource" xml:space="preserve"><value>Select an MO2 instance folder or a Vortex deployment JSON. Files and profiles will stay in place.</value></data>
+    <data name="ExternalMO" xml:space="preserve"><value>MO2 · Mod list order. IDs refer to metadata only. Check manual edits, virtual paths and plugin order separately.</value></data>
+    <data name="ExternalVX" xml:space="preserve"><value>Vortex · Deployed file counts only. Profiles, disabled mods, archives and load rules are unknown.</value></data>
+    <data name="ExternalIds" xml:space="preserve"><value>Game, mod and file IDs match</value></data>
+    <data name="ExternalMany" xml:space="preserve"><value>Several candidates</value></data>
+    <data name="ExternalAbsent" xml:space="preserve"><value>Source archive missing</value></data>
+    <data name="ExternalUnsupported" xml:space="preserve"><value>Unsupported format or entry</value></data>
+    <data name="ExternalDecide" xml:space="preserve"><value>Needs review</value></data>
+    <data name="ExternalDivider" xml:space="preserve"><value>Separator</value></data>
+    <data name="ExternalGenerated" xml:space="preserve"><value>Merged files</value></data>
+    <data name="ExternalDeployed" xml:space="preserve"><value>Deployed files</value></data>
+    <data name="ExternalOff" xml:space="preserve"><value>Disabled</value></data>
+    <data name="ExternalOn" xml:space="preserve"><value>Enabled</value></data>
 </root>

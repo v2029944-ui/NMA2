@@ -1631,4 +1631,18 @@
     <data name="ManagerDamagedPackage" xml:space="preserve"><value>Plik nie pasuje do podpisanej sumy. Pobierz go ponownie.</value></data>
     <data name="ManagerSavedPackage" xml:space="preserve"><value>Pakiet sprawdzono i zapisano w {0}. Instalacja nie została uruchomiona.</value></data>
     <data name="ManagerMissingProof" xml:space="preserve"><value>Brak jednoznacznego podpisu lub manifestu. Pobieranie w aplikacji niedostępne.</value></data>
+    <data name="ExternalView" xml:space="preserve"><value>Tylko podgląd</value></data>
+    <data name="ExternalSource" xml:space="preserve"><value>Wybierz folder instancji MO2 lub plik JSON wdrożenia Vortex. Pliki i profile pozostaną na miejscu.</value></data>
+    <data name="ExternalMO" xml:space="preserve"><value>MO2 · Kolejność z modlist.txt. ID z metadanych. Osobno sprawdź zmiany ręczne, ścieżki wirtualne i wtyczki.</value></data>
+    <data name="ExternalVX" xml:space="preserve"><value>Vortex · Liczba wdrożonych plików. Profile, wyłączone mody, archiwa i reguły są nieznane.</value></data>
+    <data name="ExternalIds" xml:space="preserve"><value>Zgodna gra, ID moda i pliku</value></data>
+    <data name="ExternalMany" xml:space="preserve"><value>Kilka możliwości</value></data>
+    <data name="ExternalAbsent" xml:space="preserve"><value>Brak archiwum źródłowego</value></data>
+    <data name="ExternalUnsupported" xml:space="preserve"><value>Nieobsługiwany format lub wpis</value></data>
+    <data name="ExternalDecide" xml:space="preserve"><value>Wymaga decyzji</value></data>
+    <data name="ExternalDivider" xml:space="preserve"><value>Separator</value></data>
+    <data name="ExternalGenerated" xml:space="preserve"><value>Połączone pliki</value></data>
+    <data name="ExternalDeployed" xml:space="preserve"><value>Wdrożone pliki</value></data>
+    <data name="ExternalOff" xml:space="preserve"><value>Wyłączony</value></data>
+    <data name="ExternalOn" xml:space="preserve"><value>Włączony</value></data>
 </root>

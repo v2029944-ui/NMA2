@@ -1631,4 +1631,18 @@
     <data name="ManagerDamagedPackage" xml:space="preserve"><value>Сума файлу відрізняється від підписаної. Завантажте його знову.</value></data>
     <data name="ManagerSavedPackage" xml:space="preserve"><value>Пакет перевірено й збережено в {0}. Встановлення не запускалося.</value></data>
     <data name="ManagerMissingProof" xml:space="preserve"><value>Бракує однозначної пари підпису та списку сум. Завантаження в менеджері недоступне.</value></data>
+    <data name="ExternalView" xml:space="preserve"><value>Лише перегляд</value></data>
+    <data name="ExternalSource" xml:space="preserve"><value>Виберіть теку екземпляра MO2 або JSON розгортання Vortex. Файли й профілі залишаться на місці.</value></data>
+    <data name="ExternalMO" xml:space="preserve"><value>MO2 · Порядок рядків modlist.txt. ID звірено за метаданими. Окремо перевірте зміни, віртуальні шляхи та порядок плагінів.</value></data>
+    <data name="ExternalVX" xml:space="preserve"><value>Vortex · Кількість розгорнутих файлів. Профілі, вимкнені моди, архіви й правила завантаження невідомі.</value></data>
+    <data name="ExternalIds" xml:space="preserve"><value>Збігаються гра, ID мода й файлу</value></data>
+    <data name="ExternalMany" xml:space="preserve"><value>Кілька варіантів</value></data>
+    <data name="ExternalAbsent" xml:space="preserve"><value>Немає вихідного архіву</value></data>
+    <data name="ExternalUnsupported" xml:space="preserve"><value>Формат або запис не підтримується</value></data>
+    <data name="ExternalDecide" xml:space="preserve"><value>Потрібне рішення</value></data>
+    <data name="ExternalDivider" xml:space="preserve"><value>Роздільник</value></data>
+    <data name="ExternalGenerated" xml:space="preserve"><value>Об’єднані файли</value></data>
+    <data name="ExternalDeployed" xml:space="preserve"><value>Розгорнуті файли</value></data>
+    <data name="ExternalOff" xml:space="preserve"><value>Вимкнено</value></data>
+    <data name="ExternalOn" xml:space="preserve"><value>Увімкнено</value></data>
 </root>

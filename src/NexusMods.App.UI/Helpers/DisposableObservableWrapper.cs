@@ -18,19 +18,55 @@ public class DisposableObservableWrapper<T>(IObservable<T> source, IDisposable a
 {
     private readonly IObservable<T> _source = source ?? throw new ArgumentNullException(nameof(source));
     private readonly IDisposable _additionalResource = additionalResource ?? throw new ArgumentNullException(nameof(additionalResource));
-    private int _disposed;
+    private readonly Lock _gate = new();
+    private int _registering;
+    private bool _closed;
 
     /// <inheritdoc />
     public IDisposable Subscribe(IObserver<T> observer)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-        return _source.Subscribe(observer);
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_closed, this);
+            _registering++;
+        }
+
+        try
+        {
+            // A source may synchronously invoke its observer or close this wrapper.
+            // Never run external callbacks while holding the lifetime lock.
+            var subscription = _source.Subscribe(observer);
+            lock (_gate)
+            {
+                if (!_closed) return subscription;
+            }
+
+            subscription.Dispose();
+            throw new ObjectDisposedException(nameof(DisposableObservableWrapper<T>));
+        }
+        finally
+        {
+            bool release;
+            lock (_gate) release = --_registering == 0 && _closed;
+            if (release) ReleaseResources();
+        }
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        lock (_gate)
+        {
+            if (_closed) return;
+            _closed = true;
+            if (_registering != 0) return;
+        }
+
+        ReleaseResources();
+    }
+
+    private void ReleaseResources()
+    {
         try
         {
             _additionalResource.Dispose();

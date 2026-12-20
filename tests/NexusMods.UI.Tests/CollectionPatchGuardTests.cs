@@ -42,7 +42,9 @@ public sealed class CollectionPatchGuardTests
         BsDiff.BinaryPatch.Create(Original, Patched, patch);
         var member = new
         {
-            name = "Lamp", domainName = "cyberpunk2077", version = "1.0",
+            name = "Lamp",
+            domainName = "cyberpunk2077",
+            version = "1.0",
             source = new { type = "browse", md5 = source.AsLibraryFile().Md5.Value, url = "https://www.nexusmods.com/cyberpunk2077" },
             patches = new Dictionary<string, Crc32Value> { [Relative] = oldHash.Crc32 },
             hashes = Enumerable.Repeat(new { path = Relative, md5 = useOriginal ? oldHash.Md5 : newHash.Md5 }, replicate ? 1 : 0),

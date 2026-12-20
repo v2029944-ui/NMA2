@@ -88,7 +88,10 @@ public sealed class CollectionSelectionGuardTests
                 info = new { name = "Profile", domainName = "cyberpunk2077" },
                 mods = names.Select((name, index) => new
                 {
-                    name, optional = index == 1, version = "1.0", domainName = "cyberpunk2077",
+                    name,
+                    optional = index == 1,
+                    version = "1.0",
+                    domainName = "cyberpunk2077",
                     source = new { type = "bundle", fileExpression = name },
                 }),
             });

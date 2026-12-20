@@ -151,16 +151,32 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
         return LoadoutItemGroup.Load(result.Db, group.Id);
     }
 
-    // The installer may remap paths. Hash alone is only safe when it names a single
-    // child, and the list can change between staging and resuming an installation.
-    private sealed class PublishPatches(InstallCollectionDownloadJob job, EntityId groupId,
-        LibraryFile.ReadOnly archive, PatchedFile[] patches, CancellationToken cancellationToken) : ITxFunction
+    private sealed class PatchSource(InstallCollectionDownloadJob job, LibraryFile.ReadOnly archive,
+        CancellationToken cancellationToken) : ITxFunction
     {
+        private readonly NexusModsLibrary _library = job.ServiceProvider.GetRequiredService<NexusModsLibrary>();
+
         public bool Equals(ITxFunction? other) => ReferenceEquals(this, other);
 
         public void Apply(ITransaction tx, IDb basis)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            CollectionInstallSelection.ValidatePatchSource(basis, job, archive, _library);
+        }
+    }
+
+    // The installer may remap paths. Hash alone is only safe when it names a single
+    // child, and the list can change between staging and resuming an installation.
+    private sealed class PublishPatches(InstallCollectionDownloadJob job, EntityId groupId,
+        LibraryFile.ReadOnly archive, PatchedFile[] patches, CancellationToken cancellationToken) : ITxFunction
+    {
+        private readonly PatchSource _source = new(job, archive, cancellationToken);
+
+        public bool Equals(ITxFunction? other) => ReferenceEquals(this, other);
+
+        public void Apply(ITransaction tx, IDb basis)
+        {
+            _source.Apply(tx, basis);
             var link = LibraryLinkedLoadoutItem.Load(basis, groupId);
             if (!link.IsValid() || link.AsLoadoutItem().LoadoutId != job.TargetLoadout ||
                 !link.AsLoadoutItem().IsDisabled || !link.AsLoadoutItem().HasParent() ||
@@ -392,6 +408,7 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
         LibraryFile.ReadOnly libraryFile, PatchedFile[] patchedFiles, CancellationToken cancellationToken) => LoadoutManager.InstallItemWrapper(TargetLoadout, async tx =>
     {
         var hashes = await ReadMappingsAsync(libraryFile, patchedFiles, cancellationToken).ConfigureAwait(false);
+        if (patchedFiles.Length != 0) tx.Add(new PatchSource(this, libraryFile, cancellationToken));
         var group = new NexusCollectionReplicatedLoadoutGroup.New(tx, out var id)
         {
             IsReplicated = true,

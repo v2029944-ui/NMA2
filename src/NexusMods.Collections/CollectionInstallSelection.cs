@@ -6,6 +6,7 @@ using NexusMods.Abstractions.NexusWebApi;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Abstractions.TxFunctions;
 using NexusMods.Networking.NexusWebApi;
+using NexusMods.Sdk.Library;
 
 namespace NexusMods.Collections;
 
@@ -18,37 +19,78 @@ internal sealed class CollectionInstallSelection(InstallCollectionJob job, Cance
     internal void Validate(IDb db)
     {
         token.ThrowIfCancellationRequested();
-        var revision = job.RevisionMetadata.Rebase(db);
-        var source = job.SourceCollection.Rebase(db);
-        if (!revision.IsValid() || !revision.Collection.IsValid() || !source.IsValid() ||
-            revision.CollectionId != job.RevisionMetadata.CollectionId ||
-            revision.Collection.Slug != job.RevisionMetadata.Collection.Slug ||
-            revision.Collection.GameId != job.RevisionMetadata.Collection.GameId ||
-            revision.RevisionId != job.RevisionMetadata.RevisionId ||
-            revision.RevisionNumber != job.RevisionMetadata.RevisionNumber ||
-            source.CollectionSlug != revision.Collection.Slug || source.CollectionRevisionNumber != revision.RevisionNumber ||
-            source.AsLibraryFile().Hash != job.SourceCollection.AsLibraryFile().Hash ||
-            revision.Downloads.Count != job.RevisionMetadata.Downloads.Count)
-            throw new InvalidDataException("The approved collection revision changed.");
-
-        var manifest = job.NexusModsLibrary.GetCollectionJsonFile(source);
-        var approved = job.NexusModsLibrary.GetCollectionJsonFile(job.SourceCollection);
-        if (!manifest.IsValid() || manifest.Id != approved.Id || manifest.AsLibraryFile().Hash != approved.AsLibraryFile().Hash)
-            throw new InvalidDataException("The approved collection manifest changed.");
+        ValidateDescriptor(db, job.RevisionMetadata, job.SourceCollection, job.NexusModsLibrary);
 
         // A formerly optional mod becoming required changes the meaning of the selection
         // even if it was not selected. The requested rows may also be from an older snapshot.
         foreach (var expected in job.RevisionMetadata.Downloads.Concat(job.Items))
         {
             token.ThrowIfCancellationRequested();
-            var current = expected.Rebase(db);
-            if (!current.IsValid() || current.CollectionRevision.Id != revision.Id ||
-                current.ArrayIndex != expected.ArrayIndex || current.IsOptional != expected.IsOptional ||
-                !string.Equals(current.Name, expected.Name, StringComparison.Ordinal) ||
-                !string.Equals(Instructions(current), Instructions(expected), StringComparison.Ordinal) ||
-                !SameSource(expected, current))
-                throw new InvalidDataException("The approved collection item changed.");
+            ValidateDownload(db, job.RevisionMetadata.Id, expected);
         }
+    }
+
+    private static bool SameFile(LibraryFile.ReadOnly current, LibraryFile.ReadOnly approved) =>
+        current.IsValid() && current.Id == approved.Id && current.Hash == approved.Hash && current.Size == approved.Size;
+
+    private static void ValidateDescriptor(IDb db, CollectionRevisionMetadata.ReadOnly expected,
+        NexusModsCollectionLibraryFile.ReadOnly descriptor, NexusModsLibrary library)
+    {
+        var revision = expected.Rebase(db);
+        var source = descriptor.Rebase(db);
+        if (!revision.IsValid() || !revision.Collection.IsValid() || !source.IsValid() ||
+            revision.CollectionId != expected.CollectionId ||
+            revision.Collection.Slug != expected.Collection.Slug ||
+            revision.Collection.GameId != expected.Collection.GameId ||
+            revision.RevisionId != expected.RevisionId ||
+            revision.RevisionNumber != expected.RevisionNumber ||
+            source.CollectionSlug != revision.Collection.Slug || source.CollectionRevisionNumber != revision.RevisionNumber ||
+            !SameFile(source.AsLibraryFile(), descriptor.AsLibraryFile()) ||
+            revision.Downloads.Count != expected.Downloads.Count)
+            throw new InvalidDataException("The approved collection revision changed.");
+
+        var manifest = library.GetCollectionJsonFile(source);
+        var approved = library.GetCollectionJsonFile(descriptor);
+        if (!manifest.IsValid() || !SameFile(manifest.AsLibraryFile(), approved.AsLibraryFile()))
+            throw new InvalidDataException("The approved collection manifest changed.");
+    }
+
+    private static void ValidateDownload(IDb db, EntityId revisionId, CollectionDownload.ReadOnly expected)
+    {
+        var current = expected.Rebase(db);
+        if (!current.IsValid() || current.CollectionRevision.Id != revisionId ||
+            current.ArrayIndex != expected.ArrayIndex || current.IsOptional != expected.IsOptional ||
+            !string.Equals(current.Name, expected.Name, StringComparison.Ordinal) ||
+            !string.Equals(Instructions(current), Instructions(expected), StringComparison.Ordinal) ||
+            !SameSource(expected, current))
+            throw new InvalidDataException("The approved collection item changed.");
+    }
+
+    // The game's domain was resolved against the approved manifest before staging.
+    // Recheck those exact UIDs and their archive binding without API calls inside a transaction.
+    internal static void ValidatePatchSource(IDb db, InstallCollectionDownloadJob child,
+        LibraryFile.ReadOnly archive, NexusModsLibrary library)
+    {
+        var parent = NexusCollectionLoadoutGroup.Load(db, child.Group.Id);
+        var revision = child.Item.CollectionRevision;
+        var file = archive.Rebase(db);
+        if (!parent.IsValid() || parent.Revision.Id != revision.Id || parent.CollectionId != revision.CollectionId ||
+            parent.LibraryFile.Id != child.SourceCollection.Id || !SameFile(file, archive))
+            throw new InvalidDataException("The source of the pending patch changed.");
+
+        ValidateDescriptor(db, revision, child.SourceCollection, library);
+        ValidateDownload(db, revision.Id, child.Item);
+        if (child.Item.TryGetAsCollectionDownloadExternal(out var external) &&
+            LibraryFile.Md5.TryGetValue(file, out var md5) && md5 == external.Md5) return;
+        if (child.Item.TryGetAsCollectionDownloadNexusMods(out var nexus))
+        {
+            var local = NexusModsLibraryItem.Load(db, file.Id);
+            if (local.IsValid() && local.FileMetadataId == nexus.FileMetadataId &&
+                local.ModPageMetadataId == nexus.FileMetadata.ModPageId &&
+                local.ModPageMetadataId == local.FileMetadata.ModPageId) return;
+        }
+
+        throw new InvalidDataException("The pending patch no longer refers to the approved download.");
     }
 
     // Indexing omits whitespace-only instructions. Preserve meaningful text verbatim.

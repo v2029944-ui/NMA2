@@ -83,7 +83,8 @@ public sealed class CollectionRevisionReviewTests(AvaloniaApp app)
     {
         var external = new Mod
         {
-            DomainName = Game, Name = "X",
+            DomainName = Game,
+            Name = "X",
             Source = new ModSource { Type = ModSourceType.Direct, Url = new Uri("https://example.invalid/a?key=private") },
         };
         var before = Manifest([external, Nexus(1, 10, "Same"), Nexus(1, 11, "Same")]);

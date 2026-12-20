@@ -1,5 +1,5 @@
 using System.Reactive.Linq;
-using System.Reactive.Subjects;
+using System.Reactive.Threading.Tasks;
 using DynamicData;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
@@ -56,13 +56,9 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
     {
         // Joins and RefCount suppress empty batches. Replay a boundary after the first
         // file snapshot, behind the cached rows, including for late subscribers.
-        var boundary = new AsyncSubject<IChangeSet<Row, EntityId>?>();
-        var rows = BuildRows(profile, () =>
-        {
-            boundary.OnNext(null);
-            boundary.OnCompleted();
-        }).RefCount();
-        return rows.Merge(boundary);
+        var boundary = new TaskCompletionSource<IChangeSet<Row, EntityId>?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var rows = BuildRows(profile, () => boundary.TrySetResult(null)).RefCount();
+        return rows.Merge(boundary.Task.ToObservable());
     }
 
     private IObservable<IChangeSet<Row, EntityId>> BuildRows(LoadoutId profile, Action loaded)

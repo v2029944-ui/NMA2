@@ -37,6 +37,7 @@ public class BundledDataProvider : ILoadoutDataProvider
 
     public IObservable<IChangeSet<CompositeItemModel<EntityId>, EntityId>> ObserveLoadoutItems(LoadoutFilter loadoutFilter)
     {
+        ArgumentNullException.ThrowIfNull(loadoutFilter);
         var items = FilterLoadoutItems(loadoutFilter);
         return Observable.Defer(() =>
         {

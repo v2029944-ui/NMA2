@@ -29,6 +29,10 @@ namespace NexusMods.App.UI.Pages.LoadoutGroupFilesPage;
 [UsedImplicitly]
 public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewModel>, ILoadoutGroupFilesViewModel
 {
+    private static readonly Action<ILogger, GamePath, string, Exception?> LogMissingFiles =
+        LoggerMessage.Define<GamePath, string>(LogLevel.Error, new EventId(0),
+            "Unable to find Loadout files with path `{Path}` in groups: {Groups}");
+
     // IViewLoadoutGroupFilesViewModel
     [Reactive] public LoadoutGroupFilesPageContext? Context { get; set; }
     [Reactive] public ReactiveCommand<NavigationInformation> OpenEditorCommand { get; [UsedImplicitly] set; } = null!;
@@ -114,8 +118,7 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
 
                         var result = await LoadoutItemGroupHelpers.RemoveFileOrFolder(connection, Context!.GroupIds, gamePath, requireAllGroups: false);
                         if (result == LoadoutItemGroupHelpers.GroupOperationStatus.NoItemsDeleted)
-                            logger.LogError("Unable to find Loadout files with path `{Path}` in groups: {Groups}",
-                                gamePath, string.Join(", ", Context!.GroupIds));
+                            LogMissingFiles(logger, gamePath, string.Join(", ", Context!.GroupIds), null);
 
                     }
                 )

@@ -1,6 +1,5 @@
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using DynamicData;
 
 namespace NexusMods.App.UI.Controls;
@@ -10,12 +9,13 @@ namespace NexusMods.App.UI.Controls;
 // batch entirely, so counting the output batches cannot identify an empty result.
 internal sealed class GridSources
 {
-    private readonly AsyncSubject<bool> _ready = new();
+    private readonly Lock _gate = new();
+    private Action? _ready;
     private int _pending = 1;
 
     internal Action? BeginRead()
     {
-        lock (_ready)
+        lock (_gate)
         {
             if (_pending == 0) return null;
             _pending++;
@@ -26,13 +26,12 @@ internal sealed class GridSources
 
     private void Complete()
     {
-        lock (_ready)
+        lock (_gate)
         {
             if (--_pending != 0) return;
         }
 
-        _ready.OnNext(true);
-        _ready.OnCompleted();
+        Interlocked.Exchange(ref _ready, null)?.Invoke();
     }
 
     internal static IObservable<IChangeSet<T, TKey>> Observe<T, TKey>(
@@ -44,34 +43,16 @@ internal sealed class GridSources
             var rows = create(snapshot);
             // Queue the boundary behind the rows on the same dispatcher. Switching
             // the source disposes the pending notification with its old rows.
-            var ready = snapshot._ready.Select(_ => boundary);
-            var subscription = rows.Merge(ready).Subscribe(observer);
-            snapshot.Complete();
-            return subscription;
-        });
-}
-
-internal static class GridSourceExtensions
-{
-    internal static IObservable<T> TrackSnapshot<T>(this IObservable<T> source, GridSources? snapshot)
-    {
-        if (snapshot?.BeginRead() is not { } complete) return source;
-
-        // A row can disappear before its nested query has returned.
-        var release = Disposable.Create(complete);
-        return source.AfterFirstSnapshot(release.Dispose).Finally(release.Dispose);
-    }
-
-    internal static IObservable<T> AfterFirstSnapshot<T>(this IObservable<T> source, Action loaded) =>
-        Observable.Create<T>(observer =>
-        {
-            var first = true;
-            return source.Subscribe(batch =>
+            var ready = Observable.Create<IChangeSet<T, TKey>>(sink =>
             {
-                observer.OnNext(batch);
-                if (!first) return;
-                first = false;
-                loaded();
-            }, observer.OnError, observer.OnCompleted);
+                snapshot._ready = () =>
+                {
+                    sink.OnNext(boundary);
+                    sink.OnCompleted();
+                };
+                snapshot.Complete();
+                return Disposable.Create(() => Interlocked.Exchange(ref snapshot._ready, null));
+            });
+            return rows.Merge(ready).Subscribe(observer);
         });
 }

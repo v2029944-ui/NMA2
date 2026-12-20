@@ -32,11 +32,6 @@ public interface ILibraryDataProvider
     LibraryFile.ReadOnly[] GetAllFiles(GameId gameId, IDb? db = null);
 }
 
-public record LibraryFilter(LoadoutId LoadoutId, IGameData Game)
-{
-    internal GridSources? Snapshot { get; init; }
-}
-
 public static class LibraryDataProviderHelper
 {
     public static IObservable<int> CountAllLibraryItems(IServiceProvider serviceProvider, LoadoutId loadoutId)

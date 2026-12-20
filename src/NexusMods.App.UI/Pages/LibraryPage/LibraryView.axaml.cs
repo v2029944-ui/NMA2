@@ -15,8 +15,8 @@ public partial class LibraryView : ReactiveUserControl<ILibraryViewModel>
 
     static LibraryView()
     {
-        // Allo focus on the LibraryView for keyboard shortcuts purposes
-        FocusableProperty.OverrideDefaultValue(typeof(LibraryView), true);
+        // Allow focus for keyboard shortcuts.
+        FocusableProperty.OverrideDefaultValue<LibraryView>(true);
     }
 
     public LibraryView()

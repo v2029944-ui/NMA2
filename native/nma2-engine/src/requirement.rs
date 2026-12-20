@@ -1,11 +1,12 @@
 use crate::meets_version;
-use std::ffi::{CStr, c_char};
+use std::ffi::c_char;
 
 /// 0 = unknown, 1 = older than required, 2 = satisfies the minimum.
 ///
 /// # Safety
 /// Both arguments must be null or valid NUL-terminated strings for the
-/// duration of the call. The caller retains ownership.
+/// duration of the call. The caller retains ownership. Nothing is retained.
+/// Invalid UTF-8 or inputs over 512 bytes yield "unknown" before normalization.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nma2_requirement_v1(
     installed: *const c_char,
@@ -16,8 +17,9 @@ pub unsafe extern "C" fn nma2_requirement_v1(
     }
     std::panic::catch_unwind(|| {
         // SAFETY: the interop marshaler keeps both C strings alive until return.
-        let (installed, minimum) = unsafe { (CStr::from_ptr(installed), CStr::from_ptr(minimum)) };
-        let (Ok(installed), Ok(minimum)) = (installed.to_str(), minimum.to_str()) else {
+        let (Some(installed), Some(minimum)) =
+            (unsafe { (crate::input(installed, 512), crate::input(minimum, 512)) })
+        else {
             return 0;
         };
         match meets_version(installed, minimum) {

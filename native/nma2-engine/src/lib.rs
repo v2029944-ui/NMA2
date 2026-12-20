@@ -7,8 +7,29 @@ mod version;
 use matching::compare;
 #[cfg(test)]
 use matching::strict;
-use std::ffi::{CStr, c_char};
+pub use requirement::nma2_requirement_v1;
+use std::ffi::c_char;
 pub use version::meets_version;
+
+/// # Safety
+/// `p` must point to a single immutable, live NUL-terminated allocation for
+/// the entire borrow. Read one byte at a time so short strings need no padding.
+unsafe fn input<'a>(p: *const c_char, max: usize) -> Option<&'a str> {
+    if p.is_null() {
+        return None;
+    }
+    for n in 0..=max {
+        // SAFETY: no terminator was found in the preceding bytes. The caller
+        // guarantees readable bytes up to and including the first NUL.
+        if unsafe { *p.add(n) } == 0 {
+            // SAFETY: exactly these bytes were read above. The caller keeps
+            // the buffer alive and immutable for the duration of this call.
+            let bytes = unsafe { std::slice::from_raw_parts(p.cast::<u8>(), n) };
+            return std::str::from_utf8(bytes).ok();
+        }
+    }
+    None
+}
 
 /// Compare mod file names without transferring ownership of any memory.
 ///
@@ -25,18 +46,17 @@ pub unsafe extern "C" fn nma2_match_update_v1(
     bv: *const c_char,
 ) -> u8 {
     std::panic::catch_unwind(|| {
-        let [Ok(a), Ok(av), Ok(b), Ok(bv)] = [a, av, b, bv].map(|p| {
-            if p.is_null() {
-                return Ok("");
-            }
-            // SAFETY: the .NET interop stub owns the null-terminated strings.
-            unsafe { CStr::from_ptr(p) }.to_str()
-        }) else {
+        let [Some(a), Some(av), Some(b), Some(bv)] = [(a, 8192), (av, 512), (b, 8192), (bv, 512)]
+            .map(|(p, max)| {
+                if p.is_null() {
+                    return Some("");
+                }
+                // SAFETY: the .NET interop stub owns the strings until return.
+                unsafe { input(p, max) }
+            })
+        else {
             return 0;
         };
-        if a.len() > 8192 || b.len() > 8192 || av.len() > 512 || bv.len() > 512 {
-            return 0;
-        }
         compare(a, av, b, bv)
     })
     .unwrap_or(0)

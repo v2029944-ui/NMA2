@@ -7,6 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      archive_stress:
+        description: Run the extended deterministic archive corpus
+        type: boolean
+        default: false
       sign_windows:
         description: Sign the Windows builds of this protected release tag
         type: boolean
@@ -90,6 +94,12 @@ jobs:
       - name: Build and test all release suites
         run: |
           ./build-nma2.ps1 -Test -Coverage -OutputDirectory ./artifacts/ci -PackageDirectory ./artifacts/packages -DeslopPath deslop-please.exe
+      - name: Test the packaged archive worker with bounded synthetic inputs
+        run: python -B -X utf8 scripts/test_archive_corpus.py artifacts/ci/nma2-engine.exe --results artifacts/quality/corpus
+      - name: Exercise extended archive corpus
+        if: github.event_name == 'workflow_dispatch' && inputs.archive_stress
+        timeout-minutes: 16
+        run: python -B -X utf8 scripts/test_archive_corpus.py artifacts/ci/nma2-engine.exe --results artifacts/quality/corpus-extended --extended
       - name: Exercise distribution inventory safeguards
         run: python -B -X utf8 scripts/test_distribution_inventory.py -v
       - name: Inventory final Windows distributions and audit the application graph
@@ -165,6 +175,12 @@ jobs:
       - name: Build and test Linux distributions
         shell: pwsh
         run: ./scripts/Build-Nma2Linux.ps1 -Test
+      - name: Test the packaged archive worker with bounded synthetic inputs
+        run: python3 -B -X utf8 scripts/test_archive_corpus.py artifacts/linux/publish/nma2-engine --results artifacts/linux/tests/corpus
+      - name: Exercise extended archive corpus
+        if: github.event_name == 'workflow_dispatch' && inputs.archive_stress
+        timeout-minutes: 16
+        run: python3 -B -X utf8 scripts/test_archive_corpus.py artifacts/linux/publish/nma2-engine --results artifacts/linux/tests/corpus-extended --extended
       - name: Exercise distribution inventory safeguards
         run: python3 -B scripts/test_distribution_inventory.py -v
       - name: Inventory final Linux distributions and audit the application graph
@@ -189,6 +205,7 @@ jobs:
           path: |
             artifacts/linux/tests/*.trx
             artifacts/linux/tests/*.trx.inventory.json
+            artifacts/linux/tests/corpus*/**
           if-no-files-found: error
           retention-days: 10
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

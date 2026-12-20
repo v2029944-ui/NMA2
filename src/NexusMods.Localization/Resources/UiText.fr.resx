@@ -1613,4 +1613,9 @@
     <data name="ApplyInterrupted" xml:space="preserve"><value>Un déploiement a été interrompu. Conservez les deux versions des fichiers et consultez le journal de récupération dans {0}</value></data>
     <data name="ApplyChangedOriginal" xml:space="preserve"><value>Le fichier du jeu {0} a changé pendant qu’un mod était actif. Conservez une copie et vérifiez la version du jeu avant d’appliquer les modifications.</value></data>
     <data name="DatabaseReadFailed" xml:space="preserve"><value>Impossible de lire la base de données de la bibliothèque. Conservez les fichiers d’origine et vérifiez la sauvegarde avant de réessayer.</value></data>
+    <data name="RecoveryInvalid" xml:space="preserve"><value>Impossible de vérifier la restauration. Conservez le journal et les deux versions des fichiers.</value></data>
+    <data name="RecoveryReview" xml:space="preserve"><value>Application du profil interrompue</value></data>
+    <data name="RecoveryRollback" xml:space="preserve"><value>La base est inchangée. Restaurer {0} fichiers sur {1} et supprimer les copies temporaires vérifiées ?</value></data>
+    <data name="RecoveryFinish" xml:space="preserve"><value>La base et les {0} fichiers correspondent. Supprimer les copies temporaires vérifiées et fermer le journal ?</value></data>
+    <data name="RecoveryDone" xml:space="preserve"><value>Restauration terminée. Vérifiez le profil avant de le réappliquer.</value></data>
 </root>

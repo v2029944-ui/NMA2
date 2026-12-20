@@ -28,7 +28,13 @@ if ($LASTEXITCODE) { throw 'Восстановление не завершило
 
 Фаза `Preparing` относится к подготовке, `Publishing` означает, что замена могла начаться, `Committed` записывается после подтверждения базы перед удалением резервов. Авария между заменой и сменой фазы возможна. Одна фаза не доказывает состояние каждого файла.
 
-Наличие записи при следующем открытии блокирует повторную индексацию и применение. Если файл изменён вручную или запись нечитаема, сохраните обе версии. Не удаляйте журнал ради обхода защиты. Автоматический откат после сбоя и восстановление файлов игры из резервной копии базы пока недоступны.
+Откройте профиль той же установки игры и нажмите «Применить». При наличии журнала менеджер блокирует индексацию и новое применение. Сначала он показывает число затронутых файлов и примеры имён. Операция касается общей папки игры для всех её профилей. Отмена оставляет файлы как есть.
+
+* Если база ещё не подтвердила изменения, можно вернуть прежние файлы и убрать проверенные новые файлы.
+* Если база уже подтвердила изменения и файлы им соответствуют, можно завершить очистку временных копий.
+* После подтверждения менеджер повторяет проверку. При ручной правке, потере нужного оригинала, повреждении журнала или журнале старого формата остановитесь и сохраните обе версии. Не удаляйте каталог восстановления ради обхода защиты. При потере всего каталога обнаружить прерванную операцию по журналу уже невозможно.
+
+После восстановления проверьте результат. Для применения выбранного профиля потребуется отдельное действие. Копия базы не восстанавливает папку игры.
 
 ## English
 
@@ -44,4 +50,4 @@ The default store contains `MnemonicDB.rocksdb` and flat NX files under `Archive
 
 Keep the entire snapshot private. The database may contain personal paths and metadata. Only open trusted local snapshots. SHA-256 checks detect corruption and cannot authenticate the publisher. Verification compares the file list, sizes, hashes, database identity and supported schema. Restore opens the copy read-only and leaves your current store and settings untouched. Retain the source until you have independently verified the result, including external dependencies. Ignore unfinished `.incomplete` directories.
 
-After an interrupted deployment, preserve `NMA2/Recovery`, the affected game folders, hidden `.nma2-*.bak` originals and `.nma2-*.tmp` staging files. The journal records intended paths and XXH3 fingerprints. A pending journal blocks reindexing and applying again. Preserve any conflicting edits. Automated rollback of game files is unavailable.
+After an interrupted deployment, preserve `NMA2/Recovery`, the affected game folders, hidden `.nma2-*.bak` originals and `.nma2-*.tmp` staging files. The journal records intended paths and XXH3 fingerprints. A pending journal blocks reindexing and applying again. Open a profile for that installation and choose Apply to inspect the interrupted operation. The game folder is shared by all its profiles. Review the count and sample filenames before confirming. Cancel leaves files untouched. NMA2 rechecks the plan, rolls back uncommitted files or finishes cleanup for a verified commit. Review the result before applying again. Preserve both versions and stop if there are conflicting edits, missing originals, a damaged journal or an older journal format. Do not discard the recovery directory. Losing it entirely prevents detection. A library backup does not restore the game folder.

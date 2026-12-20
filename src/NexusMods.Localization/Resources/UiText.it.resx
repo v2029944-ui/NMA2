@@ -1613,4 +1613,9 @@
     <data name="ApplyInterrupted" xml:space="preserve"><value>Una distribuzione è stata interrotta. Conserva entrambe le versioni dei file e verifica il registro di ripristino in {0}</value></data>
     <data name="ApplyChangedOriginal" xml:space="preserve"><value>Il file di gioco {0} è cambiato mentre una mod era attiva. Salva una copia e controlla la versione del gioco prima di applicare le modifiche.</value></data>
     <data name="DatabaseReadFailed" xml:space="preserve"><value>Impossibile leggere il database della libreria. Conserva i file originali e verifica la copia di sicurezza prima di riprovare.</value></data>
+    <data name="RecoveryInvalid" xml:space="preserve"><value>Impossibile verificare il ripristino. Conserva il registro ed entrambe le versioni dei file.</value></data>
+    <data name="RecoveryReview" xml:space="preserve"><value>Applicazione profilo interrotta</value></data>
+    <data name="RecoveryRollback" xml:space="preserve"><value>Database invariato. Ripristinare {0} file su {1} e rimuovere le copie temporanee verificate?</value></data>
+    <data name="RecoveryFinish" xml:space="preserve"><value>Il database e i {0} file corrispondono. Eliminare le copie temporanee verificate e chiudere il registro?</value></data>
+    <data name="RecoveryDone" xml:space="preserve"><value>Ripristino completato. Verifica il profilo prima di riapplicarlo.</value></data>
 </root>

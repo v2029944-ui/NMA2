@@ -1613,4 +1613,9 @@
     <data name="ApplyInterrupted" xml:space="preserve"><value>Предыдущее применение было прервано. Сохраните обе версии файлов и проверьте журнал восстановления перед продолжением. Журнал в {0}</value></data>
     <data name="ApplyChangedOriginal" xml:space="preserve"><value>Файл игры {0} изменился при активном моде. Сохраните его копию и проверьте версию игры перед применением изменений.</value></data>
     <data name="DatabaseReadFailed" xml:space="preserve"><value>Не удалось прочитать базу библиотеки. Сохраните исходные файлы и проверьте резервную копию перед повторной попыткой.</value></data>
+    <data name="RecoveryInvalid" xml:space="preserve"><value>Не удалось проверить восстановление. Сохраните журнал и обе версии файлов.</value></data>
+    <data name="RecoveryReview" xml:space="preserve"><value>Применение профиля прервано</value></data>
+    <data name="RecoveryRollback" xml:space="preserve"><value>Изменения в базу не записаны. Вернуть прежнее состояние {0} из {1} файлов и удалить проверенные временные копии?</value></data>
+    <data name="RecoveryFinish" xml:space="preserve"><value>База и все файлы ({0}) согласованы. Удалить проверенные временные копии и закрыть журнал?</value></data>
+    <data name="RecoveryDone" xml:space="preserve"><value>Восстановление завершено. Проверьте профиль перед повторным применением.</value></data>
 </root>

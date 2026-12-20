@@ -1309,6 +1309,11 @@ public static class UiText
     public static string ReadArchive => Get(nameof(ReadArchive));
     public static string ReadFailed => Get(nameof(ReadFailed));
     public static string ReadOnly => Get(nameof(ReadOnly));
+    public static string RecoveryDone => Get(nameof(RecoveryDone));
+    public static string RecoveryFinish => Get(nameof(RecoveryFinish));
+    public static string RecoveryInvalid => Get(nameof(RecoveryInvalid));
+    public static string RecoveryReview => Get(nameof(RecoveryReview));
+    public static string RecoveryRollback => Get(nameof(RecoveryRollback));
     public static string RedModEpic => Get(nameof(RedModEpic));
     public static string RedModWebsite => Get(nameof(RedModWebsite));
     public static string RedOrderEmpty => Get(nameof(RedOrderEmpty));

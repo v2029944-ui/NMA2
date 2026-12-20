@@ -1613,4 +1613,9 @@
     <data name="ApplyInterrupted" xml:space="preserve"><value>Eine vorherige Bereitstellung wurde unterbrochen. Behalte beide Dateiversionen und prüfe zuerst das Wiederherstellungsprotokoll unter {0}</value></data>
     <data name="ApplyChangedOriginal" xml:space="preserve"><value>Die Spieldatei {0} hat sich bei aktiver Mod geändert. Speichere eine Kopie und prüfe vor dem Anwenden die Spielversion.</value></data>
     <data name="DatabaseReadFailed" xml:space="preserve"><value>Die Bibliotheksdatenbank konnte nicht gelesen werden. Bewahre die Originaldateien auf und prüfe vor dem nächsten Versuch die Sicherung.</value></data>
+    <data name="RecoveryInvalid" xml:space="preserve"><value>Wiederherstellung nicht überprüfbar. Bewahre das Protokoll und beide Dateiversionen auf.</value></data>
+    <data name="RecoveryReview" xml:space="preserve"><value>Profilanwendung unterbrochen</value></data>
+    <data name="RecoveryRollback" xml:space="preserve"><value>Die Datenbank blieb unverändert. Ursprungszustand für {0} von {1} Dateien wiederherstellen und geprüfte temporäre Kopien löschen?</value></data>
+    <data name="RecoveryFinish" xml:space="preserve"><value>Datenbank und alle {0} Dateien stimmen überein. Geprüfte temporäre Kopien entfernen und Protokoll schließen?</value></data>
+    <data name="RecoveryDone" xml:space="preserve"><value>Wiederherstellung abgeschlossen. Prüfe vor der erneuten Anwendung das Profil.</value></data>
 </root>

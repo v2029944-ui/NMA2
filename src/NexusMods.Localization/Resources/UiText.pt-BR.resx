@@ -1613,4 +1613,9 @@
     <data name="ApplyInterrupted" xml:space="preserve"><value>A aplicação anterior foi interrompida. Mantenha as duas versões dos arquivos e confira o registro de recuperação em {0}</value></data>
     <data name="ApplyChangedOriginal" xml:space="preserve"><value>O arquivo do jogo {0} foi alterado com um mod ativo. Guarde uma cópia e verifique a versão do jogo antes de aplicar as alterações.</value></data>
     <data name="DatabaseReadFailed" xml:space="preserve"><value>Não foi possível ler o banco de dados da biblioteca. Guarde os arquivos originais e verifique o backup antes de tentar novamente.</value></data>
+    <data name="RecoveryInvalid" xml:space="preserve"><value>Não foi possível verificar a recuperação. Guarde o registro e ambas as versões dos arquivos.</value></data>
+    <data name="RecoveryReview" xml:space="preserve"><value>Aplicação do perfil interrompida</value></data>
+    <data name="RecoveryRollback" xml:space="preserve"><value>Banco de dados inalterado. Restaurar {0} de {1} arquivos e remover as cópias temporárias verificadas?</value></data>
+    <data name="RecoveryFinish" xml:space="preserve"><value>O banco de dados e os {0} arquivos conferem. Remover as cópias temporárias verificadas e fechar o registro?</value></data>
+    <data name="RecoveryDone" xml:space="preserve"><value>Recuperação concluída. Verifique o perfil antes de aplicá-lo novamente.</value></data>
 </root>

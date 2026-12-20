@@ -36,13 +36,15 @@ internal sealed partial class ApplyFiles : IDisposable
     private string _profile = "";
     private string _basis = "";
 
-    public ApplyFiles(GameInstallation game, ILogger logger)
+    public ApplyFiles(GameInstallation game, ILogger logger) : this(game, logger, recovering: false) { }
+
+    private ApplyFiles(GameInstallation game, ILogger logger, bool recovering)
     {
         _game = game;
         _logger = logger;
         var (recovery, key) = Location(game);
         recovery.CreateDirectory();
-        _journal = recovery.Combine(key + ".json").GetFullPath();
+        _journal = recovery.Combine(key).Combine("plan.json").GetFullPath();
         // Never unlink a lock on close: another process might have acquired it.
         try
         {
@@ -55,7 +57,8 @@ internal sealed partial class ApplyFiles : IDisposable
         }
         try
         {
-            CheckJournal(_journal);
+            CheckJournal(recovery.Combine(key + ".json").GetFullPath());
+            if (!recovering) CheckJournal(JournalFolder);
         }
         catch
         {
@@ -86,6 +89,7 @@ internal sealed partial class ApplyFiles : IDisposable
     {
         var (recovery, key) = Location(game);
         CheckJournal(recovery.Combine(key + ".json").GetFullPath());
+        CheckJournal(recovery.Combine(key).GetFullPath());
     }
 
     private static void CheckJournal(string path)
@@ -262,49 +266,102 @@ internal sealed partial class ApplyFiles : IDisposable
         }
     }
 
-    private void WriteJournal(string phase)
+    private sealed record RecordedFile(string Root, string Target, string Staged, string Previous,
+        ulong OldHash, ulong NewHash, ulong OldSize, ulong NewSize);
+
+    private sealed record Journal(int Format, Guid Operation, string Phase, string Profile, string Basis,
+        DateTimeOffset Started, string Installation, ulong Scan, RecordedFile[] Files, string Checksum = "");
+
+    private Journal? _record;
+    private string _installation = "";
+    private ulong _scan;
+    private string JournalFolder => Path.GetDirectoryName(_journal)!;
+    private string SealPath => _journal + ".sha256";
+
+    internal void Bind(GameInstallMetadata.ReadOnly installation)
     {
-        // A torn phase change must leave the previous complete record intact.
-        var path = _journalCreated ? _journal + "." + _operation.ToString("N") + ".tmp" : _journal;
-        using (var output = File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-        {
-            _journalCreated = true;
-            JsonSerializer.Serialize(output, new
-            {
-                Format = 1,
-                Operation = _operation,
-                Phase = phase,
-                Profile = _profile,
-                Basis = _basis,
-                Started = _started,
-                Files = _changes.Select(f => new
-                {
-                    Target = f.Target.GetFullPath(),
-                    Staged = f.Staged.GetFullPath(),
-                    Previous = f.Previous.GetFullPath(),
-                    OldHash = f.Before.Hash.Value,
-                    NewHash = f.After.Value,
-                    OldSize = f.Before.Size.Value,
-                    NewSize = f.Length,
-                }),
-            });
-            output.Flush(flushToDisk: true);
-        }
-        if (!path.Equals(_journal, StringComparison.Ordinal)) File.Move(path, _journal, overwrite: true);
+        _installation = Identify(installation);
+        _scan = LastScan(installation);
     }
 
-    public void Committed()
+    private Journal CreateJournal(string phase) =>
+        new(2, _operation, phase, _profile, _basis, _started, _installation, _scan,
+            _changes.Select(f => new RecordedFile(f.Root.GetFullPath(), f.Target.GetFullPath(),
+                f.Staged.GetFullPath(), f.Previous.GetFullPath(), f.Before.Hash.Value, f.After.Value,
+                f.Before.Size.Value, f.Length)).ToArray());
+
+    // Bind all paths, expected contents and the initial database state. The phase
+    // alone is never evidence that a database transaction was or was not committed.
+    private static byte[] Fingerprint(Journal plan) =>
+        SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(plan with { Phase = "", Checksum = "" }));
+
+    private static string RecordChecksum(Journal plan) =>
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(plan with { Checksum = "" })));
+
+    private static void WriteNew(string path, byte[] content)
+    {
+        using var stream = File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        stream.Write(content);
+        stream.Flush(flushToDisk: true);
+    }
+
+    private void WriteJournal(string phase)
+    {
+        var initial = !_journalCreated;
+        var record = _record ?? CreateJournal(phase);
+        var actual = record with { Phase = phase };
+        actual = actual with { Checksum = RecordChecksum(actual) };
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(actual);
+        if (bytes.Length > MaxJournalSize) throw new IOException(UiText.RecoveryInvalid);
+        if (initial)
+        {
+            Directory.CreateDirectory(JournalFolder);
+            WriteNew(_journal, bytes);
+            WriteNew(SealPath, Fingerprint(actual));
+            _journalCreated = true;
+        }
+        else
+        {
+            var path = _journal + "." + _operation.ToString("N") + ".tmp";
+            WriteNew(path, bytes);
+            File.Move(path, _journal, overwrite: true);
+        }
+        _record = actual;
+    }
+
+    private void Retire()
+    {
+        // Remove the guard and the journal together. A crash after the rename
+        // can only leave an inert, completed record, never a half-deleted plan.
+        var done = JournalFolder + "." + _operation.ToString("N") + ".done";
+        Directory.Move(JournalFolder, done);
+        _journalCreated = false;
+        try
+        {
+            File.Delete(Path.Combine(done, Path.GetFileName(_journal)));
+            File.Delete(Path.Combine(done, Path.GetFileName(SealPath)));
+            Directory.Delete(done);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            LogCleanup(_logger, e, Path.GetFileName(done));
+        }
+    }
+
+    public async Task CommittedAsync()
     {
         if (!_journalCreated) return;
         WriteJournal("Committed");
         var clean = true;
         foreach (var file in _changes)
         {
-            if (file.Before.Hash != Hash.Zero) clean &= TryDelete(file.Root, file.Previous);
+            if (file.Before.Hash == Hash.Zero) continue;
+            CheckPath(file.Root, file.Previous);
+            await VerifyAsync(file.Previous, file.Before.Hash, file.Before.Size.Value).ConfigureAwait(false);
+            clean &= TryDelete(file.Root, file.Previous);
         }
         if (!clean) return;
-        File.Delete(_journal);
-        _journalCreated = false;
+        Retire();
     }
 
     private bool TryDelete(AbsolutePath root, AbsolutePath file)
@@ -330,7 +387,7 @@ internal sealed partial class ApplyFiles : IDisposable
             {
                 var clean = true;
                 foreach (var file in _changes) clean &= TryDelete(file.Root, file.Staged);
-                if (clean) File.Delete(_journal);
+                if (clean) Retire();
             }
         }
         finally

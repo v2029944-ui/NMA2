@@ -384,6 +384,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         var gameMetadataId = loadout.InstallationId;
         var locations = loadout.InstallationInstance.Locations;
         using var files = new ApplyFiles(loadout.InstallationInstance, Logger);
+        files.Bind(loadout.Rebase().Installation);
         var generated = await PrepareConfigurations(loadout, syncTree, tx);
         HashSet<GamePath> foldersWithDeletedFiles = [];
         EntityId? overridesGroup = null;
@@ -452,7 +453,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         tx.Add(gameMetadataId, Sdk.Games.GameInstallMetadata.LastScannedDiskStateTransaction, EntityId.From(tx.ThisTxId.Value));
         tx.Add(loadout.Id, Loadout.LastAppliedDateTime, DateTime.UtcNow);
         await tx.Commit();
-        files.Committed();
+        await files.CommittedAsync().ConfigureAwait(false);
 
         loadout = loadout.Rebase();
 
@@ -583,6 +584,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         var metadata = _gameRegistry.ForceGetMetadata(gameInstallation);
         var locations = gameInstallation.Locations;
         using var files = new ApplyFiles(gameInstallation, Logger);
+        files.Bind(metadata);
 
         HashSet<GamePath> foldersWithDeletedFiles = [];
 
@@ -648,7 +650,7 @@ public partial class ALoadoutSynchronizer : ILoadoutSynchronizer
         tx.Add(metadata, Sdk.Games.GameInstallMetadata.LastScannedDiskStateTransaction, EntityId.From(tx.ThisTxId.Value));
 
         await tx.Commit();
-        files.Committed();
+        await files.CommittedAsync().ConfigureAwait(false);
 
         // Clean up empty directories
         if (foldersWithDeletedFiles.Count > 0)

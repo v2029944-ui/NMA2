@@ -6,6 +6,11 @@ using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Exceptions;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.App.UI.Controls.Navigation;
+using NexusMods.App.UI.Dialog;
+using NexusMods.App.UI.Dialog.Enums;
+using NexusMods.UI.Sdk.Dialog;
+using NexusMods.UI.Sdk.Dialog.Enums;
+using NexusMods.Sdk.Localization;
 using NexusMods.App.UI.Overlays;
 using NexusMods.App.UI.Overlays.Generic.MessageBox.Ok;
 using NexusMods.App.UI.Pages.Diff.ApplyDiff;
@@ -157,11 +162,34 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
         );
     }
 
+    private async Task ConfirmRecoveryAsync(Sdk.Loadouts.Loadout.ReadOnly loadout, ApplyRecoveryPlan plan)
+    {
+        var text = plan.Committed
+            ? UiMessage.Format(UiText.RecoveryFinish, plan.Files)
+            : UiMessage.Format(UiText.RecoveryRollback, plan.Replacements, plan.Files);
+        var dialog = DialogFactory.CreateStandardDialog(
+            title: UiText.RecoveryReview,
+            new StandardDialogParameters { Text = text + Environment.NewLine + Environment.NewLine + plan.Examples },
+            buttonDefinitions: [DialogStandardButtons.Cancel,
+                new DialogButtonDefinition(plan.Committed ? UiText.Yes : UiText.Restore,
+                    ButtonDefinitionId.Accept, ButtonAction.Accept, ButtonStyling.Destructive)]);
+        var result = await _serviceProvider.GetRequiredService<IWindowManager>().ShowDialog(dialog, DialogWindowType.Modal).ConfigureAwait(true);
+        if (result.ButtonId != ButtonDefinitionId.Accept) return;
+        await Task.Run(() => plan.ResolveAsync(loadout)).ConfigureAwait(true);
+        _notificationService.ShowToast(UiText.RecoveryDone, ToastNotificationVariant.Success);
+    }
+
     private async Task Apply()
     {
         var loadout = Sdk.Loadouts.Loadout.Load(_conn.Db, _loadoutId);
         try
         {
+            if (ALoadoutSynchronizer.HasInterruptedApply(loadout.InstallationInstance))
+            {
+                var plan = await Task.Run(() => ApplyRecoveryPlan.InspectAsync(loadout)).ConfigureAwait(true);
+                if (plan != null) await ConfirmRecoveryAsync(loadout, plan).ConfigureAwait(true);
+                return;
+            }
             await Task.Run(async () =>
             {
                 await _syncService.Synchronize(_loadoutId);

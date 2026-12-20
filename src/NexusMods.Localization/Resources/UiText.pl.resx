@@ -1613,4 +1613,9 @@
     <data name="ApplyInterrupted" xml:space="preserve"><value>Przerwano poprzednią operację. Zachowaj obie wersje plików i sprawdź dziennik odzyskiwania w {0}</value></data>
     <data name="ApplyChangedOriginal" xml:space="preserve"><value>Plik gry {0} zmienił się przy aktywnym modzie. Zachowaj kopię i sprawdź wersję gry przed zastosowaniem zmian.</value></data>
     <data name="DatabaseReadFailed" xml:space="preserve"><value>Nie można odczytać bazy danych biblioteki. Zachowaj oryginalne pliki i sprawdź kopię zapasową przed ponowną próbą.</value></data>
+    <data name="RecoveryInvalid" xml:space="preserve"><value>Nie można sprawdzić przywracania. Zachowaj dziennik i obie wersje plików.</value></data>
+    <data name="RecoveryReview" xml:space="preserve"><value>Przerwano stosowanie profilu</value></data>
+    <data name="RecoveryRollback" xml:space="preserve"><value>Baza nie została zmieniona. Przywrócić {0} z {1} plików i usunąć sprawdzone kopie tymczasowe?</value></data>
+    <data name="RecoveryFinish" xml:space="preserve"><value>Baza i pliki ({0}) są zgodne. Usunąć sprawdzone kopie tymczasowe i zamknąć dziennik?</value></data>
+    <data name="RecoveryDone" xml:space="preserve"><value>Odzyskiwanie zakończone. Sprawdź profil przed ponownym zastosowaniem.</value></data>
 </root>

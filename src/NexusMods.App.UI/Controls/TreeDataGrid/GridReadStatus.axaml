@@ -1,0 +1,12 @@
+<UserControl x:Class="NexusMods.App.UI.Controls.GridReadStatus"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
+             IsHitTestVisible="False" IsVisible="False">
+    <Grid>
+        <ProgressBar x:Name="Progress" VerticalAlignment="Top" Height="2" IsIndeterminate="True"
+                     AutomationProperties.Name="{x:Static loc:UiText.Processing}" />
+        <TextBlock x:Name="Failure" IsVisible="False" Margin="24" TextWrapping="Wrap"
+                   Text="{x:Static loc:UiText.ReadFailed}" />
+    </Grid>
+</UserControl>

@@ -26,6 +26,10 @@ public partial class LoadoutGroupFilesView : ReactiveUserControl<ILoadoutGroupFi
             this.OneWayBind(ViewModel, vm => vm.FileTreeAdapter!.Source.Value, view => view.TreeDataGrid.Source)
                 .AddTo(disposables);
 
+            this.WhenAnyValue(view => view.ViewModel!.FileTreeAdapter!.HasSnapshot.Value, view => view.ViewModel!.FileTreeAdapter!.ReadFailed.Value)
+                .Subscribe(state => ReadingFiles.Update(state, TreeDataGrid))
+                .AddTo(disposables);
+
             this.BindCommand(ViewModel, vm => vm.OpenEditorCommand, view => view.OpenEditorMenuItem)
                 .AddTo(disposables);
 

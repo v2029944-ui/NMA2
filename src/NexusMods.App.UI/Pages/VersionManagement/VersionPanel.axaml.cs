@@ -35,10 +35,21 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
         if (Ready) Page.OverlayLayer.Children.Remove(PreviewPanel);
     }
 
-    internal override void Leave() => StopPreviews();
+    internal override void Leave() => ClearResults();
+
+    private void ClearResults()
+    {
+        _readGeneration++;
+        StopPreviews();
+        VersionSummary.IsVisible = VersionResults.IsVisible = false;
+        VersionList.ItemsSource = null;
+        _versions = [];
+        _filteredVersions = [];
+    }
 
     internal override void UpdateState(bool idle)
     {
+        if (VersionResults.IsVisible && _resultsProfile != Page.Selected?.Id) ClearResults();
         VersionsView.IsVisible = _tool == VersionTool.None;
         VersionTools.IsVisible = _tool != VersionTool.None;
         VersionTools.IsEnabled = VersionsView.IsEnabled = idle;
@@ -73,6 +84,8 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
         CanRefreshVersionList ? ReloadVersionsAsync(token, background: true) : Task.CompletedTask;
 
     private CancellationTokenSource? _previews;
+    private long _readGeneration;
+    private LoadoutId? _resultsProfile;
     private VersionRow[] _versions = [];
     private VersionRow[] _filteredVersions = [];
     private string _appliedVersionQuery = "";
@@ -170,17 +183,20 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
     internal async Task ReloadVersionsAsync(CancellationToken token, EntityId? item = null, bool background = false)
     {
         if (_artwork == null) return;
+        var generation = background ? _readGeneration : ++_readGeneration;
         var previous = _versions;
         var profile = Page.Selected?.Id;
         var entries = await Task.Run(() => Catalog.ReadAsync(profile, token), token).ConfigureAwait(true);
         token.ThrowIfCancellationRequested();
-        if (Page.Parent == null) return;
-        // The user may have opened a preview, changed profiles or refreshed the list during the read.
-        if (background && (!CanRefreshVersionList || Page.Selected?.Id != profile || _versions != previous)) return;
+        if (Page.Parent == null || generation != _readGeneration || Page.Selected?.Id != profile) return;
+        // A foreground read takes precedence, even if it was cancelled or failed.
+        if (background && (!CanRefreshVersionList || _versions != previous)) return;
         StopPreviews();
         _previews = new CancellationTokenSource();
         _versions = entries.Select(x => new VersionRow(x, profile, _artwork, Catalog.DirectDownload, _previews.Token)).ToArray();
+        _resultsProfile = profile;
         FilterVersions(item);
+        VersionSummary.IsVisible = VersionResults.IsVisible = true;
         var transfers = Catalog.Pending().Length;
         TransferCount.IsVisible = transfers != 0;
         TransferCount.Text = transfers.ToString();

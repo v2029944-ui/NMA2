@@ -1,4 +1,5 @@
 using System.Reactive.Linq;
+using System.Reactive.Subjects;
 using DynamicData;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +26,7 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
 {
     private readonly IConnection _connection;
     private readonly IServiceProvider _services;
-    private readonly ProfileFeed<IChangeSet<Row, EntityId>> _profiles = new();
+    private readonly ProfileFeed<IChangeSet<Row, EntityId>?> _profiles = new();
 
     public LocalFileDataProvider(IServiceProvider serviceProvider)
     {
@@ -45,10 +46,26 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
     }
 
     // The left-menu counts, library and loadout share data, never the disposable UI rows.
-    private IObservable<IChangeSet<Row, EntityId>> Rows(LoadoutId profile) =>
-        _profiles.Observe(profile, () => BuildRows(profile).RefCount()).OffUi();
+    private IObservable<IChangeSet<Row, EntityId>> Rows(LoadoutId profile, Action? loaded) =>
+        _profiles.Observe(profile, () => ShareRows(profile)).OffUi()
+            .Do(batch => { if (batch is null) loaded?.Invoke(); })
+            .Where(batch => batch is not null)
+            .Select(batch => batch!);
 
-    private IObservable<IChangeSet<Row, EntityId>> BuildRows(LoadoutId profile)
+    private IObservable<IChangeSet<Row, EntityId>?> ShareRows(LoadoutId profile)
+    {
+        // Joins and RefCount suppress empty batches. Replay a boundary after the first
+        // file snapshot, behind the cached rows, including for late subscribers.
+        var boundary = new AsyncSubject<IChangeSet<Row, EntityId>?>();
+        var rows = BuildRows(profile, () =>
+        {
+            boundary.OnNext(null);
+            boundary.OnCompleted();
+        }).RefCount();
+        return rows.Merge(boundary);
+    }
+
+    private IObservable<IChangeSet<Row, EntityId>> BuildRows(LoadoutId profile, Action loaded)
     {
         // MnemonicDB sends an initial snapshot even for an empty database. Wait for it
         // before publishing files, otherwise a racing file can briefly look uninstalled
@@ -58,7 +75,7 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
         {
             var links = changes.Filter(link => link.AsLoadoutItem().LoadoutId == profile);
             return changes.Take(1)
-                .SelectMany(_ => LocalFile.ObserveAll(_connection).OffUi())
+                .SelectMany(_ => LocalFile.ObserveAll(_connection).OffUi().AfterFirstSnapshot(loaded))
                 .LeftJoinMany(links, static link => link.LibraryItemId.Value, Join);
         });
 
@@ -84,7 +101,7 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
     }
 
     private IObservable<IChangeSet<Row, EntityId>> LibraryFiles(LibraryFilter filter) =>
-        Rows(filter.LoadoutId).Filter(row => !row.File.TargetGame.HasValue || row.File.TargetGame.Value == filter.Game.GameId);
+        Rows(filter.LoadoutId, filter.Snapshot?.BeginRead()).Filter(row => !row.File.TargetGame.HasValue || row.File.TargetGame.Value == filter.Game.GameId);
 
     // Only the initial snapshot can be rendered incrementally. Preserve each subsequent
     // transaction (especially remove + add on update) as one change set in source order.
@@ -177,7 +194,7 @@ internal class LocalFileDataProvider : ILibraryDataProvider, ILoadoutDataProvide
 
     private IObservable<IChangeSet<Row, EntityId>> FilterLoadoutItems(LoadoutFilter filter)
     {
-        var rows = Rows(filter.LoadoutId);
+        var rows = Rows(filter.LoadoutId, filter.Snapshot?.BeginRead());
         if (filter.CollectionGroupId.HasValue)
         {
             var group = filter.CollectionGroupId.Value;

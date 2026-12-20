@@ -33,10 +33,11 @@ public class LoadoutGroupFilesProvider
         _connection = serviceProvider.GetRequiredService<IConnection>();
     }
 
-    private IObservable<IChangeSet<LoadoutItemWithTargetPath.ReadOnly, GamePath>> FilteredModFiles(ModFilesFilter filesFilter)
+    private IObservable<IChangeSet<LoadoutItemWithTargetPath.ReadOnly, GamePath>> FilteredModFiles(ModFilesFilter filesFilter, GridSources? snapshot)
     {
         return LoadoutItemWithTargetPath
             .ObserveAll(_connection)
+            .TrackSnapshot(snapshot)
             .Filter(x => LoadoutFilesObservableExtensions.FilterEntityId(_connection, filesFilter, x.Id))
             .ChangeKey(FileToGamePath);
     }
@@ -46,9 +47,13 @@ public class LoadoutGroupFilesProvider
     /// </summary>
     /// <param name="filesFilter">A filter which specifies one or more mod groups of items to display.</param>
     /// <param name="useFullFilePaths">Renders the file names as full file paths, for when the data is viewed outside a tree.</param>
-    public IObservable<IChangeSet<CompositeItemModel<GamePath>, GamePath>> ObserveModFiles(ModFilesFilter filesFilter, bool useFullFilePaths)
+    public IObservable<IChangeSet<CompositeItemModel<GamePath>, GamePath>> ObserveModFiles(ModFilesFilter filesFilter, bool useFullFilePaths) =>
+        ObserveModFiles(filesFilter, useFullFilePaths, null);
+
+    internal IObservable<IChangeSet<CompositeItemModel<GamePath>, GamePath>> ObserveModFiles(
+        ModFilesFilter filesFilter, bool useFullFilePaths, GridSources? snapshot)
     {
-        var filesObservable = FilteredModFiles(filesFilter)
+        var filesObservable = FilteredModFiles(filesFilter, snapshot)
             .Transform(x => ToModFileItemModel(new LoadoutItemWithTargetPath.ReadOnly(x.Db, x.EntitySegment, x.Id), useFullFilePaths));
 
         // If we are requesting a flat view, we can skip folder generation.
@@ -71,7 +76,7 @@ public class LoadoutGroupFilesProvider
             HasChildrenObservable = System.Reactive.Linq.Observable.Return(false),
             ChildrenObservable = System.Reactive.Linq.Observable.Empty<IChangeSet<CompositeItemModel<GamePath>, GamePath>>(),
         };
-    
+
         // Observe changes. 
         // Note(sewer): This could maybe? be more efficient, possibly, by filtering only on attribute
         //              which we're looking for. However, at the same time, that is overhead.
@@ -92,7 +97,7 @@ public class LoadoutGroupFilesProvider
         fileItemModel.Add(SharedColumns.ItemSizeOverGamePath.ComponentKey, new SizeComponent(initialValue: LoadoutFile.Size.TryGetValue(modFile, out var size) ? size : Size.Zero, valueObservable: sizeUpdates));
         // Note(sewer): File Count omitted to avoid rendering a '1' for every file for cleanliness.
         //              Will see how this goes once the columns are actually there.
-        
+
         return fileItemModel;
     }
 }
@@ -122,8 +127,8 @@ public class LoadoutGroupFilesTreeFolderModelInitializer : IFolderModelInitializ
         GeneratedFolder<GamePathTreeItemWithPath, TFolderModelInitializer> folder)
         where TFolderModelInitializer : IFolderModelInitializer<GamePathTreeItemWithPath>
     {
-       // Add name
-        model.Add(SharedColumns.NameWithFileIcon.FileEntryComponentKey, 
+        // Add name
+        model.Add(SharedColumns.NameWithFileIcon.FileEntryComponentKey,
             new FileEntryComponent(new StringComponent(folder.DisplayName), isDeleted: new ValueComponent<bool>(false)));
 
         // Add the icon for the folder, making it flip on 'IsExpanded'.
@@ -144,8 +149,8 @@ public class LoadoutGroupFilesTreeFolderModelInitializer : IFolderModelInitializ
     }
 
     private static void AddCombinedFileSize<TFolderModelInitializer>(
-        CompositeItemModel<GamePath> model, 
-        GeneratedFolder<GamePathTreeItemWithPath, TFolderModelInitializer> folder) 
+        CompositeItemModel<GamePath> model,
+        GeneratedFolder<GamePathTreeItemWithPath, TFolderModelInitializer> folder)
         where TFolderModelInitializer : IFolderModelInitializer<GamePathTreeItemWithPath>
     {
         // Create an observable that transforms the file items to their sizes then sums them
@@ -153,7 +158,7 @@ public class LoadoutGroupFilesTreeFolderModelInitializer : IFolderModelInitializ
             .Transform(fileModel => fileModel.TryGet<SizeComponent>(SharedColumns.ItemSizeOverGamePath.ComponentKey, out var sizeComponent) ? (long)sizeComponent.Value.Value.Value : 0L)
             .Sum(x => x) // Note(sewer): dynamicdata summation lacks unsigned. But we're talking 64-bit, good luck reaching >8 exabytes on a mod.
             .Select(x => Size.From((ulong)x)); // Sum up all the sizes
-        
+
         // Add a ValueComponent that will update automatically when the observed total size changes
         var component = new SizeComponent(
             initialValue: Size.Zero,
@@ -162,7 +167,7 @@ public class LoadoutGroupFilesTreeFolderModelInitializer : IFolderModelInitializ
         );
         model.Add(SharedColumns.ItemSizeOverGamePath.ComponentKey, component);
     }
-    
+
     private static void AddInnerFileCount<TFolderModelInitializer>(CompositeItemModel<GamePath> model, GeneratedFolder<GamePathTreeItemWithPath, TFolderModelInitializer> folder) where TFolderModelInitializer : IFolderModelInitializer<GamePathTreeItemWithPath>
     {
         var fileCountObservable = folder.GetAllFilesRecursiveObservable()

@@ -16,6 +16,7 @@ public class MyLoadoutsDesignViewModel : APageViewModel<IMyLoadoutsViewModel>, I
     {
     }
 
+    public bool HasSnapshot => true;
     public ReadOnlyObservableCollection<IGameLoadoutsSectionEntryViewModel> GameSectionViewModels { get; } = new([
             new GameLoadoutsSectionEntryDesignViewModel(),
             new GameLoadoutsSectionEntryDesignViewModel(),

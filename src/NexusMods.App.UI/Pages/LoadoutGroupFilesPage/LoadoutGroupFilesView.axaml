@@ -47,6 +47,7 @@
                       CanUserResizeColumns="True"
                       CanUserSortColumns="True"
                       Classes="Compact" />
+        <controls:GridReadStatus x:Name="ReadingFiles" Grid.Row="1" />
         
     </Grid>
 

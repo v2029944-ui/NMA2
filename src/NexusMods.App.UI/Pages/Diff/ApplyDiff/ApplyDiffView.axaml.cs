@@ -15,6 +15,10 @@ public partial class ApplyDiffView : ReactiveUserControl<IApplyDiffViewModel>
                 this.OneWayBind(ViewModel, vm => vm.BodyViewModel, v => v.TreeViewHost.ViewModel)
                     .DisposeWith(d);
 
+                this.WhenAnyObservable(view => view.ViewModel!.RefreshCommand.IsExecuting)
+                    .BindTo(this, view => view.ReadingFiles.IsVisible)
+                    .DisposeWith(d);
+
                 this.BindCommand(ViewModel, vm => vm.RefreshCommand, v => v.RefreshButton)
                     .DisposeWith(d);
             }

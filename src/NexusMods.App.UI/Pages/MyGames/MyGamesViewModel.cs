@@ -66,6 +66,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
     private ReadOnlyObservableCollection<IViewModelInterface> _supportedGames = new([]);
     private ReadOnlyObservableCollection<IGameWidgetViewModel> _installedGames = new([]);
 
+    [Reactive] public bool IsDetecting { get; private set; } = true;
     [Reactive] public string DetectionStatus { get; private set; } = UiText.GamesSearching;
     public ReadOnlyObservableCollection<IGameWidgetViewModel> InstalledGames => _installedGames;
     public ReadOnlyObservableCollection<IViewModelInterface> SupportedGames => _supportedGames;
@@ -234,6 +235,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                         });
                         available.Add(vm);
                     }
+                    IsDetecting = false;
                 }
 
                 async Task ChangeFolder(Func<Task<GameFolderResult?>> change)
@@ -266,6 +268,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                     }
                 }
 
+                IsDetecting = true;
                 DetectionStatus = UiText.GamesSearching;
                 Observable.FromAsync(token => Task.Run(Discover, token))
                     .OnUI()

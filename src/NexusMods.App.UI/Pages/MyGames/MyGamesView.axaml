@@ -40,7 +40,9 @@
                         Description="{x:Static resources:Language.MyGamesView__Page_Description}"
                         Icon="{x:Static icons:IconValues.PictogramGame3D}" />
 
-                    <controls:EmptyState x:Name="DetectedGamesEmptyState"
+                    <TextBlock x:Name="DiscoveryProgress" Text="{x:Static loc:UiText.GamesSearching}"
+                               Theme="{StaticResource BodyMDNormalTheme}" Foreground="{StaticResource NeutralSubduedBrush}"/>
+                    <controls:EmptyState x:Name="DetectedGamesEmptyState" IsVisible="False"
                                          Margin="0"
                                          HorizontalAlignment="Left">
 
@@ -96,7 +98,7 @@
                 Background="{StaticResource StrokeTranslucentWeakBrush}"
                 Margin="0" />
 
-            <Border x:Name="AllCurrentlySupportedGames"
+            <Border x:Name="AllCurrentlySupportedGames" IsVisible="False"
                     Padding="0"
                     BorderThickness="0"
                     BorderBrush="{StaticResource StrokeTranslucentWeakBrush}"

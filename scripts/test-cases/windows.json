@@ -675,6 +675,22 @@
     "NexusMods.UI.Tests.NexusAccountTests.StoreReadCanBeRetriedAndSignOutCancelsPendingRestore",
     "NexusMods.UI.Tests.NexusAccountTests.VerifiedRoleAndIdentityFollowAccountChangesAndLogout"
   ],
+  "NexusMods.UI.Tests-Navigation.trx": [
+    "NexusMods.UI.Tests.ArchiveSnapshotTests.ReadersDoNotShowEmptyBeforeOtherProvidersReturn(origin: Bundled)",
+    "NexusMods.UI.Tests.ArchiveSnapshotTests.ReadersDoNotShowEmptyBeforeOtherProvidersReturn(origin: Nexus)",
+    "NexusMods.UI.Tests.GridReadTests.APartialSetCannotEnableSelectionOrPublishTheFinalCount",
+    "NexusMods.UI.Tests.GridReadTests.FailedReadPropagatesTheOriginalErrorWithoutPublishingEmpty",
+    "NexusMods.UI.Tests.GridReadTests.SwitchingAwayFromAnUnansweredQueryReleasesItsReadExactlyOnce",
+    "NexusMods.UI.Tests.GridRecoveryTests.ClosingSwitchingFailingAndReopeningKeepsOnlyTheCurrentReadVisible",
+    "NexusMods.UI.Tests.GridSnapshotTests.EmptyArchiveSnapshotAndLateReadersResolveEvenWithoutAnyRows",
+    "NexusMods.UI.Tests.GridSnapshotTests.FirstSnapshotNeverAnnouncesEmptyForInstalledRowsAndRespectsOtherProfiles",
+    "NexusMods.UI.Tests.GridSnapshotTests.SwitchingSourcesClearsSelectionAndIgnoresThePreviousStream",
+    "NexusMods.UI.Tests.NavigationLifetimeTests.ColdConcurrentAndLateReadersPublishRowsBeforeReadiness",
+    "NexusMods.UI.Tests.NavigationLifetimeTests.QueuedChangesCannotPopulateAReactivatedTable",
+    "NexusMods.UI.Tests.NavigationLifetimeTests.ThePreviousWorkspaceMenuIsGoneOnTheFirstFrame",
+    "NexusMods.UI.Tests.NavigationSnapshotTests.DiscoveryDoesNotShowTheEmptyStateWhileSearching",
+    "NexusMods.UI.Tests.NavigationSnapshotTests.VersionsWaitForTheCurrentReadAndIgnoreLateOrCancelledResults"
+  ],
   "NexusMods.UI.Tests-NmaImport.trx": [
     "NexusMods.UI.Tests.ImportSearchTests.SearchUnderstandsMixedCaseComposedAndDecomposedText(culture: \"en-US\")",
     "NexusMods.UI.Tests.ImportSearchTests.SearchUnderstandsMixedCaseComposedAndDecomposedText(culture: \"ru-RU\")",

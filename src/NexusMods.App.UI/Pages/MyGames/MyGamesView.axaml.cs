@@ -30,13 +30,14 @@ public partial class MyGamesView : ReactiveUserControl<IMyGamesViewModel>
                     .BindToView(this, view => view.DetectionNotice.IsVisible)
                     .DisposeWith(d);
 
-                this.WhenAnyValue(view => view.ViewModel!.InstalledGames.Count)
-                    .Select(installedCount => installedCount == 0)
-                    .Subscribe(isEmpty =>
-                        {
-                            DetectedGamesEmptyState.IsActive = isEmpty;
-                        }
-                    )
+                this.WhenAnyValue(view => view.ViewModel!.IsDetecting, view => view.ViewModel!.InstalledGames.Count)
+                    .Subscribe(state =>
+                    {
+                        var (detecting, count) = state;
+                        DiscoveryProgress.IsVisible = detecting;
+                        DetectedGamesEmptyState.IsVisible = !detecting;
+                        DetectedGamesEmptyState.IsActive = !detecting && count == 0;
+                    })
                     .DisposeWith(d);
             }
         );

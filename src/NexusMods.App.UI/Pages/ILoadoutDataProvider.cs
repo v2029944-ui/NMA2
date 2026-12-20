@@ -28,6 +28,7 @@ public interface ILoadoutDataProvider
 
 public class LoadoutFilter
 {
+    internal GridSources? Snapshot { get; init; }
     public required LoadoutId LoadoutId { get; init; }
     public required Optional<LoadoutItemGroupId> CollectionGroupId { get; init; }
 }

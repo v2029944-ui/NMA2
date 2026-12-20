@@ -1606,4 +1606,10 @@
     <data name="WorksLocally" xml:space="preserve"><value>Що перевіряє NMA2</value></data>
     <data name="XboxSupported" xml:space="preserve"><value>Підтримка Xbox</value></data>
     <data name="Yes" xml:space="preserve"><value>Так</value></data>
+    <data name="DatabaseVersionUnsupported" xml:space="preserve"><value>Схема бібліотеки {0} не підтримується. Ця збірка підтримує версії до {1}. Відкрийте бібліотеку в сумісній версії NMA2.</value></data>
+    <data name="ApplySpace" xml:space="preserve"><value>Недостатньо місця на {0}. Для профілю потрібно {1}, доступно {2}. Звільніть місце й повторіть спробу.</value></data>
+    <data name="ApplyBusy" xml:space="preserve"><value>Інша операція змінює цю інсталяцію гри. Дочекайтеся завершення й оновіть профіль.</value></data>
+    <data name="ApplyReadFailed" xml:space="preserve"><value>Не вдалося перевірити файли на {0}. Перевірте диск і права доступу та повторіть спробу.</value></data>
+    <data name="ApplyInterrupted" xml:space="preserve"><value>Попереднє застосування перервано. Збережіть обидві версії файлів і перевірте журнал відновлення у {0}</value></data>
+    <data name="ApplyChangedOriginal" xml:space="preserve"><value>Файл гри {0} змінився за активного мода. Збережіть його копію та перевірте версію гри перед застосуванням змін.</value></data>
 </root>

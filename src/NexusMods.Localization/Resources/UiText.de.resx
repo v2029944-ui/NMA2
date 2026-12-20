@@ -1606,4 +1606,10 @@
     <data name="WorksLocally" xml:space="preserve"><value>Was NMA2 prüft</value></data>
     <data name="XboxSupported" xml:space="preserve"><value>Xbox unterstützt</value></data>
     <data name="Yes" xml:space="preserve"><value>Ja</value></data>
+    <data name="DatabaseVersionUnsupported" xml:space="preserve"><value>Bibliotheksschema {0} nicht unterstützt. Diese Version unterstützt bis {1}. Öffne die Bibliothek mit einer kompatiblen Version von NMA2.</value></data>
+    <data name="ApplySpace" xml:space="preserve"><value>Zu wenig Speicher auf {0}. Benötigt werden {1}, verfügbar sind {2}. Gib Speicher frei und versuche es erneut.</value></data>
+    <data name="ApplyBusy" xml:space="preserve"><value>Ein anderer Vorgang ändert diese Installation. Warte, bis er abgeschlossen ist, und aktualisiere das Profil.</value></data>
+    <data name="ApplyReadFailed" xml:space="preserve"><value>Dateien auf {0} konnten nicht geprüft werden. Prüfe Laufwerk und Zugriffsrechte und versuche es erneut.</value></data>
+    <data name="ApplyInterrupted" xml:space="preserve"><value>Eine vorherige Bereitstellung wurde unterbrochen. Behalte beide Dateiversionen und prüfe zuerst das Wiederherstellungsprotokoll unter {0}</value></data>
+    <data name="ApplyChangedOriginal" xml:space="preserve"><value>Die Spieldatei {0} hat sich bei aktiver Mod geändert. Speichere eine Kopie und prüfe vor dem Anwenden die Spielversion.</value></data>
 </root>

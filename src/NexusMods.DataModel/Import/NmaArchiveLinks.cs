@@ -58,6 +58,9 @@ internal sealed partial class NmaArchiveLinks(IConnection connection, IFileSyste
         lock (_sync) _active = null;
     }
 
+    internal static IEnumerable<NmaArchive> DescribeExternal(IDb db)
+        => db.AttributeCache.Has(UpdateDocument.Key.Id) ? Read(db).Select(item => item.Archive) : [];
+
     private static Link[] Read(IDb db)
     {
         var doc = UpdateDocument.FindByKey(db, Key).SingleOrDefault();

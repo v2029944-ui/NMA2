@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.Logging;
 using NexusMods.Abstractions.Serialization;
 using NexusMods.Sdk.Settings;
+using NexusMods.Sdk.Library;
 using NexusMods.App.Commandline;
 using NexusMods.App.UI;
 using NexusMods.App.UI.Settings;
@@ -55,6 +56,26 @@ public class Program
                 NLog.LogManager.GetLogger("NexusMods.App.Program").Error(e.Exception, CultureInfo.InvariantCulture, "Unobserved background task failure");
             e.SetObserved();
         };
+
+        if (args is ["--library", ..])
+        {
+            try
+            {
+                var summary = args switch
+                {
+                    [_, "verify", var source] => LibraryBackup.Run("verify", source),
+                    [_, "backup" or "restore", var source, var target] => LibraryBackup.Run(args[1], source, target),
+                    _ => throw new ArgumentException("Usage: --library backup <DataModel> <new snapshot> | verify <snapshot> | restore <snapshot> <new DataModel>"),
+                };
+                Console.WriteLine(summary);
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine(ex.Message);
+                return 2;
+            }
+        }
 
         var startupMode = StartupMode.Parse(args);
         if (startupMode.SelfTest)
@@ -118,7 +139,17 @@ public class Program
         MainThreadData.SetMainThread();
 
         using var host = CreateApplicationHost(startupMode);
-        StartServices(host, startupMode);
+        try
+        {
+            StartServices(host, startupMode);
+        }
+        catch (Exception ex) when (ex.GetBaseException() is InvalidDataException or NmaImportException ||
+                                    ex is NmaImportException)
+        {
+            _logger.LogError(ex, "Cannot safely open the application database");
+            Console.Error.WriteLine(ex.GetBaseException().Message);
+            return 2;
+        }
         return RunApplication(host, startupMode);
     }
 

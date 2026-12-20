@@ -21,6 +21,10 @@ Linux x64 builds require X11 or XWayland. Use an isolated test account. For pers
 - Use **Export snapshot** to save a snapshot's layout. A `.nma2profile` carries rules, ordering and disabled items. Import it against an ordinary profile with the same mods and versions. Review the changes before creating a copy. Keep a separate backup of mod files and saves.
 - Local archives work without an account. Free Nexus downloads require confirmation on the website. Never include API keys, login tokens or private databases in a bug report.
 
+## Back up a local library
+
+Builds from this branch include [offline backup, verification and restore](docs/nma2/BACKUP.md#english). Close NMA2 first. Restore always requires a new destination. Keep linked NMA archives and additional archive locations separately.
+
 ## Contribute
 
 Clone with `git clone --recurse-submodules https://github.com/v2029944-ui/NMA2.git`. Use .NET SDK 10.0.405, Rust 1.100.1 and PowerShell 7.2 or later. Follow the [Windows toolchain commands](CONTRIBUTING.md) or [Linux build instructions](docs/nma2/Linux.md).

@@ -173,5 +173,9 @@ public class ApplyControlViewModel : AViewModel<IApplyControlViewModel>, IApplyC
         {
             await MessageBoxOkViewModel.ShowGameAlreadyRunningError(_serviceProvider, loadout.Installation.Name);
         }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            _notificationService.ShowToast(error.Message, ToastNotificationVariant.Failure);
+        }
     }
 }

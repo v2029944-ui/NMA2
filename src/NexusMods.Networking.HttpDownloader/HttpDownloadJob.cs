@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using DynamicData.Kernel;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
@@ -126,13 +127,11 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
             _resumeOffset = await DownloadCheckpoint.Resume(Destination, file, _state, context.CancellationToken);
             _checkedDisk = true;
         }
-        if (!_state.AcceptRanges.Value || file.Length < _resumeOffset ||
+        if (!_state.AcceptRanges.Value || file.Length != _resumeOffset ||
             (_state.ContentLength.HasValue && (ulong)_resumeOffset >= _state.ContentLength.Value.Value))
             _resumeOffset = 0;
 
-        // A partially downloaded file must never appear complete just because it was preallocated.
-        file.SetLength(_resumeOffset);
-        file.Position = _resumeOffset;
+        // A metadata response does not authorize truncation. Validate GET first.
         _state.TotalBytesDownloaded = Size.FromLong(_resumeOffset);
 
         using var request = PrepareRequest();
@@ -162,8 +161,6 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
             // A server may ignore Range or return an updated object after If-Range.
             var wasResuming = _resumeOffset > 0;
             _resumeOffset = 0;
-            file.Position = 0;
-            file.SetLength(0);
             _state.TotalBytesDownloaded = Size.Zero;
             if (wasResuming)
             {
@@ -186,6 +183,60 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
         }
 
         _state.ContentLength = expected.HasValue ? Size.FromLong(expected.Value) : Optional<Size>.None;
+        if (file.Length == 0 || _resumeOffset > 0)
+        {
+            // Only append to a known prefix. An empty destination can retain a
+            // partial download so a retry can resume it.
+            file.Position = _resumeOffset;
+            file.SetLength(_resumeOffset);
+            await ReceiveAsync(context, response, file, expected, checkpoint: ResumeFromDisk);
+        }
+        else
+        {
+            await ReplaceAsync(context, response, file, expected);
+        }
+
+        var size = _resumeOffset > 0 ? Size.FromLong(_resumeOffset) : Size.One;
+        context.SetPercent(size, size);
+        return Destination;
+    }
+
+    private async Task ReplaceAsync(IJobContext<HttpDownloadJob> context, HttpResponseMessage response, Stream original, long? expected)
+    {
+        var token = context.CancellationToken;
+        original.Position = 0;
+        var before = await SHA256.HashDataAsync(original, token);
+        var staging = Destination.Parent.Combine($".nma2-{Guid.NewGuid():N}.part");
+        await using var replacement = staging.Open(FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+        try
+        {
+            await ReceiveAsync(context, response, replacement, expected, checkpoint: false);
+            await replacement.DisposeAsync();
+            await original.DisposeAsync();
+            await using (var current = Destination.Open(FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                var after = await SHA256.HashDataAsync(current, token);
+                if (!before.AsSpan().SequenceEqual(after))
+                    throw new IOException("The download destination changed during the transfer.");
+            }
+            token.ThrowIfCancellationRequested();
+            Destination.FileSystem.MoveFile(staging, Destination, overwrite: true);
+        }
+        catch
+        {
+            // The retry position describes the discarded staging file, never the original.
+            _resumeOffset = 0;
+            _state.TotalBytesDownloaded = Size.Zero;
+            _checkedDisk = false;
+            await replacement.DisposeAsync();
+            if (staging.FileExists) staging.Delete();
+            throw;
+        }
+    }
+
+    private async Task ReceiveAsync(IJobContext<HttpDownloadJob> context, HttpResponseMessage response, Stream file,
+        long? expected, bool checkpoint)
+    {
         var output = new StreamProgressWrapper<IJobContext<HttpDownloadJob>>(file, context, (state, progress) =>
         {
             var (written, speed) = progress;
@@ -201,8 +252,8 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
             {
                 if (output.Position > expected.Value)
                 {
-                    output.Position = 0;
-                    output.SetLength(0);
+                    output.Position = _resumeOffset;
+                    output.SetLength(_resumeOffset);
                 }
                 throw new HttpIOException(HttpRequestError.ResponseEnded, "Incomplete download");
             }
@@ -210,7 +261,7 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
         }
         catch
         {
-            if (ResumeFromDisk && file.Length == output.Position)
+            if (checkpoint && file.Length == output.Position)
                 await DownloadCheckpoint.Save(Destination, file, _state);
             throw;
         }
@@ -221,10 +272,6 @@ public record HttpDownloadJob : IJobDefinitionWithStart<HttpDownloadJob, Absolut
             await output.DisposeAsync();
             _state.TotalBytesDownloaded = Size.FromLong(_resumeOffset);
         }
-
-        var size = _resumeOffset > 0 ? Size.FromLong(_resumeOffset) : Size.One;
-        context.SetPercent(size, size);
-        return Destination;
     }
 
     private HttpRequestMessage PrepareRequest()

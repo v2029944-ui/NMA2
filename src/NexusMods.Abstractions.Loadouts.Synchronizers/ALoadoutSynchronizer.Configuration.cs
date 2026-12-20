@@ -111,27 +111,13 @@ public partial class ALoadoutSynchronizer
         throw new IOException(string.Format(UiText.ConfigChanged, path.FileName));
     }
 
-    private static async Task WriteConfigurations(Dictionary<GamePath, byte[]> generated,
+    private static void RecordConfigurations(Dictionary<GamePath, byte[]> generated,
         Dictionary<GamePath, SyncNode> tree, GameLocations locations, ITransaction tx, EntityId installation)
     {
         foreach (var (path, bytes) in generated)
         {
             var node = tree[path];
             var destination = locations.ToAbsolutePath(path);
-            destination.Parent.CreateDirectory();
-            var temporary = destination.Parent / $".nma2-{Guid.NewGuid():N}.tmp";
-            try
-            {
-                await temporary.WriteAllBytesAsync(bytes);
-                // Do not discard an edit made during a long extraction.
-                await ReadConfiguration(destination, node);
-                await temporary.MoveToAsync(destination, node.HaveDisk, CancellationToken.None);
-            }
-            finally
-            {
-                if (temporary.FileExists) temporary.Delete();
-            }
-
             var hash = Xx3Hasher.Hash(bytes);
             var size = Size.FromLong(bytes.LongLength);
             var modified = new DateTimeOffset(destination.FileInfo.LastWriteTimeUtc);

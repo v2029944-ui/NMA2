@@ -43,6 +43,7 @@ function Test-Project([string] $Project, [string] $Filter, [string] $Suffix = ""
     if ([int]$total.passed -eq 0 -or [int]$total.passed -ne [int]$total.total) {
         throw "Incomplete tests for $suite"
     }
+    & "$PSScriptRoot/scripts/Test-Nma2TestRun.ps1" -Report (Join-Path $testResults "$suite.trx") -Filter $Filter
 }
 
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory, $PWD.Path)
@@ -202,14 +203,18 @@ try {
         }
         Test-Project $uiTests $accounts '-Accounts'
         Test-Project 'tests/Networking/NexusMods.Networking.NexusWebApi.Tests/NexusMods.Networking.NexusWebApi.Tests.csproj' 'FullyQualifiedName~AccountStorageTests|FullyQualifiedName~OAuthTests|FullyQualifiedName~NXMModUrlTests|FullyQualifiedName~IgnoreModUpdateFilterTests|FullyQualifiedName~FileUidTests|FullyQualifiedName~ModUidTests|FullyQualifiedName~LocalMappingCacheTests'
-        Test-Project 'tests/NexusMods.DataModel.Tests/NexusMods.DataModel.Tests.csproj' 'FullyQualifiedName~LocalGameBaselineTests|FullyQualifiedName~CheckpointTests|FullyQualifiedName~DiagnosticMonitorTests|FullyQualifiedName~NmaSourceLayoutTests'
+        Test-Project 'tests/NexusMods.DataModel.Tests/NexusMods.DataModel.Tests.csproj' 'FullyQualifiedName~ApplyProtectionTests|FullyQualifiedName~ApplyRecoveryTests|FullyQualifiedName~ChangedGameOriginalTests|FullyQualifiedName~LocalGameBaselineTests|FullyQualifiedName~CheckpointTests|FullyQualifiedName~DiagnosticMonitorTests|FullyQualifiedName~NmaSourceLayoutTests'
+        Test-Project 'tests/NexusMods.DataModel.Tests/NexusMods.DataModel.Tests.csproj' 'FullyQualifiedName~SynchronizerRuleTests' '-Rules'
         Test-Project 'tests/NexusMods.DataModel.SchemaVersions.Tests/NexusMods.DataModel.SchemaVersions.Tests.csproj' 'FullyQualifiedName~NexusMods.DataModel.SchemaVersions.Tests'
         Test-Project 'tests/NexusMods.DataModel.Synchronizer.Tests/NexusMods.DataModel.Synchronizer.Tests.csproj' 'FullyQualifiedName~NexusMods.DataModel.Synchronizer.Tests'
         Test-Project 'tests/Games/NexusMods.Games.Larian.Tests/NexusMods.Games.Larian.Tests.csproj' 'FullyQualifiedName~NexusMods.Games.Larian.Tests'
         Test-Project 'tests/Games/NexusMods.Games.RedEngine.Tests/NexusMods.Games.RedEngine.Tests.csproj' 'FullyQualifiedName~NexusMods.Games.RedEngine.Tests'
         Test-Project 'tests/Games/NexusMods.Games.StardewValley.Tests/NexusMods.Games.StardewValley.Tests.csproj' 'FullyQualifiedName~LocalArchiveTests|FullyQualifiedName~StardewValleySynchronizerTests'
-        Test-Project 'tests/Networking/NexusMods.Networking.HttpDownloader.Tests/NexusMods.Networking.HttpDownloader.Tests.csproj' 'FullyQualifiedName~DownloadIntegrityTests|FullyQualifiedName~CheckpointStorageTests'
+        Test-Project 'tests/Networking/NexusMods.Networking.HttpDownloader.Tests/NexusMods.Networking.HttpDownloader.Tests.csproj' 'FullyQualifiedName~DownloadDestinationTests|FullyQualifiedName~DownloadIntegrityTests|FullyQualifiedName~CheckpointStorageTests'
         Test-Project 'tests/Networking/NexusMods.Networking.ModUpdates.Tests/NexusMods.Networking.ModUpdates.Tests.csproj' 'FullyQualifiedName~GetNewerFilesSelectorTests|FullyQualifiedName~FuzzySearchTests|FullyQualifiedName~NativeUpdateMatcherTests'
+        if (!$SkipWindowsProtection) {
+            & "$PSScriptRoot/scripts/Test-Nma2WindowsInventory.ps1" -Directory $testResults
+        }
         $backend = 'tests/NexusMods.Backend.Tests/NexusMods.Backend.Tests.csproj'
         Restore-Project $backend
         Invoke-Checked 'dotnet' (@('build', $backend) + $common)
@@ -234,7 +239,7 @@ try {
         '-p:Deterministic=true','-p:PublishDocumentationFiles=false','-p:Nma2Distribution=Archive')
     function Publish-Nma2([string] $Destination, [string[]] $Options) {
         Invoke-Checked 'dotnet' ($publish + @('-o', $Destination) + $Options)
-        foreach ($file in @('LICENSE.md','NOTICE','docs/nma2/README-ru.txt','docs/nma2/OAuth-ru.txt','src/NexusMods.App.UI/Assets/NMA2.svg','scripts/NMA2-Portable.cmd')) {
+        foreach ($file in @('LICENSE.md','NOTICE','docs/nma2/README-ru.txt','docs/nma2/OAuth-ru.txt','docs/nma2/BACKUP.md','src/NexusMods.App.UI/Assets/NMA2.svg','scripts/NMA2-Portable.cmd')) {
             Copy-Item -LiteralPath $file -Destination $Destination
         }
         if ($OAuthClientId) {

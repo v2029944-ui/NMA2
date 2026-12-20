@@ -1606,4 +1606,10 @@
     <data name="WorksLocally" xml:space="preserve"><value>NMA2 neleri denetler</value></data>
     <data name="XboxSupported" xml:space="preserve"><value>Xbox destekleniyor</value></data>
     <data name="Yes" xml:space="preserve"><value>Evet</value></data>
+    <data name="DatabaseVersionUnsupported" xml:space="preserve"><value>Kitaplık şeması {0} desteklenmiyor. Bu sürüm en fazla {1} sürümünü destekler. Uyumlu bir NMA2 sürümü kullanın.</value></data>
+    <data name="ApplySpace" xml:space="preserve"><value>{0} üzerinde yeterli alan yok. Profil için {1} gerekli, {2} kullanılabilir. Yer açıp tekrar deneyin.</value></data>
+    <data name="ApplyBusy" xml:space="preserve"><value>Bu kurulumda başka bir işlem yapılıyor. Bitmesini bekleyip profili yenileyin.</value></data>
+    <data name="ApplyReadFailed" xml:space="preserve"><value>{0} üzerindeki dosyalar doğrulanamadı. Diski ve erişim izinlerini kontrol edip yeniden deneyin.</value></data>
+    <data name="ApplyInterrupted" xml:space="preserve"><value>Önceki işlem yarıda kaldı. Her iki dosya sürümünü saklayıp {0} konumundaki kurtarma kaydını inceleyin.</value></data>
+    <data name="ApplyChangedOriginal" xml:space="preserve"><value>Bir mod etkinken {0} oyun dosyası değişti. Değişiklikleri uygulamadan önce bir kopyasını kaydedin ve oyun sürümünü kontrol edin.</value></data>
 </root>

@@ -1606,4 +1606,10 @@
     <data name="WorksLocally" xml:space="preserve"><value>Cosa verifica NMA2</value></data>
     <data name="XboxSupported" xml:space="preserve"><value>Xbox supportata</value></data>
     <data name="Yes" xml:space="preserve"><value>Sì</value></data>
+    <data name="DatabaseVersionUnsupported" xml:space="preserve"><value>Schema della libreria {0} non supportato. Questa versione supporta fino a {1}. Usa una versione compatibile di NMA2.</value></data>
+    <data name="ApplySpace" xml:space="preserve"><value>Spazio insufficiente su {0}. Il profilo richiede {1}, sono disponibili {2}. Libera spazio e riprova.</value></data>
+    <data name="ApplyBusy" xml:space="preserve"><value>Un’altra operazione modifica questa installazione. Attendi che termini e aggiorna il profilo.</value></data>
+    <data name="ApplyReadFailed" xml:space="preserve"><value>Impossibile verificare i file su {0}. Controlla il disco e i permessi, poi riprova.</value></data>
+    <data name="ApplyInterrupted" xml:space="preserve"><value>Una distribuzione è stata interrotta. Conserva entrambe le versioni dei file e verifica il registro di ripristino in {0}</value></data>
+    <data name="ApplyChangedOriginal" xml:space="preserve"><value>Il file di gioco {0} è cambiato mentre una mod era attiva. Salva una copia e controlla la versione del gioco prima di applicare le modifiche.</value></data>
 </root>

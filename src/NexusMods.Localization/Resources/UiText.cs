@@ -12,6 +12,12 @@ public static class UiText
 
     internal static string Get(string key) => ResourceManager.GetString(key, CultureInfo.CurrentUICulture) ?? key;
 
+    public static string DatabaseVersionUnsupported => Get(nameof(DatabaseVersionUnsupported));
+    public static string ApplySpace => Get(nameof(ApplySpace));
+    public static string ApplyBusy => Get(nameof(ApplyBusy));
+    public static string ApplyReadFailed => Get(nameof(ApplyReadFailed));
+    public static string ApplyInterrupted => Get(nameof(ApplyInterrupted));
+    public static string ApplyChangedOriginal => Get(nameof(ApplyChangedOriginal));
     public static string About => Get(nameof(About));
     public static string AboutInfo => Get(nameof(AboutInfo));
     public static string AccountApiPage => Get(nameof(AccountApiPage));

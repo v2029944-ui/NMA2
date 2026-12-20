@@ -53,12 +53,25 @@ internal sealed class NmaSourceLayout(IFileSystem fs, Action<AbsolutePath> valid
     {
         var marker = path.Combine("LOCK");
         if (!marker.FileExists) throw new NmaImportException(NmaFailure.InvalidSource);
+        Stream? guard = null;
         try
         {
-            // Do not create a missing lock. RocksDB writers require write access.
-            return marker.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
+            // Never create a missing LOCK. Windows file sharing blocks writers.
+            // On Linux RocksDB takes a POSIX record lock, independent of flock.
+            guard = marker.Open(FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (OperatingSystem.IsLinux() && guard is FileStream physical) physical.Lock(0, 1);
+            return guard;
         }
-        catch (IOException e) { throw new NmaImportException(NmaFailure.InUse, e); }
+        catch (IOException e)
+        {
+            guard?.Dispose();
+            throw new NmaImportException(NmaFailure.InUse, e);
+        }
+        catch
+        {
+            guard?.Dispose();
+            throw;
+        }
     }
 
     public static string ReadIdentity(AbsolutePath path)

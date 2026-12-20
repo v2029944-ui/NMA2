@@ -1606,4 +1606,10 @@
     <data name="WorksLocally" xml:space="preserve"><value>Co sprawdza NMA2</value></data>
     <data name="XboxSupported" xml:space="preserve"><value>Obsługa Xbox</value></data>
     <data name="Yes" xml:space="preserve"><value>Tak</value></data>
+    <data name="DatabaseVersionUnsupported" xml:space="preserve"><value>Nieobsługiwany schemat biblioteki {0}. Ta wersja obsługuje schematy do {1}. Użyj zgodnej wersji NMA2.</value></data>
+    <data name="ApplySpace" xml:space="preserve"><value>Brak miejsca na {0}. Profil wymaga {1}, dostępne {2}. Zwolnij miejsce i spróbuj ponownie.</value></data>
+    <data name="ApplyBusy" xml:space="preserve"><value>Inna operacja zmienia tę instalację. Poczekaj na jej zakończenie i odśwież profil.</value></data>
+    <data name="ApplyReadFailed" xml:space="preserve"><value>Nie można sprawdzić plików na {0}. Sprawdź dysk i uprawnienia, a następnie spróbuj ponownie.</value></data>
+    <data name="ApplyInterrupted" xml:space="preserve"><value>Przerwano poprzednią operację. Zachowaj obie wersje plików i sprawdź dziennik odzyskiwania w {0}</value></data>
+    <data name="ApplyChangedOriginal" xml:space="preserve"><value>Plik gry {0} zmienił się przy aktywnym modzie. Zachowaj kopię i sprawdź wersję gry przed zastosowaniem zmian.</value></data>
 </root>

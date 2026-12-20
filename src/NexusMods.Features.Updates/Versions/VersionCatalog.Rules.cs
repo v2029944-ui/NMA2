@@ -121,7 +121,8 @@ internal sealed partial class VersionCatalog
             foreach (var rule in byFile[current.File.Key])
             {
                 if (rule.Mode == FollowRule.Notify || !rows.TryGetValue(rule.Partner, out var peer) ||
-                    peer.Target is not { } target || !peer.HasUpdate || !peer.Installations.Any()) continue;
+                    blocked?.Contains(peer.File.Key) == true || peer.Target is not { } target ||
+                    !peer.HasUpdate || !peer.Installations.Any()) continue;
 
                 // Preserve Plan's order: the named file first, then other eligible rows
                 // sharing its destination. Repeated edges cannot add another file to this group.
@@ -136,7 +137,7 @@ internal sealed partial class VersionCatalog
     }
 
     private static List<ModRelation> EvaluateRules(Dictionary<ulong, ModChoice> included,
-        Dictionary<ulong, ModChoice> rows, ILookup<ulong, ModRelation> byFile, HashSet<string> notes, HashSet<ulong> blocked)
+        Dictionary<ulong, ModChoice> rows, ILookup<ulong, ModRelation> byFile, List<(ulong Owner, string Text)> notes, HashSet<ulong> blocked)
     {
         // If a required update is blocked, hold every parent waiting for it, including
         // chains. Process each newly blocked node once, even for circular user rules.
@@ -159,18 +160,18 @@ internal sealed partial class VersionCatalog
                     rule.Kind == RelationKind.Dependency && rule.Mode != FollowRule.Notify && (!meets || missing.Length > 0))
                 {
                     blocked.Add(current.File.Key);
-                    notes.Add($"{pair} · {UiText.RHeld}");
+                    notes.Add((current.File.Key, $"{pair} · {UiText.RHeld}"));
                 }
-                if (missing.Length > 0) notes.Add($"{pair} · {UiText.RMissing} {string.Join(", ", missing)}");
-                if (!meets) notes.Add($"{rule.PartnerName} · {UiText.RMinimum} {rule.Minimum}");
+                if (missing.Length > 0) notes.Add((current.File.Key, $"{pair} · {UiText.RMissing} {string.Join(", ", missing)}"));
+                if (!meets) notes.Add((current.File.Key, $"{rule.PartnerName} · {UiText.RMinimum} {rule.Minimum}"));
                 if (joins && (rule.Mode == FollowRule.Wait || rule.Kind == RelationKind.Dependency && rule.Mode != FollowRule.Notify))
                 {
                     if (!waiting.TryGetValue(rule.Partner, out var parents)) waiting[rule.Partner] = parents = [];
                     parents.Add(current.File.Key);
                 }
                 if (joins) joined.Add(rule);
-                else if (rule.Kind == RelationKind.Translation) notes.Add($"{pair} · {UiText.RUnverified}");
-                else if (rule.Mode == FollowRule.Notify) notes.Add($"{pair} · {UiText.RNotify}");
+                else if (rule.Kind == RelationKind.Translation) notes.Add((current.File.Key, $"{pair} · {UiText.RUnverified}"));
+                else if (rule.Mode == FollowRule.Notify) notes.Add((current.File.Key, $"{pair} · {UiText.RNotify}"));
             }
         }
 
@@ -182,7 +183,7 @@ internal sealed partial class VersionCatalog
                 if (blocked.Add(parent))
                 {
                     held.Enqueue(parent);
-                    notes.Add($"{rows[parent].File.Info.Name} · {UiText.RHeld}");
+                    notes.Add((parent, $"{rows[parent].File.Info.Name} · {UiText.RHeld}"));
                 }
         }
 
@@ -194,7 +195,7 @@ internal sealed partial class VersionCatalog
     {
         var selected = requested.Where(x => x.HasUpdate).ToArray();
         var rows = selected.Concat(catalog).DistinctBy(x => x.File.Key).ToDictionary(x => x.File.Key);
-        var notes = new HashSet<string>(StringComparer.Ordinal);
+        var notes = new List<(ulong Owner, string Text)>();
         var blocked = new HashSet<ulong>();
         var byFile = relations.ToLookup(x => x.Primary);
         var roots = Plan(selected, rows.Values);
@@ -206,8 +207,12 @@ internal sealed partial class VersionCatalog
         foreach (var link in joined.Where(r => result.ContainsKey(r.Primary)))
         {
             var status = result.ContainsKey(link.Partner) ? UiText.RJoined : UiText.RHeld;
-            notes.Add($"{link.PrimaryName} + {link.PartnerName} · {status}");
+            notes.Add((link.Primary, $"{link.PrimaryName} + {link.PartnerName} · {status}"));
         }
-        return new BatchReview(result.Values.ToArray(), notes.ToArray(), relations);
+        // A companion dropped with its sole requesting root must not leave unrelated
+        // notifications behind. Keep the reasons for blocked items and deduplicate last.
+        var messages = notes.Where(note => result.ContainsKey(note.Owner) || blocked.Contains(note.Owner))
+            .Select(note => note.Text).Distinct(StringComparer.Ordinal).ToArray();
+        return new BatchReview(result.Values.ToArray(), messages, relations);
     }
 }

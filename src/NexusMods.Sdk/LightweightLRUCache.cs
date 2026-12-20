@@ -1,4 +1,5 @@
-﻿using Reloaded.Memory.Extensions;
+using System.Runtime.ExceptionServices;
+using Reloaded.Memory.Extensions;
 
 namespace NexusMods.Sdk;
 
@@ -13,6 +14,7 @@ public struct LightweightLRUCache<TK, TV> : IDisposable
     private readonly TK[] _keys;
     private readonly TV[] _values;
     private int _count;
+    private bool _disposed;
 
     /// <summary>
     /// Creates a new cache with the given size.
@@ -20,6 +22,7 @@ public struct LightweightLRUCache<TK, TV> : IDisposable
     /// <param name="size"></param>
     public LightweightLRUCache(int size)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
         _size = size;
         _keys = new TK[size];
         _values = new TV[size];
@@ -90,6 +93,7 @@ public struct LightweightLRUCache<TK, TV> : IDisposable
     /// <param name="val"></param>
     public void Add(TK key, TV val)
     {
+        ObjectDisposedException.ThrowIf(_disposed, typeof(LightweightLRUCache<TK, TV>));
         var keys = _keys.AsSpan();
         var values = _values.AsSpan();
 
@@ -105,6 +109,7 @@ public struct LightweightLRUCache<TK, TV> : IDisposable
         {
             Touch(i);
             var oldVal = values[0];
+            if (!typeof(TV).IsValueType && ReferenceEquals(oldVal, val)) return;
             values[0] = val;
             (oldVal as IDisposable)?.Dispose();
         }
@@ -112,11 +117,12 @@ public struct LightweightLRUCache<TK, TV> : IDisposable
         else if (_count == _size)
         {
             // Evict the last item.
-            (values[_size - 1] as IDisposable)?.Dispose();
+            var evicted = values[_size - 1];
             keys.SliceFast(0, _count - 1).CopyTo(keys.SliceFast(1, _count - 1));
             values.SliceFast(0, _count - 1).CopyTo(values.SliceFast(1, _count - 1));
             keys[0] = key;
             values[0] = val;
+            if (typeof(TV).IsValueType || !ReferenceEquals(evicted, val)) (evicted as IDisposable)?.Dispose();
         }
         // else add it to the front.
         else
@@ -134,9 +140,28 @@ public struct LightweightLRUCache<TK, TV> : IDisposable
     /// </summary>
     public void Dispose()
     {
-        for (var i = 0; i < _count; i++)
+        if (_disposed) return;
+        _disposed = true;
+        var count = _count;
+        _count = 0;
+        if (count == 0) return;
+
+        Array.Clear(_keys, 0, count);
+        ExceptionDispatchInfo? firstFailure = null;
+        for (var i = 0; i < count; i++)
         {
-            (_values[i] as IDisposable)?.Dispose();
+            var value = _values[i];
+            _values[i] = default!;
+            try
+            {
+                (value as IDisposable)?.Dispose();
+            }
+            catch (Exception error) when (error is not (OutOfMemoryException or StackOverflowException or AccessViolationException))
+            {
+                firstFailure ??= ExceptionDispatchInfo.Capture(error);
+            }
         }
+
+        firstFailure?.Throw();
     }
 }

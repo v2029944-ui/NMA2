@@ -18,28 +18,27 @@ public class DisposableObservableWrapper<T>(IObservable<T> source, IDisposable a
 {
     private readonly IObservable<T> _source = source ?? throw new ArgumentNullException(nameof(source));
     private readonly IDisposable _additionalResource = additionalResource ?? throw new ArgumentNullException(nameof(additionalResource));
-    private bool _disposed;
+    private int _disposed;
 
     /// <inheritdoc />
     public IDisposable Subscribe(IObserver<T> observer)
     {
-        ObjectDisposedException.ThrowIf(_disposed, nameof(DisposableObservableWrapper<T>));
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         return _source.Subscribe(observer);
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_disposed)
-            return;
-
-        _disposed = true;
-            
-        // Dispose the additional resource when this wrapper is disposed
-        _additionalResource.Dispose();
-            
-        // If the source is also IDisposable, dispose it too
-        if (_source is IDisposable disposableSource)
-            disposableSource.Dispose();
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        try
+        {
+            _additionalResource.Dispose();
+        }
+        finally
+        {
+            if (_source is IDisposable sourceResource && !ReferenceEquals(sourceResource, _additionalResource))
+                sourceResource.Dispose();
+        }
     }
 }

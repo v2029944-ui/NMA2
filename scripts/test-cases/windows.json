@@ -689,7 +689,15 @@
     "NexusMods.UI.Tests.NavigationLifetimeTests.QueuedChangesCannotPopulateAReactivatedTable",
     "NexusMods.UI.Tests.NavigationLifetimeTests.ThePreviousWorkspaceMenuIsGoneOnTheFirstFrame",
     "NexusMods.UI.Tests.NavigationSnapshotTests.DiscoveryDoesNotShowTheEmptyStateWhileSearching",
-    "NexusMods.UI.Tests.NavigationSnapshotTests.VersionsWaitForTheCurrentReadAndIgnoreLateOrCancelledResults"
+    "NexusMods.UI.Tests.NavigationSnapshotTests.VersionsWaitForTheCurrentReadAndIgnoreLateOrCancelledResults",
+    "NexusMods.UI.Tests.ReadIndicatorTests.ErrorsReplaceProgressImmediatelyAndSurviveItsDeadline",
+    "NexusMods.UI.Tests.ReadIndicatorTests.OpeningDoesNotResizeTheListAndSlowReadsRemainCancellable",
+    "NexusMods.UI.Tests.ReadIndicatorTests.QuickReadsAndDetachedIndicatorsCannotPaintLater",
+    "NexusMods.UI.Tests.ReadIndicatorTests.ReturningBeforeAReadCompletesStartsAnIndependentRead",
+    "NexusMods.UI.Tests.StaleVersionActionTests.ReturningToVersionsDiscardsThePreviousActionButKeepsNewActions",
+    "NexusMods.UI.Tests.VersionReadLifetimeTests.ReturnDuringAccountRefreshReopensTheList",
+    "NexusMods.UI.Tests.VersionReadLifetimeTests.ReturnDuringQueueReloadDoesNotOpenAnOldReview",
+    "NexusMods.UI.Tests.VersionReadLifetimeTests.ReturnDuringQueueValidationIgnoresOldAccountErrors"
   ],
   "NexusMods.UI.Tests-NmaImport.trx": [
     "NexusMods.UI.Tests.ImportSearchTests.SearchUnderstandsMixedCaseComposedAndDecomposedText(culture: \"en-US\")",

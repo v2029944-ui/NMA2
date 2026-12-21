@@ -1,6 +1,7 @@
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Avalonia.ReactiveUI;
+using NexusMods.App.UI.Controls;
 using ReactiveUI;
 
 namespace NexusMods.App.UI.Pages.MyGames;
@@ -10,6 +11,7 @@ public partial class MyGamesView : ReactiveUserControl<IMyGamesViewModel>
     public MyGamesView()
     {
         InitializeComponent();
+        var discovery = new ReadIndicator(DiscoveryProgress);
 
         this.WhenActivated(d =>
             {
@@ -21,8 +23,8 @@ public partial class MyGamesView : ReactiveUserControl<IMyGamesViewModel>
                     .BindToView(this, view => view.SupportedGamesItemsControl.ItemsSource)
                     .DisposeWith(d);
 
-                this.WhenAnyValue(view => view.ViewModel!.SupportedGames.Count)
-                    .Subscribe(count => AllCurrentlySupportedGames.IsVisible = count > 0)
+                this.WhenAnyValue(view => view.ViewModel!.SupportedGames.Count, view => view.ViewModel!.IsDetecting)
+                    .Subscribe(state => AllCurrentlySupportedGames.IsVisible = state.Item1 > 0 && !state.Item2)
                     .DisposeWith(d);
 
                 this.WhenAnyValue(view => view.ViewModel!.DetectionStatus)
@@ -34,7 +36,7 @@ public partial class MyGamesView : ReactiveUserControl<IMyGamesViewModel>
                     .Subscribe(state =>
                     {
                         var (detecting, count) = state;
-                        DiscoveryProgress.IsVisible = detecting;
+                        discovery.Update(detecting);
                         DetectedGamesEmptyState.IsVisible = !detecting;
                         DetectedGamesEmptyState.IsActive = !detecting && count == 0;
                     })

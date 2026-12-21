@@ -39,7 +39,16 @@ public class LoadoutTreeDataGridAdapter :
 
     protected override IObservable<IChangeSet<CompositeItemModel<EntityId>, EntityId>> GetRootsObservable(bool viewHierarchical)
     {
-        return _loadoutDataProviders.Select(x => x.ObserveLoadoutItems(_loadoutFilter)).MergeChangeSets();
+        return ReadSnapshot(snapshot =>
+            {
+                var filter = new LoadoutFilter
+                {
+                    LoadoutId = _loadoutFilter.LoadoutId,
+                    CollectionGroupId = _loadoutFilter.CollectionGroupId,
+                    Snapshot = snapshot,
+                };
+                return _loadoutDataProviders.Select(provider => provider.ObserveLoadoutItems(filter)).ToArray().MergeChangeSets();
+            });
     }
 
     protected override void BindRowCommands(CompositeItemModel<EntityId> model)

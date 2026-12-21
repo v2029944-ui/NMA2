@@ -24,6 +24,10 @@ public partial class CollectionLoadoutView : ReactiveUserControl<ICollectionLoad
         {
             this.OneWayBind(ViewModel, vm => vm.Adapter.Source.Value, view => view.TreeDataGrid.Source)
                 .AddTo(disposables);
+            this.WhenAnyValue(view => view.ViewModel!.Adapter.HasSnapshot.Value, view => view.ViewModel!.Adapter.ReadFailed.Value)
+                .Subscribe(state => ReadingFiles.Update(state, TreeDataGrid, RequiredDownloadsCount, NumDownloads))
+                .AddTo(disposables);
+
             this.OneWayBind(ViewModel, vm => vm.Name, view => view.CollectionName.Text)
                 .AddTo(disposables);
             this.OneWayBind(ViewModel, vm => vm.InstalledModsCount, view => view.NumDownloads.Text, v => string.Format(UiText.ModCount, v))
@@ -32,7 +36,7 @@ public partial class CollectionLoadoutView : ReactiveUserControl<ICollectionLoad
                 .AddTo(disposables);
             this.OneWayBind(ViewModel, vm => vm.TileImage, view => view.CollectionImage.Source)
                 .AddTo(disposables);
-            
+
             this.WhenAnyValue(view => view.ViewModel!.TileImage)
                 .Subscribe(image =>
                 {
@@ -40,7 +44,7 @@ public partial class CollectionLoadoutView : ReactiveUserControl<ICollectionLoad
                     CollectionImage.Source = image;
                 })
                 .DisposeWith(disposables);
-            
+
             this.OneWayBind(ViewModel, vm => vm.EndorsementCount, view => view.Endorsements.Text,
                     v => Convert.ToInt32(v).ToMetric(null, 1)
                 )
@@ -56,7 +60,7 @@ public partial class CollectionLoadoutView : ReactiveUserControl<ICollectionLoad
 
             this.OneWayBind(ViewModel, vm => vm.OverallRating, view => view.OverallRating.Text, p => p.Value.ToString("P0"))
                 .DisposeWith(disposables);
-            
+
             this.OneWayBind(ViewModel, vm => vm.AuthorAvatar, view => view.AuthorAvatar.Source)
                 .AddTo(disposables);
             this.OneWayBind(ViewModel, vm => vm.RevisionNumber, view => view.Revision.Text, revision => string.Format(UiText.Revision, revision))
@@ -73,7 +77,7 @@ public partial class CollectionLoadoutView : ReactiveUserControl<ICollectionLoad
                 .AddTo(disposables);
 
 
-            
+
             this.OneWayBind(ViewModel, vm => vm.IsLocalCollection, view => view.NexusModsLogo.IsVisible, static b => !b)
                 .AddTo(disposables);
             this.OneWayBind(ViewModel, vm => vm.IsReadOnly, view => view.ReadOnlyPillStack.IsVisible)
@@ -87,7 +91,7 @@ public partial class CollectionLoadoutView : ReactiveUserControl<ICollectionLoad
                     }
                 )
                 .DisposeWith(disposables);
-            
+
             this.WhenAnyValue(view => view.ViewModel!.OverallRating)
                 .Select(rating =>
                 {
@@ -106,10 +110,10 @@ public partial class CollectionLoadoutView : ReactiveUserControl<ICollectionLoad
                     }
                 )
                 .DisposeWith(disposables);
-            
+
             this.WhenAnyValue(view => view.ViewModel!.BackgroundImage)
                 .WhereNotNull()
-                .SubscribeWithErrorLogging(image => HeaderBorderBackground.Background = new ImageBrush { Source = image, Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top})
+                .SubscribeWithErrorLogging(image => HeaderBorderBackground.Background = new ImageBrush { Source = image, Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top })
                 .DisposeWith(disposables);
         });
     }

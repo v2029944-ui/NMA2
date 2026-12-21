@@ -28,5 +28,8 @@
         </Border>
 
         <reactiveUi:ViewModelViewHost Grid.Row="1" x:Name="TreeViewHost" />
+        <ProgressBar x:Name="ReadingFiles" Grid.Row="1" VerticalAlignment="Top" Height="2"
+                     IsIndeterminate="True" IsHitTestVisible="False" IsVisible="False"
+                     AutomationProperties.Name="{x:Static loc:UiText.Processing}" />
     </Grid>
 </reactiveUi:ReactiveUserControl>

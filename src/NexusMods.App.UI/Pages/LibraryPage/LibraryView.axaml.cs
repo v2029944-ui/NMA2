@@ -15,8 +15,8 @@ public partial class LibraryView : ReactiveUserControl<ILibraryViewModel>
 
     static LibraryView()
     {
-        // Allo focus on the LibraryView for keyboard shortcuts purposes
-        FocusableProperty.OverrideDefaultValue(typeof(LibraryView), true); 
+        // Allow focus for keyboard shortcuts.
+        FocusableProperty.OverrideDefaultValue<LibraryView>(true);
     }
 
     public LibraryView()
@@ -27,8 +27,7 @@ public partial class LibraryView : ReactiveUserControl<ILibraryViewModel>
 
         this.WhenActivated(disposables =>
             {
-                // initially hidden
-                ContextControlGroup.IsVisible = true;
+                ContextControlGroup.IsVisible = false;
 
                 var storageProvider = TopLevel.GetTopLevel(this)?.StorageProvider;
                 if (storageProvider is not null)
@@ -100,7 +99,11 @@ public partial class LibraryView : ReactiveUserControl<ILibraryViewModel>
                 this.OneWayBind(ViewModel, vm => vm.Adapter.Source.Value, view => view.TreeDataGridLibrary.Source)
                     .AddTo(disposables);
 
-                this.OneWayBind(ViewModel, vm => vm.Adapter.IsSourceEmpty.Value, view => view.EmptyState.IsActive)
+                this.WhenAnyValue(view => view.ViewModel!.Adapter.HasSnapshot.Value, view => view.ViewModel!.Adapter.ReadFailed.Value)
+                    .Subscribe(state => ReadingFiles.Update(state, TreeDataGridLibrary, TextNumMods))
+                    .AddTo(disposables);
+
+                this.OneWayBind(ViewModel, vm => vm.Adapter.ShowEmptyState.Value, view => view.EmptyState.IsActive)
                     .AddTo(disposables);
 
                 this.OneWayBind(ViewModel, vm => vm.EmptyLibrarySubtitleText, view => view.EmptyLibraryTextBlock.Text)
@@ -112,7 +115,8 @@ public partial class LibraryView : ReactiveUserControl<ILibraryViewModel>
                 this.BindCommand(ViewModel, vm => vm.UpdateAllCommand, view => view.UpdateAllButton)
                     .AddTo(disposables);
 
-                this.OneWayBind(ViewModel, vm => vm.HasMultipleUpdates, view => view.UpdateAllButton.IsVisible)
+                this.WhenAnyValue(view => view.ViewModel!.HasMultipleUpdates, view => view.ViewModel!.Adapter.HasSnapshot.Value)
+                    .Subscribe(state => UpdateAllButton.IsVisible = state.Item1 && state.Item2)
                     .AddTo(disposables);
 
                 this.WhenAnyValue(view => view.ViewModel!.InstallationTargets.Count)

@@ -31,6 +31,7 @@ internal class ManuallyCreatedArchiveDataProvider : ILibraryDataProvider, ILoado
     {
         return ManuallyCreatedArchive
             .ObserveAll(_connection)
+            .TrackSnapshot(libraryFilter.Snapshot)
             .Transform(archive => ToLibraryItemModel(libraryFilter, archive));
     }
 
@@ -95,8 +96,10 @@ internal class ManuallyCreatedArchiveDataProvider : ILibraryDataProvider, ILoado
     {
         return ManuallyCreatedArchive
             .ObserveAll(_connection)
+            .TrackSnapshot(loadoutFilter.Snapshot)
             .FilterOnObservable((_, entityId) => _connection
                 .ObserveDatoms(LibraryLinkedLoadoutItem.LibraryItemId, entityId)
+                .TrackSnapshot(loadoutFilter.Snapshot)
                 .AsEntityIds()
                 .FilterInStaticLoadout(_connection, loadoutFilter)
                 .IsNotEmpty()

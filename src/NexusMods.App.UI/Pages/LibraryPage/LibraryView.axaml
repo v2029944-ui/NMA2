@@ -39,7 +39,7 @@
                     <StackPanel>
                         <TextBlock Text="{x:Static loc:UiText.Mods}" />
                         <Border>
-                            <TextBlock x:Name="TextNumMods" Text="123" />
+                            <TextBlock x:Name="TextNumMods" />
                         </Border>
                     </StackPanel>
                 </TabItem.Header>
@@ -59,7 +59,7 @@
                         </ItemsControl>
 
                         <!-- selection related button group -->
-                        <ItemsControl x:Name="ContextControlGroup">
+                        <ItemsControl x:Name="ContextControlGroup" IsVisible="False">
 
                             <controls:StandardButton x:Name="DeselectItemsButton"
                                                      Type="Tertiary"
@@ -146,7 +146,7 @@
                                     </MenuFlyout>
                                 </controls:StandardButton.Flyout>
                             </controls:StandardButton>
-                            <controls:StandardButton x:Name="UpdateAllButton"
+                            <controls:StandardButton x:Name="UpdateAllButton" IsVisible="False"
                                                      Text="{x:Static resources:Language.FileOriginPage_UpdateAll}"
                                                      ShowIcon="Left"
                                                      Size="Toolbar"
@@ -189,6 +189,7 @@
                             </TreeDataGrid.Styles>
                         </TreeDataGrid>
                     </controls:EmptyState>
+                    <controls:GridReadStatus x:Name="ReadingFiles" Grid.Row="1" />
                 </Grid>
             </TabItem>
             <TabItem x:Name="CollectionsTabItem">
@@ -196,7 +197,7 @@
                     <StackPanel>
                         <TextBlock Text="{x:Static loc:UiText.Collections}" />
                         <Border>
-                            <TextBlock x:Name="TextNumCollections" Text="123" />
+                            <TextBlock x:Name="TextNumCollections" />
                         </Border>
                     </StackPanel>
                 </TabItem.Header>

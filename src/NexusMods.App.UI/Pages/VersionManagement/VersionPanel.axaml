@@ -39,7 +39,7 @@
                     </StackPanel>
                 </Button>
             </Grid>
-            <Grid Grid.Row="1" Margin="0,14,0,13" ColumnDefinitions="*,Auto">
+            <Grid x:Name="VersionSummary" Grid.Row="1" IsVisible="False" Margin="0,14,0,13" ColumnDefinitions="*,Auto">
                 <StackPanel x:Name="VersionFilters" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
                     <Button x:Name="VAll" Tag="all" Classes="filter active" Click="SetVersionFilter"/>
                     <Button x:Name="VUpdates" Tag="updates" Classes="filter" Click="SetVersionFilter"/>
@@ -70,7 +70,7 @@
                     </Button>
                 </StackPanel>
             </Grid>
-            <Border Grid.Row="2" Classes="card" ClipToBounds="True">
+            <Border x:Name="VersionResults" Grid.Row="2" IsVisible="False" Classes="card" ClipToBounds="True">
                 <Grid RowDefinitions="Auto,*">
                     <Border Background="#21222D" Padding="15,11,17,10" x:Name="VersionHeaders" CornerRadius="13,13,0,0">
                         <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,35">

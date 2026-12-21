@@ -30,17 +30,20 @@ public class BundledDataProvider : ILoadoutDataProvider
     private IObservable<IChangeSet<Datom, EntityId>> FilterLoadoutItems(LoadoutFilter loadoutFilter)
     {
         return _connection.ObserveDatoms(NexusCollectionBundledLoadoutGroup.PrimaryAttribute)
+            .TrackSnapshot(loadoutFilter.Snapshot)
             .AsEntityIds()
             .FilterInStaticLoadout(_connection, loadoutFilter);
     }
 
     public IObservable<IChangeSet<CompositeItemModel<EntityId>, EntityId>> ObserveLoadoutItems(LoadoutFilter loadoutFilter)
     {
+        ArgumentNullException.ThrowIfNull(loadoutFilter);
+        var items = FilterLoadoutItems(loadoutFilter);
         return Observable.Defer(() =>
         {
             // The singleton provider must not retain an archive or a DB snapshot after the list closes.
             var manifests = new Dictionary<EntityId, IObservable<CollectionRoot>>();
-            return FilterLoadoutItems(loadoutFilter)
+            return items
                 .TransformImmutable(datom => NexusCollectionBundledLoadoutGroup.Load(_connection.Db, datom.E))
                 .Transform(item =>
                 {

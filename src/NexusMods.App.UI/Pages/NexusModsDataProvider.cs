@@ -77,11 +77,13 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
     {
         return NexusModsModPageMetadata
             .ObserveAll(_connection)
+            .TrackSnapshot(libraryFilter.Snapshot)
             // only show mod pages for the currently selected game
             .FilterImmutable(modPage => modPage.Uid.GameId == libraryFilter.Game.NexusModsGameId)
             // only show mod pages that have library files
             .FilterOnObservable(modPage => _connection
                 .ObserveDatoms(NexusModsLibraryItem.ModPageMetadata, modPage)
+                .TrackSnapshot(libraryFilter.Snapshot)
                 .IsNotEmpty()
             );
     }
@@ -354,10 +356,13 @@ public class NexusModsDataProvider : ILibraryDataProvider, ILoadoutDataProvider
     {
         return NexusModsModPageMetadata
             .ObserveAll(_connection)
+            .TrackSnapshot(loadoutFilter.Snapshot)
             .FilterOnObservable((_, modPageEntityId) => _connection
                 .ObserveDatoms(NexusModsLibraryItem.ModPageMetadataId, modPageEntityId)
+                .TrackSnapshot(loadoutFilter.Snapshot)
                 .FilterOnObservable((d, _) => _connection
                     .ObserveDatoms(LibraryLinkedLoadoutItem.LibraryItemId, d.E)
+                    .TrackSnapshot(loadoutFilter.Snapshot)
                     .AsEntityIds()
                     .FilterInStaticLoadout(_connection, loadoutFilter)
                     .IsNotEmpty())

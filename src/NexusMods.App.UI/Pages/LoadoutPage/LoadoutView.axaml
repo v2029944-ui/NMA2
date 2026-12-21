@@ -218,7 +218,7 @@
                         </ItemsControl>
 
                         <!-- selection related button group -->
-                        <ItemsControl x:Name="ContextControlGroup">
+                        <ItemsControl x:Name="ContextControlGroup" IsVisible="False">
 
                             <controls:StandardButton x:Name="DeselectItemsButton"
                                                      Type="Tertiary"
@@ -284,6 +284,7 @@
                             </TreeDataGrid.Styles>
                         </TreeDataGrid>
                     </controls:EmptyState>
+                    <controls:GridReadStatus x:Name="ReadingFiles" Grid.Row="2" />
                 </Grid>
             </TabItem>
 

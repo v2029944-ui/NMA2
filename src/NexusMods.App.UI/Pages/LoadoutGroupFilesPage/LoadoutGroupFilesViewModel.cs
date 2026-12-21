@@ -29,13 +29,17 @@ namespace NexusMods.App.UI.Pages.LoadoutGroupFilesPage;
 [UsedImplicitly]
 public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewModel>, ILoadoutGroupFilesViewModel
 {
+    private static readonly Action<ILogger, GamePath, string, Exception?> LogMissingFiles =
+        LoggerMessage.Define<GamePath, string>(LogLevel.Error, new EventId(0),
+            "Unable to find Loadout files with path `{Path}` in groups: {Groups}");
+
     // IViewLoadoutGroupFilesViewModel
     [Reactive] public LoadoutGroupFilesPageContext? Context { get; set; }
     [Reactive] public ReactiveCommand<NavigationInformation> OpenEditorCommand { get; [UsedImplicitly] set; } = null!;
     [Reactive] public ReactiveCommand<Unit> RemoveCommand { get; [UsedImplicitly] set; } = null!;
     [Reactive] public CompositeItemModel<GamePath>? SelectedItem { get; set; }
     [Reactive] public ViewLoadoutGroupFilesTreeDataGridAdapter? FileTreeAdapter { get; set; }
-    
+
     public LoadoutGroupFilesViewModel(
         ILogger<LoadoutGroupFilesViewModel> logger,
         IWindowManager windowManager,
@@ -52,7 +56,7 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
             // ViewModel is dynamically changed. Since the adapter may hold a lot of memory (a whole file tree that beams events),
             // immediate disposal is preferable for saving CPU cycles and memory.
             SerialDisposable treeDataGridAdapterDisposable = new();
-            
+
             OpenEditorCommand = this.ObservePropertyChanged(vm => vm.SelectedItem)
                 .Select((this, connection), static (item, state) =>
                 {
@@ -63,7 +67,7 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
                     var gamePath = item.Key;
                     var itemWithPath = LoadoutItemGroupHelpers.FindMatchingFile
                         (state.connection, state.Item1.Context!.GroupIds, gamePath, false);
-                    
+
                     // Don't open the editor if no file is found (it's a directory),
                     // or if it is not a LoadoutFile (it's a DeletedFile).
                     return itemWithPath.HasValue && itemWithPath.Value.IsLoadoutFile();
@@ -75,7 +79,7 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
                 var gamePath = SelectedItem!.Key;
                 var itemWithPath = LoadoutItemGroupHelpers.FindMatchingFile(connection, Context!.GroupIds, gamePath);
 
-                if (!itemWithPath.HasValue || !itemWithPath.Value.TryGetAsLoadoutFile(out var loadoutItem)) 
+                if (!itemWithPath.HasValue || !itemWithPath.Value.TryGetAsLoadoutFile(out var loadoutItem))
                     return;
 
                 var pageData = new PageData
@@ -99,7 +103,7 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
 
             var writeableContextObservable = this.ObservePropertyChanged(vm => vm.Context).Select(context => context is { IsReadOnly: false });
             var hasSelectionObservable = this.ObservePropertyChanged(vm => vm.SelectedItem).Select(item => item is not null);
-            
+
             // ReSharper disable once InvokeAsExtensionMethod
             RemoveCommand = Observable.CombineLatest(
                     writeableContextObservable, hasSelectionObservable,
@@ -108,19 +112,18 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
                 .ToReactiveCommand<Unit>(async (_, _) =>
                     {
                         var gamePath = SelectedItem!.Key;
-                        
+
                         // Unselect last item.
                         SelectedItem = null;
-                        
+
                         var result = await LoadoutItemGroupHelpers.RemoveFileOrFolder(connection, Context!.GroupIds, gamePath, requireAllGroups: false);
                         if (result == LoadoutItemGroupHelpers.GroupOperationStatus.NoItemsDeleted)
-                            logger.LogError("Unable to find Loadout files with path `{Path}` in groups: {Groups}", 
-                                gamePath, string.Join(", ", Context!.GroupIds));
+                            LogMissingFiles(logger, gamePath, string.Join(", ", Context!.GroupIds), null);
 
                     }
                 )
                 .DisposeWith(disposables);
-            
+
             // Set the title based on the first valid group
             this.ObservePropertyChanged(vm => vm.Context)
                 .WhereNotNull()
@@ -151,11 +154,11 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
                             )
                             .AddTo(compositeDisposable);
                         FileTreeAdapter.AddTo(compositeDisposable); // cleanup self.
-                        
+
                         // Update the selection subscription
                         // Note: This auto disposes last.
                         treeDataGridAdapterDisposable.Disposable = compositeDisposable;
-            
+
                         // Initial update
                         SelectedItem = FileTreeAdapter.SelectedModels.FirstOrDefault();
                     }
@@ -166,27 +169,27 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
             treeDataGridAdapterDisposable.DisposeWith(disposables);
         });
     }
-    
+
     /// <summary>
     /// Returns the appropriate LoadoutItemGroup of files if the selection contains a LoadoutItemGroup containing files,
     /// if the selection contains multiple LoadoutItemGroups of files, returns None.
     /// If the group is completely empty, then it is assumed to be an empty mod and it is returned.
     /// </summary>
     internal static Optional<LoadoutItemGroup.ReadOnly> GetViewModFilesLoadoutItemGroup(
-        IReadOnlyCollection<LoadoutItemId> loadoutItemIds, 
+        IReadOnlyCollection<LoadoutItemId> loadoutItemIds,
         IConnection connection)
     {
         var db = connection.Db;
         // Only allow when selecting a single item, or an item with a single child
         if (loadoutItemIds.Count != 1) return Optional<LoadoutItemGroup.ReadOnly>.None;
         var currentGroupId = loadoutItemIds.First();
-        
+
         var groupDatoms = db.Datoms(LoadoutItemGroup.Group, Null.Instance);
 
         while (true)
         {
             var childDatoms = db.Datoms(LoadoutItem.ParentId, currentGroupId);
-            
+
             // If no children, assume it's an empty mod and return the group
             if (childDatoms.Count == 0) return LoadoutItemGroup.Load(db, currentGroupId);
 
@@ -195,18 +198,18 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
             // We have no child groups, check if children are files
             if (childGroups.Count == 0)
             {
-                return LoadoutItemWithTargetPath.TryGet(db, childDatoms[0].E, out _) 
+                return LoadoutItemWithTargetPath.TryGet(db, childDatoms[0].E, out _)
                     ? LoadoutItemGroup.Load(db, currentGroupId)
                     : Optional<LoadoutItemGroup.ReadOnly>.None;
             }
-            
+
             // Single child group, check if that group is valid
             if (childGroups.Count == 1)
             {
                 currentGroupId = childGroups.First();
                 continue;
             }
-        
+
             // We have multiple child groups, return None
             if (childGroups.Count > 1) return Optional<LoadoutItemGroup.ReadOnly>.None;
         }
@@ -219,8 +222,9 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
 public class ViewLoadoutGroupFilesTreeDataGridAdapter(IServiceProvider serviceProvider, ModFilesFilter filesFilter) : TreeDataGridAdapter<CompositeItemModel<GamePath>, GamePath>(serviceProvider)
 {
     private readonly LoadoutGroupFilesProvider _loadoutGroupFilesProvider = new(serviceProvider);
-    
-    protected override IObservable<IChangeSet<CompositeItemModel<GamePath>, GamePath>> GetRootsObservable(bool viewHierarchical) => _loadoutGroupFilesProvider.ObserveModFiles(filesFilter, useFullFilePaths: !viewHierarchical);
+
+    protected override IObservable<IChangeSet<CompositeItemModel<GamePath>, GamePath>> GetRootsObservable(bool viewHierarchical) =>
+        ReadSnapshot(snapshot => _loadoutGroupFilesProvider.ObserveModFiles(filesFilter, useFullFilePaths: !viewHierarchical, snapshot));
 
     protected override IColumn<CompositeItemModel<GamePath>>[] CreateColumns(bool viewHierarchical)
     {

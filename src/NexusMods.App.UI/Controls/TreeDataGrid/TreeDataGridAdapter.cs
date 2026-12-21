@@ -34,9 +34,13 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
     public Subject<(TModel[] sourceModels, TModel target, Optional<TModel> nextTarget, Optional<TModel> prevTarget, TreeDataGridRowDragEventArgs e)> RowDropSubject { get; } = new();
 
     private TreeDataGridRowSelectionModel<TModel>? _selectionModel;
+    private IChangeSet<TModel, TKey>? _snapshotEnd;
     public BindableReactiveProperty<ITreeDataGridSource<TModel>> Source { get; } = new();
     public BindableReactiveProperty<bool> ViewHierarchical { get; } = new(value: true);
     public BindableReactiveProperty<bool> IsSourceEmpty { get; } = new(value: true);
+    internal BindableReactiveProperty<bool> HasSnapshot { get; } = new(value: false);
+    internal BindableReactiveProperty<bool> ReadFailed { get; } = new(value: false);
+    internal BindableReactiveProperty<bool> ShowEmptyState { get; } = new(value: false);
     public BindableReactiveProperty<int> SourceCount { get; } = new(value: 0);
     public BindableReactiveProperty<IComparer<TModel>?> CustomSortComparer { get; } = new(value: null);
     public ObservableHashSet<TModel> SelectedModels { get; private set; } = [];
@@ -76,7 +80,7 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
             .Subscribe(this, static (count, self) =>
             {
                 self.SourceCount.Value = count;
-                self.IsSourceEmpty.Value = count == 0;
+                self.IsSourceEmpty.Value = self._snapshotEnd is not null || count == 0;
             }).AddTo(disposables);
 
         ModelActivationSubject.Subscribe(this, static (input, self) =>
@@ -88,7 +92,7 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
             .Select((Grid: this, Scheduler: scheduler), static (hierarchical, state) => state.Grid
                 .GetRootsObservable(hierarchical)
                 .ObserveOn(state.Scheduler)
-                .Do(state.Grid.ApplyRootChanges)
+                .Do(state.Grid.ApplyRootChanges, _ => state.Grid.ReportReadFailure())
                 .DisposeMany()
                 .ToObservable()
                 .Select(hierarchical, static (_, mode) => mode))
@@ -133,10 +137,26 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
         }
     }
 
+    // The original error still travels through the subscription to the error
+    // handler. Do not leave an in-progress indicator or actionable partial rows.
+    private void ReportReadFailure()
+    {
+        ClearRoots();
+        ReadFailed.Value = true;
+    }
+
     private void ClearRoots()
     {
+        ReadFailed.Value = false;
+        _snapshotEnd = null;
+        HasSnapshot.Value = false;
+        ShowEmptyState.Value = false;
+        _selectionModel?.Clear();
+        SelectedModels.Clear();
         foreach (var root in Roots) root.Dispose();
         Roots.Clear();
+        SourceCount.Value = 0;
+        IsSourceEmpty.Value = true;
     }
 
     private void ResetSource(bool hierarchical)
@@ -171,6 +191,15 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
         Source.Value = source;
     }
 
+    // Producers with multiple asynchronous inputs opt in. The empty batch belongs
+    // to this read only. Ordinary empty batches must not reveal partial counts.
+    private protected IObservable<IChangeSet<TModel, TKey>> ReadSnapshot(
+        Func<GridSources, IObservable<IChangeSet<TModel, TKey>>> create)
+    {
+        _snapshotEnd = new ChangeSet<TModel, TKey>();
+        return GridSources.Observe(create, _snapshotEnd);
+    }
+
     private void ApplyRootChanges(IChangeSet<TModel, TKey> changes)
     {
         // Components must have their initial values before rows become visible.
@@ -191,14 +220,19 @@ public abstract class TreeDataGridAdapter<TModel, TKey> : ReactiveR3Object, ISea
         else
             Roots.ApplyChanges(changes);
 
-        if (CustomSortComparer.Value is { } comparer) Roots.Sort(comparer);
+        if (CustomSortComparer.Value is { } comparer && changes.Count > 0) Roots.Sort(comparer);
+        if (_snapshotEnd is not null && !ReferenceEquals(changes, _snapshotEnd)) return;
+        _snapshotEnd = null;
+        IsSourceEmpty.Value = Roots.Count == 0;
+        ShowEmptyState.Value = Roots.Count == 0;
+        HasSnapshot.Value = true;
     }
 
     public void ClearSelection() => _selectionModel?.Clear();
 
     public void SelectAll()
     {
-        if (_selectionModel is null) return;
+        if (_selectionModel is null || _snapshotEnd is not null) return;
 
         _selectionModel.BeginBatchUpdate();
         using (Disposable.Create(() => _selectionModel.EndBatchUpdate()))

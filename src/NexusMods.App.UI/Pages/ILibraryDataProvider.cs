@@ -32,8 +32,6 @@ public interface ILibraryDataProvider
     LibraryFile.ReadOnly[] GetAllFiles(GameId gameId, IDb? db = null);
 }
 
-public record LibraryFilter(LoadoutId LoadoutId, IGameData Game);
-
 public static class LibraryDataProviderHelper
 {
     public static IObservable<int> CountAllLibraryItems(IServiceProvider serviceProvider, LoadoutId loadoutId)
@@ -93,10 +91,10 @@ public static class LibraryDataProviderHelper
         CompositeItemModel<EntityId> itemModel,
         IObservable<IChangeSet<LoadoutItem.ReadOnly, EntityId>> linkedLoadoutItemsObservable)
     {
-        AddRelatedCollectionsComponent(itemModel, linkedLoadoutItemsObservable, 
+        AddRelatedCollectionsComponent(itemModel, linkedLoadoutItemsObservable,
             System.Reactive.Linq.Observable.Return(ChangeSet<CollectionMetadata.ReadOnly, EntityId>.Empty));
     }
-    
+
     public static void AddRelatedCollectionsComponent(
         CompositeItemModel<EntityId> itemModel,
         IObservable<IChangeSet<LoadoutItem.ReadOnly, EntityId>> linkedLoadoutItemsObservable,
@@ -108,7 +106,7 @@ public static class LibraryDataProviderHelper
             .SortBy(static name => name)
             .RemoveKey()
             .StartWithEmpty();
-        
+
         var installedCollectionsObservable = linkedLoadoutItemsObservable
             .Transform(item => item.Parent.AsLoadoutItem())
             .ChangeKey(coll => coll.Id)
@@ -122,7 +120,7 @@ public static class LibraryDataProviderHelper
         var filteredDownloadedCollectionsObservable = downloadedNamesObservable.Except(installedCollectionsObservable);
 
         var hasCollectionsObservable = installedCollectionsObservable.IsEmpty()
-            .CombineLatest(filteredDownloadedCollectionsObservable.IsEmpty(), 
+            .CombineLatest(filteredDownloadedCollectionsObservable.IsEmpty(),
                 (installedIsEmpty, relatedIsEmpty) => !installedIsEmpty || !relatedIsEmpty)
             .DistinctUntilChanged()
             .ToObservable();
@@ -175,7 +173,7 @@ public static class LibraryDataProviderHelper
     {
         itemModel.Add(LibraryColumns.Actions.ViewModPageComponentKey, new SharedComponents.ViewModPageAction(isEnabled));
     }
-    
+
     public static void AddDeleteItemActionComponent(
         CompositeItemModel<EntityId> itemModel,
         bool isEnabled = true)
@@ -191,7 +189,7 @@ public static class LibraryDataProviderHelper
         // Default the observables to simple static values for now
         var isHiddenObservable = R3.Observable.Return(false);
         var itemCountObservable = R3.Observable.Return(1);
-        
+
         itemModel.Add(LibraryColumns.Actions.HideUpdatesComponentKey, new LibraryComponents.HideUpdatesAction(isHiddenObservable, itemCountObservable, Observable.Return(isEnabled), Observable.Return(isVisible)));
     }
 
@@ -208,7 +206,7 @@ public static class LibraryDataProviderHelper
         // The reason we use the unfiltered observable is that we also need to capture
         // cases where *there are no updates*; so we can appropriately disable the button.
         // With a filtered view we *can't do that*, because we may not be seeing updates
-        
+
         // The 'newest' in this context is unfiltered, and is the target we would update to,
         // so this is the correct file to check.
         var isHiddenObservable = unfilteredFileUpdateObservable
@@ -218,15 +216,15 @@ public static class LibraryDataProviderHelper
             {
                 if (!optional.HasValue)
                     return false;
-                    
+
                 // Check if all newer files are hidden to determine if this update is hidden.
                 return optional.Value.NewerFiles.All(x => filterService.IsFileHidden(x.Uid));
             })
             .ToObservable();
-        
+
         // For individual files: count is always 1
         var itemCountObservable = Observable.Return(1);
-        
+
         // Disable the button if there are no newer files (when unfiltered).
         // This means there are no updates, so show/hide is meaningless.
         var isEnabledObservable = unfilteredFileUpdateObservable
@@ -254,7 +252,7 @@ public static class LibraryDataProviderHelper
         // In addition, we must also be able to capture cases where *all* updates are hidden,
         // not just where they are visible, so we can show proper counters in the UI, as per
         // the design spec. Therefore, we must do the filtering ourselves 😉
-        
+
         // Trigger refresh either if mods on page change, or filter is updated.
         var currentDetails = unfilteredUpdatedOnModPage
             .CombineLatest(modUpdateFilterService.FilterTrigger.StartWith(System.Reactive.Unit.Default), (files, _) => files)
@@ -262,7 +260,7 @@ public static class LibraryDataProviderHelper
             {
                 if (!files.HasValue)
                     return new FileUpdateDetails(0, 0);
-                
+
                 var numHidden = 0;
                 var numShown = 0;
                 foreach (var updateOnPage in files.Value.FileMappings)
@@ -283,17 +281,17 @@ public static class LibraryDataProviderHelper
         // When selected, this will set all children to show updates.'
         var isHiddenObservable = currentDetails.Select(details => details.NumUpdatesHidden > 0)
             .ToObservable();
-        
+
         // Always show the number of files under the 'Mod Page' item, as this is the number of items
         // affected by the 'Show updates' action.
         var itemCountObservable = currentDetails.Select(details => details.NumUpdatesHidden > 0 ? details.NumUpdatesHidden : details.NumUpdatesShown)
             .ToObservable();
-        
+
         // ReSharper disable once MergeIntoPattern
         var isEnabledObservable = unfilteredUpdatedOnModPage
             .Select(optional => optional.HasValue && optional.Value.HasAnyUpdates)
             .ToObservable();
-        
+
         itemModel.Add(LibraryColumns.Actions.HideUpdatesComponentKey, new LibraryComponents.HideUpdatesAction(isHiddenObservable, itemCountObservable, isEnabledObservable, isVisibleObservable));
     }
 }

@@ -6,6 +6,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Windows;
 using NexusMods.App.UI.Workbench;
 using NexusMods.Features.Updates;
@@ -20,6 +21,8 @@ public partial class ModToolsView : UserControl
 {
     private ToolPanel? _panel;
     private bool _refreshingProfiles;
+    private readonly ReadIndicator _busyIndicator;
+    private bool _opening;
     private ModTool _tab;
     private CancellationTokenSource? _cancellation;
     internal ModToolsSession Session { get; private set; } = null!;
@@ -42,6 +45,12 @@ public partial class ModToolsView : UserControl
     public ModToolsView()
     {
         InitializeComponent();
+        _busyIndicator = new ReadIndicator(BusyPanel, visible =>
+        {
+            BusyPanel.IsHitTestVisible = visible;
+            if (_opening) CancelButton.IsVisible = visible;
+            Classes.Set("opening", _opening && !visible);
+        });
         AddHandler(DragDrop.DragOverEvent, DragOver);
         AddHandler(DragDrop.DropEvent, Dropped);
         SizeChanged += (_, _) => AdjustHeight();
@@ -49,6 +58,14 @@ public partial class ModToolsView : UserControl
 
     internal void Leave(bool closing = false)
     {
+        // A cached tab can be entered again before a list, detail or queue read exits.
+        // These reads check cancellation before publishing. Writes keep their owner.
+        if (Busy == Operation.ReadVersions)
+        {
+            var previous = _cancellation;
+            FinishOperation();
+            previous?.Cancel();
+        }
         if (closing && _panel is IDisposable lifetime) lifetime.Dispose();
         else _panel?.Leave();
         if (ConfirmPanel.IsVisible) CloseConfirmation();
@@ -158,7 +175,9 @@ public partial class ModToolsView : UserControl
         ProfilePicker.IsVisible = profiles && !PinnedProfile.HasValue && Selected != null;
         AddGameButton.IsVisible = profiles && Selected == null && _panel is not ArchivePanel { HasQueue: true };
         ProfilePicker.IsEnabled = AddGameButton.IsEnabled = idle;
-        BusyPanel.IsVisible = !idle;
+        // During the initial read there are no results to cover. Keep the page at its final height.
+        Grid.SetRow(BusyPanel, _opening ? 1 : 2);
+        _busyIndicator.Update(!idle, _opening && CancelButton.IsEnabled);
         _panel.UpdateState(idle);
         AdjustHeight();
     }
@@ -204,11 +223,21 @@ public partial class ModToolsView : UserControl
         AdjustHeight();
     }
 
-    internal async Task RunAsync(Operation operation, string status, Func<CancellationToken, Task> action)
+    private void FinishOperation()
+    {
+        BusyProgress.IsIndeterminate = false;
+        Busy = Operation.None;
+        _cancellation = null;
+        _opening = false;
+        UpdateControls();
+    }
+
+    internal async Task RunAsync(Operation operation, string status, Func<CancellationToken, Task> action, bool opening = false)
     {
         if (Busy != Operation.None) return;
         using var cancel = new CancellationTokenSource();
         Busy = operation;
+        _opening = opening && operation == Operation.ReadVersions;
         _cancellation = cancel;
         BusyText.Text = status;
         BusyProgress.IsIndeterminate = true;
@@ -222,7 +251,7 @@ public partial class ModToolsView : UserControl
         }
         catch (OperationCanceledException)
         {
-            Notify(operation == Operation.Import ? UiText.StoppedImport : UiText.Cancelled);
+            if (_cancellation == cancel) Notify(operation == Operation.Import ? UiText.StoppedImport : UiText.Cancelled);
         }
         catch (Exception ex) when (SupportDialog.CanReport(ex))
         {
@@ -237,17 +266,18 @@ public partial class ModToolsView : UserControl
                 Operation.Versions or Operation.ReadVersions => UiText.VLoadFail,
                 _ => UiText.SessionFailed,
             };
-            Failure(ex, message);
+            if (_cancellation == cancel) Failure(ex, message);
+            else LogToolFailure(Log, ex, operation);
         }
         finally
         {
-            if (IsMutating && operation != Operation.Versions) RefreshProfiles(Selected?.Id);
-            BusyProgress.IsIndeterminate = false;
-            Busy = Operation.None;
-            _cancellation = null;
-            UpdateControls();
-            Session.RequestCheck();
-            if (Parent == null) Session.Release(this);
+            if (_cancellation == cancel)
+            {
+                if (IsMutating && operation != Operation.Versions) RefreshProfiles(Selected?.Id);
+                FinishOperation();
+                Session.RequestCheck();
+                if (Parent == null) Session.Release(this);
+            }
         }
     }
 
@@ -259,6 +289,7 @@ public partial class ModToolsView : UserControl
             !(Busy == Operation.Versions && Versions?.AwaitingDownload == true)) return;
         CancelButton.IsEnabled = false;
         BusyText.Text = UiText.Stopping;
+        if (_opening) _busyIndicator.Update(true, defer: false);
         _cancellation?.Cancel();
     }
 

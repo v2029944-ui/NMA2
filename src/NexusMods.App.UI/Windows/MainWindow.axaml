@@ -48,7 +48,8 @@
             <Border x:Name="LeftMenuBorder"
                     Grid.Column="1"
                     Grid.Row="2">
-                <reactiveUi:ViewModelViewHost x:Name="LeftMenuViewModelHost" />
+                <!-- Replacing a workspace must also remove the previous profile's menu actions. -->
+                <reactiveUi:ViewModelViewHost x:Name="LeftMenuViewModelHost" PageTransition="{x:Null}" />
             </Border>
 
             <Border x:Name="WorkspacesBorder"

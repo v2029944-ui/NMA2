@@ -473,7 +473,12 @@
     "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.DifferentAccountCannotPublishAReceivedResponse",
     "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.ServerDelayCannotExceedTheRemainingRetryWindow",
     "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.SourceLengthIsCheckedEvenWhenHeadIsUnsupported",
-    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.VerifiedContentsReplaceThePreviousArchive"
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.VerifiedContentsReplaceThePreviousArchive",
+    "NexusMods.Networking.HttpDownloader.Tests.PartialContentMetadataTests.ChangedTagCannotAppend",
+    "NexusMods.Networking.HttpDownloader.Tests.PartialContentMetadataTests.MissingRangeCannotAppend",
+    "NexusMods.Networking.HttpDownloader.Tests.PartialContentMetadataTests.ShortRangeWithoutContentLengthCannotAppend",
+    "NexusMods.Networking.HttpDownloader.Tests.PartialContentMetadataTests.WrongEndCannotAppend",
+    "NexusMods.Networking.HttpDownloader.Tests.PartialContentMetadataTests.WrongTotalCannotAppend"
   ],
   "NexusMods.Networking.ModUpdates.Tests.trx": [
     "NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: \"\", expected: [])",

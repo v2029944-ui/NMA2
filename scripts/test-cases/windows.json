@@ -788,7 +788,10 @@
     "NexusMods.UI.Tests.VersionCatalogTests.DownloadRunsOnceAndOnlyCompleteMatchingFilesEnterLibrary(mode: \"success\", number: 801001)",
     "NexusMods.UI.Tests.VersionCatalogTests.ReadsFomodInfoAndOnlyUsesAnEmbeddedModuleImage",
     "NexusMods.UI.Tests.VersionCatalogTests.ThumbnailDecodingRejectsInvalidInput",
-    "NexusMods.UI.Tests.VersionCatalogTests.UpdatingAProfilePreservesItsDisabledStateOrderAndSnapshotAndOnlyReclaimsUnusedVersions"
+    "NexusMods.UI.Tests.VersionCatalogTests.UpdatingAProfilePreservesItsDisabledStateOrderAndSnapshotAndOnlyReclaimsUnusedVersions",
+    "NexusMods.UI.Tests.VersionSearchTests.BatchAndCleanupReviewTheLatestSearchBeforeTextChangedRuns",
+    "NexusMods.UI.Tests.VersionSearchTests.CountersAndCategoryFiltersUseOnlyTheMatches",
+    "NexusMods.UI.Tests.VersionSearchTests.WordsMustMatchTheSameRowAcrossAllFourColumns"
   ],
   "NexusMods.UI.Tests.trx": [
     "NexusMods.UI.Tests.ActiveGridTests.ClosingVisibleSortPagesWithoutAModel(conflicts: False)",

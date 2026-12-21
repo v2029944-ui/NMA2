@@ -229,15 +229,28 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
         return current[0];
     }
 
+    private static bool MatchesSearch(VersionRow row, string[] terms)
+    {
+        foreach (var term in terms)
+        {
+            if (!row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                && !row.File.Contains(term, StringComparison.OrdinalIgnoreCase)
+                && !row.Version.Contains(term, StringComparison.OrdinalIgnoreCase)
+                && !row.Target.Contains(term, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        return true;
+    }
+
     private void FilterVersions(EntityId? item = null)
     {
         if (!Ready) return;
         var selection = item ?? SelectedVersion?.Choice.File.Id.Value;
         var query = VersionQuery;
         _appliedVersionQuery = query;
-        var matches = _versions.Where(r => query.Length == 0 || r.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || r.File.Contains(query, StringComparison.OrdinalIgnoreCase) || r.Version.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || r.Target.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var terms = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var matches = _versions.Where(row => MatchesSearch(row, terms)).ToArray();
         VAll.Content = UiMessage.Format(UiText.VCount, matches.Length);
         VUpdates.Content = $"{UiText.VFound} {matches.Count(r => r.HasUpdate)}";
         VOlder.Content = $"{UiText.VOld} {matches.Count(r => r.CanRemove)}";

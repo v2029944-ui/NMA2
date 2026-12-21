@@ -6,7 +6,10 @@ NMA2 is an independent continuation of [Nexus Mods App](https://github.com/Nexus
 
 ## Install and run
 
-The 0.5.2 pre-release contains two Windows ZIP files and checksums without a minisign signature. The Windows and experimental Linux builds of 0.5.4 are for testing. Use a new directory and an empty library. On Windows, start with `NMA2-Portable.cmd` and leave your regular installation and game files untouched.
+For NMA2 0.5.5 on Windows x64, choose `NMA2-0.5.5-win-x64-selfcontained.zip` from [Releases](https://github.com/v2029944-ui/NMA2/releases). The smaller framework-dependent ZIP requires .NET 10 x64. Extract to a new directory, start with `NMA2-Portable.cmd` and use an empty library for testing. [Linux x64](docs/nma2/Linux.md) is experimental.
+
+- Startup now handles early window activation on Windows. Switching tabs keeps the version list at a stable height and drops late results from the previous profile.
+- Search across names and versions together, for example `TweakXL 1.11.4`. Text and carets are vertically centered in single-line search fields.
 
 - Review recovery after an interrupted deployment. If the files no longer match, NMA2 stops and preserves them.
 - Review related mods and collection changes before updating. Inspect plugin order and change file priorities.

@@ -8,7 +8,7 @@
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <Version>0.5.4</Version>
+        <Version>0.5.5</Version>
         <Nma2SmapiRevision>fd73446090cd71f4948f34ba8c428e45aa0a3ebf</Nma2SmapiRevision>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>

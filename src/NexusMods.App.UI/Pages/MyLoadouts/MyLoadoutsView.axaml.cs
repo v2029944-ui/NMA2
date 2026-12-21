@@ -16,10 +16,10 @@ public partial class MyLoadoutsView : ReactiveUserControl<IMyLoadoutsViewModel>
             this.OneWayBind(ViewModel, vm => vm.GameSectionViewModels, v => v.GameSectionsItemsControl.ItemsSource)
                 .DisposeWith(d);
 
-            this.WhenAnyValue(v => v.ViewModel!.GameSectionViewModels.Count)
-                .Select(count => count == 0)
-                .OnUI()
-                .BindToView(this, view => view.MyLoadoutsEmptyState.IsActive);
+            this.WhenAnyValue(v => v.ViewModel!.HasSnapshot, v => v.ViewModel!.GameSectionViewModels.Count)
+                .Select(state => state.Item1 && state.Item2 == 0)
+                .BindToView(this, view => view.MyLoadoutsEmptyState.IsActive)
+                .DisposeWith(d);
         });
     }
 }

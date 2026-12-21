@@ -137,15 +137,16 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
             Adapter.ClearSelection();
         });
 
-        // Create an observable that determines when UpdateAll can execute
-        var canUpdateAll = this.WhenAnyValue(vm => vm.IsUpdatingAll)
-            .ToObservable()
-            .Select(isUpdating => !isUpdating);
+        var canUpdateAll = R3.Observable.CombineLatest(
+            Adapter.HasSnapshot,
+            this.WhenAnyValue(vm => vm.IsUpdatingAll).ToObservable(),
+            static (ready, updating) => ready && !updating
+        );
 
         UpdateAllCommand = canUpdateAll.ToReactiveCommand<Unit>(
             executeAsync: (_, cancellationToken) => UpdateAllItems(cancellationToken),
             awaitOperation: AwaitOperation.Sequential,
-            initialCanExecute: true,
+            initialCanExecute: false,
             configureAwait: false
         );
 
@@ -581,7 +582,11 @@ public class LibraryTreeDataGridAdapter :
 
     protected override IObservable<IChangeSet<CompositeItemModel<EntityId>, EntityId>> GetRootsObservable(bool viewHierarchical)
     {
-        return _libraryDataProviders.Select(x => x.ObserveLibraryItems(_libraryFilter)).MergeChangeSets();
+        return ReadSnapshot(snapshot =>
+            {
+                var filter = _libraryFilter with { Snapshot = snapshot };
+                return _libraryDataProviders.Select(provider => provider.ObserveLibraryItems(filter)).ToArray().MergeChangeSets();
+            });
     }
 
     protected override void BindRowCommands(CompositeItemModel<EntityId> model)

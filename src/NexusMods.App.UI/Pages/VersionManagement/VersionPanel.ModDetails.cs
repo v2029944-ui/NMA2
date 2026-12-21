@@ -88,15 +88,17 @@ public sealed partial class VersionPanel
             try
             {
                 var notes = await Catalog.NotesAsync(row.Choice.File, token).ConfigureAwait(true);
+                token.ThrowIfCancellationRequested();
+                if (DetailRow != row || row.Profile != Page.Selected?.Id || _tool != VersionTool.Details) return;
                 _notes = notes.OrderByDescending(n => string.Equals(n.Version, row.Target, StringComparison.Ordinal)).ToArray();
                 GetNotes.IsVisible = false;
                 NotesIntro.IsVisible = _notes.Length == 0;
                 NotesIntro.Text = UiText.RNotesNo;
                 DisplayNotes(2);
             }
-            catch (UnauthorizedAccessException) { Page.Notify(UiText.RConnect, true); }
+            catch (UnauthorizedAccessException) when (!token.IsCancellationRequested) { Page.Notify(UiText.RConnect, true); }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) when (SupportDialog.CanReport(ex)) { Page.Failure(ex, UiText.RNotesFail); }
+            catch (Exception ex) when (!token.IsCancellationRequested && SupportDialog.CanReport(ex)) { Page.Failure(ex, UiText.RNotesFail); }
         }).ConfigureAwait(true);
     });
 
@@ -128,7 +130,8 @@ public sealed partial class VersionPanel
 
     private void FindPage(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
     {
-        if (DetailRow?.Profile is not { } profile) return;
+        var row = DetailRow;
+        if (row?.Profile is not { } profile) return;
         var input = PageInput.Text ?? "";
         HideLookup();
         await Page.RunAsync(Operation.ReadVersions, UiText.VLoading, async token =>
@@ -136,17 +139,19 @@ public sealed partial class VersionPanel
             try
             {
                 var page = await Catalog.LookupAsync(profile, input, token).ConfigureAwait(true);
+                token.ThrowIfCancellationRequested();
+                if (DetailRow != row || _tool != VersionTool.Details ||
+                    !string.Equals(PageInput.Text, input, StringComparison.Ordinal) || profile != Page.Selected?.Id) return;
                 if (page.Files.Count == 0) { Page.Notify(UiText.RPageMissing, true); return; }
-                if (!string.Equals(PageInput.Text, input, StringComparison.Ordinal) || profile != Page.Selected?.Id) return;
                 PageSummary.Text = $"{page.Name}   ·   {page.Domain}   ·   #{page.Number}";
                 PageFiles.ItemsSource = page.Files;
                 PageFiles.SelectedIndex = -1;
                 PageResults.IsVisible = true;
             }
-            catch (UnauthorizedAccessException) { Page.Notify(UiText.RConnect, true); }
-            catch (ArgumentException) { Page.Notify(UiText.RInvalidPage, true); }
+            catch (UnauthorizedAccessException) when (!token.IsCancellationRequested) { Page.Notify(UiText.RConnect, true); }
+            catch (ArgumentException) when (!token.IsCancellationRequested) { Page.Notify(UiText.RInvalidPage, true); }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) when (SupportDialog.CanReport(ex)) { Page.Failure(ex, UiText.RPageMissing); }
+            catch (Exception ex) when (!token.IsCancellationRequested && SupportDialog.CanReport(ex)) { Page.Failure(ex, UiText.RPageMissing); }
         }).ConfigureAwait(true);
     });
 

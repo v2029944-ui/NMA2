@@ -187,7 +187,7 @@
                     <TextBlock x:Name="Counts" Grid.Column="3" Classes="hint"/>
                 </Grid>
                 <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                    <TextBox x:Name="SearchBox" Watermark="{x:Static loc:UiText.NmaImportFind}" AutomationProperties.Name="{x:Static loc:UiText.NmaImportFind}"/>
+                    <TextBox x:Name="SearchBox" Classes="searchField" Watermark="{x:Static loc:UiText.NmaImportFind}" AutomationProperties.Name="{x:Static loc:UiText.NmaImportFind}"/>
                     <CheckBox x:Name="AvailableOnly" Grid.Column="1" Content="{x:Static loc:UiText.NmaImportOnlyAvailable}"/>
                 </Grid>
                 <Grid Grid.Row="2" ColumnDefinitions="*,Auto">

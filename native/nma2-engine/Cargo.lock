@@ -244,7 +244,7 @@ dependencies = [
 
 [[package]]
 name = "nma2-engine"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "minisign-verify",
  "semver",

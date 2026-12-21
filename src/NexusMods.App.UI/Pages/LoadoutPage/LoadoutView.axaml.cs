@@ -80,7 +80,11 @@ public partial class LoadoutView : R3UserControl<ILoadoutViewModel>
                 this.OneWayBind(ViewModel, vm => vm.Adapter.Source.Value, view => view.TreeDataGrid.Source)
                     .AddTo(disposables);
 
-                this.OneWayBind(ViewModel, vm => vm.Adapter.IsSourceEmpty.Value, view => view.EmptyState.IsActive)
+                this.WhenAnyValue(view => view.ViewModel!.Adapter.HasSnapshot.Value, view => view.ViewModel!.Adapter.ReadFailed.Value)
+                    .Subscribe(state => ReadingFiles.Update(state, TreeDataGrid, ModsCount))
+                    .AddTo(disposables);
+
+                this.OneWayBind(ViewModel, vm => vm.Adapter.ShowEmptyState.Value, view => view.EmptyState.IsActive)
                     .AddTo(disposables);
 
                 this.OneWayR3Bind(static view => view.BindableViewModel, static vm => vm.CollectionName, static (view, collectionName) => view.TitleTextBlock.Text = collectionName)

@@ -7,5 +7,6 @@ namespace NexusMods.App.UI.Pages.MyLoadouts;
 
 public interface IMyLoadoutsViewModel : IPageViewModelInterface
 {
+    bool HasSnapshot { get; }
     ReadOnlyObservableCollection<IGameLoadoutsSectionEntryViewModel> GameSectionViewModels { get; }
 }

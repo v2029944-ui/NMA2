@@ -97,25 +97,27 @@
             <Border x:Name="DownloadsTreeContainer"
                     Padding="0 8 0 0"
                     Background="{StaticResource SurfaceLowBrush}">
-                <!-- tree data grid -->
-                <TreeDataGrid Grid.Row="2" x:Name="TreeDataGrid"
-                              ShowColumnHeaders="True"
-                              CanUserResizeColumns="True"
-                              CanUserSortColumns="True"
-                              Classes="MainListsStyling" >
-                    <TreeDataGrid.Resources>
-                        <ResourceDictionary>
-                            <ResourceDictionary.MergedDictionaries>
-                                <ResourceInclude Source="avares://NexusMods.App.UI/Pages/LoadoutPage/LoadoutItemMenuFlyout.axaml" />
-                            </ResourceDictionary.MergedDictionaries>
-                        </ResourceDictionary>
-                    </TreeDataGrid.Resources>
-                    <TreeDataGrid.Styles>
-                        <Style Selector="TreeDataGridRow">
-                            <Setter Property="ContextFlyout" Value="{StaticResource LoadoutItemMenuFlyout}" />
-                        </Style>
-                    </TreeDataGrid.Styles>
-                </TreeDataGrid>
+                <Grid>
+                    <TreeDataGrid x:Name="TreeDataGrid"
+                                  ShowColumnHeaders="True"
+                                  CanUserResizeColumns="True"
+                                  CanUserSortColumns="True"
+                                  Classes="MainListsStyling" >
+                        <TreeDataGrid.Resources>
+                            <ResourceDictionary>
+                                <ResourceDictionary.MergedDictionaries>
+                                    <ResourceInclude Source="avares://NexusMods.App.UI/Pages/LoadoutPage/LoadoutItemMenuFlyout.axaml" />
+                                </ResourceDictionary.MergedDictionaries>
+                            </ResourceDictionary>
+                        </TreeDataGrid.Resources>
+                        <TreeDataGrid.Styles>
+                            <Style Selector="TreeDataGridRow">
+                                <Setter Property="ContextFlyout" Value="{StaticResource LoadoutItemMenuFlyout}" />
+                            </Style>
+                        </TreeDataGrid.Styles>
+                    </TreeDataGrid>
+                    <controls:GridReadStatus x:Name="ReadingFiles" />
+                </Grid>
             </Border>
         </DockPanel>
     </reactive:ReactiveUserControl.Resources>

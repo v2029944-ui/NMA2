@@ -3,6 +3,7 @@ using System.Reactive.Linq;
 using Avalonia.ReactiveUI;
 using JetBrains.Annotations;
 using NexusMods.Abstractions.Diagnostics;
+using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Extensions;
 using NexusMods.App.UI.Resources;
 using ReactiveUI;
@@ -16,6 +17,7 @@ public partial class DiagnosticListView : ReactiveUserControl<IDiagnosticListVie
     public DiagnosticListView()
     {
         InitializeComponent();
+        var progress = new ReadIndicator(CheckMessage);
 
         this.WhenActivated(disposable =>
             {
@@ -27,6 +29,7 @@ public partial class DiagnosticListView : ReactiveUserControl<IDiagnosticListVie
                         TabControl.IsVisible = check.Status == DiagnosticStatus.Succeeded && !check.IsHealthy;
                         RetryCheck.IsVisible = check.Status is DiagnosticStatus.Failed or DiagnosticStatus.Cancelled;
                         CheckNotice.IsVisible = check.Status != DiagnosticStatus.Succeeded || filtered;
+                        progress.Update(CheckNotice.IsVisible, check.Status is DiagnosticStatus.Waiting or DiagnosticStatus.Running);
                         CheckMessage.Text = check.Status switch
                         {
                             DiagnosticStatus.Running => UiText.HealthRunning,

@@ -473,7 +473,12 @@
     "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.DifferentAccountCannotPublishAReceivedResponse",
     "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.ServerDelayCannotExceedTheRemainingRetryWindow",
     "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.SourceLengthIsCheckedEvenWhenHeadIsUnsupported",
-    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.VerifiedContentsReplaceThePreviousArchive"
+    "NexusMods.Networking.HttpDownloader.Tests.DownloadPublicationTests.VerifiedContentsReplaceThePreviousArchive",
+    "NexusMods.Networking.HttpDownloader.Tests.PartialContentMetadataTests.ChangedTagCannotAppend",
+    "NexusMods.Networking.HttpDownloader.Tests.PartialContentMetadataTests.MissingRangeCannotAppend",
+    "NexusMods.Networking.HttpDownloader.Tests.PartialContentMetadataTests.ShortRangeWithoutContentLengthCannotAppend",
+    "NexusMods.Networking.HttpDownloader.Tests.PartialContentMetadataTests.WrongEndCannotAppend",
+    "NexusMods.Networking.HttpDownloader.Tests.PartialContentMetadataTests.WrongTotalCannotAppend"
   ],
   "NexusMods.Networking.ModUpdates.Tests.trx": [
     "NexusMods.Networking.ModUpdates.Tests.FuzzySearchTests.GetVersionPermutations_ShouldReturnAllPossibleVersionFormats(input: \"\", expected: [])",
@@ -675,6 +680,30 @@
     "NexusMods.UI.Tests.NexusAccountTests.StoreReadCanBeRetriedAndSignOutCancelsPendingRestore",
     "NexusMods.UI.Tests.NexusAccountTests.VerifiedRoleAndIdentityFollowAccountChangesAndLogout"
   ],
+  "NexusMods.UI.Tests-Navigation.trx": [
+    "NexusMods.UI.Tests.ArchiveSnapshotTests.ReadersDoNotShowEmptyBeforeOtherProvidersReturn(origin: Bundled)",
+    "NexusMods.UI.Tests.ArchiveSnapshotTests.ReadersDoNotShowEmptyBeforeOtherProvidersReturn(origin: Nexus)",
+    "NexusMods.UI.Tests.GridReadTests.APartialSetCannotEnableSelectionOrPublishTheFinalCount",
+    "NexusMods.UI.Tests.GridReadTests.FailedReadPropagatesTheOriginalErrorWithoutPublishingEmpty",
+    "NexusMods.UI.Tests.GridReadTests.SwitchingAwayFromAnUnansweredQueryReleasesItsReadExactlyOnce",
+    "NexusMods.UI.Tests.GridRecoveryTests.ClosingSwitchingFailingAndReopeningKeepsOnlyTheCurrentReadVisible",
+    "NexusMods.UI.Tests.GridSnapshotTests.EmptyArchiveSnapshotAndLateReadersResolveEvenWithoutAnyRows",
+    "NexusMods.UI.Tests.GridSnapshotTests.FirstSnapshotNeverAnnouncesEmptyForInstalledRowsAndRespectsOtherProfiles",
+    "NexusMods.UI.Tests.GridSnapshotTests.SwitchingSourcesClearsSelectionAndIgnoresThePreviousStream",
+    "NexusMods.UI.Tests.NavigationLifetimeTests.ColdConcurrentAndLateReadersPublishRowsBeforeReadiness",
+    "NexusMods.UI.Tests.NavigationLifetimeTests.QueuedChangesCannotPopulateAReactivatedTable",
+    "NexusMods.UI.Tests.NavigationLifetimeTests.ThePreviousWorkspaceMenuIsGoneOnTheFirstFrame",
+    "NexusMods.UI.Tests.NavigationSnapshotTests.DiscoveryDoesNotShowTheEmptyStateWhileSearching",
+    "NexusMods.UI.Tests.NavigationSnapshotTests.VersionsWaitForTheCurrentReadAndIgnoreLateOrCancelledResults",
+    "NexusMods.UI.Tests.ReadIndicatorTests.ErrorsReplaceProgressImmediatelyAndSurviveItsDeadline",
+    "NexusMods.UI.Tests.ReadIndicatorTests.OpeningDoesNotResizeTheListAndSlowReadsRemainCancellable",
+    "NexusMods.UI.Tests.ReadIndicatorTests.QuickReadsAndDetachedIndicatorsCannotPaintLater",
+    "NexusMods.UI.Tests.ReadIndicatorTests.ReturningBeforeAReadCompletesStartsAnIndependentRead",
+    "NexusMods.UI.Tests.StaleVersionActionTests.ReturningToVersionsDiscardsThePreviousActionButKeepsNewActions",
+    "NexusMods.UI.Tests.VersionReadLifetimeTests.ReturnDuringAccountRefreshReopensTheList",
+    "NexusMods.UI.Tests.VersionReadLifetimeTests.ReturnDuringQueueReloadDoesNotOpenAnOldReview",
+    "NexusMods.UI.Tests.VersionReadLifetimeTests.ReturnDuringQueueValidationIgnoresOldAccountErrors"
+  ],
   "NexusMods.UI.Tests-NmaImport.trx": [
     "NexusMods.UI.Tests.ImportSearchTests.SearchUnderstandsMixedCaseComposedAndDecomposedText(culture: \"en-US\")",
     "NexusMods.UI.Tests.ImportSearchTests.SearchUnderstandsMixedCaseComposedAndDecomposedText(culture: \"ru-RU\")",
@@ -783,7 +812,10 @@
     "NexusMods.UI.Tests.VersionCatalogTests.DownloadRunsOnceAndOnlyCompleteMatchingFilesEnterLibrary(mode: \"success\", number: 801001)",
     "NexusMods.UI.Tests.VersionCatalogTests.ReadsFomodInfoAndOnlyUsesAnEmbeddedModuleImage",
     "NexusMods.UI.Tests.VersionCatalogTests.ThumbnailDecodingRejectsInvalidInput",
-    "NexusMods.UI.Tests.VersionCatalogTests.UpdatingAProfilePreservesItsDisabledStateOrderAndSnapshotAndOnlyReclaimsUnusedVersions"
+    "NexusMods.UI.Tests.VersionCatalogTests.UpdatingAProfilePreservesItsDisabledStateOrderAndSnapshotAndOnlyReclaimsUnusedVersions",
+    "NexusMods.UI.Tests.VersionSearchTests.BatchAndCleanupReviewTheLatestSearchBeforeTextChangedRuns",
+    "NexusMods.UI.Tests.VersionSearchTests.CountersAndCategoryFiltersUseOnlyTheMatches",
+    "NexusMods.UI.Tests.VersionSearchTests.WordsMustMatchTheSameRowAcrossAllFourColumns"
   ],
   "NexusMods.UI.Tests.trx": [
     "NexusMods.UI.Tests.ActiveGridTests.ClosingVisibleSortPagesWithoutAModel(conflicts: False)",
@@ -1040,6 +1072,8 @@
     "NexusMods.UI.Tests.LocalizedSizeTests.TableProgressAndSpeedUseTheSameBinaryUnits(language: \"tr-TR\", kib: \"KiB\", mib: \"MiB\", rate: \"1,5 KiB/sn\")",
     "NexusMods.UI.Tests.LocalizedSizeTests.TableProgressAndSpeedUseTheSameBinaryUnits(language: \"uk-UA\", kib: \"КіБ\", mib: \"МіБ\", rate: \"1,5 КіБ/с\")",
     "NexusMods.UI.Tests.LocalizedSizeTests.ZeroBytesAndInactiveTransferAreDistinctInRussian",
+    "NexusMods.UI.Tests.MainWindowActivationTests.ActivationBeforeWorkspaceRestorationDoesNotNavigate",
+    "NexusMods.UI.Tests.MainWindowActivationTests.EachReactivationRefreshesTheVisibleAccount",
     "NexusMods.UI.Tests.ManagerUsabilityTests.LaunchFailuresAndHeadersFollowTheSelectedLanguage(language: \"en-US\", component: \"component\", code: \"code\", size: \"Size\")",
     "NexusMods.UI.Tests.ManagerUsabilityTests.LaunchFailuresAndHeadersFollowTheSelectedLanguage(language: \"ru-RU\", component: \"компонент\", code: \"кодом\", size: \"Размер\")",
     "NexusMods.UI.Tests.ManagerUsabilityTests.StorageSelectionKeepsExistingLocationsAndDoesNotAdoptUnrelatedArchives",
@@ -1119,6 +1153,10 @@
     "NexusMods.UI.Tests.RuntimeDependencyLifetimeTests.StoppingTheHostCancelsTheProbeWithoutReportingAnErrorOrStartingTheNextOne",
     "NexusMods.UI.Tests.ScopedViewStylesTests.GameCollectionAndLoginStylesFollowTheControls",
     "NexusMods.UI.Tests.ScopedViewStylesTests.ProfileCardsUseTheProfilePageStylesAcrossReopens",
+    "NexusMods.UI.Tests.SearchAlignmentTests.HintTextCaretAndIconsStayCentered(scalePercent: 100)",
+    "NexusMods.UI.Tests.SearchAlignmentTests.HintTextCaretAndIconsStayCentered(scalePercent: 125)",
+    "NexusMods.UI.Tests.SearchAlignmentTests.HintTextCaretAndIconsStayCentered(scalePercent: 150)",
+    "NexusMods.UI.Tests.SearchAlignmentTests.HintTextCaretAndIconsStayCentered(scalePercent: 200)",
     "NexusMods.UI.Tests.SelfTestStartupTests.OrdinaryArgumentsRetainWhitespaceAndTheirOrder",
     "NexusMods.UI.Tests.SelfTestStartupTests.SelfTestNeverForwardsToAnExistingInstance(command: \"  --self-test\\t\")",
     "NexusMods.UI.Tests.SelfTestStartupTests.SelfTestNeverForwardsToAnExistingInstance(command: \"--self-test\")",

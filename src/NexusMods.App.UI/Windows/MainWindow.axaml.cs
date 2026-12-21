@@ -126,11 +126,12 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         _modTools = null;
     }
 
+    // Native activation can precede workspace restoration. Window events only act on the bound workspace.
     internal ModToolsView? ActiveTool =>
-        (ViewModel?.WorkspaceController.ActiveWorkspace.SelectedTab?.Contents.ViewModel as ModToolPageViewModel)?.Content is { Parent: not null } page ? page : null;
+        (WorkspaceView.ViewModel?.SelectedTab?.Contents.ViewModel as ModToolPageViewModel)?.Content is { Parent: not null } page ? page : null;
 
     private LoadoutId? ActiveProfile =>
-        (ViewModel?.WorkspaceController.ActiveWorkspace.Context as LoadoutContext)?.LoadoutId;
+        (WorkspaceView.ViewModel?.Context as LoadoutContext)?.LoadoutId;
 
     internal void OpenMyGames()
     {
@@ -158,7 +159,7 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
     private void HandleKeys(object? sender, KeyEventArgs e)
     {
-        if (OverlayBorder.IsVisible) return;
+        if (OverlayBorder.IsVisible || WorkspaceView.ViewModel is null) return;
         if (ActiveTool?.HandleShortcut(e) == true)
         {
             e.Handled = true;

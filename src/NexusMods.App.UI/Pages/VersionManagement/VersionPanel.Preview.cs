@@ -39,7 +39,8 @@ public sealed partial class VersionPanel
         PreviewEmpty.IsVisible = ResetCoverButton.IsVisible = SetCoverButton.IsVisible = ChooseCoverButton.IsVisible = false;
         PreviewActions.IsVisible = false;
         BindPreviewButton.IsVisible = row.Profile.HasValue && row.Choice.File.PageId == null;
-        PreviewPanel.IsVisible = PreviewLoading.IsVisible = true;
+        PreviewPanel.IsVisible = true;
+        _previewProgress.Update(true);
         // The control receiving Space-up must not be a button when a row opens the gallery.
         AutomationProperties.SetName(PreviewCard, row.PreviewLabel);
         PreviewCard.Focus();
@@ -61,7 +62,8 @@ public sealed partial class VersionPanel
 
     private void EmptyPreview(bool failed)
     {
-        PreviewLoading.IsVisible = PreviewFull.IsVisible = PreviewPrev.IsVisible = PreviewNext.IsVisible = false;
+        _previewProgress.Update(false);
+        PreviewFull.IsVisible = PreviewPrev.IsVisible = PreviewNext.IsVisible = false;
         PreviewEmptyTitle.Text = failed ? UiText.ArtFailed : UiText.ArtEmpty;
         PreviewEmpty.IsVisible = true;
         PreviewActions.IsVisible = ResetCoverButton.IsVisible;
@@ -75,7 +77,7 @@ public sealed partial class VersionPanel
         var token = _viewer.Token;
         var info = _viewedRow.Choice.File.Info;
         if (_pictures.Count == 0) { EmptyPreview(failed: false); return; }
-        PreviewLoading.IsVisible = true;
+        _previewProgress.Update(true);
         SetCoverButton.IsEnabled = false;
         var index = _pictureIndex + direction;
         try
@@ -129,7 +131,7 @@ public sealed partial class VersionPanel
             if (!token.IsCancellationRequested)
             {
                 SetCoverButton.IsEnabled = true;
-                PreviewLoading.IsVisible = false;
+                _previewProgress.Update(false);
             }
         }
     }
@@ -159,6 +161,7 @@ public sealed partial class VersionPanel
         _viewedRow = null;
         _pictures.Clear();
         _pictureBytes = null;
+        _previewProgress.Update(false);
         PreviewPanel.IsVisible = false;
         PreviewFull.Source = null;
         _largePicture?.Dispose();

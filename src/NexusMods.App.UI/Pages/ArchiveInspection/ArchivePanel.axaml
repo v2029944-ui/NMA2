@@ -128,7 +128,7 @@
                         <Button x:Name="DuplicateFilter" Classes="filter" Content="{x:Static loc:UiText.Duplicates}" Tag="duplicate" Click="SelectFilter"/>
                         <Button x:Name="ErrorFilter" Classes="filter" Content="{x:Static loc:UiText.Errors}" Tag="error" Click="SelectFilter"/>
                     </WrapPanel>
-                    <TextBox x:Name="SearchBox" Grid.Row="2" Watermark="{x:Static loc:UiText.Filter}" AutomationProperties.Name="{x:Static loc:UiText.Filter}" TextChanged="Search" Margin="0,0,0,8"/>
+                    <TextBox x:Name="SearchBox" Classes="searchField" Grid.Row="2" Watermark="{x:Static loc:UiText.Filter}" AutomationProperties.Name="{x:Static loc:UiText.Filter}" TextChanged="Search" Margin="0,0,0,8"/>
                     <ListBox Grid.Row="3" x:Name="ReportList" AutomationProperties.Name="{x:Static loc:UiText.Report}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="w:FindingRow">

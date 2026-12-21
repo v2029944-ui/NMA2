@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Workbench;
 using NexusMods.Features.Updates;
 using NexusMods.MnemonicDB.Abstractions;
@@ -18,7 +19,13 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
     internal bool PreviewOpen => PreviewPanel.IsVisible;
     internal bool AwaitingDownload => _awaitingDownload;
 
-    public VersionPanel() => InitializeComponent();
+    private readonly ReadIndicator _previewProgress;
+
+    public VersionPanel()
+    {
+        InitializeComponent();
+        _previewProgress = new ReadIndicator(PreviewLoading);
+    }
 
     internal override void OnAttached()
     {
@@ -35,10 +42,21 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
         if (Ready) Page.OverlayLayer.Children.Remove(PreviewPanel);
     }
 
-    internal override void Leave() => StopPreviews();
+    internal override void Leave() => ClearResults();
+
+    private void ClearResults()
+    {
+        _readGeneration++;
+        StopPreviews();
+        TransferCount.IsVisible = VersionSummary.IsVisible = VersionResults.IsVisible = false;
+        VersionList.ItemsSource = null;
+        _versions = [];
+        _filteredVersions = [];
+    }
 
     internal override void UpdateState(bool idle)
     {
+        if (VersionResults.IsVisible && _resultsProfile != Page.Selected?.Id) ClearResults();
         VersionsView.IsVisible = _tool == VersionTool.None;
         VersionTools.IsVisible = _tool != VersionTool.None;
         VersionTools.IsEnabled = VersionsView.IsEnabled = idle;
@@ -73,6 +91,8 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
         CanRefreshVersionList ? ReloadVersionsAsync(token, background: true) : Task.CompletedTask;
 
     private CancellationTokenSource? _previews;
+    private long _readGeneration;
+    private LoadoutId? _resultsProfile;
     private VersionRow[] _versions = [];
     private VersionRow[] _filteredVersions = [];
     private string _appliedVersionQuery = "";
@@ -98,8 +118,7 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
         _versionFilter = "updates";
         VersionSearch.Text = "";
         Page.UpdateControls();
-        await ReadVersionsAsync().ConfigureAwait(true);
-        if (Page.NoticePanel.IsVisible || Page.Selected?.Id != profile) return;
+        if (!await ReadVersionsAsync().ConfigureAwait(true) || Page.Selected?.Id != profile) return;
         var choices = _versions.Where(x => x.HasUpdate).Select(x => x.Choice).Where(c =>
             offers == null ? c.Installations.Any() : c.File.MetadataId is { } file &&
             (c.Next?.MetadataId ?? c.Download?.Id) is { } target && offers.Contains((file, target))).ToArray();
@@ -111,8 +130,8 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
         if (!Page.CanLeave) return;
         _versionFilter = "all";
         VersionSearch.Text = "";
-        await ReadVersionsAsync(item).ConfigureAwait(true);
-        if (!Page.NoticePanel.IsVisible) Page.Notify(UiMessage.Format(UiText.VAddedCount, count));
+        if (await ReadVersionsAsync(item).ConfigureAwait(true))
+            Page.Notify(UiMessage.Format(UiText.VAddedCount, count));
     });
 
     internal void ShowReleaseNotes(EntityId item) => UiOperation.Run(this, async () =>
@@ -121,8 +140,7 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
         _tool = VersionTool.None;
         _versionFilter = "all";
         VersionSearch.Text = "";
-        await ReadVersionsAsync(item).ConfigureAwait(true);
-        if (Page.NoticePanel.IsVisible) return;
+        if (!await ReadVersionsAsync(item).ConfigureAwait(true)) return;
         var row = _versions.FirstOrDefault(r => r.Choice.File.Id.Value == item)
                   ?? _versions.FirstOrDefault(r => r.Choice.File.PageId == item && r.HasUpdate)
                   ?? _versions.FirstOrDefault(r => r.Choice.File.PageId == item);
@@ -140,8 +158,7 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
 
     private async Task ReadOfferAsync(EntityId? item, VersionHint? offer)
     {
-        await ReadVersionsAsync(item).ConfigureAwait(true);
-        if (offer == null || Page.NoticePanel.IsVisible || SelectedVersion is not { } row) return;
+        if (!await ReadVersionsAsync(item).ConfigureAwait(true) || offer == null || SelectedVersion is not { } row) return;
         // A stale button must never substitute a different update or expand into bulk cleanup.
         if (row.Choice.File.Id.Value != offer.File || !string.Equals(row.Choice.NextVersion, offer.Target, StringComparison.Ordinal) ||
             !string.Equals(row.Choice.File.Info.Version, offer.Current, StringComparison.Ordinal) || row.Profile != Page.Selected?.Id)
@@ -161,30 +178,43 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
         _previews = null;
     }
 
-    private Task ReadVersionsAsync(EntityId? item = null) =>
-        Page.RunAsync(Operation.ReadVersions, UiText.VLoading, token => ReloadVersionsAsync(token, item));
+    private async Task<bool> ReadVersionsAsync(EntityId? item = null)
+    {
+        // A request from another page can open a dialog or publish a notice after the read.
+        // Only continue if this request actually populated the current list.
+        long? applied = null;
+        await Page.RunAsync(Operation.ReadVersions, UiText.VLoading, async token =>
+        {
+            applied = await ReloadVersionsAsync(token, item).ConfigureAwait(true);
+        }, opening: _tool == VersionTool.None && !VersionResults.IsVisible).ConfigureAwait(true);
+        return applied == _readGeneration && !Page.NoticePanel.IsVisible;
+    }
 
     private bool CanRefreshVersionList =>
         Page.Host != null && _tool == VersionTool.None && Page.Busy == Operation.None && !Page.DialogOpen;
 
-    internal async Task ReloadVersionsAsync(CancellationToken token, EntityId? item = null, bool background = false)
+    internal async Task<long?> ReloadVersionsAsync(CancellationToken token, EntityId? item = null, bool background = false)
     {
-        if (_artwork == null) return;
+        if (_artwork == null) return null;
+        var generation = background ? _readGeneration : ++_readGeneration;
         var previous = _versions;
         var profile = Page.Selected?.Id;
         var entries = await Task.Run(() => Catalog.ReadAsync(profile, token), token).ConfigureAwait(true);
         token.ThrowIfCancellationRequested();
-        if (Page.Parent == null) return;
-        // The user may have opened a preview, changed profiles or refreshed the list during the read.
-        if (background && (!CanRefreshVersionList || Page.Selected?.Id != profile || _versions != previous)) return;
+        if (Page.Parent == null || generation != _readGeneration || Page.Selected?.Id != profile) return null;
+        // A foreground read takes precedence, even if it was cancelled or failed.
+        if (background && (!CanRefreshVersionList || _versions != previous)) return null;
         StopPreviews();
         _previews = new CancellationTokenSource();
         _versions = entries.Select(x => new VersionRow(x, profile, _artwork, Catalog.DirectDownload, _previews.Token)).ToArray();
+        _resultsProfile = profile;
         FilterVersions(item);
+        VersionSummary.IsVisible = VersionResults.IsVisible = true;
         var transfers = Catalog.Pending().Length;
         TransferCount.IsVisible = transfers != 0;
         TransferCount.Text = transfers.ToString();
         RefreshTools();
+        return generation;
     }
 
     private void VersionSearchChanged(object? sender, TextChangedEventArgs e) => ApplyVersionSearch();
@@ -229,15 +259,28 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
         return current[0];
     }
 
+    private static bool MatchesSearch(VersionRow row, string[] terms)
+    {
+        foreach (var term in terms)
+        {
+            if (!row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                && !row.File.Contains(term, StringComparison.OrdinalIgnoreCase)
+                && !row.Version.Contains(term, StringComparison.OrdinalIgnoreCase)
+                && !row.Target.Contains(term, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        return true;
+    }
+
     private void FilterVersions(EntityId? item = null)
     {
         if (!Ready) return;
         var selection = item ?? SelectedVersion?.Choice.File.Id.Value;
         var query = VersionQuery;
         _appliedVersionQuery = query;
-        var matches = _versions.Where(r => query.Length == 0 || r.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || r.File.Contains(query, StringComparison.OrdinalIgnoreCase) || r.Version.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || r.Target.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var terms = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var matches = _versions.Where(row => MatchesSearch(row, terms)).ToArray();
         VAll.Content = UiMessage.Format(UiText.VCount, matches.Length);
         VUpdates.Content = $"{UiText.VFound} {matches.Count(r => r.HasUpdate)}";
         VOlder.Content = $"{UiText.VOld} {matches.Count(r => r.CanRemove)}";

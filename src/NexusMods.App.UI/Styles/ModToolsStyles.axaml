@@ -64,6 +64,10 @@
     <Style Selector="Button:disabled">
         <Setter Property="Opacity" Value="0.42"/>
     </Style>
+    <!-- Commands are disabled from the first instant. Avoid a one-frame dimming of the header. -->
+    <Style Selector="tools|ModToolsView.opening Button:disabled">
+        <Setter Property="Opacity" Value="1"/>
+    </Style>
     <Style Selector="Button.primary">
         <Setter Property="Background" Value="#BDA7FF"/>
         <Setter Property="Foreground" Value="#1A1035"/>

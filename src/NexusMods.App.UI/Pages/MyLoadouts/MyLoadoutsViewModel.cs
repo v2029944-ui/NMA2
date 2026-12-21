@@ -11,6 +11,7 @@ using NexusMods.UI.Sdk.Icons;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Loadouts;
 using ReactiveUI;
+using ReactiveUI.Fody.Helpers;
 
 namespace NexusMods.App.UI.Pages.MyLoadouts;
 
@@ -18,6 +19,7 @@ public class MyLoadoutsViewModel : APageViewModel<IMyLoadoutsViewModel>, IMyLoad
 {
     private ReadOnlyObservableCollection<IGameLoadoutsSectionEntryViewModel> _gameSectionViewModels = new([]);
 
+    [Reactive] public bool HasSnapshot { get; private set; }
     public ReadOnlyObservableCollection<IGameLoadoutsSectionEntryViewModel> GameSectionViewModels => _gameSectionViewModels;
 
     public MyLoadoutsViewModel(
@@ -27,11 +29,12 @@ public class MyLoadoutsViewModel : APageViewModel<IMyLoadoutsViewModel>, IMyLoad
     {
         TabTitle = Language.MyLoadoutsPageTitle;
         TabIcon = IconValues.Package;
-        
+
         this.WhenActivated(d =>
         {
-            Loadout.ObserveAll(conn)
-                .Filter(l => l.IsVisible())
+            HasSnapshot = false;
+            var changes = Loadout.ObserveAll(conn).Publish();
+            changes.Filter(l => l.IsVisible())
                 .DistinctValues(loadout => loadout.InstallationInstance)
                 .Transform(managedGameInstall =>
                     {
@@ -50,6 +53,10 @@ public class MyLoadoutsViewModel : APageViewModel<IMyLoadoutsViewModel>, IMyLoad
                 .DisposeMany()
                 .SubscribeWithErrorLogging()
                 .DisposeWith(d);
+
+            // The raw first snapshot arrives even when every profile is hidden.
+            changes.Take(1).OnUI().SubscribeWithErrorLogging(_ => HasSnapshot = true).DisposeWith(d);
+            changes.Connect().DisposeWith(d);
         });
     }
 

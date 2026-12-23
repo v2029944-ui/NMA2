@@ -130,14 +130,14 @@ jobs:
             artifacts/tests/**/*.trx
             artifacts/tests/**/*.trx.inventory.json
             artifacts/quality/
-          retention-days: 10
+          retention-days: 7
           if-no-files-found: error
       - name: Upload verified archives
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nma2-windows
           path: artifacts/packages/
-          retention-days: 14
+          retention-days: ${{ github.ref_type == 'tag' && 14 || 2 }}
           compression-level: 0
           if-no-files-found: error
 
@@ -209,7 +209,7 @@ jobs:
           name: linux-components
           path: artifacts/linux/components/
           if-no-files-found: error
-          retention-days: 10
+          retention-days: 7
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -220,12 +220,12 @@ jobs:
             artifacts/linux/tests/*.trx.inventory.json
             artifacts/linux/tests/corpus*/**
           if-no-files-found: error
-          retention-days: 10
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nma2-linux
           path: artifacts/linux/packages/
-          retention-days: 14
+          retention-days: ${{ github.ref_type == 'tag' && 14 || 2 }}
           compression-level: 0
           if-no-files-found: error
 

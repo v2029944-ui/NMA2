@@ -1,5 +1,6 @@
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
+using Avalonia;
 using Avalonia.ReactiveUI;
 using NexusMods.App.UI.Controls;
 using ReactiveUI;
@@ -14,44 +15,55 @@ public partial class MyGamesView : ReactiveUserControl<IMyGamesViewModel>
         var discovery = new ReadIndicator(DiscoveryProgress);
 
         this.WhenActivated(d =>
-            {
-                this.WhenAnyValue(view => view.ViewModel)
-                    .Subscribe(model =>
+        {
+            var current = new SerialDisposable().DisposeWith(d);
+            this.GetObservable(DataContextProperty)
+                .Select(context => context as IMyGamesViewModel)
+                .Subscribe(model =>
+                {
+                    var bindings = new CompositeDisposable();
+                    current.Disposable = bindings;
+                    // A nested property subscription doesn't emit when its parent becomes null.
+                    DetectedGamesItemsControl.ItemsSource = model?.InstalledGames;
+                    SupportedGamesItemsControl.ItemsSource = model?.SupportedGames;
+                    if (model is null)
                     {
-                        PreviewGamesControl.ItemsSource = model?.PreviewGames;
-                        PreviewGamesControl.IsVisible = model?.PreviewGames.Count > 0;
-                    })
-                    .DisposeWith(d);
+                        PreviewGamesControl.ItemsSource = null;
+                        PreviewGamesControl.IsVisible = false;
+                        AllCurrentlySupportedGames.IsVisible = false;
+                        DetectionNotice.IsVisible = false;
+                        DetectedGamesEmptyState.IsVisible = false;
+                        DetectedGamesEmptyState.IsActive = false;
+                        discovery.Update(false);
+                        return;
+                    }
 
-                this.WhenAnyValue(view => view.ViewModel!.InstalledGames)
-                        .BindToView(this, view => view.DetectedGamesItemsControl.ItemsSource)
-                        .DisposeWith(d);
+                    model.WhenAnyValue(vm => vm.IsDetecting)
+                        .Subscribe(detecting =>
+                        {
+                            var showPreview = !detecting && model.PreviewGames.Count > 0;
+                            PreviewGamesControl.ItemsSource = showPreview ? model.PreviewGames : null;
+                            PreviewGamesControl.IsVisible = showPreview;
+                            discovery.Update(detecting);
+                        })
+                        .DisposeWith(bindings);
 
-                this.WhenAnyValue(view => view.ViewModel!.SupportedGames)
-                    .BindToView(this, view => view.SupportedGamesItemsControl.ItemsSource)
-                    .DisposeWith(d);
+                    model.WhenAnyValue(vm => vm.SupportedGames.Count, vm => vm.IsDetecting)
+                        .Subscribe(state => AllCurrentlySupportedGames.IsVisible = state.Item1 > 0 && !state.Item2)
+                        .DisposeWith(bindings);
 
-                this.WhenAnyValue(view => view.ViewModel!.SupportedGames.Count, view => view.ViewModel!.IsDetecting)
-                    .Subscribe(state => AllCurrentlySupportedGames.IsVisible = state.Item1 > 0 && !state.Item2)
-                    .DisposeWith(d);
-
-                this.WhenAnyValue(view => view.ViewModel!.DetectionStatus)
-                    .Select(status => !string.IsNullOrEmpty(status))
-                    .BindToView(this, view => view.DetectionNotice.IsVisible)
-                    .DisposeWith(d);
-
-                this.WhenAnyValue(view => view.ViewModel!.IsDetecting, view => view.ViewModel!.InstalledGames.Count,
-                        view => view.ViewModel!.DetectionStatus)
-                    .Subscribe(state =>
-                    {
-                        var (detecting, count, status) = state;
-                        discovery.Update(detecting);
-                        var hasStatus = !string.IsNullOrEmpty(status);
-                        DetectedGamesEmptyState.IsVisible = !detecting && (count != 0 || hasStatus);
-                        DetectedGamesEmptyState.IsActive = !detecting && count == 0;
-                    })
-                    .DisposeWith(d);
-            }
-        );
+                    model.WhenAnyValue(vm => vm.IsDetecting, vm => vm.InstalledGames.Count, vm => vm.DetectionStatus)
+                        .Subscribe(state =>
+                        {
+                            var (detecting, count, status) = state;
+                            var hasStatus = !string.IsNullOrEmpty(status);
+                            DetectionNotice.IsVisible = hasStatus;
+                            DetectedGamesEmptyState.IsVisible = !detecting && (count != 0 || hasStatus);
+                            DetectedGamesEmptyState.IsActive = !detecting && count == 0;
+                        })
+                        .DisposeWith(bindings);
+                })
+                .DisposeWith(d);
+        });
     }
 }

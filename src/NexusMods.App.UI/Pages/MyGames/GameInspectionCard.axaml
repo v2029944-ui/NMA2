@@ -22,21 +22,36 @@
             BorderThickness="1" BorderBrush="{DynamicResource StrokeTranslucentWeakBrush}">
         <StackPanel Spacing="10">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Grid.Resources>
+                    <ResourceDictionary>
+                        <ResourceDictionary.ThemeDictionaries>
+                            <ResourceDictionary x:Key="Light">
+                                <SolidColorBrush x:Key="PreviewHeadingSurface" Color="{StaticResource BrandNeutral100}" />
+                                <SolidColorBrush x:Key="PreviewHeadingText" Color="{StaticResource BrandNeutral900}" />
+                            </ResourceDictionary>
+                            <ResourceDictionary x:Key="Default">
+                                <SolidColorBrush x:Key="PreviewHeadingSurface" Color="{StaticResource SurfaceLow}" />
+                                <SolidColorBrush x:Key="PreviewHeadingText" Color="{StaticResource NeutralStrong}" />
+                            </ResourceDictionary>
+                        </ResourceDictionary.ThemeDictionaries>
+                    </ResourceDictionary>
+                </Grid.Resources>
                 <Border Width="48" Height="48" CornerRadius="8" Background="{DynamicResource SurfaceHighBrush}">
                     <icons:UnifiedIcon Value="{x:Static icons:IconValues.GamepadOutline}" Size="28" />
                 </Border>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3"
+                            Background="{DynamicResource PreviewHeadingSurface}">
                     <WrapPanel>
-                        <TextBlock Text="{CompiledBinding Card.DisplayName}" Theme="{StaticResource HeadingXSSemiTheme}"
+                        <TextBlock Text="{CompiledBinding Card.DisplayName}" Foreground="{DynamicResource PreviewHeadingText}" Theme="{StaticResource HeadingXSSemiTheme}"
                                    VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" />
                         <Border Background="{DynamicResource SurfaceHighBrush}" CornerRadius="5" Padding="8,3">
-                            <TextBlock Text="{x:Static loc:UiText.InspectOnly}" FontSize="12" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Static loc:UiText.InspectOnly}" Foreground="{DynamicResource NeutralStrongBrush}" FontSize="12" TextWrapping="Wrap" />
                         </Border>
                     </WrapPanel>
                     <Grid MinHeight="22">
-                        <TextBlock x:Name="ResultSummary" AutomationProperties.LiveSetting="Polite"
+                        <TextBlock x:Name="ResultSummary" Foreground="{DynamicResource PreviewHeadingText}" AutomationProperties.LiveSetting="Polite"
                                    TextWrapping="Wrap" Theme="{StaticResource BodyMDNormalTheme}" />
-                        <TextBlock x:Name="ReadProgress" Text="{x:Static loc:UiText.InspectCheckFiles}"
+                        <TextBlock x:Name="ReadProgress" Foreground="{DynamicResource PreviewHeadingText}" Text="{x:Static loc:UiText.InspectCheckFiles}"
                                    IsVisible="False" IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite"
                                    TextWrapping="Wrap" Theme="{StaticResource BodyMDNormalTheme}" />
                     </Grid>

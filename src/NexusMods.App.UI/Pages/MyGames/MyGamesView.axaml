@@ -24,7 +24,7 @@
         <myGames:MyGamesDesignViewModel />
     </Design.DataContext>
 
-    <ScrollViewer>
+    <ScrollViewer Background="{DynamicResource SurfaceLowBrush}">
         <StackPanel Margin="24"
                     Orientation="Vertical"
                     Spacing="16">

@@ -63,14 +63,12 @@ public sealed partial class GameArchivePanel : UserControl
 
         var entering = _active is null;
         _active = session;
-        if (_generation != state.Generation)
+        var generationChanged = _generation != state.Generation;
+        _generation = state.Generation;
+        if (generationChanged && (_path is not null || _picking))
         {
-            _generation = state.Generation;
-            if (_path is not null || _picking)
-            {
-                Invalidate();
-                Summary.Text = UiText.PkgRefresh;
-            }
+            Invalidate();
+            Summary.Text = UiText.PkgRefresh;
         }
         else if (entering && _path is null)
         {

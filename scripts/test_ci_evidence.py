@@ -46,7 +46,7 @@ class EvidenceTests(unittest.TestCase):
         registry = self.root / "linux.json"
         expected = {}
         for i in range(9):
-            names = [f"case{j}" for j in range(i, 800, 9)]
+            names = [f"case{j}" for j in range(i, 871, 9)]
             name = f"group{i}.trx"
             expected[name] = names
             cases = "".join(f'<UnitTestResult outcome="Passed" testName="{n}"/>' for n in names)

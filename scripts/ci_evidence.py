@@ -10,7 +10,7 @@ import traceback
 from ci_coverage import NS, inventory, one, parse, passive, read, require, select_reports, sha
 
 ROOT = Path(__file__).resolve().parents[1]
-COUNTS = {"windows": (20, 1510), "linux": (9, 800)}
+COUNTS = {"windows": (20, 1581), "linux": (9, 871)}
 JOBS = ("windows", "windows-dd2", "linux", "manifest-win-x64", "manifest-linux-x64")
 
 

@@ -115,6 +115,10 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                 HashSet<GameInstallation> unavailable = [];
                 var available = new ObservableCollectionExtended<IViewModelInterface>();
                 _supportedGames = new ReadOnlyObservableCollection<IViewModelInterface>(available);
+                var previewWatch = new CompositeDisposable().DisposeWith(d);
+                (int Installed, bool HasErrors, int Unavailable) lastDiscovery = default;
+                var hasDiscovery = false;
+
                 detected.Connect()
                     .Transform(installation =>
                         {
@@ -209,19 +213,69 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                     return (result, missing);
                 }
 
-                void Populate((GameDiscoveryResult Result, HashSet<GameInstallation> Missing) snapshot)
+                // Discover is synchronous and can block for a long time. Keeping it off the shared pool starts the
+                // scan together with the operation and leaves the pool free for timers and UI continuations.
+                Task<(GameDiscoveryResult Result, HashSet<GameInstallation> Missing)> DiscoverAsync(CancellationToken token) =>
+                    Task.Factory.StartNew(Discover, token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+                string StatusFor(int installed, bool hasErrors, int unavailableCount)
                 {
-                    var games = snapshot.Result.Installations;
-                    unavailable = snapshot.Missing;
-                    DetectionStatus = (games.Length, snapshot.Result.HasErrors, unavailable.Count) switch
+                    return (installed, hasErrors, unavailableCount) switch
                     {
                         (0, true, _) => UiText.GameSearchFailed,
-                        (0, false, _) when PreviewGames.Count != 0 => string.Empty,
-                        (0, false, _) => UiText.GamesMissing,
+                        (0, false, _) when PreviewGames.Count == 0 => UiText.GamesMissing,
+                        (0, false, _) when PreviewGames.All(static preview => preview.State.Result is { Candidates.IsEmpty: true }) => UiText.GamesMissing,
+                        (0, false, _) => string.Empty,
                         (_, _, > 0) => UiText.ManualGameUnavailable,
                         (_, true, _) => UiText.GameSearchPartial,
                         _ => string.Empty,
                     };
+                }
+
+                void RefreshFromPreviews()
+                {
+                    if (d.IsDisposed || !hasDiscovery) return;
+                    if (lastDiscovery.Installed != 0 || lastDiscovery.HasErrors || lastDiscovery.Unavailable != 0) return;
+                    if (PreviewGames.Count == 0) return;
+                    DetectionStatus = StatusFor(lastDiscovery.Installed, lastDiscovery.HasErrors, lastDiscovery.Unavailable);
+                }
+
+                void PreviewChanged()
+                {
+                    if (d.IsDisposed) return;
+                    if (Dispatcher.UIThread.CheckAccess()) RefreshFromPreviews();
+                    else Dispatcher.UIThread.Post(RefreshFromPreviews);
+                }
+
+                void WatchPreviews()
+                {
+                    // Replacing the last observer would cancel a scan still needed by this view.
+                    var needed = lastDiscovery.Installed == 0 && !lastDiscovery.HasErrors &&
+                                 lastDiscovery.Unavailable == 0 && PreviewGames.Count > 0;
+                    if (!needed)
+                    {
+                        previewWatch.Clear();
+                        return;
+                    }
+
+                    if (previewWatch.Count > 0) return;
+
+                    foreach (var preview in PreviewGames)
+                    {
+                        preview.Observe(PreviewChanged).DisposeWith(previewWatch);
+                    }
+                }
+
+                void Populate((GameDiscoveryResult Result, HashSet<GameInstallation> Missing) snapshot)
+                {
+                    var games = snapshot.Result.Installations;
+                    unavailable = snapshot.Missing;
+                    lastDiscovery = (games.Length, snapshot.Result.HasErrors, unavailable.Count);
+                    hasDiscovery = true;
+                    // Observe before reading the previews: a read that settles in between is posted to the UI and
+                    // selects the same final status as reading its snapshot here.
+                    WatchPreviews();
+                    DetectionStatus = StatusFor(lastDiscovery.Installed, lastDiscovery.HasErrors, lastDiscovery.Unavailable);
                     detected.Edit(items =>
                     {
                         items.Clear();
@@ -257,7 +311,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                         if (await change() is not { } result) return;
                         if (result.Status is GameFolderStatus.Saved or GameFolderStatus.Forgotten)
                         {
-                            var installations = await Task.Run(Discover).ConfigureAwait(true);
+                            var installations = await DiscoverAsync(CancellationToken.None).ConfigureAwait(true);
                             if (d.IsDisposed) return;
                             Populate(installations);
                             var message = result.Status == GameFolderStatus.Saved ? UiText.ManualFolderSaved : UiText.ManualFolderForgotten;
@@ -282,7 +336,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
 
                 IsDetecting = true;
                 DetectionStatus = UiText.GamesSearching;
-                Observable.FromAsync(token => Task.Run(Discover, token))
+                Observable.FromAsync(DiscoverAsync)
                     .OnUI()
                     .Subscribe(
                         Populate,

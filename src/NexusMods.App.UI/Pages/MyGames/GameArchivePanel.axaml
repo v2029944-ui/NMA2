@@ -25,7 +25,7 @@
         <Grid MinHeight="20">
             <TextBlock x:Name="Summary" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                        Foreground="{DynamicResource NeutralSubduedBrush}" Text="{x:Static loc:UiText.InspectTip}" />
-            <TextBlock x:Name="Reading" Text="{x:Static loc:UiText.PkgRead}" TextWrapping="Wrap"
+            <TextBlock x:Name="Reading" Text="{x:Static loc:UiText.PkgRead}" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap"
                        IsVisible="False" IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite" />
         </Grid>
 
@@ -35,19 +35,19 @@
                 <Border Height="78" Width="104" VerticalAlignment="Top" ClipToBounds="True"
                         CornerRadius="6" Background="{DynamicResource SurfaceHighBrush}">
                     <Grid>
-                        <icons:UnifiedIcon x:Name="Fallback" Value="{x:Static icons:IconValues.GamepadOutline}" Size="30" />
+                        <icons:UnifiedIcon x:Name="Fallback" Value="{x:Static icons:IconValues.GamepadOutline}" Size="30" Foreground="{DynamicResource NeutralModerateBrush}" />
                         <Image x:Name="Artwork" Stretch="Uniform" AutomationProperties.Name="{x:Static loc:UiText.PkgShowCover}" />
                     </Grid>
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                    <TextBlock x:Name="PackageName" TextWrapping="Wrap" Theme="{StaticResource HeadingXSSemiTheme}" />
+                    <TextBlock x:Name="PackageName" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" Theme="{StaticResource HeadingXSSemiTheme}" />
                     <TextBlock x:Name="Byline" TextWrapping="Wrap" Foreground="{DynamicResource NeutralSubduedBrush}" />
-                    <TextBlock x:Name="Declared" TextWrapping="Wrap" />
+                    <TextBlock x:Name="Declared" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </Grid>
-            <TextBlock Text="{x:Static loc:UiText.InspectTip}" TextWrapping="Wrap" />
-            <TextBlock x:Name="OriginNote" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-            <TextBlock Text="{x:Static loc:UiText.PkgUnconfirmed}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static loc:UiText.InspectTip}" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
+            <TextBlock x:Name="OriginNote" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{x:Static loc:UiText.PkgUnconfirmed}" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
             <TextBlock x:Name="Risk" TextWrapping="Wrap" Foreground="{DynamicResource WarningStrongBrush}"
                        AutomationProperties.LiveSetting="Polite" />
             <WrapPanel>
@@ -56,17 +56,17 @@
                                          AutomationProperties.Name="{x:Static loc:UiText.PkgShowCover}" />
                 <controls:StandardButton x:Name="Visit" IsVisible="False" ShowIcon="None" Type="Tertiary" Margin="0,0,8,4" />
             </WrapPanel>
-            <TextBlock x:Name="DecorationNotice" IsVisible="False" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock x:Name="DecorationNotice" IsVisible="False" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
             <Expander Header="{x:Static loc:UiText.PkgContents}" HorizontalAlignment="Stretch">
                 <StackPanel Spacing="8">
-                    <TextBlock x:Name="Description" TextWrapping="Wrap" />
-                    <SelectableTextBlock x:Name="Digest" TextWrapping="Wrap" />
+                    <TextBlock x:Name="Description" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
+                    <SelectableTextBlock x:Name="Digest" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
                     <ItemsControl x:Name="Details">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="games:InspectionFact">
                                 <StackPanel Margin="0,4" Spacing="2">
                                     <TextBlock Text="{CompiledBinding Name}" TextWrapping="Wrap" Foreground="{DynamicResource NeutralSubduedBrush}" />
-                                    <SelectableTextBlock Text="{CompiledBinding Value}" TextWrapping="Wrap" />
+                                    <SelectableTextBlock Text="{CompiledBinding Value}" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -99,8 +99,7 @@
                         <DataTemplate DataType="games:ArchiveInspectionLine">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,3">
                                 <TextBlock Text="{CompiledBinding Name}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="1" Text="{CompiledBinding Role}"
-                                           Foreground="{DynamicResource NeutralSubduedBrush}" />
+                                <TextBlock Grid.Column="1" Text="{CompiledBinding Role}" />
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -111,12 +110,12 @@
             <TextBlock x:Name="EntryCount" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"
                        Foreground="{DynamicResource NeutralSubduedBrush}" />
             <StackPanel x:Name="Selection" IsVisible="False" Spacing="4">
-                <TextBlock Text="{x:Static loc:UiText.PkgDetails}" Theme="{StaticResource BodyMDNormalTheme}" />
-                <SelectableTextBlock x:Name="Origin" TextWrapping="Wrap" />
-                <SelectableTextBlock x:Name="Related" TextWrapping="Wrap" />
-                <SelectableTextBlock x:Name="Target" TextWrapping="Wrap" />
-                <TextBlock x:Name="Explanation" TextWrapping="Wrap" />
-                <SelectableTextBlock x:Name="MemberHash" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static loc:UiText.PkgDetails}" Theme="{StaticResource BodyMDNormalTheme}" Foreground="{DynamicResource NeutralModerateBrush}" />
+                <SelectableTextBlock x:Name="Origin" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
+                <SelectableTextBlock x:Name="Related" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
+                <SelectableTextBlock x:Name="Target" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
+                <TextBlock x:Name="Explanation" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
+                <SelectableTextBlock x:Name="MemberHash" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
             </StackPanel>
         </StackPanel>
     </StackPanel>

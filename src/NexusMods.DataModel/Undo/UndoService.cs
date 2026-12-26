@@ -114,38 +114,8 @@ public class UndoService
 
         var ownedNow = OwnedRecords(currentDb, profile.LoadoutId);
         var ownedThen = OwnedRecords(revertDb, profile.LoadoutId);
-        var restoredDescriptors = new HashSet<LibraryItemId>();
-
-        // Collection and bundled group descriptors are direct references, independent of the installer's link.
-        void CheckDescriptor(LoadoutItem.ReadOnly item, ReferenceAttribute<NexusModsCollectionLibraryFile> field)
-        {
-            if (!revertDb.AttributeCache.Has(field.Id) || !field.TryGetValue(item, out var id)) return;
-            if (!LibraryItem.Load(currentDb, id).IsValid())
-                throw new InvalidOperationException("The revision references a missing library item.");
-
-            if (!ownedNow.Contains(item.Id) || !field.TryGetValue(LoadoutItem.Load(currentDb, item.Id), out var now) ||
-                !now.Equals(id))
-                restoredDescriptors.Add(LibraryItemId.From(id));
-        }
-
-        var restoredLibraryItems = new HashSet<LibraryItemId>();
-        foreach (var item in LoadoutItem.FindByLoadout(revertDb, profile.LoadoutId))
-        {
-            CheckDescriptor(item, NexusCollectionLoadoutGroup.LibraryFile);
-            CheckDescriptor(item, NexusCollectionBundledLoadoutGroup.CollectionLibraryFile);
-            if (!LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(item, out var source))
-                continue;
-
-            if (!LibraryItem.Load(currentDb, source).IsValid())
-                throw new InvalidOperationException("The revision references a missing library item.");
-
-            // Only a reference that is actually being re-added is guarded: an untouched reference to a shared
-            // archive must keep working even when another profile holding it is no longer editable.
-            if (!ownedNow.Contains(item.Id) ||
-                !LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(LoadoutItem.Load(currentDb, item.Id), out var currentSource) ||
-                !currentSource.Equals(source))
-                restoredLibraryItems.Add(LibraryItemId.From(source));
-        }
+        var (restoredDescriptors, restoredLibraryItems) =
+            CollectRestoredReferences(currentDb, revertDb, profile.LoadoutId, ownedNow);
 
         using var tx = _conn.BeginTransaction();
         tx.ProtectProfile(currentDb, profile.LoadoutId);
@@ -167,7 +137,46 @@ public class UndoService
         }
 
         tx.Add(EntityId.From(TxId.Tmp.Value), LoadoutSnapshot.Snapshot, profile.Id);
-        await tx.Commit();
+        await tx.Commit().ConfigureAwait(false);
+    }
+
+    private static (HashSet<LibraryItemId> Descriptors, HashSet<LibraryItemId> LibraryItems) CollectRestoredReferences(
+        IDb currentDb, IDb revertDb, LoadoutId loadoutId, HashSet<EntityId> ownedNow)
+    {
+        var restoredDescriptors = new HashSet<LibraryItemId>();
+
+        // Collection and bundled group descriptors are direct references, independent of the installer's link.
+        void CheckDescriptor(LoadoutItem.ReadOnly item, ReferenceAttribute<NexusModsCollectionLibraryFile> field)
+        {
+            if (!revertDb.AttributeCache.Has(field.Id) || !field.TryGetValue(item, out var id)) return;
+            if (!LibraryItem.Load(currentDb, id).IsValid())
+                throw new InvalidOperationException("The revision references a missing library item.");
+
+            if (!ownedNow.Contains(item.Id) || !field.TryGetValue(LoadoutItem.Load(currentDb, item.Id), out var now) ||
+                !now.Equals(id))
+                restoredDescriptors.Add(LibraryItemId.From(id));
+        }
+
+        var restoredLibraryItems = new HashSet<LibraryItemId>();
+        foreach (var item in LoadoutItem.FindByLoadout(revertDb, loadoutId))
+        {
+            CheckDescriptor(item, NexusCollectionLoadoutGroup.LibraryFile);
+            CheckDescriptor(item, NexusCollectionBundledLoadoutGroup.CollectionLibraryFile);
+            if (!LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(item, out var source))
+                continue;
+
+            if (!LibraryItem.Load(currentDb, source).IsValid())
+                throw new InvalidOperationException("The revision references a missing library item.");
+
+            // Only a reference that is actually being re-added is guarded: an untouched reference to a shared
+            // archive must keep working even when another profile holding it is no longer editable.
+            if (!ownedNow.Contains(item.Id) ||
+                !LibraryLinkedLoadoutItem.LibraryItem.TryGetValue(LoadoutItem.Load(currentDb, item.Id), out var currentSource) ||
+                !currentSource.Equals(source))
+                restoredLibraryItems.Add(LibraryItemId.From(source));
+        }
+
+        return (restoredDescriptors, restoredLibraryItems);
     }
 
     private static HashSet<EntityId> OwnedRecords(IDb db, LoadoutId owner)

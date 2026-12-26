@@ -37,7 +37,7 @@
                     </ResourceDictionary>
                 </Grid.Resources>
                 <Border Width="48" Height="48" CornerRadius="8" Background="{DynamicResource SurfaceHighBrush}">
-                    <icons:UnifiedIcon Value="{x:Static icons:IconValues.GamepadOutline}" Size="28" />
+                    <icons:UnifiedIcon Value="{x:Static icons:IconValues.GamepadOutline}" Size="28" Foreground="{DynamicResource NeutralModerateBrush}" />
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3"
                             Background="{DynamicResource PreviewHeadingSurface}">
@@ -82,14 +82,14 @@
             <local:GameArchivePanel x:Name="ArchivePanel" IsVisible="False" />
             <Expander x:Name="Compatibility" Header="{x:Static loc:UiText.InspectCompatibility}" HorizontalAlignment="Stretch">
                 <StackPanel Spacing="8">
-                    <TextBlock x:Name="LastInspection" TextWrapping="Wrap" />
+                    <TextBlock x:Name="LastInspection" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
                     <ItemsControl x:Name="Facts" ItemTemplate="{StaticResource Fact}" />
                     <Expander x:Name="Digests" Header="SHA-256" HorizontalAlignment="Stretch">
                         <ItemsControl x:Name="HashRows" ItemTemplate="{StaticResource Fact}" />
                     </Expander>
                     <Expander Header="{x:Static loc:UiText.RHistory}" HorizontalAlignment="Stretch">
                         <StackPanel>
-                            <TextBlock x:Name="EmptyHistory" Text="{x:Static loc:UiText.InspectHistoryEmpty}" TextWrapping="Wrap" />
+                            <TextBlock x:Name="EmptyHistory" Text="{x:Static loc:UiText.InspectHistoryEmpty}" Foreground="{DynamicResource NeutralModerateBrush}" TextWrapping="Wrap" />
                             <ItemsControl x:Name="Changes" ItemTemplate="{StaticResource Fact}" />
                         </StackPanel>
                     </Expander>

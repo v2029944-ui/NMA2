@@ -77,6 +77,9 @@ internal class InstallLoadoutItemJob : IJobDefinitionWithStart<InstallLoadoutIte
         await context.YieldAsync();
 
         var loadout = Loadout.Load(Connection.Db, LoadoutId);
+        ServiceProvider.RequireWritable(loadout);
+        loadout.Db.RequireAvailableArchive(LibraryItem.LibraryItemId);
+        loadout.Db.RequireWritableItem(ParentGroupId.Value.Value, LoadoutId);
 
         var installers = Installer is not null
             ? [Installer]

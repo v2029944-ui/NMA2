@@ -1,3 +1,4 @@
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;
@@ -33,6 +34,7 @@ internal sealed partial class VersionCatalog
                 throw new InvalidOperationException("Stale file details");
             var next = change(current);
             using var tx = connection.BeginTransaction();
+            tx.ProtectArchive(db, file.Id);
             var key = UpdateRecords.FileKey(file.Id);
             UpdateRecords.RequireUnchanged(tx, db, key);
             if (next == new FileRule()) UpdateRecords.Remove(tx, db, key);
@@ -63,6 +65,8 @@ internal sealed partial class VersionCatalog
             var next = new ModRelation(existing?.Id ?? Guid.NewGuid(), primary.Key, partner.Key,
                 primary.Info.Name, partner.Info.Name, kind, mode, required);
             using var tx = connection.BeginTransaction();
+            tx.ProtectArchive(db, primary.Id);
+            tx.ProtectArchive(db, partner.Id);
             UpdateRecords.RequireUnchanged(tx, db, UpdateRecords.Relations);
             UpdateRecords.Save(tx, db, next.Key, next);
             await tx.Commit().ConfigureAwait(false);
@@ -79,6 +83,8 @@ internal sealed partial class VersionCatalog
             var db = connection.Db;
             if (UpdateRecords.Read<ModRelation>(db, link.Key) != link) throw new InvalidOperationException("Stale rule");
             using var tx = connection.BeginTransaction();
+            tx.ProtectArchive(db, LibraryItemId.From(EntityId.From(link.Primary)));
+            tx.ProtectArchive(db, LibraryItemId.From(EntityId.From(link.Partner)));
             UpdateRecords.RequireUnchanged(tx, db, link.Key);
             UpdateRecords.Remove(tx, db, link.Key);
             await tx.Commit().ConfigureAwait(false);
@@ -200,6 +206,20 @@ internal sealed partial class VersionCatalog
         var byFile = relations.ToLookup(x => x.Primary);
         var roots = Plan(selected, rows.Values);
         var included = IncludeCompanions(roots, rows, byFile);
+        // Moving either endpoint rewrites the shared rule, including notification-only rules.
+        foreach (var link in relations)
+        {
+            HoldIfReadOnly(link.Primary, link.Partner);
+            HoldIfReadOnly(link.Partner, link.Primary);
+        }
+
+        void HoldIfReadOnly(ulong key, ulong other)
+        {
+            if (!included.TryGetValue(key, out var row) || !row.Installations.Any() ||
+                !rows.TryGetValue(other, out var peer) || !peer.File.IsReadOnly || !blocked.Add(key)) return;
+            notes.Add((key, UiText.GameChangesUnavailable));
+        }
+
         var joined = EvaluateRules(included, rows, byFile, notes, blocked);
 
         // Do not pull a companion into an update solely on behalf of a held root.

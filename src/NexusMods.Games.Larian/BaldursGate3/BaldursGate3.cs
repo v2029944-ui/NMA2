@@ -21,7 +21,9 @@ public class BaldursGate3 : IGame, IGameData<BaldursGate3>
     public static string DisplayName => "Baldur's Gate 3";
     public static Optional<Sdk.NexusModsApi.NexusModsGameId> NexusModsGameId => Sdk.NexusModsApi.NexusModsGameId.From(3474);
 
-    public StoreIdentifiers StoreIdentifiers { get; } = new(GameId)
+    public StoreIdentifiers StoreIdentifiers => RegisteredStores;
+
+    public static StoreIdentifiers RegisteredStores { get; } = new(GameId)
     {
         SteamAppIds = [1086940u],
         GOGProductIds = [1456460669L],

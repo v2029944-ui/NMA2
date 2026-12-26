@@ -1,3 +1,4 @@
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.Features.Updates;
@@ -104,6 +105,7 @@ internal sealed partial class VersionCatalog
         if (options == null) return null;
         var db = connection.Db;
         var profile = options.Profile?.Value.Value;
+        if (options.Profile is { } target) db.RequireWritableProfile(target);
         if (options.Resume.HasValue)
         {
             var pending = UpdateRecords.Read<PendingBatch>(db, UpdateRecords.Pending + options.Resume.Value)
@@ -128,6 +130,12 @@ internal sealed partial class VersionCatalog
             profile, plan.Select(PendingItem.Create).ToArray(), remove, snapshot, options.Retain,
             options.RepeatChoices, Related(options.Rules, plan));
         using var tx = connection.BeginTransaction();
+        if (options.Profile is { } owner) tx.ProtectProfile(db, owner);
+        foreach (var choice in plan)
+        {
+            tx.ProtectArchive(db, choice.File.Id);
+            if (choice.Next is { } next) tx.ProtectArchive(db, next.Id);
+        }
         foreach (var previous in replaced)
         {
             UpdateRecords.RequireUnchanged(tx, db, previous.Key);

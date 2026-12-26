@@ -24,6 +24,9 @@ public static class Extensions
     /// <returns></returns>
     public static IServiceCollection AddGame<TGame>(this IServiceCollection collection) where TGame : class, IGame
     {
+        if (TGame.ReadOnlyPreview is not null)
+            throw new InvalidOperationException("A preview cannot be registered for game management.");
+
         collection.AddAllSingleton<IGame, TGame>();
         collection.AddSingleton<IGameData, TGame>(s => s.GetRequiredService<TGame>());
         return collection;

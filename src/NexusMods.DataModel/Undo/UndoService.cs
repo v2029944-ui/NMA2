@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Diagnostics;
 using FomodInstaller.Interface;
 using NexusMods.Abstractions.Collections;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.HyperDuck;
 using NexusMods.MnemonicDB.Abstractions;
@@ -40,7 +41,7 @@ public class UndoService
             .ToList();
         return revisions;
     }
-    
+
     /// <summary>
     /// This will be expanded in the future to diff loadout states, but for now just grab the mod count
     /// </summary>
@@ -48,9 +49,9 @@ public class UndoService
     {
         var newDb = conn.AsOf(TxId.From(revision.TxEntity.Value));
         var result = newDb.Connection.Query<long>($"SELECT COUNT(*) FROM mdb_LibraryLinkedLoadoutItem(Db=>{newDb}) WHERE Loadout = {revision.EntityId}").First();
-        return new LoadoutRevisionWithStats(revision, (int)result); 
+        return new LoadoutRevisionWithStats(revision, (int)result);
     }
-    
+
     /// <summary>
     /// Attributes to ignore when undoing loadouts. Any of these attributes will not be reverted, and the entities pointed to
     /// in the E or V parts of the datom will not be traversed during the revert process.
@@ -71,14 +72,19 @@ public class UndoService
     public async Task RevertTo(LoadoutRevision revisionRevision)
     {
         var currentDb = _conn.Db;
+        var profile = currentDb.RequireWritableProfile(LoadoutId.From(revisionRevision.EntityId));
         var revertDb = _conn.AsOf(TxId.From(revisionRevision.TxEntity.Value));
+        var previous = revertDb.RequireWritableProfile(profile.LoadoutId);
+        if (previous.InstallationId != profile.InstallationId)
+            throw new InvalidOperationException("Cannot restore a revision from another installation.");
         var ignoreAttrs = IgnoreAttributes.Select(a => currentDb.AttributeCache.GetAttributeId(a.Id)).ToFrozenSet();
         var toProcess = new HashSet<EntityId>();
         toProcess.Add(revisionRevision.TxEntity);
 
-        var tx = _conn.BeginTransaction();
+        using var tx = _conn.BeginTransaction();
+        tx.ProtectProfile(currentDb, profile.LoadoutId);
         var processed = new HashSet<EntityId>();
-        
+
         while (toProcess.Count > 0)
         {
             var current = toProcess.First();
@@ -87,7 +93,7 @@ public class UndoService
             // Skip if the entity has already been processed
             if (!processed.Add(current))
                 continue;
-            
+
             // Skip if the entity is a transaction entity
             if (current.Partition == PartitionId.Transactions)
                 continue;
@@ -115,14 +121,14 @@ public class UndoService
         {
             if (ignoreAttrs.Contains(datom.A) || processed.Contains(datom.E) || datom.E.Partition == PartitionId.Transactions)
                 continue;
-            
+
             toProcess.Add(datom.E);
         }
-                
+
         var backReferenceDesiredState = revertDb.Datoms(SliceDescriptor.CreateReferenceTo(current));
         foreach (var datom in backReferenceDesiredState)
         {
-            if (ignoreAttrs.Contains(datom.A) || processed.Contains(datom.E)  || datom.E.Partition == PartitionId.Transactions)
+            if (ignoreAttrs.Contains(datom.A) || processed.Contains(datom.E) || datom.E.Partition == PartitionId.Transactions)
                 continue;
             toProcess.Add(datom.E);
         }
@@ -130,20 +136,20 @@ public class UndoService
 
     private static void CompareEntities(EntityId current, EntitySegment currentState, HashSet<EntityId> processed, HashSet<EntityId> toProcess, EntitySegment desiredState, ITransaction tx, FrozenSet<AttributeId> ignoreAttrs)
     {
-        
+
         foreach (var avData in currentState.GetAVEnumerable())
         {
             if (ignoreAttrs.Contains(avData.A))
                 continue;
-            
+
             if (avData.ValueType == ValueTag.Reference)
             {
                 var value = EntityIdSerializer.Read(avData.Value.Span);
                 if (!processed.Contains(value) && value.Partition != PartitionId.Transactions)
                     toProcess.Add(value);
             }
-                
-            if (!desiredState.Contains(avData)) 
+
+            if (!desiredState.Contains(avData))
                 tx.Add(current, avData.A, avData.ValueType, avData.Value.Span, true);
         }
 
@@ -151,15 +157,15 @@ public class UndoService
         {
             if (ignoreAttrs.Contains(datom.A))
                 continue;
-            
+
             if (datom.ValueType == ValueTag.Reference)
             {
                 var value = EntityIdSerializer.Read(datom.Value.Span);
-                if (!processed.Contains(value) && value.Partition != PartitionId.Transactions) 
+                if (!processed.Contains(value) && value.Partition != PartitionId.Transactions)
                     toProcess.Add(value);
             }
-                
-            if (!currentState.Contains(datom)) 
+
+            if (!currentState.Contains(datom))
                 tx.Add(current, datom.A, datom.ValueType, datom.Value.Span);
         }
     }

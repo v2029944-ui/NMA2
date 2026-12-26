@@ -66,12 +66,14 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
         CancellationToken cancellationToken)
     {
         var connection = serviceProvider.GetRequiredService<IConnection>();
+        connection.Db.RequireWritableProfile(targetLoadout);
 
         var optionalCollectionGroup = CollectionDownloader.GetCollectionGroup(download.CollectionRevision, targetLoadout, connection.Db);
         if (!optionalCollectionGroup.HasValue) throw new InvalidOperationException("Collection must exist!");
         var collectionGroup = optionalCollectionGroup.Value.AsCollectionGroup();
 
         var sourceCollection = serviceProvider.GetRequiredService<CollectionDownloader>().GetLibraryFile(download.CollectionRevision);
+        connection.Db.RequireAvailableArchive(LibraryItemId.From(sourceCollection.Id), readDescriptor: true);
         var nexusModsLibrary = serviceProvider.GetRequiredService<NexusModsLibrary>();
 
         var root = await nexusModsLibrary.ParseCollectionJsonFile(sourceCollection, cancellationToken);
@@ -118,6 +120,9 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
             return LoadoutItemGroup.Load(db, installed.Id);
         }
 
+        var current = Connection.Db;
+        current.RequireWritableItem(Group.Id, TargetLoadout);
+        current.RequireAvailableArchive(LibraryItemId.From(SourceCollection.Id), readDescriptor: true);
         if (Item.TryGetAsCollectionDownloadBundled(out var bundled))
         {
             if (CollectionMod.Patches.Count > 0)
@@ -125,11 +130,13 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
             return await InstallBundledModAsync(bundled, token).ConfigureAwait(false);
         }
 
-        var file = GetLibraryFile(Item, Connection.Db);
+        var file = GetLibraryFile(Item, current);
+        current.RequireAvailableArchive(LibraryItemId.From(file.Id));
         PatchedFile[] patchedFiles = [];
         if (CollectionMod.Patches.Count > 0)
         {
             if (!file.TryGetAsLibraryArchive(out var archive)) throw new NotSupportedException("Expected an archive");
+            current.RequireWritableSubtree(Group.Id, TargetLoadout);
             patchedFiles = await PatchFilesAsync(archive, token).ConfigureAwait(false);
         }
 
@@ -145,10 +152,20 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
         if (!pending) return group;
         token.ThrowIfCancellationRequested();
         using var tx = Connection.BeginTransaction();
+        ProtectSources(tx, file);
+        tx.ProtectSubtree(Connection.Db, group.Id, TargetLoadout);
 
         tx.Add(new PublishPatches(this, group.Id, file, patchedFiles, token));
         var result = await tx.Commit().ConfigureAwait(false);
         return LoadoutItemGroup.Load(result.Db, group.Id);
+    }
+
+    private void ProtectSources(ITransaction tx, LibraryFile.ReadOnly? file = null)
+    {
+        var db = Connection.Db;
+        tx.ProtectItem(db, Group.Id, TargetLoadout);
+        tx.ProtectAvailableArchive(db, LibraryItemId.From(SourceCollection.Id), readDescriptor: true);
+        if (file is { } input) tx.ProtectAvailableArchive(db, LibraryItemId.From(input.Id));
     }
 
     private sealed class PatchSource(InstallCollectionDownloadJob job, LibraryFile.ReadOnly archive,
@@ -198,6 +215,7 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
                     throw new InvalidDataException("A collection patch has no unambiguous installed target.");
 
                 var id = originals.Single().Id;
+                basis.RequireWritableItem(id, job.TargetLoadout);
                 tx.Add(id, LoadoutFile.Hash, patch.PatchedFileHashes.XxHash3);
                 tx.Add(id, LoadoutFile.Size, patch.PatchedFileHashes.Size);
             }
@@ -245,6 +263,7 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
     private Task<LoadoutItemGroup.ReadOnly> InstallLibraryItemAsync(LibraryFile.ReadOnly file, bool pending, CancellationToken token) =>
         LoadoutManager.InstallItemWrapper(TargetLoadout, async tx =>
         {
+            ProtectSources(tx, file);
             var id = await LoadoutManager.StageInstallAsync(tx, file.AsLibraryItem(), TargetLoadout,
                 Group.AsLoadoutItemGroup().LoadoutItemGroupId, GroupName, FallbackInstaller, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
@@ -255,6 +274,7 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
     private Task<LoadoutItemGroup.ReadOnly> InstallBundledModAsync(CollectionDownloadBundled.ReadOnly download, CancellationToken token) =>
         LoadoutManager.InstallItemWrapper(TargetLoadout, tx =>
     {
+        ProtectSources(tx);
         // Bundled mods are found inside the collection archive, so we'll have to find the files that are prefixed with the mod's source file expression.
         var prefixPath = RelativePath.FromUnsanitizedInput("bundled").Join(download.BundledPath);
         var prefixFiles = SourceCollectionArchive.Children.Where(f => f.Path.InFolder(prefixPath)).ToArray();
@@ -333,6 +353,7 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
     private Task<LoadoutItemGroup.ReadOnly> InstallFomodWithPredefinedChoicesAsync(
         LibraryFile.ReadOnly libraryFile, bool pending, CancellationToken cancellationToken) => LoadoutManager.InstallItemWrapper(TargetLoadout, async tx =>
     {
+        ProtectSources(tx, libraryFile);
         if (!libraryFile.TryGetAsLibraryArchive(out var libraryArchive)) throw new NotSupportedException();
 
         var fomodInstaller = GetFomodXmlInstaller(cancellationToken);
@@ -407,6 +428,7 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
     private Task<LoadoutItemGroup.ReadOnly> InstallReplicatedModAsync(
         LibraryFile.ReadOnly libraryFile, PatchedFile[] patchedFiles, CancellationToken cancellationToken) => LoadoutManager.InstallItemWrapper(TargetLoadout, async tx =>
     {
+        ProtectSources(tx, libraryFile);
         var hashes = await ReadMappingsAsync(libraryFile, patchedFiles, cancellationToken).ConfigureAwait(false);
         if (patchedFiles.Length != 0) tx.Add(new PatchSource(this, libraryFile, cancellationToken));
         var group = new NexusCollectionReplicatedLoadoutGroup.New(tx, out var id)
@@ -482,6 +504,11 @@ public class InstallCollectionDownloadJob : IJobDefinitionWithStart<InstallColle
             Size: tuple.Item1.PatchedFileHashes.Size
         )).ToArray();
 
+        var db = Connection.Db;
+        db.RequireWritableSubtree(Group.Id, TargetLoadout);
+        db.RequireAvailableArchive(LibraryItemId.From(SourceCollection.Id), readDescriptor: true);
+        db.RequireAvailableArchive(LibraryItemId.From(srcArchive.Id));
+        cancellationToken.ThrowIfCancellationRequested();
         await FileStore.BackupFiles(archivedFileEntries, deduplicate: true, token: cancellationToken);
 
         if (ApplicationConstants.IsDebug)

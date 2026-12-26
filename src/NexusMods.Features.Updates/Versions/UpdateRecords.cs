@@ -1,4 +1,5 @@
 using System.Text.Json;
+using NexusMods.Abstractions.Games;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Abstractions.TxFunctions;
 using NexusMods.Sdk.Library;
@@ -11,12 +12,12 @@ internal static class UpdateRecords
 {
     internal const string History = "history/";
     internal const string Pending = "pending/";
-    internal const string Reserved = "reserved/";
+    internal const string Reserved = GameWriteGuard.ReservationPrefix;
     internal const string Relations = "relation/";
     internal const string Settings = "file/";
 
     internal static string FileKey(LibraryItemId file) => Settings + file.Value.Value;
-    internal static string ReserveKey(LibraryItemId file) => Reserved + file.Value.Value;
+    internal static string ReserveKey(LibraryItemId file) => GameWriteGuard.ReservationKey(file);
 
     private static UpdateDocument.ReadOnly Find(IDb db, string key) =>
         UpdateDocument.FindByKey(db, key).SingleOrDefault();

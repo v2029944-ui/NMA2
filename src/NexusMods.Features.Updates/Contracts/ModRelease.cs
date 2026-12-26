@@ -25,6 +25,7 @@ public sealed record ModRelease(
     IReadOnlyList<ModUse> Uses, bool Collection, EntityId? PageId, EntityId? MetadataId, ModDetails? Linked = null, GameId? Scope = null)
 {
     public ulong Key => Id.Value.Value;
+    internal bool IsReadOnly { get; init; }
     public bool Pinned { get; init; }
     public ulong? ManualMetadata { get; init; }
     public uint? ManualFileNumber { get; init; }
@@ -39,7 +40,7 @@ public sealed record ModRelease(
     public bool IsUpgradeOf(ModRelease old)
     {
         ArgumentNullException.ThrowIfNull(old);
-        if (!Available || Withdrawn || !old.Available) return false;
+        if (IsReadOnly || old.IsReadOnly || !Available || Withdrawn || !old.Available) return false;
         if (TargetGame.HasValue && old.TargetGame.HasValue && TargetGame != old.TargetGame) return false;
         // A game-specific import does not make an unassigned, unused archive obsolete.
         // A game inferred only from installed profiles can disappear after an update.
@@ -52,8 +53,8 @@ public sealed record ModRelease(
     public bool Unused => Uses.Count == 0 && !Collection;
     public bool IsInstalled(LoadoutId? profile) => Uses.Any(x => x.Profile == profile);
     public bool IsLocked(LoadoutId? profile) => IsInstalled(profile) && !Editable.Any(x => x.Profile == profile);
-    public IEnumerable<ModUse> Editable => Uses.Where(x => !x.Locked && (!Scope.HasValue || Scope.Value == x.Game));
-    public bool CanReleaseAfterUpdate => !Collection && Editable.Count() == Uses.Count;
+    public IEnumerable<ModUse> Editable => IsReadOnly ? [] : Uses.Where(x => !x.Locked && (!Scope.HasValue || Scope.Value == x.Game));
+    public bool CanReleaseAfterUpdate => !IsReadOnly && !Collection && Editable.Count() == Uses.Count;
 
     public string Usage => string.Join(Environment.NewLine, Uses.Select(x =>
         $"{(x.Kind == LoadoutKind.Checkpoint ? UiText.VSnapshot : UiText.VProfile)} · {x.Name}")

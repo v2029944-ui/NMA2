@@ -203,8 +203,22 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
         }
 
         CommandDeleteCollectionRevision = new ReactiveCommand(
-            executeAsync: async (_, _) =>
+            executeAsync: async (_, token) =>
             {
+                try
+                {
+                    await collectionDownloader.DeleteInstalledRevisionAsync(_revision, token).ConfigureAwait(true);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception error) when (SupportDialog.CanReport(error))
+                {
+                    _notificationService.ShowToast(UiMessage.Format(UiText.DeleteFailed, error.Message), ToastNotificationVariant.Failure);
+                    return;
+                }
+
                 var pageData = new PageData
                 {
                     FactoryId = LibraryPageFactory.StaticId,
@@ -219,9 +233,6 @@ public sealed class CollectionDownloadViewModel : APageViewModel<ICollectionDown
                 workspaceController.OpenPage(WorkspaceId, pageData, behavior,
                     checkOtherPanels: false
                 );
-
-                await collectionDownloader.DeleteCollectionLoadoutGroup(_revision, cancellationToken: CancellationToken.None);
-                await collectionDownloader.DeleteRevision(_revision);
 
                 _notificationService.ShowToast(Language.ToastNotification_Collection_deleted);
             },

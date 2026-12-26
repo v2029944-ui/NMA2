@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.GC;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.NexusModsLibrary;
@@ -16,6 +17,7 @@ internal sealed partial class VersionCatalog
     private static void Reserve(ITransaction tx, IDb db, ModRelease old, DateTimeOffset until)
     {
         var id = old.Id;
+        tx.ProtectArchive(db, id);
         var local = LocalFile.Load(db, id);
         var nexus = NexusModsLibraryItem.Load(db, id);
         if (!local.IsValid() && !nexus.IsValid()) throw new InvalidOperationException("Missing archive provider");
@@ -34,6 +36,8 @@ internal sealed partial class VersionCatalog
 
     private static void ReturnArchive(ITransaction tx, IDb db, LibraryItemId id, IDb previous)
     {
+        previous.RequireWritableArchive(id);
+        tx.ProtectArchive(db, id);
         var local = LocalFile.Load(previous, id);
         var nexus = NexusModsLibraryItem.Load(previous, id);
         if (!local.IsValid() && !nexus.IsValid()) throw new InvalidOperationException("Invalid reserve");
@@ -63,17 +67,22 @@ internal sealed partial class VersionCatalog
             using var tx = connection.BeginTransaction();
             UpdateRecords.RequireUnchanged(tx, db, UpdateRecords.Reserved, UpdateRecords.Settings);
             var removed = 0;
+            var processed = new List<EntityId>();
             foreach (var entry in expired)
             {
                 token.ThrowIfCancellationRequested();
                 var id = LibraryItemId.From(EntityId.From(entry.File));
+                var original = connection.AsOf(TxId.From(entry.Before));
+                if (!db.CanEditArchive(id) || !original.CanEditArchive(id)) continue;
+                tx.ProtectArchive(db, id);
+                processed.Add(id.Value);
                 var file = LibraryFile.Load(db, id);
                 EntityId? metadata = entry.Metadata.HasValue ? EntityId.From(entry.Metadata.Value) : null;
                 if (file.IsValid() && !HasProvider(db, id))
                 {
                     if (LibraryLinkedLoadoutItem.FindByLibraryItem(db, id).Count > 0 || NeedsArchive(db, file, metadata))
                     {
-                        ReturnArchive(tx, db, id, connection.AsOf(TxId.From(entry.Before)));
+                        ReturnArchive(tx, db, id, original);
                         continue;
                     }
                     tx.Add(new RequireReleasable(id, metadata, allowExistingLinks: false));
@@ -84,8 +93,9 @@ internal sealed partial class VersionCatalog
                 UpdateRecords.Remove(tx, db, UpdateRecords.ReserveKey(id));
             }
             token.ThrowIfCancellationRequested();
+            if (processed.Count == 0) return 0;
             await tx.Commit().ConfigureAwait(false);
-            foreach (var entry in expired) _cache.TryRemove(EntityId.From(entry.File), out _);
+            foreach (var file in processed) _cache.TryRemove(file, out _);
             if (removed > 0) await services.GetRequiredService<IGarbageCollectorRunner>().RunAsync().ConfigureAwait(false);
             return removed;
         }

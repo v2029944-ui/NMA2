@@ -1733,4 +1733,90 @@
     <data name="GameReviewIndexConsent" xml:space="preserve"><value>Restaurei ou verifiquei esta instalação na loja</value></data>
     <data name="GameReviewIndexApply" xml:space="preserve"><value>Atualizar índice</value></data>
     <data name="GameReviewIndexSuccess" xml:space="preserve"><value>Índice de arquivos do jogo atualizado.</value></data>
+    <data name="InspectOnly" xml:space="preserve"><value>Somente prévia</value></data>
+    <data name="InspectCompatibility" xml:space="preserve"><value>Compatibilidade</value></data>
+    <data name="InspectChoose" xml:space="preserve"><value>Escolher instalação</value></data>
+    <data name="InspectMissing" xml:space="preserve"><value>Instalação não encontrada</value></data>
+    <data name="InspectNoStore" xml:space="preserve"><value>Nenhum registro correspondente no Steam</value></data>
+    <data name="InspectDetected" xml:space="preserve"><value>Jogo encontrado · compatibilidade não confirmada</value></data>
+    <data name="InspectUnverified" xml:space="preserve"><value>Sem confirmação</value></data>
+    <data name="InspectNoRecord" xml:space="preserve"><value>Nenhum teste registrado para esta combinação</value></data>
+    <data name="InspectLoaderMissing" xml:space="preserve"><value>Arquivo do carregador do REFramework não encontrado</value></data>
+    <data name="InspectLoaderFile" xml:space="preserve"><value>Arquivo do carregador</value></data>
+    <data name="InspectMissingFile" xml:space="preserve"><value>Falta um arquivo necessário</value></data>
+    <data name="InspectForeign" xml:space="preserve"><value>Outro arquivo ou jogo</value></data>
+    <data name="InspectRevoked" xml:space="preserve"><value>Confirmação de compatibilidade retirada</value></data>
+    <data name="InspectUnknownBuild" xml:space="preserve"><value>Versão não testada</value></data>
+    <data name="InspectUnknownMode" xml:space="preserve"><value>Carregamento de PAK não confirmado para esta versão</value></data>
+    <data name="InspectConflict" xml:space="preserve"><value>Dados de instalação conflitantes</value></data>
+    <data name="InspectChanged" xml:space="preserve"><value>A instalação mudou. Escolha a pasta novamente.</value></data>
+    <data name="InspectBusy" xml:space="preserve"><value>Arquivo em uso. Tente novamente mais tarde.</value></data>
+    <data name="InspectDenied" xml:space="preserve"><value>Acesso de leitura negado</value></data>
+    <data name="InspectUnreadable" xml:space="preserve"><value>Não foi possível ler os dados</value></data>
+    <data name="InspectUnsafe" xml:space="preserve"><value>Caminho inseguro. Escolha a pasta original.</value></data>
+    <data name="InspectLimit" xml:space="preserve"><value>Limite de verificação excedido</value></data>
+    <data name="InspectLast" xml:space="preserve"><value>Última verificação</value></data>
+    <data name="InspectRules" xml:space="preserve"><value>Versão das regras</value></data>
+    <data name="InspectTestDate" xml:space="preserve"><value>Data do teste</value></data>
+    <data name="InspectHistoryEmpty" xml:space="preserve"><value>Nenhuma mudança nesta sessão</value></data>
+    <data name="InspectTip" xml:space="preserve"><value>A prévia não instala arquivos nem executa scripts.</value></data>
+    <data name="InspectOpen" xml:space="preserve"><value>Ver prévia do arquivo</value></data>
+    <data name="InspectCheckAgain" xml:space="preserve"><value>Verificar novamente</value></data>
+    <data name="InspectCheckFiles" xml:space="preserve"><value>Verificando os arquivos do jogo…</value></data>
+    <data name="InspectNoValue" xml:space="preserve"><value>Desconhecido</value></data>
+    <data name="InspectMode" xml:space="preserve"><value>Modo de carregamento de PAK</value></data>
+    <data name="InspectNoVersion" xml:space="preserve"><value>Versão não informada</value></data>
+    <data name="InspectReplacement" xml:space="preserve"><value>Arquivo alterado</value></data>
+    <data name="InspectUnavailable" xml:space="preserve"><value>Verificação interrompida. Verifique a pasta e tente de novo.</value></data>
+    <data name="InspectDepots" xml:space="preserve"><value>Manifestos de componentes</value></data>
+    <data name="InspectLayout" xml:space="preserve"><value>Presente · somente o tamanho foi verificado</value></data>
+    <data name="PkgOrigin" xml:space="preserve"><value>Arquivo local · jogo selecionado manualmente</value></data>
+    <data name="PkgRead" xml:space="preserve"><value>Lendo arquivo…</value></data>
+    <data name="PkgContents" xml:space="preserve"><value>Conteúdo do arquivo</value></data>
+    <data name="PkgDescription" xml:space="preserve"><value>Apenas descrição</value></data>
+    <data name="PkgReview" xml:space="preserve"><value>Requer análise</value></data>
+    <data name="PkgTargets" xml:space="preserve"><value>Destinos</value></data>
+    <data name="PkgFrom" xml:space="preserve"><value>Item no arquivo</value></data>
+    <data name="PkgTarget" xml:space="preserve"><value>Caminho relativo de destino</value></data>
+    <data name="PkgBy" xml:space="preserve"><value>Autor</value></data>
+    <data name="PkgVersion" xml:space="preserve"><value>Versão informada pelo autor</value></data>
+    <data name="PkgLayout" xml:space="preserve"><value>Pasta</value></data>
+    <data name="PkgWrapper" xml:space="preserve"><value>Pasta externa comum</value></data>
+    <data name="PkgUnpacked" xml:space="preserve"><value>Tamanho descompactado</value></data>
+    <data name="PkgComplete" xml:space="preserve"><value>Leitura do arquivo concluída</value></data>
+    <data name="PkgPartial" xml:space="preserve"><value>Verificação do arquivo incompleta</value></data>
+    <data name="PkgWorker" xml:space="preserve"><value>Leitor de arquivos indisponível. Confira os arquivos do aplicativo.</value></data>
+    <data name="PkgProtocol" xml:space="preserve"><value>O leitor de arquivos retornou um resultado inválido.</value></data>
+    <data name="PkgChanged" xml:space="preserve"><value>O arquivo mudou. Verifique de novo.</value></data>
+    <data name="PkgTimeout" xml:space="preserve"><value>Tempo de verificação do arquivo esgotado.</value></data>
+    <data name="PkgEncoding" xml:space="preserve"><value>Não foi possível determinar o nome original do arquivo.</value></data>
+    <data name="PkgEncrypted" xml:space="preserve"><value>Arquivo protegido por senha</value></data>
+    <data name="PkgNested" xml:space="preserve"><value>Arquivo aninhado. Conteúdo não verificado.</value></data>
+    <data name="PkgDuplicate" xml:space="preserve"><value>Os caminhos das entradas do arquivo estão em conflito.</value></data>
+    <data name="PkgAmbiguous" xml:space="preserve"><value>Várias opções de instalação. Nenhuma selecionada.</value></data>
+    <data name="PkgNative" xml:space="preserve"><value>Componente executável incompatível. Pacote inteiro bloqueado.</value></data>
+    <data name="PkgUnknown" xml:space="preserve"><value>Não há regra verificada para este componente</value></data>
+    <data name="PkgNoFiles" xml:space="preserve"><value>Nenhum arquivo de mod reconhecido</value></data>
+    <data name="PkgLuaLayout" xml:space="preserve"><value>Ponto de entrada Lua ou dependências não confirmados</value></data>
+    <data name="PkgLua" xml:space="preserve"><value>Um mod Lua ativado executa código ao iniciar o jogo.</value></data>
+    <data name="PkgProtected" xml:space="preserve"><value>Arquivo do jogo protegido. Substituição bloqueada.</value></data>
+    <data name="PkgPak" xml:space="preserve"><value>Formato PAK não confirmado</value></data>
+    <data name="PkgInside" xml:space="preserve"><value>Arquivos internos do PAK não verificados.</value></data>
+    <data name="PkgMixed" xml:space="preserve"><value>O pacote contém Lua e PAK. A compatibilidade não foi confirmada.</value></data>
+    <data name="PkgText" xml:space="preserve"><value>Parte da descrição não pôde ser lida.</value></data>
+    <data name="PkgOptions" xml:space="preserve"><value>A descrição contém opções ou instruções incompatíveis.</value></data>
+    <data name="PkgCoverError" xml:space="preserve"><value>Capa indisponível. A lista continua visível.</value></data>
+    <data name="PkgCoverTimeout" xml:space="preserve"><value>Tempo de leitura da capa esgotado.</value></data>
+    <data name="PkgShowCover" xml:space="preserve"><value>Mostrar capa</value></data>
+    <data name="PkgLink" xml:space="preserve"><value>O link da página do mod não está disponível.</value></data>
+    <data name="PkgRefresh" xml:space="preserve"><value>A seleção mudou. Verifique o arquivo novamente.</value></data>
+    <data name="PkgDetails" xml:space="preserve"><value>Detalhes do item</value></data>
+    <data name="PkgCheckAgain" xml:space="preserve"><value>Verificar arquivo novamente</value></data>
+    <data name="PkgDiagnostic" xml:space="preserve"><value>Verificação do arquivo (estado, ID da operação, duração e contadores, sem caminhos)</value></data>
+    <data name="PkgSnapshot" xml:space="preserve"><value>Verificação anterior. O arquivo pode ter mudado.</value></data>
+    <data name="PkgUnconfirmed" xml:space="preserve"><value>Apenas prévia. A compatibilidade com o jogo não foi confirmada.</value></data>
+    <data name="GameChangesUnavailable" xml:space="preserve"><value>As alterações não estão disponíveis para este jogo. Confira quais jogos são compatíveis com esta versão.</value></data>
+    <data name="InspectFilePresent" xml:space="preserve"><value>Arquivo encontrado</value></data>
+    <data name="InspectSelected" xml:space="preserve"><value>Instalação selecionada</value></data>
+    <data name="PkgSelectGame" xml:space="preserve"><value>Escolha um jogo</value></data>
 </root>

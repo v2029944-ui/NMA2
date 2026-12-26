@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.NexusWebApi;
 using NexusMods.Sdk;
@@ -77,13 +78,39 @@ internal sealed partial class VersionCatalog
             return page.IsValid() ? NexusModsUrlBuilder.GetModUri(page.GameDomain, page.Uid.ModId) : null;
         }
         if (!profile.HasValue || !file.IsInstalled(profile) || ModDetails.PageNumber(file.FileName) is not { } number) return null;
-        var game = Loadout.Load(connection.Db, profile.Value).Game.NexusModsGameId;
-        if (!game.HasValue) return null;
-        var domain = services.GetRequiredService<IGameDomainToGameIdMappingCache>().GetDomain(game.Value);
+        var db = connection.Db;
+        if (!db.CanEditProfile(profile.Value)) return null;
+        var game = Loadout.Load(db, profile.Value).Installation.GameId;
+        var domain = services.GetRequiredService<IGameDomainToGameIdMappingCache>().GetDomain(game);
         return NexusModsUrlBuilder.GetModUri(domain, ModId.From(number));
     }
 
     public void OpenPage(Uri uri) => services.GetRequiredService<IOSInterop>().OpenUri(uri);
+
+    internal static HashSet<(uint Page, NexusModsGameId Game)> LocalPageLookups(
+        IDb db, IEnumerable<ModChoice> items, NexusModsGameId? scope)
+    {
+        var lookups = new HashSet<(uint Page, NexusModsGameId Game)>();
+        foreach (var choice in items)
+        {
+            var row = choice.File;
+            if (row.IsReadOnly || row.PageId.HasValue || row.Info.Number == null || row.Info.Family.Length == 0 ||
+                ModDetails.PageNumber(row.FileName) is not { } page || !db.CanEditArchive(row.Id)) continue;
+
+            foreach (var use in row.Uses)
+            {
+                if (use.Kind != LoadoutKind.Default || !db.CanEditItem(use.Group.Value, use.Profile)) continue;
+                var link = LibraryLinkedLoadoutItem.Load(db, use.Group);
+                if (!link.IsValid() || link.LibraryItemId != row.Id) continue;
+                var loadout = Loadout.Load(db, use.Profile);
+                if (loadout.LoadoutKind != LoadoutKind.Default) continue;
+                var game = loadout.Installation.GameId;
+                if (scope.HasValue && game != scope.Value) continue;
+                lookups.Add((page, game));
+            }
+        }
+        return lookups;
+    }
 
     private readonly SemaphoreSlim _checkGate = new(1, 1);
 
@@ -96,23 +123,10 @@ internal sealed partial class VersionCatalog
             // Background checks cover all profiles once per page and game. Only IDs go to Nexus.
             var items = await Task.Run(() => ReadAsync(profile, token), token).ConfigureAwait(false);
             var db = connection.Db;
-            var selected = profile.HasValue ? Loadout.Load(db, profile.Value).Game : null;
-            if (selected != null && !selected.NexusModsGameId.HasValue) return (CacheUpdaterResultStatus.Ok, 0);
+            if (profile.HasValue && !db.CanEditProfile(profile.Value)) throw new SelectionChangedException();
+            NexusModsGameId? scope = profile.HasValue ? Loadout.Load(db, profile.Value).Installation.GameId : null;
             var missing = 0;
-            var lookups = new HashSet<(uint Page, NexusModsGameId Game)>();
-            foreach (var row in items.Select(x => x.File))
-            {
-                if (row.PageId.HasValue || row.Info.Number == null || row.Info.Family.Length == 0 ||
-                    ModDetails.PageNumber(row.FileName) is not { } page) continue;
-                foreach (var use in row.Uses.Where(u => u.Kind == LoadoutKind.Default))
-                {
-                    var loadout = Loadout.Load(db, use.Profile);
-                    if (!loadout.IsValid()) continue;
-                    var game = loadout.Game;
-                    if (selected != null && game.GameId != selected.GameId) continue;
-                    if (game.NexusModsGameId.HasValue) lookups.Add((page, game.NexusModsGameId.Value));
-                }
-            }
+            var lookups = LocalPageLookups(db, items, scope);
 
             var nexus = services.GetRequiredService<NexusModsLibrary>();
             foreach (var (page, game) in lookups)
@@ -128,7 +142,6 @@ internal sealed partial class VersionCatalog
                 }
                 catch (InvalidDataException) { missing++; }
             }
-            NexusModsGameId? scope = selected == null ? null : selected.NexusModsGameId.Value;
             var result = await _updates.CheckAndUpdateModPages(token, notify: true, throttle: true, game: scope).ConfigureAwait(false);
             return (result.ResultStatus, missing);
         }

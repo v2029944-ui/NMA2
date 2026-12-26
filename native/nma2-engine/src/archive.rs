@@ -1,12 +1,15 @@
 use crate::manifest;
 use crate::paths;
 use crate::report::{Issue, Kind, Package, Report};
+use sevenz_rust2::{Archive, ArchiveEntry, ArchiveReader, EntryDecision, Password};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io::{self, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 use zip::ZipArchive;
+
+pub mod package;
 
 const MIB: u64 = 1024 * 1024;
 const MAX_FILE: u64 = 4 * 1024 * MIB;
@@ -21,6 +24,44 @@ pub struct Budget {
     input: u64,
     unpacked: u64,
     manifests: u64,
+}
+
+impl Budget {
+    fn reserve_input(&mut self, size: u64) -> Fallible<()> {
+        if size > MAX_TOTAL - self.input {
+            return Err("limit");
+        }
+        self.input += size;
+        Ok(())
+    }
+
+    fn reserve_entries(&mut self, count: usize) -> Fallible<()> {
+        if count > MAX_ENTRIES - self.entries {
+            return Err("limit");
+        }
+        self.entries += count;
+        Ok(())
+    }
+
+    fn expanded_size(&self) -> u64 {
+        self.unpacked
+    }
+
+    fn reserve(&mut self, size: u64) -> Fallible<()> {
+        if size > MAX_FILE || size > MAX_TOTAL - self.unpacked {
+            return Err("limit");
+        }
+        self.unpacked += size;
+        Ok(())
+    }
+
+    fn reserve_manifest(&mut self, size: u64) -> Fallible<()> {
+        if size > MAX_MANIFEST_SIZE || size > 8 * MIB - self.manifests {
+            return Err("limit");
+        }
+        self.manifests += size;
+        Ok(())
+    }
 }
 
 pub struct Entry {
@@ -38,9 +79,15 @@ fn integer<const N: usize>(bytes: &[u8], offset: usize) -> Fallible<[u8; N]> {
         .ok_or("invalidZip")
 }
 
+struct ZipDirectory {
+    count: usize,
+    bytes: u64,
+    end: u64,
+}
+
 /// Bound central-directory allocations before opening the archive. zip-rs maps
 /// repeated raw names to a single entry, so check its final count as well.
-fn check_directory(file: &mut File, length: u64, budget: &mut Budget) -> Fallible<usize> {
+fn check_directory(file: &mut File, length: u64) -> Fallible<ZipDirectory> {
     let mut tail = vec![0; length.min(65535 + 22) as usize];
     let offset = length - tail.len() as u64;
     file.seek(SeekFrom::Start(offset)).map_err(|_| "read")?;
@@ -60,29 +107,90 @@ fn check_directory(file: &mut File, length: u64, budget: &mut Budget) -> Fallibl
     let mut count = u16::from_le_bytes(integer(&tail, pos + 10)?) as u64;
     let mut bytes = u32::from_le_bytes(integer(&tail, pos + 12)?) as u64;
     let start = u32::from_le_bytes(integer(&tail, pos + 16)?);
-    if count == 65535 || bytes == u32::MAX as u64 || start == u32::MAX {
-        let locator = (pos as u64 + offset).checked_sub(20).ok_or("invalidZip")?;
-        let mut buf = [0_u8; 56];
+    let mut end = pos as u64 + offset;
+    let mut buf = [0_u8; 56];
+    // zip-rs also recognizes an optional ZIP64 locator when the classic
+    // values fit. Bound its extensible data sector before zip-rs allocates it.
+    if let Some(locator) = end.checked_sub(20) {
         file.seek(SeekFrom::Start(locator)).map_err(|_| "read")?;
         file.read_exact(&mut buf[..20]).map_err(|_| "read")?;
-        if &buf[..4] != b"PK\x06\x07" {
+    }
+    let mut extra = 0;
+    if &buf[..4] == b"PK\x06\x07" {
+        let locator = end - 20;
+        let zip64 = u64::from_le_bytes(integer(&buf, 8)?);
+        if zip64 >= locator {
             return Err("invalidZip");
         }
-        let zip64 = u64::from_le_bytes(integer(&buf, 8)?);
+        end = zip64;
         file.seek(SeekFrom::Start(zip64)).map_err(|_| "read")?;
         file.read_exact(&mut buf).map_err(|_| "read")?;
-        if &buf[..4] != b"PK\x06\x06" {
+        let record = u64::from_le_bytes(integer(&buf, 4)?);
+        if &buf[..4] != b"PK\x06\x06" || record.checked_add(12) != Some(locator - zip64) {
             return Err("invalidZip");
         }
+        extra = record.checked_sub(44).ok_or("invalidZip")?;
         count = u64::from_le_bytes(integer(&buf, 32)?);
         bytes = u64::from_le_bytes(integer(&buf, 40)?);
+    } else if count == 65535 || bytes == u32::MAX as u64 || start == u32::MAX {
+        return Err("invalidZip");
     }
-    if count > (MAX_ENTRIES - budget.entries) as u64 || bytes > 32 * MIB || bytes < count * 46 {
+    if count > MAX_ENTRIES as u64 || bytes.saturating_add(extra) > 32 * MIB || bytes < count * 46 {
         return Err("limit");
     }
-    budget.entries += count as usize;
     file.rewind().map_err(|_| "read")?;
-    Ok(count as usize)
+    Ok(ZipDirectory {
+        count: count as usize,
+        bytes,
+        end,
+    })
+}
+
+struct Member {
+    hash: [u8; 32],
+    data: Vec<u8>,
+    prefix: [u8; 8],
+}
+
+/// Hash the exact decoded stream through EOF (including its checksum probe).
+/// Only explicit, independently bounded captures are retained.
+fn read_member(
+    stream: &mut dyn Read,
+    size: u64,
+    buffer: &mut [u8],
+    capture: bool,
+) -> Fallible<Member> {
+    let mut data = Vec::new();
+    let mut prefix = [0_u8; 8];
+    let mut digest = Sha256::new();
+    let mut actual = 0_u64;
+    loop {
+        let n = stream.read(buffer).map_err(|_| "badData")?;
+        if n == 0 {
+            break;
+        }
+        if n as u64 > size - actual {
+            return Err("badData");
+        }
+        if actual < prefix.len() as u64 {
+            let start = actual as usize;
+            let count = n.min(prefix.len() - start);
+            prefix[start..start + count].copy_from_slice(&buffer[..count]);
+        }
+        actual += n as u64;
+        digest.update(&buffer[..n]);
+        if capture {
+            data.extend_from_slice(&buffer[..n]);
+        }
+    }
+    if actual != size {
+        return Err("badData");
+    }
+    Ok(Member {
+        hash: digest.finalize().into(),
+        data,
+        prefix,
+    })
 }
 
 /// Both readers feed one streaming index. Publish its entries only after
@@ -99,14 +207,6 @@ struct Scanner<'a> {
 }
 
 impl Scanner<'_> {
-    fn reserve(&mut self, size: u64) -> Fallible<()> {
-        if size > MAX_FILE || size > MAX_TOTAL - self.budget.unpacked {
-            return Err("limit");
-        }
-        self.budget.unpacked += size;
-        Ok(())
-    }
-
     fn accept(
         &mut self,
         name: &str,
@@ -147,31 +247,9 @@ impl Scanner<'_> {
         let manifest_file = key.rsplit('/').next() == Some("manifest.json");
         let inspect = manifest_file && size <= MAX_MANIFEST_SIZE;
         if inspect {
-            if size > 8 * MIB - self.budget.manifests {
-                return Err("limit");
-            }
-            self.budget.manifests += size;
+            self.budget.reserve_manifest(size)?;
         }
-        let mut data = Vec::new();
-        let mut digest = Sha256::new();
-        let mut actual = 0;
-        loop {
-            let n = stream.read(&mut self.buffer).map_err(|_| "badData")?;
-            if n == 0 {
-                break;
-            }
-            actual += n as u64;
-            if actual > size {
-                return Err("badData");
-            }
-            digest.update(&self.buffer[..n]);
-            if inspect {
-                data.extend_from_slice(&self.buffer[..n]);
-            }
-        }
-        if actual != size {
-            return Err("badData");
-        }
+        let Member { hash, data, .. } = read_member(stream, size, &mut self.buffer, inspect)?;
         if manifest_file {
             if let Some(info) = manifest::parse(&data) {
                 self.package.mods.push(info);
@@ -199,7 +277,7 @@ impl Scanner<'_> {
             Entry {
                 name: display,
                 source: i,
-                hash: digest.finalize().into(),
+                hash,
             },
         ));
         self.package.files += 1;
@@ -208,7 +286,8 @@ impl Scanner<'_> {
     }
 
     fn zip(&mut self, file: &mut File, length: u64) -> Fallible<()> {
-        let count = check_directory(file, length, self.budget)?;
+        let count = check_directory(file, length)?.count;
+        self.budget.reserve_entries(count)?;
         let mut zip = ZipArchive::new(BufReader::new(file)).map_err(|_| "invalidZip")?;
         if zip.len() != count {
             return Err("repeatedName");
@@ -222,7 +301,7 @@ impl Scanner<'_> {
                 zip::result::ZipError::UnsupportedArchive(_) => "unsupported",
                 _ => "invalidZip",
             })?;
-            self.reserve(entry.size())?;
+            self.budget.reserve(entry.size())?;
             let link = entry.is_symlink() || entry.unix_mode().is_some_and(is_special);
             let name = entry.name().map_err(|_| "invalidZip")?.into_owned();
             self.accept(&name, entry.size(), entry.is_dir(), link, &mut entry)?;
@@ -231,45 +310,77 @@ impl Scanner<'_> {
     }
 
     fn seven_zip(&mut self, file: &mut File) -> Fallible<()> {
-        const MEMORY_KIB: usize = 256 * 1024;
-        let mut archive = sevenz_rust2::ArchiveReader::new_with_memory_limit(
-            BufReader::new(file),
-            sevenz_rust2::Password::empty(),
-            MEMORY_KIB,
-        )
-        .map_err(seven_error)?;
-        archive.set_thread_count(1);
+        let mut source = BufReader::new(file);
+        let metadata = seven_index(&mut source).map_err(seven_error)?;
+        let mut archive = open_seven(source, metadata);
         let files = &archive.archive().files;
-        if files.len() > MAX_ENTRIES - self.budget.entries {
-            return Err("limit");
-        }
-        self.budget.entries += files.len();
+        self.budget.reserve_entries(files.len())?;
         // Solid blocks also decode preceding files whose paths we may reject.
         for item in files {
             if item.is_anti_item {
                 return Err("unsupported");
             }
-            self.reserve(item.size)?;
+            self.budget.reserve(item.size)?;
         }
         let expected = files.len();
         let mut visited = 0;
-        let mut result = Ok(());
-        archive
-            .for_each_entries(|item, reader| {
-                visited += 1;
-                let attrs = item.windows_attributes;
-                let link = item.has_windows_attributes
-                    && (attrs & 0x400 != 0 || (attrs & 0x8000 != 0 && is_special(attrs >> 16)));
-                result = self.accept(&item.name, item.size, item.is_directory, link, reader);
-                Ok(result.is_ok())
-            })
-            .map_err(seven_error)?;
-        result?;
+        visit_seven(&mut archive, |item, reader| {
+            visited += 1;
+            self.accept(
+                &item.name,
+                item.size,
+                item.is_directory,
+                seven_link(item),
+                reader,
+            )?;
+            Ok(EntryDecision::Continue)
+        })?;
         if expected != visited {
             return Err("badData");
         }
         Ok(())
     }
+}
+
+fn seven_index(source: &mut (impl Read + Seek)) -> Result<Archive, sevenz_rust2::Error> {
+    Archive::read_with_memory_limit(source, &Password::empty(), 256 * 1024)
+}
+
+fn open_seven(
+    source: BufReader<&mut File>,
+    metadata: Archive,
+) -> ArchiveReader<BufReader<&mut File>> {
+    // from_archive carries the same memory limit into every block decoder.
+    let mut archive = ArchiveReader::from_archive(metadata, source, Password::empty());
+    archive.set_thread_count(1);
+    archive
+}
+
+fn seven_link(item: &ArchiveEntry) -> bool {
+    let attrs = item.windows_attributes;
+    item.has_windows_attributes
+        && (attrs & 0x400 != 0 || (attrs & 0x8000 != 0 && is_special(attrs >> 16)))
+}
+
+fn visit_seven(
+    archive: &mut ArchiveReader<BufReader<&mut File>>,
+    mut visit: impl FnMut(&ArchiveEntry, &mut dyn Read) -> Fallible<EntryDecision>,
+) -> Fallible<()> {
+    let mut result = Ok(());
+    archive
+        .for_each_entries_with_decision(|item, reader| {
+            Ok(match visit(item, reader) {
+                Ok(decision) => decision,
+                Err(code) => {
+                    // The bool API's false skips just one block. A later block
+                    // must never overwrite a failure in an earlier one.
+                    result = Err(code);
+                    EntryDecision::Stop
+                }
+            })
+        })
+        .map_err(seven_error)?;
+    result
 }
 
 fn is_special(mode: u32) -> bool {
@@ -291,7 +402,7 @@ fn seven_error(error: sevenz_rust2::Error) -> &'static str {
     }
 }
 
-fn fingerprint(mut file: File, size: u64, buffer: &mut [u8]) -> Fallible<String> {
+fn fingerprint(mut file: impl Read + Seek, size: u64, buffer: &mut [u8]) -> Fallible<String> {
     file.rewind().map_err(|_| "read")?;
     // A stable file leaves exactly the extra probe byte unused, even at a buffer boundary.
     let mut reader = file.take(size + 1);
@@ -308,13 +419,17 @@ fn fingerprint(mut file: File, size: u64, buffer: &mut [u8]) -> Fallible<String>
         return Err("read");
     }
 
+    Ok(hex(&digest.finalize()))
+}
+
+fn hex(bytes: &[u8]) -> String {
     const HEX: &[u8; 16] = b"0123456789abcdef";
-    let mut hex = String::with_capacity(64);
-    for byte in digest.finalize() {
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    for &byte in bytes {
         hex.push(HEX[(byte >> 4) as usize] as char);
         hex.push(HEX[(byte & 0x0f) as usize] as char);
     }
-    Ok(hex)
+    hex
 }
 
 pub fn scan(
@@ -336,10 +451,7 @@ pub fn scan(
     if !meta.is_file() {
         return Err("read");
     }
-    if meta.len() > MAX_TOTAL - budget.input {
-        return Err("limit");
-    }
-    budget.input += meta.len();
+    budget.reserve_input(meta.len())?;
     let mut scanner = Scanner {
         source: i,
         report,

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Library;
@@ -38,12 +39,12 @@ public record struct LibraryItemDeleteWarningDetector
     /// Gets the list of library items that are currently part of one or more loadouts.
     /// </summary>
     public List<LibraryItem.ReadOnly> ItemsInLoadouts { get; init; }
-    
+
     /// <summary>
     /// All the items checked, regardless of whether they have warnings or not.
     /// </summary>
     public List<LibraryItem.ReadOnly> AllItems { get; init; }
-    
+
     /// <summary>
     /// All loadouts which have been used.
     /// </summary>
@@ -60,7 +61,15 @@ public record struct LibraryItemDeleteWarningDetector
         IConnection connection,
         IEnumerable<LibraryItem.ReadOnly> toRemove)
     {
-        var loadouts = Loadout.All(connection.Db).ToArray();
+        ArgumentNullException.ThrowIfNull(connection);
+        var db = connection.Db;
+        var selected = toRemove.ToArray();
+        foreach (var item in selected)
+            db.RequireWritableArchive(item.LibraryItemId);
+
+        // Protected associations reject the selection above. Unrelated profiles must not
+        // require a working game installation just to display this warning.
+        var loadouts = Loadout.All(db).Where(profile => db.CanEditProfile(profile.LoadoutId)).ToArray();
         var gameToLoadoutRefCount = new Dictionary<EntityId, int>();
         foreach (var loadout in loadouts)
         {
@@ -75,12 +84,12 @@ public record struct LibraryItemDeleteWarningDetector
         var manuallyAddedItems = new List<LibraryItem.ReadOnly>();
         var itemsInLoadouts = new List<LibraryItem.ReadOnly>();
         var allItems = new List<LibraryItem.ReadOnly>();
-        
+
         // Note: We don't track collections right now, but for when we do,
         //       this dict will be useful.
         var usedLoadouts = new Dictionary<EntityId, LibraryItemUsedLoadoutInfo>();
 
-        foreach (var item in toRemove)
+        foreach (var item in selected)
         {
             var info = LibraryItemRemovalInfo.Determine(item, loadouts);
 
@@ -96,7 +105,7 @@ public record struct LibraryItemDeleteWarningDetector
             // Add the loadout info.
             foreach (var loadout in info.Loadouts)
             {
-                if (usedLoadouts.ContainsKey(loadout.LoadoutId)) 
+                if (usedLoadouts.ContainsKey(loadout.LoadoutId))
                     continue;
 
                 gameToLoadoutRefCount.TryGetValue(loadout.InstallationId, out var refCount);
@@ -107,7 +116,7 @@ public record struct LibraryItemDeleteWarningDetector
                     IsOnlyLoadoutForGame = refCount <= 1,
                 };
             }
-            
+
             allItems.Add(item);
         }
 

@@ -57,6 +57,7 @@ public static class LoadoutManagementVerbs
         [Option("v", "version", nameof(UiText.CliOptionVersion))] string version,
         [Injected] IFileHashesService hasherService)
     {
+        loadout = loadout.Db.Connection.Db.RequireWritableProfile(loadout.LoadoutId);
         if (!hasherService.TryGetLocatorIdsForVanityVersion(loadout.Installation.Store, VanityVersion.From(version), out var newCommonIds))
         {
             await renderer.Error("Version {0} not found", version);
@@ -70,24 +71,24 @@ public static class LoadoutManagementVerbs
             await renderer.Error("Version {0} not found", version);
             return -1;
         }
-        
+
         using var tx = loadout.Db.Connection.BeginTransaction();
 
-        loadout = loadout.Rebase();
+        tx.ProtectProfile(loadout.Db, loadout.LoadoutId);
         // Retract the old ids
         foreach (var existingId in loadout.LocatorIds)
             tx.Retract(loadout, Loadout.LocatorIds, existingId);
         // And the old version
         tx.Retract(loadout, Loadout.GameVersion, loadout.GameVersion);
-        
+
         // Add the new ids and version
         foreach (var newId in newCommonIds)
             tx.Add(loadout, Loadout.LocatorIds, newId);
-        
+
         tx.Add(loadout, Loadout.GameVersion, actualVersion);
-        
+
         await tx.Commit();
-        
+
         return 0;
     }
 
@@ -96,6 +97,7 @@ public static class LoadoutManagementVerbs
         [Option("l", "loadout", nameof(UiText.CliOptionApply))] Loadout.ReadOnly loadout,
         [Injected] ISynchronizerService syncService)
     {
+        loadout = loadout.Db.Connection.Db.RequireWritableProfile(loadout.LoadoutId);
         await syncService.Synchronize(loadout);
         return 0;
     }
@@ -107,23 +109,25 @@ public static class LoadoutManagementVerbs
         Loadout.ReadOnly loadout,
         [Injected] IFileStore fileStore)
     {
+        loadout = loadout.Db.Connection.Db.RequireWritableProfile(loadout.LoadoutId);
         var game = loadout.InstallationInstance.GetGame();
         var gameInstallation = loadout.InstallationInstance;
         var tree = await game.Synchronizer.BuildSyncTree(loadout);
         game.Synchronizer.ProcessSyncTree(tree);
-        var toBackup = tree.Where(f => f.Value.HaveDisk && 
-                                       !f.Value.Signature.HasFlag(Signature.DiskArchived) && 
+        var toBackup = tree.Where(f => f.Value.HaveDisk &&
+                                       !f.Value.Signature.HasFlag(Signature.DiskArchived) &&
                                        f.Value.SourceItemType == LoadoutSourceItemType.Game)
             .Select(f => (Path: gameInstallation.Locations.ToAbsolutePath(f.Key), f.Value.Disk.Size, f.Value.Disk.Hash))
             .ToArray();
         await renderer.TextLine("Backing up {0} files for a total of {1}", toBackup.Length, toBackup.Aggregate(Size.Zero, (a, b) => a + b.Size));
-        
+
         var entries = toBackup.Select(f => new ArchivedFileEntry(new NativeFileStreamFactory(f.Path), f.Hash, f.Size)).ToArray();
+        loadout.Db.Connection.Db.RequireWritableProfile(loadout.LoadoutId);
         await fileStore.BackupFiles(entries);
         return 0;
     }
 
-    
+
     [Verb("loadout install", nameof(UiText.CliVerbLoadoutInstall))]
     private static async Task<int> InstallMod([Injected] IRenderer renderer,
         [Option("l", "loadout", nameof(UiText.CliOptionModProfile))] Loadout.ReadOnly loadout,
@@ -135,17 +139,19 @@ public static class LoadoutManagementVerbs
     {
         return await renderer.WithProgress(token, async () =>
         {
+            loadout = loadout.Db.Connection.Db.RequireWritableProfile(loadout.LoadoutId);
             var localFile = await libraryService.AddLocalFile(file, loadout.Game.GameId);
             await loadoutManager.InstallItem(localFile.AsLibraryFile().AsLibraryItem(), loadout);
             return 0;
-        });
+        }).ConfigureAwait(false);
     }
-    
+
     [Verb("loadout reindex", nameof(UiText.CliVerbLoadoutReindex))]
     private static async Task<int> Reindex([Injected] IRenderer renderer,
         [Option("l", "loadout", nameof(UiText.CliOptionModProfile))] Loadout.ReadOnly loadout,
         [Injected] CancellationToken token)
     {
+        loadout = loadout.Db.Connection.Db.RequireWritableProfile(loadout.LoadoutId);
         await renderer.Text("Reindexing {0}", loadout.Name);
         var synchronizer = loadout.InstallationInstance.GetGame().Synchronizer;
         await synchronizer.ReindexState(loadout.InstallationInstance);
@@ -159,9 +165,9 @@ public static class LoadoutManagementVerbs
     {
         var db = conn.Db;
         await Loadout.All(db)
-            .Where(x => x.IsVisible())
+            .Where(x => x.IsVisible() && db.CanEditProfile(x.LoadoutId))
             .Select(list => (list.LoadoutId, list.Name, list.Installation.Name, list.GameVersion, list.Installation.Store, LoadoutItem.FindByLoadout(db, list.Id)))
-            .RenderTable(renderer, "Id", "Name", "Game", "Version", "Store", "Items");
+            .RenderTable(renderer, "Id", "Name", "Game", "Version", "Store", "Items").ConfigureAwait(false);
         return 0;
     }
 
@@ -178,12 +184,12 @@ public static class LoadoutManagementVerbs
 
         if (!mod.IsValid())
             return await renderer.InputError("Group {0} not found", groupName);
-        
+
         Func<string, bool> filter = _ => true;
 
-        if (filterFiles != null) 
+        if (filterFiles != null)
             filter = s => filterFiles.Match(s).HasMatches;
-        
+
         await mod.Children
             .Select(c =>
                 {
@@ -215,10 +221,11 @@ public static class LoadoutManagementVerbs
         [Option("f", "filterFiles", nameof(UiText.CliOptionFilter))] Matcher filterFiles,
         [Injected] CancellationToken token)
     {
+        loadout = loadout.Db.Connection.Db.RequireWritableProfile(loadout.LoadoutId);
         var mod = LoadoutItem.FindByLoadout(loadout.Db, loadout)
             .OfTypeLoadoutItemGroup()
             .First(m => m.AsLoadoutItem().Name == groupName);
-        
+
         if (!mod.IsValid())
             return await renderer.InputError("Group {0} not found", groupName);
 
@@ -227,16 +234,21 @@ public static class LoadoutManagementVerbs
             .Where(t => filterFiles.Match(t.TargetPath.Item3.ToString()).HasMatches)
             .Select(f => f.Id)
             .ToArray();
-        
+
         await renderer.Text("Deleting {0} items", ids.Length);
-        
+
         using var tx = loadout.Db.Connection.BeginTransaction();
+        tx.ProtectProfile(loadout.Db, loadout.LoadoutId);
+        tx.ProtectItem(loadout.Db, mod.Id, loadout.LoadoutId);
         foreach (var id in ids)
+        {
+            tx.ProtectItem(loadout.Db, id, loadout.LoadoutId);
             tx.Delete(id, false);
+        }
         await tx.Commit();
-        
+
         await renderer.Text("Complete", ids.Length);
-        
+
         return 0;
     }
 
@@ -277,15 +289,16 @@ public static class LoadoutManagementVerbs
         [Injected] UndoService undoService,
         [Injected] CancellationToken token)
     {
-        
+
+        loadout = loadout.Db.Connection.Db.RequireWritableProfile(loadout.LoadoutId);
         var revisions = undoService.RevisionsFor(loadout);
-        
+
         var revision = revisions.OrderBy(r => r.Revision.Timestamp)
             .Select((r, idx) => (Idx: idx, r.Revision))
             .FirstOrDefault(row => row.Idx == revisionNumber);
-        
+
         await undoService.RevertTo(revision.Revision);
-        
+
         return 0;
     }
 }

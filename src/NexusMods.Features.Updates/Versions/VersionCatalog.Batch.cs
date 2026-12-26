@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NexusMods.Sdk.Localization;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.MnemonicDB.Abstractions;
@@ -33,7 +35,15 @@ internal sealed partial class VersionCatalog
                     .GroupBy(x => x).Any(group => group.Count() > 1))
                 throw new InvalidOperationException("Stale or duplicate update selection");
 
-            if (plan.Any(c => Rule(connection.Db, c.File.Id).Pinned))
+            var initial = connection.Db;
+            foreach (var choice in plan)
+            {
+                initial.RequireWritableArchive(choice.File.Id);
+                if (choice.Next is { } next) initial.RequireWritableArchive(next.Id);
+            }
+            if (Related(Relations(initial), plan).Any(link => !CanChangeRelation(initial, link)))
+                throw new InvalidOperationException(UiText.GameChangesUnavailable);
+            if (plan.Any(c => Rule(initial, c.File.Id).Pinned))
                 throw new SelectionChangedException();
             if (options != null)
             {
@@ -131,7 +141,7 @@ internal sealed partial class VersionCatalog
                 throw new SelectionChangedException();
             var old = await RecheckAsync(choice.File).ConfigureAwait(false);
             var next = await RecheckAsync(confirmed).ConfigureAwait(false);
-            if (next.Withdrawn) throw new SelectionChangedException();
+            if (old.IsReadOnly || next.IsReadOnly || next.Withdrawn) throw new SelectionChangedException();
             if (old.Pinned || !HasProvider(db, old.Id) || !HasProvider(db, next.Id))
                 throw new InvalidOperationException("Pinned or unavailable archive");
             if (old.Id == next.Id) throw new InvalidDataException("Cannot install an identical archive");

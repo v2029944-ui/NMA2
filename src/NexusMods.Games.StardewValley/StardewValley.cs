@@ -23,7 +23,9 @@ public class StardewValley : IGame, IGameData<StardewValley>
     public static string DisplayName => "Stardew Valley";
     public static Optional<Sdk.NexusModsApi.NexusModsGameId> NexusModsGameId => Sdk.NexusModsApi.NexusModsGameId.From(1303);
 
-    public StoreIdentifiers StoreIdentifiers { get; } = new(GameId)
+    public StoreIdentifiers StoreIdentifiers => RegisteredStores;
+
+    public static StoreIdentifiers RegisteredStores { get; } = new(GameId)
     {
         SteamAppIds = [413150u],
         GOGProductIds = [1453375253L],

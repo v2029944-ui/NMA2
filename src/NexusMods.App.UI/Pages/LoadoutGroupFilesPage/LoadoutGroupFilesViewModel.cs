@@ -6,6 +6,7 @@ using DynamicData;
 using DynamicData.Kernel;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Controls.Navigation;
@@ -89,7 +90,7 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
                     {
                         FileId = loadoutItem.LoadoutFileId, // not null because command was executable
                         FilePath = gamePath.Path,
-                        IsReadOnly = Context!.IsReadOnly,
+                        IsReadOnly = Context!.IsReadOnly || !connection.Db.CanEditItem(loadoutItem.Id),
                     },
                 };
 
@@ -101,7 +102,8 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
             })
             .DisposeWith(disposables);
 
-            var writeableContextObservable = this.ObservePropertyChanged(vm => vm.Context).Select(context => context is { IsReadOnly: false });
+            var writeableContextObservable = this.ObservePropertyChanged(vm => vm.Context)
+                .Select(context => context is { IsReadOnly: false } && LoadoutItemGroupHelpers.CanEditGroups(connection.Db, context.GroupIds));
             var hasSelectionObservable = this.ObservePropertyChanged(vm => vm.SelectedItem).Select(item => item is not null);
 
             // ReSharper disable once InvokeAsExtensionMethod
@@ -111,14 +113,15 @@ public class LoadoutGroupFilesViewModel : APageViewModel<ILoadoutGroupFilesViewM
                 )
                 .ToReactiveCommand<Unit>(async (_, _) =>
                     {
-                        var gamePath = SelectedItem!.Key;
-
-                        // Unselect last item.
-                        SelectedItem = null;
-
-                        var result = await LoadoutItemGroupHelpers.RemoveFileOrFolder(connection, Context!.GroupIds, gamePath, requireAllGroups: false);
-                        if (result == LoadoutItemGroupHelpers.GroupOperationStatus.NoItemsDeleted)
-                            LogMissingFiles(logger, gamePath, string.Join(", ", Context!.GroupIds), null);
+                        if (Context is not { IsReadOnly: false } context || SelectedItem == null) return;
+                        var gamePath = SelectedItem.Key;
+                        await ProfileAccess.RunAsync(connection, db => LoadoutItemGroupHelpers.CanEditGroups(db, context.GroupIds), async () =>
+                        {
+                            SelectedItem = null;
+                            var result = await LoadoutItemGroupHelpers.RemoveFileOrFolder(connection, context.GroupIds, gamePath, requireAllGroups: false).ConfigureAwait(true);
+                            if (result == LoadoutItemGroupHelpers.GroupOperationStatus.NoItemsDeleted)
+                                LogMissingFiles(logger, gamePath, string.Join(", ", context.GroupIds), null);
+                        }).ConfigureAwait(true);
 
                     }
                 )

@@ -13,7 +13,8 @@ using NexusMods.Sdk.Settings;
 
 namespace NexusMods.App.UI.Windows;
 
-internal sealed class SupportActions(IServiceProvider services, Exception? failure = null)
+internal sealed class SupportActions(IServiceProvider services, Exception? failure = null,
+    Func<IEnumerable<Version>>? drivers = null, NLog.Logger? warnings = null)
 {
     private IFileSystem Files => services.GetRequiredService<IFileSystem>();
     private AbsolutePath LogFile => services.GetRequiredService<ISettingsManager>()
@@ -140,13 +141,22 @@ internal sealed class SupportActions(IServiceProvider services, Exception? failu
         }
         catch (Exception e) when (SupportDialog.CanReport(e))
         {
-            NLog.LogManager.GetCurrentClassLogger().Warn(e, System.Globalization.CultureInfo.InvariantCulture, "Profile totals unavailable for local diagnostics");
+            var category = e switch
+            {
+                UnauthorizedAccessException => nameof(UnauthorizedAccessException),
+                IOException => nameof(IOException),
+                InvalidOperationException => nameof(InvalidOperationException),
+                _ => nameof(Exception),
+            };
+            (warnings ?? NLog.LogManager.GetCurrentClassLogger()).Warn(System.Globalization.CultureInfo.InvariantCulture,
+                "Profile totals unavailable for local diagnostics ({0})", category);
         }
 
         var version = typeof(SupportActions).Assembly.GetName().Version!;
         using var log = attachments ? ReadOptional(() => LogFile) : null;
         using var build = attachments ? ReadOptional(() => Files.FromUnsanitizedFullPath(AppContext.BaseDirectory).Combine("BUILD-DATA.txt")) : null;
-        return SupportBundle.Capture(version, OperatingSystem.IsWindows() ? ReadDrivers() : [], counts, failure, log, build);
+        var versions = drivers?.Invoke() ?? (OperatingSystem.IsWindows() ? ReadDrivers() : []);
+        return SupportBundle.Capture(version, versions, counts, failure, log, build, services.GetService<ArchiveCheckDiagnostics>());
     }
 
     [SupportedOSPlatform("windows")]

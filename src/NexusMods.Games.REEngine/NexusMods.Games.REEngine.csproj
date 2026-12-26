@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <ProjectReference Include="../NexusMods.Features.Updates/NexusMods.Features.Updates.csproj" />
+        <InternalsVisibleTo Include="NexusMods.Games.REEngine.Tests" />
+    </ItemGroup>
+</Project>

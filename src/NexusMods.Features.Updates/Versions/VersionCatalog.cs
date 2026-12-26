@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Library;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Extensions;
@@ -54,11 +55,12 @@ internal sealed partial class VersionCatalog(IServiceProvider services, IConnect
         {
             var group = link.AsLoadoutItem();
             var profile = group.Loadout;
-            var locked = profile.LoadoutKind != LoadoutKind.Default || !group.HasParent() ||
+            var registration = db.Connection.ServiceProvider.Registration(profile.Installation.GameId);
+            var locked = !registration.Managed || profile.LoadoutKind != LoadoutKind.Default || !group.HasParent() ||
                          !group.Parent.TryGetAsCollectionGroup(out var parent) || parent.IsReadOnly ||
                          !games.TryGetGameInstallation(profile, out _);
             return new ModUse(group.LoadoutId, link.AsLoadoutItemGroup().LoadoutItemGroupId, profile.Name, profile.LoadoutKind,
-                locked, profile.Game.GameId, group.HasParent() ? group.ParentId : null, group.Contains(LoadoutItem.Disabled));
+                locked, registration.Id.GetValueOrDefault(), group.HasParent() ? group.ParentId : null, group.Contains(LoadoutItem.Disabled));
         }).ToArray();
     }
 
@@ -95,12 +97,13 @@ internal sealed partial class VersionCatalog(IServiceProvider services, IConnect
         if (targetGame == null && uses.Length > 0 && uses.All(u => u.Game == uses[0].Game))
             targetGame = uses[0].Game;
         if (targetGame == null && nexus.IsValid())
-            targetGame = services.GetServices<IGameData>().FirstOrDefault(g => g.NexusModsGameId == nexus.FileMetadata.Uid.GameId)?.GameId;
+            targetGame = services.Registration(nexus.FileMetadata.Uid.GameId).Id;
         var release = new ModRelease(item.LibraryItemId, label, (long)file.Size.Value, item.RowCreatedAt(),
             info, uses, InCollection(db, file), page, metadata)
         {
             TargetGame = targetGame,
             ImportedForGame = local.IsValid() && local.TargetGame.HasValue,
+            IsReadOnly = !db.CanEditArchive(item.LibraryItemId),
             Pinned = rule.Pinned,
             Withdrawn = nexus.IsValid() && nexus.FileMetadata.Unavailable == true,
             ManualMetadata = rule.Metadata,
@@ -137,7 +140,7 @@ internal sealed partial class VersionCatalog(IServiceProvider services, IConnect
         var loadout = profile.HasValue ? Loadout.Load(db, profile.Value) : default;
         if (profile.HasValue && (!loadout.IsValid() || loadout.LoadoutKind == LoadoutKind.Deleted))
             throw new SelectionChangedException();
-        var game = profile.HasValue ? loadout.Game : null;
+        var game = profile.HasValue ? db.RequireWritableProfile(profile.Value).Game : null;
         DropDeletedDetails(db);
         var missing = UnavailableItems(db, token);
         var releases = new List<ModRelease>();
@@ -155,7 +158,7 @@ internal sealed partial class VersionCatalog(IServiceProvider services, IConnect
             if (game != null && row.Uses.Count > 0 &&
                 row.Uses.All(use => use.Game != game.GameId)) continue;
             var matchGame = game;
-            if (matchGame == null && row.Uses.Count != 0 && row.Uses.All(u => u.Game == row.Uses[0].Game))
+            if (matchGame == null && !row.IsReadOnly && row.Uses.Count != 0 && row.Uses.All(u => u.Game == row.Uses[0].Game))
                 matchGame = Loadout.Load(db, row.Uses[0].Profile).Game;
             if (row.ManualMetadata.HasValue && matchGame != null && row.MetadataId is { } linked &&
                 NexusModsFileMetadata.Load(db, linked).Uid.GameId != matchGame.NexusModsGameId) continue;

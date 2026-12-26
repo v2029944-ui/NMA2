@@ -13,6 +13,12 @@ namespace NexusMods.Abstractions.Games;
 /// </summary>
 public interface IGame : IGameData
 {
+    /// <summary>Static identity for validation before publication. Version 1 modules may only expose the instance data.</summary>
+    static virtual StoreIdentifiers? RegisteredStores => null;
+
+    /// <summary>A preview exposes metadata only. It cannot register an installation, a profile or a synchronizer.</summary>
+    static virtual GamePreview? ReadOnlyPreview => null;
+
     /// <summary>
     /// Gets all available installers this game supports.
     /// </summary>
@@ -28,7 +34,7 @@ public interface IGame : IGameData
     /// The synchronizer for this game.
     /// </summary>
     ILoadoutSynchronizer Synchronizer { get; }
-    
+
     /// <summary>
     /// The sort order manager for this game.
     /// </summary>

@@ -1733,4 +1733,90 @@
     <data name="GameReviewIndexConsent" xml:space="preserve"><value>Bu kurulumu mağazadan onardım veya doğruladım</value></data>
     <data name="GameReviewIndexApply" xml:space="preserve"><value>Dizini güncelle</value></data>
     <data name="GameReviewIndexSuccess" xml:space="preserve"><value>Oyun dosya dizini güncellendi.</value></data>
+    <data name="InspectOnly" xml:space="preserve"><value>Yalnızca önizleme</value></data>
+    <data name="InspectCompatibility" xml:space="preserve"><value>Uyumluluk</value></data>
+    <data name="InspectChoose" xml:space="preserve"><value>Kurulum seçin</value></data>
+    <data name="InspectMissing" xml:space="preserve"><value>Kurulum bulunamadı</value></data>
+    <data name="InspectNoStore" xml:space="preserve"><value>Eşleşen Steam kaydı yok</value></data>
+    <data name="InspectDetected" xml:space="preserve"><value>Oyun bulundu · uyumluluk doğrulanmadı</value></data>
+    <data name="InspectUnverified" xml:space="preserve"><value>Doğrulanmadı</value></data>
+    <data name="InspectNoRecord" xml:space="preserve"><value>Bu sürüm birleşimi için test kaydı yok</value></data>
+    <data name="InspectLoaderMissing" xml:space="preserve"><value>REFramework yükleyici dosyası bulunamadı</value></data>
+    <data name="InspectLoaderFile" xml:space="preserve"><value>Yükleyici dosyası</value></data>
+    <data name="InspectMissingFile" xml:space="preserve"><value>Gerekli bir dosya eksik</value></data>
+    <data name="InspectForeign" xml:space="preserve"><value>Farklı dosya veya oyun</value></data>
+    <data name="InspectRevoked" xml:space="preserve"><value>Uyumluluk onayı geri çekildi</value></data>
+    <data name="InspectUnknownBuild" xml:space="preserve"><value>Denenmemiş sürüm</value></data>
+    <data name="InspectUnknownMode" xml:space="preserve"><value>Bu derleme için PAK yüklemesi doğrulanmadı</value></data>
+    <data name="InspectConflict" xml:space="preserve"><value>Kurulum bilgileri çelişiyor</value></data>
+    <data name="InspectChanged" xml:space="preserve"><value>Kurulum değişti. Klasörü yeniden seçin.</value></data>
+    <data name="InspectBusy" xml:space="preserve"><value>Dosya kullanımda. Daha sonra yeniden deneyin.</value></data>
+    <data name="InspectDenied" xml:space="preserve"><value>Okuma izni yok</value></data>
+    <data name="InspectUnreadable" xml:space="preserve"><value>Veriler okunamadı</value></data>
+    <data name="InspectUnsafe" xml:space="preserve"><value>Güvenli olmayan yol. Asıl klasörü seçin.</value></data>
+    <data name="InspectLimit" xml:space="preserve"><value>Denetim sınırı aşıldı</value></data>
+    <data name="InspectLast" xml:space="preserve"><value>Son denetim</value></data>
+    <data name="InspectRules" xml:space="preserve"><value>Kural sürümü</value></data>
+    <data name="InspectTestDate" xml:space="preserve"><value>Test tarihi</value></data>
+    <data name="InspectHistoryEmpty" xml:space="preserve"><value>Bu oturumda değişiklik yok</value></data>
+    <data name="InspectTip" xml:space="preserve"><value>Önizleme dosya kurmaz veya betik çalıştırmaz.</value></data>
+    <data name="InspectOpen" xml:space="preserve"><value>Arşivi önizle</value></data>
+    <data name="InspectCheckAgain" xml:space="preserve"><value>Yeniden denetle</value></data>
+    <data name="InspectCheckFiles" xml:space="preserve"><value>Oyun dosyaları denetleniyor…</value></data>
+    <data name="InspectNoValue" xml:space="preserve"><value>Bilinmiyor</value></data>
+    <data name="InspectMode" xml:space="preserve"><value>PAK yükleme modu</value></data>
+    <data name="InspectNoVersion" xml:space="preserve"><value>Sürüm belirtilmemiş</value></data>
+    <data name="InspectReplacement" xml:space="preserve"><value>Dosya değişti</value></data>
+    <data name="InspectUnavailable" xml:space="preserve"><value>Denetim kesildi. Klasörü kontrol edip yeniden deneyin.</value></data>
+    <data name="InspectDepots" xml:space="preserve"><value>Depo bildirimleri</value></data>
+    <data name="InspectLayout" xml:space="preserve"><value>Mevcut · yalnız boyut denetlendi</value></data>
+    <data name="PkgOrigin" xml:space="preserve"><value>Yerel arşiv · oyun elle seçildi</value></data>
+    <data name="PkgRead" xml:space="preserve"><value>Arşiv okunuyor…</value></data>
+    <data name="PkgContents" xml:space="preserve"><value>Arşiv içeriği</value></data>
+    <data name="PkgDescription" xml:space="preserve"><value>Yalnızca açıklama</value></data>
+    <data name="PkgReview" xml:space="preserve"><value>İnceleme gerekli</value></data>
+    <data name="PkgTargets" xml:space="preserve"><value>Hedefler</value></data>
+    <data name="PkgFrom" xml:space="preserve"><value>Arşiv girdisi</value></data>
+    <data name="PkgTarget" xml:space="preserve"><value>Göreli hedef yolu</value></data>
+    <data name="PkgBy" xml:space="preserve"><value>Yazar</value></data>
+    <data name="PkgVersion" xml:space="preserve"><value>Yazarın belirttiği sürüm</value></data>
+    <data name="PkgLayout" xml:space="preserve"><value>Klasör</value></data>
+    <data name="PkgWrapper" xml:space="preserve"><value>Ortak dış klasör</value></data>
+    <data name="PkgUnpacked" xml:space="preserve"><value>Açılmış boyut</value></data>
+    <data name="PkgComplete" xml:space="preserve"><value>Arşivin tamamı okundu</value></data>
+    <data name="PkgPartial" xml:space="preserve"><value>Arşiv denetimi tamamlanmadı</value></data>
+    <data name="PkgWorker" xml:space="preserve"><value>Arşiv okuyucu kullanılamıyor. Uygulama dosyalarını denetleyin.</value></data>
+    <data name="PkgProtocol" xml:space="preserve"><value>Arşiv okuyucu geçersiz sonuç döndürdü.</value></data>
+    <data name="PkgChanged" xml:space="preserve"><value>Arşiv değişti. Yeniden denetleyin.</value></data>
+    <data name="PkgTimeout" xml:space="preserve"><value>Arşiv denetimi zaman aşımına uğradı.</value></data>
+    <data name="PkgEncoding" xml:space="preserve"><value>Asıl dosya adı kesin olarak okunamadı.</value></data>
+    <data name="PkgEncrypted" xml:space="preserve"><value>Parola korumalı arşiv</value></data>
+    <data name="PkgNested" xml:space="preserve"><value>İç içe arşiv. İçeriği denetlenmedi.</value></data>
+    <data name="PkgDuplicate" xml:space="preserve"><value>Arşivdeki öğelerin yolları çakışıyor.</value></data>
+    <data name="PkgAmbiguous" xml:space="preserve"><value>Birden çok düzen mümkün. Hiçbiri seçilmedi.</value></data>
+    <data name="PkgNative" xml:space="preserve"><value>Yürütülebilir bileşen desteklenmiyor. Paketin tamamı engellendi.</value></data>
+    <data name="PkgUnknown" xml:space="preserve"><value>Bu bileşen için doğrulanmış kural yok</value></data>
+    <data name="PkgNoFiles" xml:space="preserve"><value>Mod dosyası tanınmadı</value></data>
+    <data name="PkgLuaLayout" xml:space="preserve"><value>Lua giriş noktası veya bağımlılıkları doğrulanmadı</value></data>
+    <data name="PkgLua" xml:space="preserve"><value>Etkin Lua modu oyun açılırken kod çalıştırır.</value></data>
+    <data name="PkgProtected" xml:space="preserve"><value>Korumalı oyun dosyası. Değiştirilemez.</value></data>
+    <data name="PkgPak" xml:space="preserve"><value>PAK biçimi doğrulanmadı</value></data>
+    <data name="PkgInside" xml:space="preserve"><value>PAK içindeki dosyalar denetlenmedi.</value></data>
+    <data name="PkgMixed" xml:space="preserve"><value>Paket Lua ve PAK içeriyor. Uyumluluk doğrulanmadı.</value></data>
+    <data name="PkgText" xml:space="preserve"><value>Açıklamanın bir bölümü okunamadı.</value></data>
+    <data name="PkgOptions" xml:space="preserve"><value>Açıklamada desteklenmeyen seçenekler veya yönergeler var.</value></data>
+    <data name="PkgCoverError" xml:space="preserve"><value>Kapak kullanılamıyor. Liste görüntülenebilir.</value></data>
+    <data name="PkgCoverTimeout" xml:space="preserve"><value>Kapak okuma süresi doldu.</value></data>
+    <data name="PkgShowCover" xml:space="preserve"><value>Kapağı göster</value></data>
+    <data name="PkgLink" xml:space="preserve"><value>Mod sayfası bağlantısı kullanılamıyor.</value></data>
+    <data name="PkgRefresh" xml:space="preserve"><value>Seçim değişti. Arşivi yeniden denetleyin.</value></data>
+    <data name="PkgDetails" xml:space="preserve"><value>Girdi ayrıntıları</value></data>
+    <data name="PkgCheckAgain" xml:space="preserve"><value>Arşivi tekrar kontrol et</value></data>
+    <data name="PkgDiagnostic" xml:space="preserve"><value>Arşiv kontrolü (durum, işlem kimliği, süre ve sayaçlar, yollar hariç)</value></data>
+    <data name="PkgSnapshot" xml:space="preserve"><value>Önceki kontrol. Dosya değişmiş olabilir.</value></data>
+    <data name="PkgUnconfirmed" xml:space="preserve"><value>Yalnızca önizleme. Oyunla uyumluluk doğrulanmadı.</value></data>
+    <data name="GameChangesUnavailable" xml:space="preserve"><value>Bu oyun için değişiklik yapılamıyor. Bu sürümün hangi oyunları desteklediğini kontrol edin.</value></data>
+    <data name="InspectFilePresent" xml:space="preserve"><value>Dosya bulundu</value></data>
+    <data name="InspectSelected" xml:space="preserve"><value>Seçilen kurulum</value></data>
+    <data name="PkgSelectGame" xml:space="preserve"><value>Bir oyun seçin</value></data>
 </root>

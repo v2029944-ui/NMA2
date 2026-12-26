@@ -36,6 +36,9 @@ namespace NexusMods.App.UI.Controls.Spine;
 [UsedImplicitly]
 public class SpineViewModel : AViewModel<ISpineViewModel>, ISpineViewModel
 {
+    private static readonly Action<ILogger, string, Exception?> LogLeftMenuFailure = LoggerMessage.Define<string>(
+        LogLevel.Error, new EventId(1, nameof(LogLeftMenuFailure)), "Cannot create left menu for workspace type {Context}");
+
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<SpineViewModel> _logger;
     private readonly IWindowManager _windowManager;
@@ -96,7 +99,7 @@ public class SpineViewModel : AViewModel<ISpineViewModel>, ISpineViewModel
                 var loadouts = Loadout.ObserveAll(_conn);
 
                 loadouts
-                    .Filter(loadout => loadout.IsVisible())
+                    .Filter(loadout => loadout.IsVisibleProfile())
                     .TransformAsync(async loadout =>
                         {
                             var game = loadout.InstallationInstance.Game;
@@ -116,7 +119,7 @@ public class SpineViewModel : AViewModel<ISpineViewModel>, ISpineViewModel
                             {
                                 SetActiveItem(vm);
                             }
-                            
+
                             return vm;
                         }
                     )
@@ -130,83 +133,83 @@ public class SpineViewModel : AViewModel<ISpineViewModel>, ISpineViewModel
                 .SubscribeWithErrorLogging()
                 .DisposeWith(disposables);
 
-            // Create Left Menus for each workspace on demand
-            workspaceController.AllWorkspaces
-                .ToObservableChangeSet()
-                .OnItemAdded(workspace =>
-                {
-                    if (_leftMenus.TryGetValue(workspace.Id, out _))
+                // Create Left Menus for each workspace on demand
+                workspaceController.AllWorkspaces
+                    .ToObservableChangeSet()
+                    .OnItemAdded(workspace =>
                     {
-                        return;
-                    }
-                        
-                    try
-                    {
-                        var leftMenu = workspaceAttachmentsFactory.CreateLeftMenuFor(
-                            workspace.Context,
-                            workspace.Id,
-                            workspaceController
-                        );
-
-                        if (leftMenu == null)
+                        if (_leftMenus.TryGetValue(workspace.Id, out _))
                         {
-                            throw new InvalidDataException("LeftMenu factory returned a null view model");
+                            return;
                         }
-                        
-                        _leftMenus.Add(workspace.Id, leftMenu);
-                    }
-                    catch (Exception e)
-                    {
-                        _logger.LogError(e, "Exception while creating left menu for context {Context}", workspace.Context);
-                    }
-                })
-                .OnItemRemoved(workspace => _leftMenus.Remove(workspace.Id, out _))
-                .SubscribeWithErrorLogging()
-                .DisposeWith(disposables);
 
-            // Navigate away from the Loadout workspace if the Loadout is removed
-            loadouts
-                .OnUI()
-                .OnItemRemoved(loadout =>
-                    {
-                        if (workspaceController.ActiveWorkspace.Context is LoadoutContext activeLoadoutContext &&
-                            activeLoadoutContext.LoadoutId == loadout.LoadoutId)
+                        try
                         {
-                            workspaceController.ChangeOrCreateWorkspaceByContext<HomeContext>(() => new PageData
+                            var leftMenu = workspaceAttachmentsFactory.CreateLeftMenuFor(
+                                workspace.Context,
+                                workspace.Id,
+                                workspaceController
+                            );
+
+                            if (leftMenu == null)
+                            {
+                                throw new InvalidDataException("LeftMenu factory returned a null view model");
+                            }
+
+                            _leftMenus.Add(workspace.Id, leftMenu);
+                        }
+                        catch (Exception e) when (e is InvalidDataException or InvalidOperationException or KeyNotFoundException)
+                        {
+                            LogLeftMenuFailure(_logger, workspace.Context.GetType().Name, e);
+                        }
+                    })
+                    .OnItemRemoved(workspace => _leftMenus.Remove(workspace.Id, out _))
+                    .SubscribeWithErrorLogging()
+                    .DisposeWith(disposables);
+
+                // Navigate away from the Loadout workspace if the Loadout is removed
+                loadouts
+                    .OnUI()
+                    .OnItemRemoved(loadout =>
+                        {
+                            if (workspaceController.ActiveWorkspace.Context is LoadoutContext activeLoadoutContext &&
+                                activeLoadoutContext.LoadoutId == loadout.LoadoutId)
+                            {
+                                workspaceController.ChangeOrCreateWorkspaceByContext<HomeContext>(() => new PageData
                                 {
                                     FactoryId = MyGamesPageFactory.StaticId,
                                     Context = new MyGamesPageContext(),
                                 }
-                            );
+                                );
+                            }
+                        }, false
+                    )
+                    .SubscribeWithErrorLogging()
+                    .DisposeWith(disposables);
+
+                // Update the LeftMenuViewModel when the active workspace changes
+                workspaceController.WhenAnyValue(controller => controller.ActiveWorkspace)
+                    .Select(workspace => workspace.Id)
+                    .Select(workspaceId => _leftMenus.GetValueOrDefault(workspaceId))
+                    .BindToVM(this, vm => vm.LeftMenuViewModel)
+                    .DisposeWith(disposables);
+
+                // Update the active spine item when the active workspace changes
+                workspaceController
+                    .WhenAnyValue(controller => controller.ActiveWorkspace)
+                    .Select(workspace => workspace.Context)
+                    .WhereNotNull()
+                    .SubscribeWithErrorLogging(context =>
+                        {
+                            var itemToActivate = _specialSpineItems
+                                .Concat(_loadoutSpineItems)
+                                .FirstOrDefault(spineItem => spineItem.WorkspaceContext?.Equals(context) == true);
+
+                            SetActiveItem(itemToActivate);
                         }
-                    }, false
-                )
-                .SubscribeWithErrorLogging()
-                .DisposeWith(disposables);
+                    )
+                    .DisposeWith(disposables);
 
-            // Update the LeftMenuViewModel when the active workspace changes
-            workspaceController.WhenAnyValue(controller => controller.ActiveWorkspace)
-                .Select(workspace => workspace.Id)
-                .Select(workspaceId => _leftMenus.GetValueOrDefault(workspaceId))
-                .BindToVM(this, vm => vm.LeftMenuViewModel)
-                .DisposeWith(disposables);
-
-            // Update the active spine item when the active workspace changes
-            workspaceController
-                .WhenAnyValue(controller => controller.ActiveWorkspace)
-                .Select(workspace => workspace.Context)
-                .WhereNotNull()
-                .SubscribeWithErrorLogging(context =>
-                    {
-                        var itemToActivate = _specialSpineItems
-                            .Concat(_loadoutSpineItems)
-                            .FirstOrDefault(spineItem => spineItem.WorkspaceContext?.Equals(context) == true);
-
-                        SetActiveItem(itemToActivate);
-                    }
-                )
-                .DisposeWith(disposables);
-            
             }
         );
     }
@@ -228,10 +231,10 @@ public class SpineViewModel : AViewModel<ISpineViewModel>, ISpineViewModel
         var workspaceController = _windowManager.ActiveWorkspaceController;
 
         workspaceController.ChangeOrCreateWorkspaceByContext<HomeContext>(() => new PageData
-            {
-                FactoryId = MyGamesPageFactory.StaticId,
-                Context = new MyGamesPageContext()
-            }
+        {
+            FactoryId = MyGamesPageFactory.StaticId,
+            Context = new MyGamesPageContext()
+        }
         );
     }
 
@@ -277,10 +280,10 @@ public class SpineViewModel : AViewModel<ISpineViewModel>, ISpineViewModel
         var workspaceController = _windowManager.ActiveWorkspaceController;
 
         workspaceController.ChangeOrCreateWorkspaceByContext<DownloadsContext>(() => new PageData
-            {
-                FactoryId = DownloadsPageFactory.StaticId,
-                Context = new DownloadsPageContext { GameScope = Optional<NexusModsGameId>.None }
-            }
+        {
+            FactoryId = DownloadsPageFactory.StaticId,
+            Context = new DownloadsPageContext { GameScope = Optional<NexusModsGameId>.None }
+        }
         );
     }
 

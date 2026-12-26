@@ -38,7 +38,9 @@ public sealed partial class VersionPanel
         PreviewCount.IsVisible = PreviewPrev.IsVisible = PreviewNext.IsVisible = false;
         PreviewEmpty.IsVisible = ResetCoverButton.IsVisible = SetCoverButton.IsVisible = ChooseCoverButton.IsVisible = false;
         PreviewActions.IsVisible = false;
-        BindPreviewButton.IsVisible = row.Profile.HasValue && row.Choice.File.PageId == null;
+        PreviewReadOnlyReason.IsVisible = row.IsReadOnly;
+        PreviewEmptyHint.IsVisible = ChooseEmptyCover.IsVisible = !row.IsReadOnly;
+        BindPreviewButton.IsVisible = !row.IsReadOnly && row.Profile.HasValue && row.Choice.File.PageId == null;
         PreviewPanel.IsVisible = true;
         _previewProgress.Update(true);
         // The control receiving Space-up must not be a button when a row opens the gallery.
@@ -50,7 +52,7 @@ public sealed partial class VersionPanel
             if (token.IsCancellationRequested) return;
             _pictures = gallery;
             _pictureIndex = 0;
-            ResetCoverButton.IsVisible = _pictures.Any(p => p.Kind == PictureKind.Personal);
+            ResetCoverButton.IsVisible = !row.IsReadOnly && _pictures.Any(p => p.Kind == PictureKind.Personal);
             await DisplayPictureAsync(0).ConfigureAwait(true);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -76,6 +78,7 @@ public sealed partial class VersionPanel
         if (_viewedRow == null || _viewer == null || _artwork == null) return;
         var token = _viewer.Token;
         var info = _viewedRow.Choice.File.Info;
+        var readOnly = _viewedRow.IsReadOnly;
         if (_pictures.Count == 0) { EmptyPreview(failed: false); return; }
         _previewProgress.Update(true);
         SetCoverButton.IsEnabled = false;
@@ -115,8 +118,8 @@ public sealed partial class VersionPanel
                     _ => UiText.ArtArchive,
                 };
                 PreviewSource.Text = $"{origin}    ·    {bitmap.PixelSize.Width} × {bitmap.PixelSize.Height}";
-                SetCoverButton.IsVisible = picture.Kind != PictureKind.Personal;
-                ChooseCoverButton.IsVisible = true;
+                SetCoverButton.IsVisible = !readOnly && picture.Kind != PictureKind.Personal;
+                ChooseCoverButton.IsVisible = !readOnly;
                 return;
             }
             EmptyPreview(failed: true);
@@ -196,7 +199,7 @@ public sealed partial class VersionPanel
 
     private void UsePicture(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
     {
-        if (_viewedRow is not { } row || _pictureBytes is not { } bytes || PreviewLoading.IsVisible) return;
+        if (_viewedRow is not { } row || _pictureBytes is not { } bytes || PreviewLoading.IsVisible || !CanEditVersion(row)) return;
         HidePreview();
         await ChangeCoverAsync(row, async (art, token) =>
         {
@@ -207,7 +210,7 @@ public sealed partial class VersionPanel
 
     private void ChooseCover(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
     {
-        if (_viewedRow is not { } row || Page.Host == null || Page.Busy != Operation.None) return;
+        if (_viewedRow is not { } row || Page.Host == null || Page.Busy != Operation.None || !CanEditVersion(row)) return;
         try
         {
             var selection = await Page.Host.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -216,7 +219,7 @@ public sealed partial class VersionPanel
                 AllowMultiple = false,
                 FileTypeFilter = [new FilePickerFileType(UiText.VImages) { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp"] }],
             }).ConfigureAwait(true);
-            if (selection.Count != 1 || _viewedRow != row) return;
+            if (selection.Count != 1 || _viewedRow != row || !CanEditVersion(row)) return;
             HidePreview();
             await ChangeCoverAsync(row, async (art, token) =>
             {
@@ -230,7 +233,7 @@ public sealed partial class VersionPanel
 
     private void JumpToPreviewBinding(object? sender, RoutedEventArgs e)
     {
-        if (_viewedRow is not { } row || row.Profile == null || row.Choice.File.PageId != null) return;
+        if (_viewedRow is not { } row || row.Profile == null || row.Choice.File.PageId != null || !CanEditVersion(row)) return;
         HidePreview();
         if (DetailRow != row || _tool != VersionTool.Details) OpenModDetails(sender, e);
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
@@ -243,7 +246,7 @@ public sealed partial class VersionPanel
 
     private void ResetCover(object? sender, RoutedEventArgs e)
     {
-        if (_viewedRow is not { } row) return;
+        if (_viewedRow is not { } row || !CanEditVersion(row)) return;
         HidePreview();
         AskVersions(UiText.ArtResetTitle, $"{row.Name}\n\n{UiText.ArtResetInfo}", UiText.ArtReset, false,
             _ => ChangeCoverAsync(row, (art, _) =>
@@ -256,7 +259,7 @@ public sealed partial class VersionPanel
     private Task ChangeCoverAsync(VersionRow row, Func<ModArtwork, CancellationToken, Task> change, bool reset = false) =>
         Page.RunAsync(Operation.Versions, UiText.VLoading, async token =>
         {
-            if (_artwork == null) return;
+            if (_artwork == null || !CanEditVersion(row)) return;
             try { await Task.Run(() => change(_artwork, token), token).ConfigureAwait(true); }
             catch (Exception ex) when (ex is not OperationCanceledException && SupportDialog.CanReport(ex))
             {

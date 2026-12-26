@@ -2,17 +2,19 @@ using System.Reactive;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Microsoft.Extensions.DependencyInjection;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Extensions;
 using NexusMods.Abstractions.Collections;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.App.UI.Controls.Navigation;
 using NexusMods.App.UI.Helpers;
+using NexusMods.App.UI.Pages.LoadoutPage;
 using NexusMods.App.UI.Resources;
 using NexusMods.App.UI.Windows;
 using NexusMods.App.UI.WorkspaceSystem;
 using NexusMods.MnemonicDB.Abstractions;
-using NexusMods.MnemonicDB.Abstractions.ElementComparers;
+using NexusMods.Sdk.Loadouts;
 using NexusMods.UI.Sdk;
 using NexusMods.UI.Sdk.Icons;
 using ReactiveUI;
@@ -37,6 +39,7 @@ public class CollectionLeftMenuItemViewModel : LeftMenuItemViewModel, ILeftMenuI
     private readonly bool _isNexusCollection;
     private readonly IWindowNotificationService _toastNotificationService;
     private readonly IWindowManager _windowManager;
+    private readonly LoadoutId _owner;
 
     public CollectionLeftMenuItemViewModel(
         IWorkspaceController workspaceController,
@@ -45,6 +48,7 @@ public class CollectionLeftMenuItemViewModel : LeftMenuItemViewModel, ILeftMenuI
         IServiceProvider serviceProvider,
         CollectionGroupId collectionGroupId) : base(workspaceController, workspaceId, pageData)
     {
+        ArgumentNullException.ThrowIfNull(pageData);
         _serviceProvider = serviceProvider;
         _connection = serviceProvider.GetRequiredService<IConnection>();
         _toastNotificationService = serviceProvider.GetRequiredService<IWindowNotificationService>();
@@ -55,27 +59,22 @@ public class CollectionLeftMenuItemViewModel : LeftMenuItemViewModel, ILeftMenuI
 
         // Detect collection type and create delete context menu item
         var collectionGroup = CollectionGroup.Load(_connection.Db, CollectionGroupId);
+        _owner = pageData.Context switch
+        {
+            CollectionLoadoutPageContext context => context.LoadoutId,
+            LoadoutPageContext context => context.LoadoutId,
+            _ => collectionGroup.AsLoadoutItemGroup().AsLoadoutItem().LoadoutId,
+        };
         _isNexusCollection = collectionGroup.TryGetAsNexusCollectionLoadoutGroup(out _);
         var deleteContextMenuItem = CreateDeleteContextMenuItem();
 
         var isEnabledObservable = CollectionGroup.Observe(_connection, collectionGroupId)
             .Select(collGroup => collGroup.AsLoadoutItemGroup().AsLoadoutItem().IsEnabled());
 
-        ToggleIsEnabledCommand = ReactiveCommand.CreateFromTask(async () =>
-        {
-            using var tx = _connection.BeginTransaction();
-
-            if (IsEnabled)
-            {
-                tx.Retract(CollectionGroupId.Value, LoadoutItem.Disabled, Null.Instance);
-            }
-            else
-            {
-                tx.Add(CollectionGroupId.Value, LoadoutItem.Disabled, Null.Instance);
-            }
-
-            await tx.Commit();
-        });
+        ToggleIsEnabledCommand = ReactiveCommand.CreateFromTask(
+            () => ProfileAccess.RunAsync(_connection, CanEdit,
+                () => LoadoutViewModel.SetCollectionEnabledAsync(_connection, CollectionGroupId, _owner, !IsEnabled)),
+            canExecute: Observable.Return(CanEdit(_connection.Db)));
 
         // Set additional context menu items
         AdditionalContextMenuItems = [deleteContextMenuItem];
@@ -117,6 +116,8 @@ public class CollectionLeftMenuItemViewModel : LeftMenuItemViewModel, ILeftMenuI
         };
     }
 
+    private bool CanEdit(IDb db) => db.CanEditItem(CollectionGroupId.Value, _owner);
+
     private ReactiveCommand<Unit, Unit> CreateDeleteCommand()
     {
         // Nexus collections can always be uninstalled, regular collections follow CanDeleteCollection logic
@@ -129,7 +130,7 @@ public class CollectionLeftMenuItemViewModel : LeftMenuItemViewModel, ILeftMenuI
             var collectionName = LoadoutItem.Load(_connection.Db, CollectionGroupId).Name;
             var confirmed = await CollectionDeleteHelpers.ShowDeleteConfirmationDialogAsync(collectionName, _windowManager);
 
-            if (confirmed)
+            if (confirmed && CanEdit(_connection.Db))
             {
                 await CollectionDeleteHelpers.DeleteCollectionAsync(
                     CollectionGroupId,
@@ -138,6 +139,6 @@ public class CollectionLeftMenuItemViewModel : LeftMenuItemViewModel, ILeftMenuI
                     _connection,
                     _toastNotificationService);
             }
-        }, canExecute: canExecute);
+        }, canExecute: canExecute.Select(can => can && CanEdit(_connection.Db)));
     }
 }

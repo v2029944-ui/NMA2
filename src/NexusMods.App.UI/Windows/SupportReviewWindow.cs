@@ -17,13 +17,17 @@ internal sealed class SupportReviewWindow : Window
     private readonly CheckBox _error;
     private readonly CheckBox _build;
     private readonly CheckBox _events;
+    private readonly CheckBox _archiveCheck;
 
     private SupportSections Selected => new(
         _drivers.IsChecked == true,
         _profiles.IsChecked == true,
         _error.IsChecked == true,
         _build.IsChecked == true,
-        _events.IsChecked == true);
+        _events.IsChecked == true)
+    {
+        ArchiveCheck = _archiveCheck.IsChecked == true,
+    };
 
     internal SupportReviewWindow(SupportReport report, bool export)
     {
@@ -51,6 +55,7 @@ internal sealed class SupportReviewWindow : Window
         _error = Add(UiText.ReviewUiError, report.HasError);
         _build = Add(UiText.ReviewUiBuild, export && report.HasBuild);
         _events = Add(UiText.ReviewUiEvents, export && report.HasEvents);
+        _archiveCheck = Add(UiText.PkgDiagnostic, report.HasArchiveCheck);
         preview.Text = report.Preview(Selected);
 
         Content = BuildLayout(export, sections, preview);

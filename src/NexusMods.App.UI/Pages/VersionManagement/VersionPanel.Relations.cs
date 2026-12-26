@@ -21,13 +21,15 @@ public sealed partial class VersionPanel
     {
         var key = row.Choice.File.Key;
         LinkedList.Children.Clear();
+        var editable = ArchiveAccess();
         foreach (var link in Catalog.Relations().Where(l => l.Primary == key || l.Partner == key))
-            LinkedList.Children.Add(LinkPanel(link));
+            LinkedList.Children.Add(LinkPanel(link, editable(link.Primary) && editable(link.Partner)));
         LinkedList.IsVisible = LinkedList.Children.Count > 0;
-        var others = _versions.Where(r => r.Installed && r.Choice.File.Key != key)
+        var others = _versions.Where(r => r.Installed && !r.IsReadOnly && r.Choice.File.Key != key)
             .OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(r => new Partner(r)).ToArray();
         LinksForm.IsVisible = row.Installed && !row.Locked && others.Length > 0;
+        LinksHint.IsVisible = !row.IsReadOnly;
         LinksHint.Text = LinksForm.IsVisible ? UiText.RLinksHelp : UiText.RLinksNone;
         LinkPeer.ItemsSource = others;
         LinkPeer.SelectedIndex = -1;
@@ -38,7 +40,7 @@ public sealed partial class VersionPanel
         ShowRuleHint();
     }
 
-    private Border LinkPanel(ModRelation link)
+    private Border LinkPanel(ModRelation link, bool editable)
     {
         var peer = _versions.FirstOrDefault(row => row.Choice.File.Key == link.Partner);
         string File(ulong id, string fallback)
@@ -52,7 +54,8 @@ public sealed partial class VersionPanel
         var panel = new StackPanel { Spacing = 6 };
         panel.Children.Add(new TextBlock { Text = name, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold });
         panel.Children.Add(new TextBlock { Text = description, Classes = { "hint" } });
-        var status = peer == null || !peer.Installed ? UiText.RUnpaired :
+        var status = !editable && DetailRow is { IsReadOnly: false } ? UiText.GameChangesUnavailable :
+            peer == null || !peer.Installed ? UiText.RUnpaired :
             peer.Pinned ? UiText.RPinned :
             link.Minimum.Length != 0 && UpdateMatcher.MeetsRequirement(peer.Version, link.Minimum) != true ?
                 $"{peer.Version}   ·   {UiText.RMinimum} {link.Minimum}" :
@@ -62,6 +65,7 @@ public sealed partial class VersionPanel
         var remove = new Button
         {
             Content = UiText.RDeleteRule,
+            IsVisible = editable,
             Classes = { "small", "ghost" },
             Tag = link,
             HorizontalAlignment = HorizontalAlignment.Right,
@@ -75,7 +79,7 @@ public sealed partial class VersionPanel
     private void SelectPartner(object? sender, SelectionChangedEventArgs e)
     {
         if (!Ready) return;
-        SaveLinkButton.IsEnabled = LinkPeer.SelectedItem is Partner;
+        SaveLinkButton.IsEnabled = DetailRow is { IsReadOnly: false } && LinkPeer.SelectedItem is Partner { Row.IsReadOnly: false };
         if (LinkPeer.SelectedItem is not Partner peer || DetailRow is not { } row) return;
         var existing = Catalog.Relations().FirstOrDefault(l => l.Primary == row.Choice.File.Key && l.Partner == peer.Row.Choice.File.Key);
         LinkMinimum.Text = existing?.Minimum ?? "";
@@ -111,7 +115,7 @@ public sealed partial class VersionPanel
     private void SaveRelation(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
     {
         if (DetailRow is not { } row || LinkPeer.SelectedItem is not Partner peer ||
-            LinkMode.SelectedIndex < 0 || LinkKind.SelectedIndex < 0) return;
+            LinkMode.SelectedIndex < 0 || LinkKind.SelectedIndex < 0 || !CanEditVersion(row) || !CanEditVersion(peer.Row)) return;
         var kind = (RelationKind)LinkKind.SelectedIndex;
         var mode = (FollowRule)LinkMode.SelectedIndex;
         var minimum = kind == RelationKind.Dependency ? LinkMinimum.Text?.Trim() ?? "" : "";
@@ -125,7 +129,11 @@ public sealed partial class VersionPanel
 
     private void RemoveRelation(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
     {
-        if (DetailRow is not { } row || sender is not Button { Tag: ModRelation link }) return;
+        if (DetailRow is not { } row || sender is not Button { Tag: ModRelation link } ||
+            (row.Choice.File.Key != link.Primary && row.Choice.File.Key != link.Partner) ||
+            !CanEditVersion(row)) return;
+        var editable = ArchiveAccess();
+        if (!editable(link.Primary) || !editable(link.Partner)) return;
         await ChangeDetail(row, () => Catalog.UnlinkAsync(link), UiText.RRuleGone).ConfigureAwait(true);
     });
 }

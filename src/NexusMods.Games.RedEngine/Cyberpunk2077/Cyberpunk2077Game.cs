@@ -24,7 +24,9 @@ public class Cyberpunk2077Game : IGame, IGameData<Cyberpunk2077Game>
     public static string DisplayName => "Cyberpunk 2077";
     public static Optional<Sdk.NexusModsApi.NexusModsGameId> NexusModsGameId => Sdk.NexusModsApi.NexusModsGameId.From(3333);
 
-    public StoreIdentifiers StoreIdentifiers { get; } = new(GameId)
+    public StoreIdentifiers StoreIdentifiers => RegisteredStores;
+
+    public static StoreIdentifiers RegisteredStores { get; } = new(GameId)
     {
         SteamAppIds = [1091500u],
         GOGProductIds = [2093619782L, 1423049311L],

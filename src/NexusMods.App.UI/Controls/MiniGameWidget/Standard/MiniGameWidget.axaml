@@ -50,7 +50,7 @@
                 <!-- Game stores supported -->
 
                 <!-- STEAM -->
-                <Grid x:Name="SteamGrid" ColumnDefinitions="Auto, *">
+                <Grid x:Name="SteamGrid" ColumnDefinitions="Auto, *" IsVisible="False">
                     <icons:UnifiedIcon Grid.Column="0"
                                        Value="{x:Static icons:IconValues.Steam}"
                                        Size="16"
@@ -63,7 +63,7 @@
                 </Grid>
 
                 <!-- GOG -->
-                <Grid x:Name="GogGrid"  ColumnDefinitions="Auto, *">
+                <Grid x:Name="GogGrid" ColumnDefinitions="Auto, *" IsVisible="False">
                     <icons:UnifiedIcon Grid.Column="0"
                                        Value="{x:Static icons:IconValues.GOG}"
                                        Size="16"
@@ -76,7 +76,7 @@
                 </Grid>
                 
                 <!-- EPIC -->
-                <Grid x:Name="EpicGrid" ColumnDefinitions="Auto, *">
+                <Grid x:Name="EpicGrid" ColumnDefinitions="Auto, *" IsVisible="False">
                     <icons:UnifiedIcon Grid.Column="0"
                                        Value="{x:Static icons:IconValues.Epic}"
                                        Size="16"
@@ -105,8 +105,10 @@
 
             <!-- Buttons -->
             <controls:StandardButton Grid.Row="2" x:Name="ButtonGameNotFound"
+                                     IsEnabled="False"
                                      LeftIcon="{x:Static icons:IconValues.Folder}"
                                      ShowIcon="Left"
+                                     AutomationProperties.Name="{x:Static loc:UiText.LocateGameFolder}"
                                      Text="{x:Static loc:UiText.LocateGameFolder}" />
         </Grid>
     </Border>

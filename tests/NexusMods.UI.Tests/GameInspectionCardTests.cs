@@ -1,0 +1,188 @@
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using NexusMods.Abstractions.Games;
+using NexusMods.App.UI.Pages.MyGames;
+using NexusMods.Sdk.Games;
+using NexusMods.Sdk.IO;
+using NexusMods.Sdk.Localization;
+using NexusMods.UI.Tests.Framework;
+using NSubstitute;
+
+namespace NexusMods.UI.Tests;
+
+[Collection("NMA2 batch database")]
+public sealed class GameInspectionCardTests(AvaloniaApp app)
+{
+    private const string Root = "Игровая библиотека / Тестовая установка / С проверкой кириллицы и длинного имени";
+    private const string Status = "Обнаружена тестовая копия";
+
+    private sealed class Reader() : GamePreviewSession(new GamePreview(
+        GameId.From("Fixture.Inspection"), "Тестовая игра", Substitute.For<IStreamFactory>(), Substitute.For<IStreamFactory>()))
+    {
+        public TaskCompletionSource<GameInspection> Reply { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<Observation> InspectAsync(string? root, long generation, Observation? previous,
+            CancellationToken cancellationToken)
+        {
+            var description = await Reply.Task.WaitAsync(cancellationToken);
+            return new Observation(description, "fixture");
+        }
+    }
+
+    private static GameInspection Report() => new(DateTimeOffset.UnixEpoch, [Root], Root, Status, "1.2.3",
+        [new InspectionFact("Lua", UiText.InspectNoRecord), new InspectionFact("PAK", UiText.InspectUnknownMode),
+            new InspectionFact("Lua + PAK", UiText.InspectUnverified)],
+        [new InspectionFact("BuildID", "107")], [new InspectionFact("Example", new string('A', 64))]);
+
+    [Fact]
+    public async Task SlowReadIsCancellableFromTheKeyboardAndQuickResultsReplaceOnlyTheirOwnFrame()
+    {
+        await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
+        await WindowHost.OnUi(async () =>
+        {
+            var reader = new Reader();
+            var card = new GameInspectionCard { DataContext = reader };
+            var window = new Window { Width = 820, Height = 720, Content = card };
+            try
+            {
+                window.Show();
+                Frame(window);
+                var refresh = Find<Button>(card, "RefreshInspection");
+                var stop = Find<Button>(card, "CancelInspection");
+                var progress = Find<TextBlock>(card, "ReadProgress");
+                var summary = Find<TextBlock>(card, "ResultSummary");
+                Assert.True(reader.State.Reading);
+                Assert.False(refresh.IsEffectivelyEnabled);
+                Assert.False(Find<Button>(card, "Locate").IsEffectivelyEnabled);
+                Assert.True(string.IsNullOrEmpty(summary.Text));
+                var first = refresh.Bounds;
+                await UntilAsync(() => stop.IsEffectivelyVisible && progress.Opacity == 1);
+                Frame(window);
+                Assert.True(stop.IsEffectivelyEnabled);
+                Assert.Equal(first, refresh.Bounds);
+                Assert.True(stop.Focus());
+                stop.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape, Source = stop });
+                Frame(window);
+                Assert.False(reader.State.Reading);
+                Assert.Equal(UiText.Cancelled, summary.Text);
+                Assert.True(refresh.IsEffectivelyEnabled);
+                Assert.False(stop.IsEffectivelyVisible);
+                Assert.False(progress.IsEffectivelyVisible);
+                reader.Reply.SetResult(Report());
+                refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(0d, progress.Opacity);
+                Assert.False(stop.IsEffectivelyVisible);
+                await UntilAsync(() => summary.Text?.Contains(Status, StringComparison.Ordinal) == true);
+                Frame(window);
+                Assert.Contains("1.2.3", summary.Text, StringComparison.Ordinal);
+                Assert.False(progress.IsEffectivelyVisible);
+                Assert.True(refresh.IsEffectivelyEnabled);
+                Assert.Equal(Root, Find<SelectableTextBlock>(card, "SelectedRoot").Text);
+
+                reader.Reply = new TaskCompletionSource<GameInspection>(TaskCreationOptions.RunContinuationsAsynchronously);
+                refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.True(reader.State.Reading);
+                Assert.False(Find<SelectableTextBlock>(card, "SelectedRoot").IsVisible);
+                Assert.True(string.IsNullOrEmpty(summary.Text));
+                reader.Reply.SetException(new IOException("private-marker"));
+                await UntilAsync(() => summary.Text == UiText.InspectUnavailable);
+                Frame(window);
+                Assert.True(refresh.IsEffectivelyEnabled);
+                Assert.False(stop.IsEffectivelyVisible);
+                Assert.DoesNotContain(card.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.Text?.Contains("private-marker", StringComparison.Ordinal) == true);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public async Task FiftyVisibilityAndAttachmentChangesRetainTheCorrectSnapshotAtAllScales()
+    {
+        await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
+        await WindowHost.OnUi(async () =>
+        {
+            var reader = new Reader();
+            reader.Reply.SetResult(Report());
+            var card = new GameInspectionCard { DataContext = reader };
+            var container = new ContentControl { Content = card };
+            var scale = new LayoutTransformControl { Child = container };
+            var window = new Window { Width = 1220, Height = 860, Content = scale };
+            try
+            {
+                window.Show();
+                Frame(window);
+                await UntilAsync(() => reader.State.Result is not null &&
+                    Find<TextBlock>(card, "ResultSummary").Text?.Contains(Status, StringComparison.Ordinal) == true);
+                var revision = reader.State.Generation;
+                int[] percents = [100, 125, 150, 200];
+                for (var i = 0; i < 50; i++)
+                {
+                    window.RequestedThemeVariant = i % 8 < 4 ? ThemeVariant.Light : ThemeVariant.Dark;
+                    var factor = percents[i % 4] / 100.0;
+                    scale.LayoutTransform = new ScaleTransform(factor, factor);
+                    if (i % 2 == 0) container.IsVisible = false;
+                    else container.Content = null;
+                    Frame(window);
+                    Assert.False(card.IsEffectivelyVisible && card.IsAttachedToVisualTree());
+                    Assert.True(string.IsNullOrEmpty(Find<TextBlock>(card, "ResultSummary").Text));
+                    if (i % 2 == 0) container.IsVisible = true;
+                    else container.Content = card;
+                    Frame(window);
+                    Assert.Equal(revision, reader.State.Generation);
+                    Assert.Contains(Status, Find<TextBlock>(card, "ResultSummary").Text, StringComparison.Ordinal);
+                    Assert.False(Find<TextBlock>(card, "ReadProgress").IsEffectivelyVisible);
+                    Assert.Equal(Root, Find<SelectableTextBlock>(card, "SelectedRoot").Text);
+                    var button = Find<Button>(card, "Locate");
+                    Assert.True(button.IsEffectivelyVisible && button.IsEffectivelyEnabled && button.Focusable);
+                    Assert.Equal(UiText.LocateGameFolder, AutomationProperties.GetName(button));
+                    var origin = button.TranslatePoint(default, window);
+                    var end = button.TranslatePoint(new Point(button.Bounds.Width, button.Bounds.Height), window);
+                    Assert.NotNull(origin);
+                    Assert.NotNull(end);
+                    Assert.InRange(origin.Value.X, 0, window.Bounds.Width);
+                    Assert.InRange(end.Value.X, origin.Value.X + 1, window.Bounds.Width);
+                    Assert.InRange(end.Value.Y, origin.Value.Y + 1, window.Bounds.Height);
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    private static async Task UntilAsync(Func<bool> condition)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!condition() && clock.Elapsed < TimeSpan.FromSeconds(10))
+        {
+            await Task.Delay(10);
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        }
+
+        Assert.True(condition());
+    }
+
+    private static void Frame(Window window)
+    {
+        window.UpdateLayout();
+        using var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+    }
+
+    private static T Find<T>(Control root, string name) where T : Control =>
+        Assert.Single(root.GetVisualDescendants().OfType<T>(), control => control.Name == name);
+}

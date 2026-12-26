@@ -15,9 +15,17 @@ public partial class MyGamesView : ReactiveUserControl<IMyGamesViewModel>
 
         this.WhenActivated(d =>
             {
-                this.WhenAnyValue(view => view.ViewModel!.InstalledGames)
-                    .BindToView(this, view => view.DetectedGamesItemsControl.ItemsSource)
+                this.WhenAnyValue(view => view.ViewModel)
+                    .Subscribe(model =>
+                    {
+                        PreviewGamesControl.ItemsSource = model?.PreviewGames;
+                        PreviewGamesControl.IsVisible = model?.PreviewGames.Count > 0;
+                    })
                     .DisposeWith(d);
+
+                this.WhenAnyValue(view => view.ViewModel!.InstalledGames)
+                        .BindToView(this, view => view.DetectedGamesItemsControl.ItemsSource)
+                        .DisposeWith(d);
 
                 this.WhenAnyValue(view => view.ViewModel!.SupportedGames)
                     .BindToView(this, view => view.SupportedGamesItemsControl.ItemsSource)
@@ -32,12 +40,14 @@ public partial class MyGamesView : ReactiveUserControl<IMyGamesViewModel>
                     .BindToView(this, view => view.DetectionNotice.IsVisible)
                     .DisposeWith(d);
 
-                this.WhenAnyValue(view => view.ViewModel!.IsDetecting, view => view.ViewModel!.InstalledGames.Count)
+                this.WhenAnyValue(view => view.ViewModel!.IsDetecting, view => view.ViewModel!.InstalledGames.Count,
+                        view => view.ViewModel!.DetectionStatus)
                     .Subscribe(state =>
                     {
-                        var (detecting, count) = state;
+                        var (detecting, count, status) = state;
                         discovery.Update(detecting);
-                        DetectedGamesEmptyState.IsVisible = !detecting;
+                        var hasStatus = !string.IsNullOrEmpty(status);
+                        DetectedGamesEmptyState.IsVisible = !detecting && (count != 0 || hasStatus);
                         DetectedGamesEmptyState.IsActive = !detecting && count == 0;
                     })
                     .DisposeWith(d);

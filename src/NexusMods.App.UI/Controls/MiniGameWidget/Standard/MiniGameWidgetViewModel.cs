@@ -1,10 +1,8 @@
 using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.Games;
 using NexusMods.App.UI.Helpers;
-using NexusMods.Sdk;
 using NexusMods.Sdk.Games;
 using NexusMods.UI.Sdk;
 using ReactiveUI;
@@ -16,26 +14,33 @@ public class MiniGameWidgetViewModel : AViewModel<IMiniGameWidgetViewModel>, IMi
 {
     public MiniGameWidgetViewModel(ILogger<MiniGameWidgetViewModel> logger)
     {
-        _image = this
-            .WhenAnyValue(vm => vm.Game)
-            .WhereNotNull()
-            .DistinctUntilChanged()
-            .Select(game => Observable.FromAsync(() => ImageHelper.LoadGameIconAsync(game, (int)ImageSizes.GameThumbnail.Width, logger).AsTask()))
-            .Switch()
-            .WhereNotNull()
-            .ToProperty(this, vm => vm.Image, scheduler: RxApp.MainThreadScheduler);
-
         LocateFolderCommand = Initializers.DisabledReactiveCommand;
 
-        this.WhenActivated(disposables => { _image.DisposeWith(disposables); });
+        this.WhenActivated(disposables =>
+        {
+            ImageHelper.ObserveCardImage(this.WhenAnyValue(vm => vm.Game), tile: false, logger)
+                .Subscribe(_ => this.RaisePropertyChanged(nameof(Image)))
+                .DisposeWith(disposables);
+        });
     }
 
-    [Reactive] public IGame? Game { get; set; }
+    private IGame? _game;
+
+    public IGame? Game
+    {
+        get => _game;
+        set
+        {
+            if (ReferenceEquals(_game, value)) return;
+            Name = value?.DisplayName ?? "";
+            this.RaiseAndSetIfChanged(ref _game, value);
+        }
+    }
+
     public GameInstallation[]? GameInstallations { get; set; }
     [Reactive] public string Name { get; set; } = "";
     public bool IsFound { get; set; }
-    public Bitmap Image => _image.Value;
-    public ReactiveUI.ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> LocateFolderCommand { get; set; }
+    public Bitmap Image => ImageHelper.CachedCardImage(Game, tile: false)!;
+    [Reactive] public ReactiveUI.ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> LocateFolderCommand { get; set; }
 
-    private readonly ObservableAsPropertyHelper<Bitmap> _image;
 }

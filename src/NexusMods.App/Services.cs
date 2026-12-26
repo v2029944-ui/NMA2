@@ -62,6 +62,7 @@ public static class Services
         if (startupMode.RunAsMain)
         {
             services
+                .AddSingleton(new GamePreviewDiscovery(AllowSystemLookup: !startupMode.SelfTest))
                 .AddEpicGameStore()
                 .AddSingleton<TimeProvider>(_ => TimeProvider.System)
                 .AddDataModel()

@@ -11,7 +11,7 @@ internal sealed partial class VersionCatalog
         string.Equals(expected.Info.Name, actual.Info.Name, StringComparison.Ordinal) && expected.PageId == actual.PageId &&
         expected.MetadataId == actual.MetadataId && expected.ManualMetadata == actual.ManualMetadata &&
         expected.Scope == actual.Scope && expected.TargetGame == actual.TargetGame &&
-        expected.Pinned == actual.Pinned && expected.Collection == actual.Collection &&
+        expected.IsReadOnly == actual.IsReadOnly && expected.Pinned == actual.Pinned && expected.Collection == actual.Collection &&
         expected.Available == actual.Available && expected.Withdrawn == actual.Withdrawn &&
         expected.Uses.Count == actual.Uses.Count && expected.Uses.ToHashSet().SetEquals(actual.Uses);
 

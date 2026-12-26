@@ -1,0 +1,123 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
+             xmlns:games="clr-namespace:NexusMods.Abstractions.Games;assembly=NexusMods.Abstractions.Games"
+             xmlns:controls="clr-namespace:NexusMods.App.UI.Controls"
+             xmlns:icons="clr-namespace:NexusMods.UI.Sdk.Icons;assembly=NexusMods.UI.Sdk"
+             x:Class="NexusMods.App.UI.Pages.MyGames.GameArchivePanel"
+             x:DataType="games:GamePreviewSession">
+    <StackPanel Spacing="8">
+        <WrapPanel>
+            <controls:StandardButton x:Name="OpenArchive" Type="Primary" ShowIcon="Left"
+                                     LeftIcon="{x:Static icons:IconValues.Folder}" Margin="0,0,8,4"
+                                     Text="{x:Static loc:UiText.InspectOpen}"
+                                     AutomationProperties.Name="{x:Static loc:UiText.InspectOpen}" />
+            <controls:StandardButton x:Name="Recheck" Type="Secondary" ShowIcon="None" IsVisible="False"
+                                     Text="{x:Static loc:UiText.PkgCheckAgain}" Margin="0,0,8,4"
+                                     AutomationProperties.Name="{x:Static loc:UiText.PkgCheckAgain}" />
+            <controls:StandardButton x:Name="StopRead" Type="Secondary" ShowIcon="None" IsVisible="False"
+                                     Text="{x:Static loc:UiText.Cancel}" Margin="0,0,8,4"
+                                     AutomationProperties.Name="{x:Static loc:UiText.Cancel}" />
+            <controls:StandardButton x:Name="CloseArchive" Type="Tertiary" ShowIcon="None" IsVisible="False"
+                                     Text="{x:Static loc:UiText.Close}" Margin="0,0,8,4"
+                                     AutomationProperties.Name="{x:Static loc:UiText.Close}" />
+        </WrapPanel>
+        <Grid MinHeight="20">
+            <TextBlock x:Name="Summary" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                       Foreground="{DynamicResource NeutralSubduedBrush}" Text="{x:Static loc:UiText.InspectTip}" />
+            <TextBlock x:Name="Reading" Text="{x:Static loc:UiText.PkgRead}" TextWrapping="Wrap"
+                       IsVisible="False" IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite" />
+        </Grid>
+
+        <StackPanel x:Name="Report" IsVisible="False" Spacing="10">
+            <Separator />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Height="78" Width="104" VerticalAlignment="Top" ClipToBounds="True"
+                        CornerRadius="6" Background="{DynamicResource SurfaceHighBrush}">
+                    <Grid>
+                        <icons:UnifiedIcon x:Name="Fallback" Value="{x:Static icons:IconValues.GamepadOutline}" Size="30" />
+                        <Image x:Name="Artwork" Stretch="Uniform" AutomationProperties.Name="{x:Static loc:UiText.PkgShowCover}" />
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock x:Name="PackageName" TextWrapping="Wrap" Theme="{StaticResource HeadingXSSemiTheme}" />
+                    <TextBlock x:Name="Byline" TextWrapping="Wrap" Foreground="{DynamicResource NeutralSubduedBrush}" />
+                    <TextBlock x:Name="Declared" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+            <TextBlock Text="{x:Static loc:UiText.InspectTip}" TextWrapping="Wrap" />
+            <TextBlock x:Name="OriginNote" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{x:Static loc:UiText.PkgUnconfirmed}" TextWrapping="Wrap" />
+            <TextBlock x:Name="Risk" TextWrapping="Wrap" Foreground="{DynamicResource WarningStrongBrush}"
+                       AutomationProperties.LiveSetting="Polite" />
+            <WrapPanel>
+                <controls:StandardButton x:Name="ShowCover" IsVisible="False" ShowIcon="None" Type="Secondary"
+                                         Text="{x:Static loc:UiText.PkgShowCover}" Margin="0,0,8,4"
+                                         AutomationProperties.Name="{x:Static loc:UiText.PkgShowCover}" />
+                <controls:StandardButton x:Name="Visit" IsVisible="False" ShowIcon="None" Type="Tertiary" Margin="0,0,8,4" />
+            </WrapPanel>
+            <TextBlock x:Name="DecorationNotice" IsVisible="False" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <Expander Header="{x:Static loc:UiText.PkgContents}" HorizontalAlignment="Stretch">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="Description" TextWrapping="Wrap" />
+                    <SelectableTextBlock x:Name="Digest" TextWrapping="Wrap" />
+                    <ItemsControl x:Name="Details">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="games:InspectionFact">
+                                <StackPanel Margin="0,4" Spacing="2">
+                                    <TextBlock Text="{CompiledBinding Name}" TextWrapping="Wrap" Foreground="{DynamicResource NeutralSubduedBrush}" />
+                                    <SelectableTextBlock Text="{CompiledBinding Value}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Expander>
+
+            <Grid ColumnDefinitions="2*,3*" ColumnSpacing="8">
+                <ComboBox x:Name="Sections" HorizontalAlignment="Stretch" MinHeight="36"
+                          AutomationProperties.Name="{x:Static loc:UiText.PkgContents}" />
+                <TextBox x:Name="FindEntry" Grid.Column="1" MinHeight="36" Classes="searchField"
+                         VerticalContentAlignment="Center" Padding="8,2" MaxLength="256"
+                         Watermark="{x:Static loc:UiText.Filter}" AutomationProperties.Name="{x:Static loc:UiText.Filter}" />
+            </Grid>
+            <Grid>
+                <ListBox x:Name="Entries" Height="252"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         AutomationProperties.Name="{x:Static loc:UiText.PkgContents}">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="games:ArchiveInspectionLine">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,3">
+                                <TextBlock Text="{CompiledBinding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{CompiledBinding Role}"
+                                           Foreground="{DynamicResource NeutralSubduedBrush}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="Nothing" IsVisible="False" Text="{x:Static loc:UiText.NoResults}"
+                           TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock x:Name="EntryCount" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"
+                       Foreground="{DynamicResource NeutralSubduedBrush}" />
+            <StackPanel x:Name="Selection" IsVisible="False" Spacing="4">
+                <TextBlock Text="{x:Static loc:UiText.PkgDetails}" Theme="{StaticResource BodyMDNormalTheme}" />
+                <SelectableTextBlock x:Name="Origin" TextWrapping="Wrap" />
+                <SelectableTextBlock x:Name="Related" TextWrapping="Wrap" />
+                <SelectableTextBlock x:Name="Target" TextWrapping="Wrap" />
+                <TextBlock x:Name="Explanation" TextWrapping="Wrap" />
+                <SelectableTextBlock x:Name="MemberHash" TextWrapping="Wrap" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

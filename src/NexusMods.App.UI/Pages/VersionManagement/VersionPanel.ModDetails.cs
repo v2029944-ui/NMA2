@@ -42,6 +42,7 @@ public sealed partial class VersionPanel
         DetailVersion.Text = $"{version}    ·    {row.Size}";
         ChooseFileButton.IsVisible = row.CanChooseFile;
         OpenModPageButton.IsVisible = file.PageId.HasValue || row.Installed && ModDetails.PageNumber(row.File).HasValue;
+        PinButton.IsVisible = !row.IsReadOnly;
         PinLabel.Text = row.Pinned ? UiText.RUnpin : UiText.RPin;
         PinButton.Classes.Set("active", row.Pinned);
         ReleaseNotesCard.IsVisible = file.PageId.HasValue;
@@ -50,11 +51,11 @@ public sealed partial class VersionPanel
         NotesIntro.Text = UiText.RNotesHelp;
         NotesText.Text = null;
         _notes = [];
-        PageCard.IsVisible = !file.PageId.HasValue || file.Linked != null;
-        PageForm.IsVisible = row.Profile.HasValue;
-        BindHint.Text = !row.Profile.HasValue ? UiText.RBindGame : file.ManualFileNumber is { } number ?
+        PageCard.IsVisible = row.IsReadOnly ? file.ManualFileNumber.HasValue : !file.PageId.HasValue || file.Linked != null;
+        PageForm.IsVisible = !row.IsReadOnly && row.Profile.HasValue;
+        BindHint.Text = !row.Profile.HasValue && !row.IsReadOnly ? UiText.RBindGame : file.ManualFileNumber is { } number ?
             UiMessage.Format(UiText.RBound, number) : UiText.RBindHelp;
-        UnlinkPageButton.IsVisible = file.ManualMetadata.HasValue;
+        UnlinkPageButton.IsVisible = !row.IsReadOnly && file.ManualMetadata.HasValue;
         PageInput.Text = "";
         HideLookup();
         ShowLinks(row);
@@ -62,7 +63,7 @@ public sealed partial class VersionPanel
 
     private void TogglePin(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
     {
-        if (DetailRow is not { } row) return;
+        if (DetailRow is not { IsReadOnly: false } row) return;
         await ChangeDetail(row, () => Catalog.PinAsync(row.Choice.File, !row.Pinned),
             row.Pinned ? UiText.RUnpinnedInfo : UiMessage.Format(UiText.RPinnedInfo, row.Version)).ConfigureAwait(true);
     });
@@ -70,7 +71,7 @@ public sealed partial class VersionPanel
     private Task ChangeDetail(VersionRow row, Func<Task> change, string result) =>
         Page.RunAsync(Operation.Versions, UiText.VBusy, async token =>
         {
-            if (row.Profile != Page.Selected?.Id || row != DetailRow) { Page.Notify(UiText.VChanged, true); return; }
+            if (row != DetailRow || !CanEditVersion(row)) { Page.Notify(UiText.VChanged, true); return; }
             try
             {
                 await change().ConfigureAwait(true);
@@ -125,13 +126,13 @@ public sealed partial class VersionPanel
 
     private void PageFileChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (Ready) LinkPageButton.IsEnabled = PageFiles.SelectedItem is PageFile;
+        if (Ready) LinkPageButton.IsEnabled = DetailRow is { IsReadOnly: false } && PageFiles.SelectedItem is PageFile;
     }
 
     private void FindPage(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
     {
         var row = DetailRow;
-        if (row?.Profile is not { } profile) return;
+        if (row?.Profile is not { } profile || row.IsReadOnly) return;
         var input = PageInput.Text ?? "";
         HideLookup();
         await Page.RunAsync(Operation.ReadVersions, UiText.VLoading, async token =>
@@ -157,7 +158,7 @@ public sealed partial class VersionPanel
 
     private void LinkFile(object? sender, RoutedEventArgs e)
     {
-        if (DetailRow is not { Profile: { } profile } row ||
+        if (DetailRow is not { Profile: { } profile } row || !CanEditVersion(row) ||
             !PageResults.IsVisible || PageFiles.SelectedItem is not PageFile file) return;
         var message = $"{UiText.RBindInfo}\n\n{row.File}   ·   {row.Size}\n{PageSummary.Text}\n{file}";
         if (file.Bytes.HasValue && file.Bytes.Value != row.Choice.File.Bytes) message += "\n\n" + UiText.RSizeWarning;
@@ -167,7 +168,7 @@ public sealed partial class VersionPanel
 
     private void UnlinkFile(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
     {
-        if (DetailRow is not { Profile: { } profile } row) return;
+        if (DetailRow is not { IsReadOnly: false, Profile: { } profile } row) return;
         await ChangeDetail(row, () => Catalog.BindPageAsync(row.Choice.File, profile, null), UiText.RUnbound).ConfigureAwait(true);
     });
 }

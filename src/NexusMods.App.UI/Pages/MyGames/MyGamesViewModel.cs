@@ -71,6 +71,8 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
     public ReadOnlyObservableCollection<IGameWidgetViewModel> InstalledGames => _installedGames;
     public ReadOnlyObservableCollection<IViewModelInterface> SupportedGames => _supportedGames;
 
+    public IReadOnlyList<GamePreviewSession> PreviewGames { get; }
+
     public MyGamesViewModel(
         IWindowManager windowManager,
         IServiceProvider serviceProvider,
@@ -82,6 +84,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
     {
         var libraryDataProviders = serviceProvider.GetServices<ILibraryDataProvider>().ToArray();
 
+        PreviewGames = serviceProvider.GetServices<GamePreviewSession>().ToArray();
         _collectionDownloader = serviceProvider.GetRequiredService<CollectionDownloader>();
         _libraryService = serviceProvider.GetRequiredService<ILibraryService>();
         var jobMonitor = serviceProvider.GetRequiredService<IJobMonitor>();
@@ -153,8 +156,16 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                                 if (!result.ShouldRemoveGame) return;
 
                                 vm.State = GameWidgetState.RemovingGame;
-                                await Task.Run(async () => await RemoveGame(installation, shouldDeleteDownloads: result.ShouldDeleteDownloads, filesToDelete, collections));
-                                vm.State = GameWidgetState.DetectedGame;
+                                try
+                                {
+                                    await Task.Run(() => RemoveGame(installation, result.ShouldDeleteDownloads, filesToDelete, collections)).ConfigureAwait(true);
+                                    vm.State = GameWidgetState.DetectedGame;
+                                }
+                                catch (InvalidOperationException) when (result.ShouldDeleteDownloads && !CanDeleteDownloads(conn.Db, filesToDelete))
+                                {
+                                    vm.State = GetLoadout(conn, installation).HasValue ? GameWidgetState.ManagedGame : GameWidgetState.DetectedGame;
+                                    notifications.ShowToast(UiText.ReadOnly, ToastNotificationVariant.Failure);
+                                }
                             });
 
                             vm.ViewGameCommand = ReactiveCommand.Create(() =>
@@ -163,7 +174,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                             });
 
                             vm.IsManagedObservable = Loadout.ObserveAll(conn)
-                                .Filter(l => l.IsVisible() && _gameRegistry.TryGetGameInstallation(l, out var match) &&
+                                .Filter(l => l.IsVisibleProfile() && _gameRegistry.TryGetGameInstallation(l, out var match) &&
                                              match.Game.GameId == installation.Game.GameId &&
                                              match.LocatorResult.Store == installation.LocatorResult.Store &&
                                              match.LocatorResult.Path == installation.LocatorResult.Path)
@@ -205,6 +216,7 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
                     DetectionStatus = (games.Length, snapshot.Result.HasErrors, unavailable.Count) switch
                     {
                         (0, true, _) => UiText.GameSearchFailed,
+                        (0, false, _) when PreviewGames.Count != 0 => string.Empty,
                         (0, false, _) => UiText.GamesMissing,
                         (_, _, > 0) => UiText.ManualGameUnavailable,
                         (_, true, _) => UiText.GameSearchPartial,
@@ -298,8 +310,14 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
         return OneOf<None, CreateLoadoutJob, UnmanageGameJob>.FromT0(new None());
     }
 
+    private static bool CanDeleteDownloads(IDb db, LibraryFile.ReadOnly[] files) =>
+        files.All(file => db.CanEditArchive(file.AsLibraryItem().LibraryItemId));
+
     private async Task RemoveGame(GameInstallation installation, bool shouldDeleteDownloads, LibraryFile.ReadOnly[] filesToDelete, CollectionMetadata.ReadOnly[] collections)
     {
+        if (shouldDeleteDownloads && !CanDeleteDownloads(_connection.Db, filesToDelete))
+            throw new InvalidOperationException(UiText.ReadOnly);
+
         await _syncService.UnManage(installation);
 
         if (!shouldDeleteDownloads) return;
@@ -411,22 +429,27 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
     private async Task CleanGameFolder(GameInstallation installation, Loadout.ReadOnly loadout)
     {
         var db = _connection.Db;
-        var tx = _connection.BeginTransaction();
-        var changeEntries = GetExternalChangesItems(loadout.Rebase());
+        loadout = db.RequireWritableProfile(loadout.LoadoutId);
+        if (!loadout.InstallationInstance.Equals(installation)) throw new InvalidOperationException(UiText.ReadOnly);
+        var changeEntries = GetExternalChangesItems(loadout);
+        using var tx = _connection.BeginTransaction();
+        tx.ProtectProfile(db, loadout.LoadoutId);
 
         // Remove items from External Changes mod
         foreach (var entry in changeEntries)
         {
+            tx.ProtectItem(db, entry.Id, loadout.LoadoutId);
             tx.Delete(entry.Id, recursive: false);
         }
         await tx.Commit();
 
-        loadout = loadout.Rebase();
+        loadout = _connection.Db.RequireWritableProfile(loadout.LoadoutId);
+        if (!loadout.InstallationInstance.Equals(installation)) throw new InvalidOperationException(UiText.ReadOnly);
         var game = installation.GetGame();
         var syncer = game.Synchronizer;
 
         // Apply clean state to game folder
-        await syncer.Synchronize(Loadout.Load(db, loadout));
+        await syncer.Synchronize(loadout).ConfigureAwait(false);
     }
 
     private async Task<Loadout.ReadOnly> ManageGame(GameInstallation installation)
@@ -437,13 +460,13 @@ public class MyGamesViewModel : APageViewModel<IMyGamesViewModel>, IMyGamesViewM
     private Optional<LoadoutId> GetLoadout(IConnection conn, GameInstallation installation)
     {
         if (!_gameRegistry.TryGetMetadata(installation, out var metadata)) return Optional<LoadoutId>.None;
-        if (metadata.Contains(GameInstallMetadata.LastSyncedLoadout))
+        if (metadata.Contains(GameInstallMetadata.LastSyncedLoadout) && conn.Db.CanEditProfile(metadata.LastSyncedLoadout.LoadoutId))
         {
             return metadata.LastSyncedLoadout.LoadoutId;
         }
 
         // no applied loadout, return the first one
-        var loadout = Loadout.All(conn.Db).FirstOrOptional(loadout => loadout.IsVisible() && loadout.InstallationInstance.Equals(installation));
+        var loadout = Loadout.All(conn.Db).FirstOrOptional(loadout => loadout.IsVisibleProfile() && loadout.InstallationInstance.Equals(installation));
         return loadout.HasValue ? loadout.Value.LoadoutId : Optional<LoadoutId>.None;
     }
 

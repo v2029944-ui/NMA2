@@ -3,6 +3,7 @@
     <Import Project="$([MSBuild]::GetPathOfFileAbove('NuGet.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
     <ItemGroup>
+        <InternalsVisibleTo Include="NexusMods.UI.Tests" />
         <PackageReference Include="NLog" />
         <PackageReference Include="System.Reactive" />
     </ItemGroup>

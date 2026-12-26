@@ -59,17 +59,7 @@ try {
     if ($env:SOURCE_DATE_EPOCH -cnotmatch '^[1-9][0-9]{8,9}$') { throw 'Invalid SOURCE_DATE_EPOCH' }
     $timestamp = [DateTimeOffset]::FromUnixTimeSeconds([long] $env:SOURCE_DATE_EPOCH).UtcDateTime.ToString('o')
 
-    $inputFiles = Get-Content 'data/LinuxInputs.json' -Raw | ConvertFrom-Json -AsHashtable
-    foreach ($item in $inputFiles.Values) {
-        $file = Join-Path $tools $item.name
-        if (!(Test-Path -LiteralPath $file)) {
-            if ($Offline) { throw "Missing Linux input: $file" }
-            $partial = "$file.$([guid]::NewGuid().ToString('N')).tmp"
-            Invoke-WebRequest -Uri $item.url -OutFile $partial -MaximumRetryCount 2 -TimeoutSec 300
-            if ((Get-FileHash $partial -Algorithm SHA256).Hash -ne $item.sha256) { throw "Invalid digest: $file" }
-            [IO.File]::Move($partial, $file)
-        }
-    }
+    & "$PSScriptRoot/Get-Nma2LinuxInputs.ps1" -Directory $tools -Offline:$Offline
     $pack = @('scripts/package-linux.py', $tools, $extractor)
     Invoke-LinuxBuild $Python $pack
     & ./scripts/Test-Nma2Resources.ps1
@@ -110,9 +100,10 @@ try {
         $session = "$PSScriptRoot/linux-tests/session.sh"
         $accountTests = 'tests/Networking/NexusMods.Networking.NexusWebApi.Tests/NexusMods.Networking.NexusWebApi.Tests.csproj'
         $suites = [ordered]@{
-            'tests/NexusMods.Features.Updates.Tests/NexusMods.Features.Updates.Tests.csproj' = 'BrowserArchiveTests|PipeExchangeTests|ReleaseBundleTests|ExternalProfilePreviewTests|CompanionReviewTests|ReleaseStagingTests|ExternalArchiveMatchTests|ExternalOriginConflictTests|CompanionReachabilityTests'
-            'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' = 'SelfTestStartupTests|NmaImportTests|NmaImportWindowTests|ImportSearchTests|NexusAccountTests|ArchiveReviewTests|ChunkedStreamLifetimeTests|RuntimeDependencyLifetimeTests|ProcessOwnershipTests|LegacyResourceLifetimeTests|SubscriptionCloseTests|ReviewWorkerTests|ApplicationReleaseTests|ReleaseVariantTests|NxmPreferencesTests|LocalizedSizeTests|SizeSearchTests|TextFilter_ShouldMatchPartialSizeText|UpdateCheckerTests|SupportExportTests|SupportReportTests|DownloadRecoveryTests|ReleaseJourneyTests|ButtonTemplateTests|NavigationViewTests|ColumnCellTests|TreeGridLifetimeTests|ActiveGridTests|CollectionActivationTests|CollectionContentsTests|CollectionVersionTests|CollectionManifestTests|ThemeScopeTests|ScopedViewStylesTests|RowToggleTests|CollectionMenuLifetimeTests|CollectionRemovalTests|CollectionRemovalUiTests|LiveQueryLifetimeTests|WorkspaceOrientationTests|RowStyleTests|CleanupRevalidationTests|UnrelatedCleanupTests|SyncTreeSnapshotTests|HashSnapshotTests|JobObservationTests|PictogramTests|LibraryMenuTests|LocalThumbnailTests|ArtworkRevisionTests'
+            'tests/NexusMods.Features.Updates.Tests/NexusMods.Features.Updates.Tests.csproj' = 'BrowserArchiveTests|PipeExchangeTests|PreviewWorkerStreamingTests|ReleaseBundleTests|ExternalProfilePreviewTests|CompanionReviewTests|ReleaseStagingTests|ExternalArchiveMatchTests|ExternalOriginConflictTests|CompanionReachabilityTests'
+            'tests/NexusMods.UI.Tests/NexusMods.UI.Tests.csproj' = 'SelfTestStartupTests|NmaImportTests|NmaImportWindowTests|ImportSearchTests|NexusAccountTests|ArchiveReviewTests|ChunkedStreamLifetimeTests|RuntimeDependencyLifetimeTests|ProcessOwnershipTests|LegacyResourceLifetimeTests|SubscriptionCloseTests|ReviewWorkerTests|ApplicationReleaseTests|ReleaseVariantTests|NxmPreferencesTests|LocalizedSizeTests|SizeSearchTests|TextFilter_ShouldMatchPartialSizeText|UpdateCheckerTests|SupportExportTests|SupportReportTests|DownloadRecoveryTests|ReleaseJourneyTests|ButtonTemplateTests|NavigationViewTests|ColumnCellTests|TreeGridLifetimeTests|ActiveGridTests|CollectionActivationTests|CollectionContentsTests|CollectionVersionTests|CollectionManifestTests|ThemeScopeTests|ScopedViewStylesTests|RowToggleTests|CollectionMenuLifetimeTests|.CollectionRemovalTests.|CollectionRemovalUiTests|LiveQueryLifetimeTests|WorkspaceOrientationTests|RowStyleTests|CleanupRevalidationTests|UnrelatedCleanupTests|SyncTreeSnapshotTests|HashSnapshotTests|JobObservationTests|PictogramTests|LibraryMenuTests|LocalThumbnailTests|ArtworkRevisionTests|.PreviewCollectionRemovalTests.|.PreviewCollectionSourceTests.|.PreviewDescriptorReferenceTests.|.PreviewPatchOwnerTests.|.PreviewRemovalBoundaryTests.|.PreviewRemovalRaceTests.|.PreviewReservationBoundaryTests.|PreviewConfirmationTests|PreviewVersionRowTests|PreviewUpdateBoundaryTests|PreviewUpdateLookupTests|PreviewActivationGuardTests|PreviewArchiveGuardTests|PreviewCommandGuardTests|PreviewRelationGuardTests|PreviewSharedArchiveGuardTests|PreviewStoreGuardTests|PreviewOwnerChangeTests|PreviewArchiveTransactionTests|PreviewIndirectLinkTests|PreviewMutationGuardTests|PreviewSavedProfileGuardTests|GameCardArtworkLifetimeTests|GameCardCommandTests|GameCardOwnerTests|GameCardPresentationTests|GameCardVersionTests|GameCardSharingTests|ArchiveCheckReviewTests|ArchiveCheckCodesTests|ArchiveCheckExportTests|ArchiveCheckReportTests|ArchiveOperationPrivacyTests|ArchiveCoverDecoderTests|GameArchiveSnapshotTests|GameArchivePanelTests|GameInspectionCardTests'
             'tests/NexusMods.Library.Tests/NexusMods.Library.Tests.csproj' = 'DownloadsServiceTests'
+            'tests/Games/NexusMods.Games.REEngine.Tests/NexusMods.Games.REEngine.Tests.csproj' = 'NexusMods.Games.REEngine.Tests'
             'tests/NexusMods.DataModel.Tests/NexusMods.DataModel.Tests.csproj' = 'SynchronizerRuleTests|ApplyProtectionTests|ApplyResolutionTests|DependencyCommandOrderTests|DependencyQueryContractTests|ApplyPreparationTests|FragmentVerificationTests|ApplyRecoveryTests|ChangedGameOriginalTests'
             'tests/NexusMods.DataModel.SchemaVersions.Tests/NexusMods.DataModel.SchemaVersions.Tests.csproj' = 'DatabaseOpenTests|FutureSchemaTests|LibraryBackupTests|DamagedStoreTests|PortableSnapshotTests'
             'tests/Networking/NexusMods.Networking.HttpDownloader.Tests/NexusMods.Networking.HttpDownloader.Tests.csproj' = 'DownloadDestinationTests|DownloadPublicationTests|PartialContentMetadataTests'

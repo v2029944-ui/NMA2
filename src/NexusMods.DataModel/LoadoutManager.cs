@@ -31,7 +31,7 @@ using NexusMods.Sdk.Loadouts;
 
 namespace NexusMods.DataModel;
 
-internal partial class LoadoutManager : ILoadoutManager
+internal partial class LoadoutManager : ILoadoutManager, IStagedRemoval
 {
     private readonly ILogger _logger;
     private readonly IServiceProvider _serviceProvider;
@@ -56,6 +56,7 @@ internal partial class LoadoutManager : ILoadoutManager
 
     public async ValueTask<GameInstallMetadata.ReadOnly> ManageInstallation(GameInstallation installation)
     {
+        _serviceProvider.RequireWritable(installation);
         if (!_gameRegistry.TryGetMetadata(installation, out var metadata))
         {
             using var metadataTx = _connection.BeginTransaction();
@@ -76,6 +77,7 @@ internal partial class LoadoutManager : ILoadoutManager
 
     public IJobTask<CreateLoadoutJob, Loadout.ReadOnly> CreateLoadout(GameInstallation installation, string? suggestedName = null)
     {
+        _serviceProvider.RequireWritable(installation);
         return _jobMonitor.Begin(new CreateLoadoutJob(installation), async ctx =>
         {
             // Prime the hash database to make sure it's loaded
@@ -85,6 +87,7 @@ internal partial class LoadoutManager : ILoadoutManager
             var shortName = GetNewShortName(_connection.Db, metadata);
 
             using var tx = _connection.BeginTransaction();
+            tx.ProtectInstallation(metadata.Db, metadata.GameInstallMetadataId);
 
             List<LocatorId> locatorIds = [];
             {
@@ -183,6 +186,7 @@ internal partial class LoadoutManager : ILoadoutManager
 
     public async ValueTask<Loadout.ReadOnly> CopyLoadout(LoadoutId loadoutId, CancellationToken cancellationToken = default, string? suggestedName = null, bool asCheckpoint = false)
     {
+        _serviceProvider.RequireWritable(Loadout.Load(_connection.Db, loadoutId));
         using var tx = _connection.BeginTransaction();
         var id = StageCopy(tx, _connection.Db, loadoutId, cancellationToken, suggestedName, asCheckpoint);
         var result = await tx.Commit();
@@ -193,6 +197,7 @@ internal partial class LoadoutManager : ILoadoutManager
         string? suggestedName, bool asCheckpoint, LayoutChanges? changes = null)
     {
         var loadout = Loadout.Load(baseDb, loadoutId);
+        tx.ProtectProfile(baseDb, loadoutId);
         cancellationToken.ThrowIfCancellationRequested();
         if (loadout.LoadoutKind is not (LoadoutKind.Default or LoadoutKind.Checkpoint))
             throw new InvalidOperationException("Only regular profiles and checkpoints can be copied.");
@@ -298,8 +303,13 @@ internal partial class LoadoutManager : ILoadoutManager
 
     public async ValueTask DeleteLoadout(LoadoutId loadoutId, GarbageCollectorRunMode gcRunMode = GarbageCollectorRunMode.DoNotRun, bool deactivateIfActive = true, CancellationToken cancellationToken = default)
     {
+        var original = Loadout.Load(_connection.Db, loadoutId);
+        if (!original.IsValid()) throw new KeyNotFoundException("This profile does not exist.");
+        _serviceProvider.RequireWritable(original);
+
         {
             using var tx1 = _connection.BeginTransaction();
+            tx1.ProtectProfile(original.Db, loadoutId);
             tx1.Add(loadoutId, Loadout.LoadoutKind, LoadoutKind.Deleted);
             await tx1.Commit();
         }
@@ -315,6 +325,7 @@ internal partial class LoadoutManager : ILoadoutManager
 
         using var tx = _connection.BeginTransaction();
 
+        tx.ProtectProfile(loadout.Db, loadoutId);
         tx.Delete(loadoutId, recursive: false);
         foreach (var item in LoadoutItem.FindByLoadout(loadout.Db, loadout))
         {
@@ -342,6 +353,7 @@ internal partial class LoadoutManager : ILoadoutManager
     public async ValueTask ActivateLoadout(LoadoutId loadoutId, CancellationToken cancellationToken = default)
     {
         var loadout = Loadout.Load(_connection.Db, loadoutId);
+        _serviceProvider.RequireWritable(loadout);
         var synchronizer = loadout.InstallationInstance.GetGame().Synchronizer;
 
         var state = await synchronizer.ReindexState(loadout.InstallationInstance);
@@ -350,6 +362,7 @@ internal partial class LoadoutManager : ILoadoutManager
 
     public async ValueTask DeactivateCurrentLoadout(GameInstallation installation, CancellationToken cancellationToken = default)
     {
+        _serviceProvider.RequireWritable(installation);
         var metadata = _gameRegistry.ForceGetMetadata(installation);
         var synchronizer = installation.GetGame().Synchronizer;
 
@@ -379,6 +392,7 @@ internal partial class LoadoutManager : ILoadoutManager
 
     public IJobTask<UnmanageGameJob, GameInstallation> UnManage(GameInstallation installation, bool runGc = true, bool cleanGameFolder = true, CancellationToken cancellationToken = default)
     {
+        _serviceProvider.RequireWritable(installation);
         return _jobMonitor.Begin(new UnmanageGameJob(installation), async ctx =>
         {
             var metadata = _gameRegistry.ForceGetMetadata(installation);
@@ -388,8 +402,10 @@ internal partial class LoadoutManager : ILoadoutManager
 
             {
                 using var tx1 = _connection.BeginTransaction();
+                tx1.ProtectInstallation(metadata.Db, metadata.GameInstallMetadataId);
                 foreach (var loadout in Loadout.FindByInstallation(metadata.Db, metadata))
                 {
+                    tx1.ProtectProfile(metadata.Db, loadout.LoadoutId);
                     tx1.Add(loadout.Id, Loadout.LoadoutKind, LoadoutKind.Deleted);
                 }
 
@@ -408,6 +424,7 @@ internal partial class LoadoutManager : ILoadoutManager
 
             // Retract all `GameBakedUpFile` entries to allow for game file backups to be cleaned up from the FileStore
             using var tx = _connection.BeginTransaction();
+            tx.ProtectInstallation(metadata.Db, metadata.GameInstallMetadataId);
             foreach (var file in GameBackedUpFile.All(_connection.Db))
             {
                 if (file.GameInstallId.Value == metadata)
@@ -443,7 +460,9 @@ internal partial class LoadoutManager : ILoadoutManager
 
     public async Task<LoadoutItemGroup.ReadOnly> InstallItemWrapper(LoadoutId targetLoadout, Func<ITransaction, Task<LoadoutItemGroupId>> func)
     {
+        var basis = _connection.Db;
         using var tx = _connection.BeginTransaction();
+        tx.ProtectProfile(basis, targetLoadout);
 
         var groupId = await func(tx);
         tx.Add(new AddPriorityTxFunc(targetLoadout, groupId));
@@ -488,12 +507,18 @@ internal partial class LoadoutManager : ILoadoutManager
         string? groupName = null)
     {
         var db = _connection.Db;
+        var target = db.RequireWritableProfile(targetLoadout);
+        db.RequireAvailableArchive(libraryItem.LibraryItemId);
+        if (parent.HasValue) db.RequireWritableItem(parent.Value.Value, targetLoadout);
         var local = LocalFile.Load(db, libraryItem.Id);
-        if (local.IsValid() && local.TargetGame.HasValue && local.TargetGame.Value != Loadout.Load(db, targetLoadout).Game.GameId)
+        if (local.IsValid() && local.TargetGame.HasValue && local.TargetGame.Value != target.Game.GameId)
             throw new InvalidOperationException(UiText.LocalFileWrongGame);
 
         var mainTransaction = inputTx is null ? _connection.BeginTransaction() : null;
         var tx = inputTx ?? mainTransaction!;
+        tx.ProtectProfile(db, targetLoadout);
+        tx.ProtectAvailableArchive(db, libraryItem.LibraryItemId);
+        if (parent.HasValue) tx.ProtectItem(db, parent.Value.Value, targetLoadout);
 
         var job = InstallLoadoutItemJob.Create(_serviceProvider, libraryItem, targetLoadout, tx, groupId: parent, installer: installer, fallbackInstaller: fallbackInstaller, previousChoices: previousChoices, groupName: groupName);
         return _jobMonitor.Begin(job, async context =>
@@ -515,13 +540,15 @@ internal partial class LoadoutManager : ILoadoutManager
     public async ValueTask RemoveItems(LoadoutItemGroupId[] groupIds)
     {
         using var tx = _connection.BeginTransaction();
-        RemoveItems(tx, groupIds);
+        StageRemoval(tx, _connection.Db, groupIds);
         await tx.Commit();
     }
 
-    private void RemoveItems(ITransaction tx, LoadoutItemGroupId[] groupIds)
+    void IStagedRemoval.StageRemoval(ITransaction tx, IDb db, LoadoutItemGroupId[] groupIds) =>
+        StageRemoval(tx, db, groupIds);
+
+    private static void StageRemoval(ITransaction tx, IDb db, LoadoutItemGroupId[] groupIds)
     {
-        var db = _connection.Db;
         var loadouts = new Dictionary<LoadoutId, List<LoadoutItemGroupId>>();
 
         foreach (var groupId in groupIds)
@@ -529,6 +556,7 @@ internal partial class LoadoutManager : ILoadoutManager
             var group = LoadoutItemGroup.Load(db, groupId);
             if (!group.IsValid()) continue;
 
+            tx.ProtectSubtree(db, group.Id);
             tx.Delete(groupId, recursive: true);
 
             var priorities = LoadoutItemGroupPriority.FindByTarget(db, groupId);
@@ -556,12 +584,14 @@ internal partial class LoadoutManager : ILoadoutManager
     public async ValueTask RemoveCollection(CollectionGroupId collection)
     {
         var db = _connection.Db;
+        db.RequireWritableItem(collection.Value);
         using var tx = _connection.BeginTransaction();
 
+        tx.ProtectSubtree(db, collection.Value);
         tx.Add(new RequireRemovableCollection(collection));
         tx.Delete(collection, recursive: true);
         var groupIds = LoadoutItem.FindByParent(db, collection).OfTypeLoadoutItemGroup().Select(x => x.LoadoutItemGroupId).ToArray();
-        RemoveItems(tx, groupIds);
+        StageRemoval(tx, db, groupIds);
 
         await tx.Commit();
     }
@@ -572,6 +602,7 @@ internal partial class LoadoutManager : ILoadoutManager
         using var writer = new PooledMemoryBufferWriter();
 
         var basisDb = _connection.Db;
+        basisDb.RequireWritableItem(collectionId.Value);
 
         Dictionary<EntityId, EntityId> remappedIds = new();
         var query = _connection.Query<EntityId>($"""
@@ -583,6 +614,7 @@ internal partial class LoadoutManager : ILoadoutManager
                                           SELECT DISTINCT Id FROM ChildLoadoutItems
                                           """);
         using var tx = _connection.BeginTransaction();
+        tx.ProtectSubtree(basisDb, collectionId.Value);
         foreach (var itemId in query)
         {
             remappedIds.TryAdd(itemId, tx.TempId());
@@ -680,7 +712,19 @@ internal partial class LoadoutManager : ILoadoutManager
             throw new InvalidOperationException("Duplicate or overlapping updates");
 
         var db = confirmedDb ?? _connection.Db;
+        foreach (var profileId in batch.Select(x => x.Profile).Distinct())
+        {
+            _serviceProvider.RequireWritable(Loadout.Load(db, profileId));
+            if (confirmedDb is not null) _serviceProvider.RequireWritable(Loadout.Load(_connection.Db, profileId));
+        }
+
         using var tx = _connection.BeginTransaction();
+        foreach (var change in batch)
+        {
+            tx.ProtectSubtree(db, change.Group.Value, change.Profile);
+            tx.ProtectArchive(db, change.Source);
+            tx.ProtectArchive(db, change.Replacement);
+        }
         var timestamp = DateTime.Now;
         foreach (var profile in batch.GroupBy(x => x.Profile))
         {
@@ -746,14 +790,48 @@ internal partial class LoadoutManager : ILoadoutManager
         await tx.Commit();
     }
 
+    private static LoadoutId ProtectPriorities(ITransaction tx, IDb db, IEnumerable<LoadoutItemGroupPriorityId> ids)
+    {
+        var selected = ids.Distinct().Select(id => LoadoutItemGroupPriority.Load(db, id)).ToArray();
+        if (selected.Length == 0 || !selected[0].IsValid()) throw new InvalidOperationException(UiText.GameChangesUnavailable);
+        var profile = selected[0].LoadoutId;
+        tx.ProtectProfile(db, profile);
+        var pairs = selected.Select(row =>
+        {
+            if (!row.IsValid() || row.LoadoutId != profile) throw new InvalidOperationException(UiText.GameChangesUnavailable);
+            db.RequireWritableItem(row.TargetId.Value, profile);
+            return (row.LoadoutItemGroupPriorityId, row.TargetId);
+        }).ToArray();
+        tx.Add(new RequirePriorities(profile, pairs));
+        return profile;
+    }
+
+    private sealed class RequirePriorities(LoadoutId profile,
+        (LoadoutItemGroupPriorityId Id, LoadoutItemGroupId Target)[] requested) : ITxFunction
+    {
+        public bool Equals(ITxFunction? other) => ReferenceEquals(this, other);
+
+        public void Apply(ITransaction tx, IDb basis)
+        {
+            foreach (var (id, target) in requested)
+            {
+                var row = LoadoutItemGroupPriority.Load(basis, id);
+                if (!row.IsValid() || row.LoadoutId != profile || row.TargetId != target)
+                    throw new InvalidOperationException(UiText.GameChangesUnavailable);
+                basis.RequireWritableItem(target.Value, profile);
+            }
+        }
+    }
+
     public async ValueTask ResolveFileConflicts(LoadoutItemGroupPriorityId[] winnerIds, LoadoutItemGroupPriorityId loserId)
     {
         var db = _connection.Db;
         using var tx = _connection.BeginTransaction();
-
+        var winners = winnerIds.ToArray();
+        var profile = ProtectPriorities(tx, db, winners.Append(loserId));
         tx.Add(new ResolveFileConflictsTxFunc(
-            loadoutId: LoadoutItemGroupPriority.Load(db, winnerIds[0]).LoadoutId,
-            winnerIds: winnerIds,
+            loadoutId: profile,
+            winnerIds: winners,
             loserId: loserId
         ));
 
@@ -762,6 +840,7 @@ internal partial class LoadoutManager : ILoadoutManager
 
     public async ValueTask ApplyCollectionDownloadRules(NexusCollectionLoadoutGroupId collectionId)
     {
+        var original = _connection.Db.RequireWritableItem(collectionId.Value);
         var items = _connection.Query<EntityId>($"SELECT Id FROM MDB_NexusCollectionItemLoadoutGroup(Db => {_connection}) WHERE Parent = {collectionId.Value}").ToList();
 
         var rulesQuery = _connection.Query<(EntityId SourceId, EntityId OtherId, int RuleType)>(
@@ -791,9 +870,8 @@ internal partial class LoadoutManager : ILoadoutManager
         ).ToImmutableArray();
 
         using var tx = _connection.BeginTransaction();
-
-        var loadoutId = LoadoutItem.Load(_connection.Db, collectionId).LoadoutId;
-        tx.Add(new ApplyCollectionRulesTxFunc(loadoutId, sortedItems));
+        tx.ProtectSubtree(original.Db, collectionId.Value, original.LoadoutId);
+        tx.Add(new ApplyCollectionRulesTxFunc(original.LoadoutId, sortedItems));
         await tx.Commit();
     }
 
@@ -801,10 +879,11 @@ internal partial class LoadoutManager : ILoadoutManager
     {
         var db = _connection.Db;
         using var tx = _connection.BeginTransaction();
-
+        var losers = loserIds.ToArray();
+        var profile = ProtectPriorities(tx, db, losers);
         tx.Add(new ResolveFileConflictsTxFunc(
-            loadoutId: LoadoutItemGroupPriority.Load(db, loserIds[0]).LoadoutId,
-            winnerIds: loserIds,
+            loadoutId: profile,
+            winnerIds: losers,
             loserId: Optional<LoadoutItemGroupPriorityId>.None
         ));
 

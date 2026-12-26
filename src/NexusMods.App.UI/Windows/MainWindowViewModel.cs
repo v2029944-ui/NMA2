@@ -289,7 +289,7 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
     private bool IsCorrectLoadoutForGame(LoadoutId loadoutId, GameId gameId)
     {
         var loadout = Loadout.Load(_connection.Db, loadoutId);
-        return loadout.IsValid() && loadout.Game.GameId == gameId;
+        return loadout.IsValid() && loadout.IsVisibleProfile() && loadout.Game.GameId == gameId;
     }
 
     private Optional<LoadoutId> GetActiveLoadoutForGame(GameId gameId)
@@ -298,7 +298,8 @@ public class MainWindowViewModel : AViewModel<IMainWindowViewModel>, IMainWindow
         if (!gameRegistry.LocateGameInstallations().TryGetFirst(x => x.Game.GameId == gameId, out var gameInstallation)) return Optional<LoadoutId>.None;
 
         if (gameInstallation.Game is not IGame game) return Optional<LoadoutId>.None;
-        return _serviceProvider.GetRequiredService<ILoadoutManager>().GetCurrentlyActiveLoadout(gameInstallation);
+        var active = _serviceProvider.GetRequiredService<ILoadoutManager>().GetCurrentlyActiveLoadout(gameInstallation);
+        return active.HasValue && _connection.Db.CanEditProfile(active.Value) ? active : Optional<LoadoutId>.None;
     }
 
     private IDisposable ConnectErrors(IServiceProvider provider)

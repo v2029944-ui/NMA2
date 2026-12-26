@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using NexusMods.Abstractions.Loadouts;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts.Ids;
 using NexusMods.Abstractions.Serialization.Attributes;
 using NexusMods.MnemonicDB.Abstractions;
@@ -14,7 +14,6 @@ public record LoadoutContext : IWorkspaceContext
 
     public bool IsValid(IServiceProvider serviceProvider)
     {
-        var loadout = Loadout.Load(serviceProvider.GetRequiredService<IConnection>().Db, LoadoutId.Value);
-        return loadout.IsValid();
+        return serviceProvider.GetRequiredService<IConnection>().Db.CanEditProfile(LoadoutId);
     }
 }

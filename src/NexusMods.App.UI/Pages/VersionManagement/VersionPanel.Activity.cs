@@ -27,14 +27,15 @@ public sealed class UpdateActivity
     private static string Names(IEnumerable<InstallSite> sites) =>
         string.Join("   ·   ", sites.DistinctBy(s => s.Profile).Select(s => s.Name));
 
-    internal UpdateActivity(UpdateHistory receipt, bool canUndo)
+    internal UpdateActivity(UpdateHistory receipt, bool canUndo, bool readOnly)
     {
         Receipt = receipt;
-        CanAct = canUndo;
+        CanAct = canUndo && !readOnly;
         Date = Local(receipt.Time);
         Files = string.Join("\n", receipt.Changes.Select(c => $"{c.Name}    {c.FromVersion}  →  {c.ToVersion}"));
         Profiles = Names(receipt.Changes.SelectMany(c => c.Sites));
         Status = receipt.Undone is { } undone ? UiMessage.Format(UiText.RUndone, Local(undone)) :
+            readOnly ? UiText.GameChangesUnavailable :
             receipt.Profiles == 0 ? UiText.VFileStored :
             receipt.RetainUntil is { } expiry && expiry <= DateTimeOffset.UtcNow && !canUndo ? UiText.RExpired :
             !canUndo ? UiText.RNoUndo :
@@ -42,15 +43,15 @@ public sealed class UpdateActivity
                 UiMessage.Format(UiText.RUntil, Local(until)) : UiText.RCanUndo;
     }
 
-    internal UpdateActivity(PendingBatch pending, int ready)
+    internal UpdateActivity(PendingBatch pending, int ready, bool readOnly)
     {
         Pending = pending;
-        CanAct = true;
+        CanAct = !readOnly;
         Date = Local(pending.Started);
         Files = string.Join("\n", pending.Items.Select(i => $"{i.Name}    {i.From}  →  {i.To}"));
         Profiles = Names(pending.Items.SelectMany(i => i.Sites));
         var count = pending.Items.Where(i => i.Remote.HasValue).DistinctBy(i => i.Remote).Count();
-        Status = UiMessage.Format(UiText.RReady, ready, count);
+        Status = readOnly ? UiText.GameChangesUnavailable : UiMessage.Format(UiText.RReady, ready, count);
     }
 }
 
@@ -99,14 +100,29 @@ public sealed partial class VersionPanel
         else _tool = VersionTool.None;
     }
 
+    private static bool IncludesReadOnly(UpdateHistory receipt, Func<ulong, bool> editable) =>
+        receipt.Changes.Any(c => c.Sites.Count != 0 && (!editable(c.From) || !editable(c.To)));
+
+    private static bool IncludesReadOnly(PendingBatch pending, Func<ulong, bool> editable) =>
+        pending.Items.Any(i => !editable(i.Source) || i.Local is { } local && !editable(local));
+
     private void ShowActivity()
     {
         var history = _tool == VersionTool.History;
         AutomationProperties.SetName(ActivityPanel, history ? UiText.RHistory : UiText.RQueue);
         ActivityHint.Text = history ? UiText.RHistoryIntro : UiText.RQueueIntro;
+        var editable = ArchiveAccess();
         var items = history
-            ? Catalog.History().Select(h => new UpdateActivity(h, Catalog.CanUndo(h))).ToArray()
-            : Catalog.Pending().Select(p => new UpdateActivity(p, Catalog.ReadyCount(p))).ToArray();
+            ? Catalog.History().Select(h =>
+            {
+                var blocked = IncludesReadOnly(h, editable);
+                return new UpdateActivity(h, !blocked && Catalog.CanUndo(h), blocked);
+            }).ToArray()
+            : Catalog.Pending().Select(p =>
+            {
+                var blocked = IncludesReadOnly(p, editable);
+                return new UpdateActivity(p, blocked ? 0 : Catalog.ReadyCount(p), blocked);
+            }).ToArray();
         ActivityEmpty.Text = history ? UiText.RHistoryEmpty : UiText.RQueueEmpty;
         ActivityEmpty.IsVisible = items.Length == 0;
         ActivityList.IsVisible = items.Length > 0;
@@ -121,7 +137,7 @@ public sealed partial class VersionPanel
             await ResumeTransfer(pending).ConfigureAwait(true);
             return;
         }
-        if (row.Receipt is not { } receipt) return;
+        if (row.Receipt is not { } receipt || IncludesReadOnly(receipt, ArchiveAccess())) return;
         var summary = string.Join("\n\n", receipt.Changes.Where(c => c.Sites.Count > 0).Select(c =>
             $"{c.Name}   ·   {c.ToVersion}  →  {c.FromVersion}\n{string.Join(", ", c.Sites.Select(s => s.Name).Distinct())}"));
         AskVersions(UiText.RUndoTitle, $"{UiText.RUndoInfo}\n\n{summary}", UiText.RUndo, false, _ =>
@@ -129,6 +145,7 @@ public sealed partial class VersionPanel
             {
                 try
                 {
+                    if (IncludesReadOnly(receipt, ArchiveAccess())) { Page.Notify(UiText.GameChangesUnavailable, true); return; }
                     await Task.Run(() => Catalog.UndoAsync(receipt.Id, token), token).ConfigureAwait(true);
                     Page.Notify(UiText.RUndoDone);
                 }
@@ -140,6 +157,7 @@ public sealed partial class VersionPanel
 
     private async Task ResumeTransfer(PendingBatch batch)
     {
+        if (IncludesReadOnly(batch, ArchiveAccess())) { Page.Notify(UiText.GameChangesUnavailable, true); return; }
         ModChoice[]? verified = null;
         long? applied = null;
         var profile = Page.Selected?.Id;

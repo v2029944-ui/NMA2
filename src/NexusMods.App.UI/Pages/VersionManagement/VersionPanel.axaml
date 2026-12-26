@@ -222,6 +222,8 @@
                                 <TextBlock Classes="hint" Text="{Binding File}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding Description}"/>
                                 <TextBlock Classes="hint" Text="{Binding Usage}" IsVisible="{Binding ShowUsage}"
                                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding Usage}"/>
+                                <TextBlock x:Name="DetailReadOnlyReason" IsVisible="{Binding IsReadOnly}" Classes="hint" TextWrapping="Wrap"
+                                           Text="{x:Static loc:UiText.GameChangesUnavailable}" Foreground="#FFC686"/>
                             </StackPanel>
                             <Button Grid.Column="2" x:Name="PinButton" Classes="small" Click="TogglePin" ToolTip.Tip="{x:Static loc:UiText.RPinTip}">
                                 <StackPanel Orientation="Horizontal" Spacing="7">
@@ -298,6 +300,8 @@
                         <StackPanel Spacing="2" VerticalAlignment="Center">
                             <TextBlock x:Name="PreviewName" FontSize="19" FontWeight="SemiBold" LineHeight="26" TextTrimming="CharacterEllipsis"/>
                             <TextBlock x:Name="PreviewFile" FontSize="13" Foreground="#AEB1C8" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="PreviewReadOnlyReason" Text="{x:Static loc:UiText.GameChangesUnavailable}"
+                                       IsVisible="False" Classes="hint" TextWrapping="Wrap" Foreground="#FFC686"/>
                         </StackPanel>
                         <TextBlock x:Name="PreviewCount" Grid.Column="1" Foreground="#D1C9E6" FontSize="14"/>
                         <Button x:Name="ClosePreviewButton" Grid.Column="2" Classes="ghost" Width="36" Height="36" Padding="0" Click="ClosePreview"
@@ -315,7 +319,7 @@
                                 </Viewbox>
                             </Border>
                             <TextBlock x:Name="PreviewEmptyTitle" FontWeight="SemiBold" FontSize="19" LineHeight="26" TextAlignment="Center"/>
-                            <TextBlock Text="{x:Static loc:UiText.ArtEmptyHint}" TextWrapping="Wrap" Classes="hint" TextAlignment="Center"/>
+                            <TextBlock x:Name="PreviewEmptyHint" Text="{x:Static loc:UiText.ArtEmptyHint}" TextWrapping="Wrap" Classes="hint" TextAlignment="Center"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0" Spacing="10">
                                 <Button x:Name="BindPreviewButton" Content="{x:Static loc:UiText.RBind}" Click="JumpToPreviewBinding"/>
                                 <Button Name="ChooseEmptyCover" Content="{x:Static loc:UiText.VCover}" Click="ChooseCover" Classes="primary"/>

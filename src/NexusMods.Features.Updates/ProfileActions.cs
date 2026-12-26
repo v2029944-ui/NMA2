@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Library;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
@@ -22,7 +23,7 @@ public sealed class ProfileActions(IServiceProvider services)
     {
         var db = _connection.Db;
         return Loadout.All(db)
-            .Where(l => l.IsVisible() || l.LoadoutKind == LoadoutKind.Checkpoint)
+            .Where(l => (l.IsVisible() || l.LoadoutKind == LoadoutKind.Checkpoint) && db.CanEditProfile(l.LoadoutId))
             .Select(l => new ProfileOption(l.LoadoutId, l.Name, l.Game.DisplayName, l.ShortName,
                 l.GetCreatedAt(), l.LoadoutKind == LoadoutKind.Checkpoint))
             .OrderByDescending(l => l.Created)
@@ -31,7 +32,7 @@ public sealed class ProfileActions(IServiceProvider services)
 
     private Loadout.ReadOnly RequireKind(LoadoutId id, LoadoutKind expected)
     {
-        var item = Loadout.Load(_connection.Db, id);
+        var item = _connection.Db.RequireWritableProfile(id);
         if (!item.IsValid() || item.LoadoutKind != expected)
             throw new InvalidOperationException("The selected profile has changed");
         return item;

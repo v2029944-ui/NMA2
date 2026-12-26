@@ -127,6 +127,9 @@ internal sealed class WorkspaceController : ReactiveObject, IWorkspaceController
     {
         Dispatcher.UIThread.VerifyAccess();
 
+        if (context.HasValue && context.Value is LoadoutContext profile && !profile.IsValid(_serviceProvider))
+            throw new InvalidOperationException("Cannot open a workspace for this profile.");
+
         var vm = new WorkspaceViewModel(
             loggerFactory: _loggerFactory,
             workspaceController: this,
@@ -172,7 +175,7 @@ internal sealed class WorkspaceController : ReactiveObject, IWorkspaceController
     private void UnregisterWorkspace(IWorkspaceViewModel workspaceViewModel)
     {
         Dispatcher.UIThread.VerifyAccess();
-        
+
         _workspaces.Remove(workspaceViewModel.Id);
 
         if (ReferenceEquals(ActiveWorkspace, workspaceViewModel) && AllWorkspaces.Count > 0)
@@ -434,7 +437,7 @@ internal sealed class WorkspaceController : ReactiveObject, IWorkspaceController
     public void ReplacePages<TContext>(Func<TContext, bool> matchPredicate, Optional<PageData> targetPageData = default) where TContext : IPageFactoryContext
     {
         ReplacePagesCore(
-            pageData => pageData.Context is TContext context && matchPredicate(context), 
+            pageData => pageData.Context is TContext context && matchPredicate(context),
             targetPageData
         );
     }
@@ -442,7 +445,7 @@ internal sealed class WorkspaceController : ReactiveObject, IWorkspaceController
     private void ReplacePagesCore(Func<PageData, bool> predicate, Optional<PageData> targetPageData = default)
     {
         Dispatcher.UIThread.VerifyAccess();
-        
+
         foreach (var workspace in AllWorkspaces)
         {
             var replacementPageData = targetPageData.HasValue ? targetPageData.Value : GetDefaultPageData(workspace.Id);

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Downloads;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.GC;
 using NexusMods.Abstractions.Library;
 using NexusMods.Abstractions.Library.Jobs;
@@ -68,7 +69,7 @@ public sealed class LibraryService : ILibraryService
             var linkedItems = LibraryLinkedLoadoutItem
                 .FindByLibraryItem(dbToUse, libraryItem)
                 .ToArray();
-                
+
             foreach (var linkedItem in linkedItems)
             {
                 var loadout = linkedItem.AsLoadoutItem().Loadout;
@@ -106,7 +107,7 @@ public sealed class LibraryService : ILibraryService
                     // Filter out read-only collections if requested
                     if (excludeReadOnlyCollections && collectionGroup.IsReadOnly)
                         break; // Skip this collection but continue looking up the parent chain
-                    
+
                     yield return (collectionGroup, linkedItem);
                     break; // Found the nearest collection, no need to go further up
                 }
@@ -118,26 +119,26 @@ public sealed class LibraryService : ILibraryService
     {
         var dbToUse = _connection.Db;
         var result = new Dictionary<CollectionGroup.ReadOnly, List<(LibraryItem.ReadOnly, LibraryLinkedLoadoutItem.ReadOnly)>>();
-        
+
         foreach (var libraryItem in libraryItems)
         {
             var linkedItems = LibraryLinkedLoadoutItem
                 .FindByLibraryItem(dbToUse, libraryItem)
                 .ToArray();
-                
+
             foreach (var linkedItem in linkedItems)
             {
                 // Walk up the parent chain to find the nearest collection group
                 foreach (var parent in linkedItem.AsLoadoutItem().GetThisAndParents())
                 {
                     // First check if it's a LoadoutItemGroup, then if it's a CollectionGroup
-                    if (parent.TryGetAsLoadoutItemGroup(out var itemGroup) && 
+                    if (parent.TryGetAsLoadoutItemGroup(out var itemGroup) &&
                         itemGroup.TryGetAsCollectionGroup(out var collectionGroup))
                     {
                         // Filter out read-only collections if requested
                         if (excludeReadOnlyCollections && collectionGroup.IsReadOnly)
                             break; // Skip this collection but continue looking up the parent chain
-                        
+
                         if (!result.TryGetValue(collectionGroup, out var list))
                         {
                             list = new List<(LibraryItem.ReadOnly, LibraryLinkedLoadoutItem.ReadOnly)>();
@@ -149,7 +150,7 @@ public sealed class LibraryService : ILibraryService
                 }
             }
         }
-        
+
         return result.ToDictionary(
             kvp => kvp.Key,
             kvp => (IReadOnlyList<(LibraryItem.ReadOnly libraryItem, LibraryLinkedLoadoutItem.ReadOnly linkedItem)>)kvp.Value.AsReadOnly()
@@ -163,20 +164,56 @@ public sealed class LibraryService : ILibraryService
 
     public async Task RemoveLibraryItems(IEnumerable<LibraryItem.ReadOnly> libraryItems, GarbageCollectorRunMode gcRunMode = GarbageCollectorRunMode.RunAsynchronously)
     {
-        var items = libraryItems.ToArray();
-        var linked = items.SelectMany(LoadoutsWithLibraryItem).ToArray();
-        if (linked.Any(pair => pair.loadout.LoadoutKind == LoadoutKind.Checkpoint))
-            throw new InvalidOperationException("A saved profile still requires this archive");
-        var groupIds = linked.Select(tuple => tuple.linkedItem.AsLoadoutItemGroup().LoadoutItemGroupId).ToArray();
-        await _loadoutManager.RemoveItems(groupIds);
+        var ids = libraryItems.Select(item => item.LibraryItemId).Distinct().ToArray();
+        if (ids.Length == 0) return;
 
+        var basis = _connection.Db;
         using var tx = _connection.BeginTransaction();
+        var groups = new HashSet<LoadoutItemGroupId>();
+        foreach (var id in ids)
+        {
+            tx.ProtectAvailableArchive(basis, id);
+            var linked = RemovableLinks(basis, id);
+            tx.Add(new RequireUnchangedLinks(id, linked));
+            groups.UnionWith(linked);
+        }
 
-        foreach (var item in items)
-            tx.Delete(item.Id, recursive: true);
+        if (groups.Count > 0)
+        {
+            if (_loadoutManager is not IStagedRemoval removal)
+                throw new InvalidOperationException("Unable to remove linked groups in this transaction.");
+            removal.StageRemoval(tx, basis, groups.ToArray());
+        }
 
+        foreach (var id in ids) tx.Delete(id.Value, recursive: true);
         await tx.Commit();
         await _gcRunner.RunWithMode(gcRunMode);
+    }
+
+    private static HashSet<LoadoutItemGroupId> RemovableLinks(IDb db, LibraryItemId id)
+    {
+        var groups = new HashSet<LoadoutItemGroupId>();
+        foreach (var link in LibraryLinkedLoadoutItem.FindByLibraryItem(db, id))
+        {
+            var item = db.RequireWritableItem(link.Id);
+            if (item.Loadout.LoadoutKind == LoadoutKind.Checkpoint)
+                throw new InvalidOperationException("A saved profile still requires this archive");
+            var group = link.AsLoadoutItemGroup();
+            if (!group.IsValid()) throw new InvalidOperationException("Invalid archive link.");
+            groups.Add(group.LoadoutItemGroupId);
+        }
+        return groups;
+    }
+
+    private sealed class RequireUnchangedLinks(LibraryItemId id, HashSet<LoadoutItemGroupId> expected) : ITxFunction
+    {
+        public bool Equals(ITxFunction? other) => ReferenceEquals(this, other);
+
+        public void Apply(ITransaction tx, IDb basis)
+        {
+            if (!expected.SetEquals(RemovableLinks(basis, id)))
+                throw new InvalidOperationException("Archive links changed during removal.");
+        }
     }
 
     public ValueTask<LibraryItemReplacementResult> ReplaceLinkedItemsInAllLoadouts(

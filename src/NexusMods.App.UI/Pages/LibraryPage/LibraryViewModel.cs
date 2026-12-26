@@ -185,8 +185,15 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
             configureAwait: false
         );
 
-        RemoveSelectedItemsCommand = hasSelection.ToReactiveCommand<Unit>(
-            executeAsync: (_, cancellationToken) => RemoveSelectedItems(cancellationToken),
+        var canRemoveSelection = Adapter.SelectedModels.ObserveChanged()
+            .Select(_ =>
+            {
+                var ids = GetSelectedIds();
+                var db = _connection.Db;
+                return ids.Length != 0 && ids.All(db.CanEditArchive);
+            });
+        RemoveSelectedItemsCommand = canRemoveSelection.ToReactiveCommand<Unit>(
+            executeAsync: (_, cancellationToken) => RemoveSelectedItemsAsync(cancellationToken),
             awaitOperation: AwaitOperation.Parallel,
             initialCanExecute: false,
             configureAwait: false
@@ -336,15 +343,7 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
         var ids = deleteItemMessage.Ids;
         if (ids.Length == 0) return;
 
-        var toRemove = ids.Select(id => LibraryItem.Load(_connection.Db, id)).ToArray();
-        if (toRemove.SelectMany(_libraryService.LoadoutsWithLibraryItem).Any(x => x.loadout.LoadoutKind == LoadoutKind.Checkpoint))
-        {
-            _notificationService.ShowToast(UiText.VCheckpointBlock);
-            return;
-        }
-        await LibraryItemRemover.RemoveAsync(_connection, _serviceProvider.GetRequiredService<IOverlayController>(), _libraryService, toRemove);
-
-        _notificationService.ShowToast(Language.ToastNotification_Items_deleted);
+        await RemoveFromLibraryAsync(ids).ConfigureAwait(true);
     }
 
     private async ValueTask HandleHideUpdatesMessage(HideUpdatesMessage hideUpdatesMessage, CancellationToken cancellationToken)
@@ -490,18 +489,31 @@ public class LibraryViewModel : APageViewModel<ILibraryViewModel>, ILibraryViewM
         }
     }
 
-    private async ValueTask RemoveSelectedItems(CancellationToken cancellationToken)
+    private ValueTask RemoveSelectedItemsAsync(CancellationToken cancellationToken) => RemoveFromLibraryAsync(GetSelectedIds());
+
+    private async ValueTask RemoveFromLibraryAsync(LibraryItemId[] ids)
     {
+        if (ids.Length == 0) return;
+        bool CanRemove(IDb db) => ids.All(db.CanEditArchive);
         var db = _connection.Db;
-        var toRemove = GetSelectedIds().Select(id => LibraryItem.Load(db, id)).ToArray();
+        if (!CanRemove(db))
+        {
+            _notificationService.ShowToast(UiText.ReadOnly);
+            return;
+        }
+
+        var toRemove = ids.Select(id => LibraryItem.Load(db, id)).ToArray();
         if (toRemove.SelectMany(_libraryService.LoadoutsWithLibraryItem).Any(x => x.loadout.LoadoutKind == LoadoutKind.Checkpoint))
         {
             _notificationService.ShowToast(UiText.VCheckpointBlock);
             return;
         }
-        await LibraryItemRemover.RemoveAsync(_connection, _serviceProvider.GetRequiredService<IOverlayController>(), _libraryService, toRemove);
 
-        _notificationService.ShowToast(Language.ToastNotification_Items_deleted);
+        await ProfileAccess.RunAsync(_connection, CanRemove, async () =>
+        {
+            await LibraryItemRemover.RemoveAsync(_connection, _serviceProvider.GetRequiredService<IOverlayController>(), _libraryService, toRemove).ConfigureAwait(true);
+            _notificationService.ShowToast(Language.ToastNotification_Items_deleted);
+        }).ConfigureAwait(true);
     }
 
     private async ValueTask AddFilesFromDisk(IStorageProvider storageProvider, CancellationToken cancellationToken)

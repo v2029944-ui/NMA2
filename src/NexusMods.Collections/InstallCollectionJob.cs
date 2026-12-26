@@ -67,6 +67,7 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
         EntityId? expectedGroup)
     {
         var connection = provider.GetRequiredService<IConnection>();
+        connection.Db.RequireWritableProfile(target);
 
         var monitor = provider.GetRequiredService<IJobMonitor>();
 
@@ -103,7 +104,7 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
 
         // The previous attempt may have created the group while this job was waiting.
         var db = Connection.Db;
-        var loadout = Loadout.Load(db, TargetLoadout);
+        var loadout = db.RequireWritableProfile(TargetLoadout);
         if (!loadout.IsValid() || loadout.InstallationInstance.Game is not IGame game ||
             game.NexusModsGameId != RevisionMetadata.Collection.GameId)
             throw new InvalidOperationException("The collection does not match the selected profile");
@@ -116,6 +117,7 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
         var current = CollectionDownloader.GetCollectionGroup(revision, TargetLoadout, db);
         if (ExpectedGroup is { } expected && (!current.HasValue || current.Value.Id != expected))
             throw new InvalidDataException("The collection group changed while the install was queued");
+        if (current.HasValue) db.RequireWritableSubtree(current.Value.Id, TargetLoadout);
         if (current.HasValue && current.Value.LibraryFile.Id != file.Id)
             throw new InvalidDataException("The installed collection uses a different descriptor.");
         var parent = current.Convert(static x => x.AsCollectionGroup());
@@ -149,6 +151,7 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
         else
         {
             using var tx = Connection.BeginTransaction();
+            tx.ProtectProfile(db, TargetLoadout);
             var group = new NexusCollectionLoadoutGroup.New(tx, out var id)
             {
                 CollectionId = revision.Collection,
@@ -214,6 +217,7 @@ public class InstallCollectionJob : IJobDefinitionWithStart<InstallCollectionJob
         if (allRequiredItemsInstalled && !needsSetup) return collectionGroup.Rebase(Connection.Db);
 
         using var finish = Connection.BeginTransaction();
+        finish.ProtectSubtree(installed, collectionGroup.Id, TargetLoadout);
         finish.Add(selection);
         if (allRequiredItemsInstalled)
         {

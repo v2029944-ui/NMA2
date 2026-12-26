@@ -28,10 +28,16 @@ public static partial class SupportBundle
 
     public static SupportReport Capture(Version version, IEnumerable<Version> drivers,
         IEnumerable<(string Game, int Profiles, int Checkpoints)> games, Exception? failure, Stream? log, Stream? build)
+        => Capture(version, drivers, games, failure, log, build, archiveCheck: null);
+
+    public static SupportReport Capture(Version version, IEnumerable<Version> drivers,
+        IEnumerable<(string Game, int Profiles, int Checkpoints)> games, Exception? failure, Stream? log, Stream? build,
+        ArchiveCheckDiagnostics? archiveCheck)
     {
         ArgumentNullException.ThrowIfNull(version);
         ArgumentNullException.ThrowIfNull(drivers);
         ArgumentNullException.ThrowIfNull(games);
+        var snapshot = archiveCheck?.Latest;
         var system = new StringBuilder()
             .AppendLine(CultureInfo.InvariantCulture, $"NMA2 {version.ToString(version.Build < 0 ? 2 : 3)}")
             .AppendLine(CultureInfo.InvariantCulture, $"{RuntimeInformation.OSDescription} {RuntimeInformation.ProcessArchitecture}")
@@ -53,7 +59,7 @@ public static partial class SupportBundle
             }
         }
         return new SupportReport(system.ToString(), driver, profiles.ToString(), error.ToString(),
-            ReadBuild(build), ReadEvents(log));
+            ReadBuild(build), ReadEvents(log), snapshot);
     }
 
     private static string SafeGameName(string name) => name.Length is > 0 and <= 64 &&
@@ -102,6 +108,8 @@ public static partial class SupportBundle
             var header = EntryHeader().Match(line);
             if (!header.Success) continue;
             var name = header.Groups["component"].Value;
+            // Archive facts have their own consent switch and never come from free-form log text.
+            if (string.Equals(name, ArchiveCheckDiagnostics.LoggerName, StringComparison.Ordinal)) continue;
             var component = name.Split('.', 3) switch
             {
                 ["NexusMods", "App", ..] => "App",

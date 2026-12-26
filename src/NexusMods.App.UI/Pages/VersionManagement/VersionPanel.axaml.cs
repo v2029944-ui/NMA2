@@ -2,10 +2,13 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using NexusMods.Abstractions.Games;
 using NexusMods.App.UI.Controls;
 using NexusMods.App.UI.Workbench;
 using NexusMods.Features.Updates;
 using NexusMods.MnemonicDB.Abstractions;
+using NexusMods.Sdk.Library;
 using NexusMods.Sdk.Loadouts;
 using NexusMods.Sdk.Localization;
 using NexusMods.App.UI.Windows;
@@ -20,6 +23,26 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
     internal bool AwaitingDownload => _awaitingDownload;
 
     private readonly ReadIndicator _previewProgress;
+
+    private IDb ArchiveDb => Page.Services.GetRequiredService<IConnection>().Db;
+
+    private bool HasVersionAccess(VersionRow row) =>
+        !row.IsReadOnly && row.Profile == Page.Selected?.Id && ArchiveDb.CanEditArchive(row.Choice.File.Id);
+
+    private bool CanEditVersion(VersionRow row) => _versions.Contains(row) && HasVersionAccess(row);
+
+    // Keyboard review follows the focused list after a rebind. Only a current
+    // catalog row can authorize the action when the user confirms.
+    private bool CanReviewVersion(VersionRow row) =>
+        (row == SelectedVersion || _versions.Contains(row)) && HasVersionAccess(row);
+
+    // A relation, transfer or rollback can refer to files outside the active profile.
+    private Func<ulong, bool> ArchiveAccess()
+    {
+        var db = ArchiveDb;
+        var blocked = _versions.Where(row => row.IsReadOnly).Select(row => row.Choice.File.Key).ToHashSet();
+        return key => !blocked.Contains(key) && db.CanEditArchive(LibraryItemId.From(EntityId.From(key)));
+    }
 
     public VersionPanel()
     {
@@ -347,7 +370,7 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
     {
         var current = _versions.FirstOrDefault(x => x.Choice.File.Id == from.Choice.File.Id);
         var linked = from.Choice.Download is { } expected && saved.MetadataId == expected.Id;
-        if (current == null || !current.Installed || current.Locked || current.Profile != from.Profile ||
+        if (from.IsReadOnly || saved.IsReadOnly || current == null || !current.Installed || current.Locked || current.Profile != from.Profile ||
             (!linked && !saved.IsUpgradeOf(current.Choice.File)) || saved.IsInstalled(current.Profile))
         {
             Page.Notify(UiText.VNoUpdate, true);
@@ -359,7 +382,7 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
     private void ChooseUpdateFile(object? sender, RoutedEventArgs e) => UiOperation.Run(this, async () =>
     {
         var row = sender == ChooseFileButton ? DetailRow : (sender as Button)?.DataContext as VersionRow;
-        if (row is not { CanChooseFile: true } || Page.Host == null || Page.Busy != Operation.None || Page.DialogOpen) return;
+        if (row is not { CanChooseFile: true } || Page.Host == null || Page.Busy != Operation.None || Page.DialogOpen || !CanEditVersion(row)) return;
         VersionList.SelectedItem = row;
         try
         {
@@ -369,7 +392,7 @@ public sealed partial class VersionPanel : ArchiveInputPanel, IDisposable
                 AllowMultiple = false,
                 FileTypeFilter = [new FilePickerFileType(UiText.ArchiveFilter) { Patterns = ["*.zip", "*.7z"] }],
             }).ConfigureAwait(true);
-            if (selection.Count == 1 && selection[0].TryGetLocalPath() is { } path)
+            if (selection.Count == 1 && selection[0].TryGetLocalPath() is { } path && CanEditVersion(row))
                 await AddToVersionsAsync([path], from: row).ConfigureAwait(true);
         }
         catch (Exception ex) when (SupportDialog.CanReport(ex)) { Page.Failure(ex, UiText.VBadArchive); }

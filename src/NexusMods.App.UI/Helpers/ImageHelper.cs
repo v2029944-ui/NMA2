@@ -1,9 +1,12 @@
+using System.Reactive;
+using System.Reactive.Linq;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;
 using NexusMods.Sdk.Games;
 using NexusMods.UI.Sdk.Icons;
+using ReactiveUI;
 
 namespace NexusMods.App.UI.Helpers;
 
@@ -17,7 +20,55 @@ public static partial class ImageHelper
 
     // Bundled artwork is immutable. Profiles and tabs sharing a game can reuse the
     // same bitmap. A game leaving the registry must not be kept alive by this cache.
-    private static readonly ConditionalWeakTable<IGameData, Dictionary<(int Width, bool Tile), Task<Bitmap>>> Artwork = new();
+    private static readonly ConditionalWeakTable<IGameData, Dictionary<(int Width, bool Tile), ArtworkRequest>> Artwork = new();
+
+    private sealed class ArtworkRequest
+    {
+        private Bitmap? _ready;
+        public Bitmap? Ready => Volatile.Read(ref _ready);
+        public Task<Bitmap> Load { get; }
+
+        public ArtworkRequest(IGameData game, int width, bool tile)
+        {
+            Load = Task.Run(async () =>
+            {
+                var bitmap = await DecodeAsync(game, width, tile).ConfigureAwait(false);
+                Volatile.Write(ref _ready, bitmap);
+                return bitmap;
+            });
+        }
+    }
+
+    private static int CardWidth(bool tile) => (int)(tile ? ImageSizes.GameTile : ImageSizes.GameThumbnail).Width;
+
+    // The first layout can use a warm image without starting a read or waiting for one.
+    internal static Bitmap? CachedCardImage(IGameData? game, bool tile)
+    {
+        if (game == null || !Artwork.TryGetValue(game, out var images)) return null;
+        lock (images) return images.GetValueOrDefault((CardWidth(tile), tile))?.Ready;
+    }
+
+    internal static IObservable<Unit> ObserveCardImage(IObservable<IGameData?> games, bool tile, ILogger logger)
+    {
+        var width = CardWidth(tile);
+        return games
+            .DistinctUntilChanged<IGameData?>(ReferenceEqualityComparer.Instance)
+            .Select(game =>
+            {
+                if (game == null || CachedCardImage(game, tile) != null) return Observable.Return(Unit.Default);
+
+                // Only the card's wait is cancelled. Another card can still own the same decode.
+                return Observable.FromAsync(token =>
+                    {
+                        var load = tile ? LoadGameTileAsync(game, width, logger) : LoadGameIconAsync(game, width, logger);
+                        return load.AsTask().WaitAsync(token);
+                    })
+                    .ObserveOn(RxApp.MainThreadScheduler)
+                    .Select(_ => Unit.Default)
+                    .StartWith(Unit.Default);
+            })
+            .Switch();
+    }
 
     /// <summary>
     /// Loads a game icon as a Bitmap from the game's icon stream.
@@ -39,25 +90,25 @@ public static partial class ImageHelper
 
         var images = Artwork.GetOrCreateValue(game);
         var key = (width, tile);
-        Task<Bitmap> load;
+        ArtworkRequest request;
         lock (images)
         {
-            if (!images.TryGetValue(key, out load!))
+            if (!images.TryGetValue(key, out request!))
             {
-                load = Task.Run(() => DecodeAsync(game, width, tile));
-                images.Add(key, load);
+                request = new ArtworkRequest(game, width, tile);
+                images.Add(key, request);
             }
         }
 
         try
         {
-            return await load.ConfigureAwait(false);
+            return await request.Load.ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             lock (images)
             {
-                if (images.GetValueOrDefault(key) != load) return null;
+                if (images.GetValueOrDefault(key) != request) return null;
                 images.Remove(key);
             }
             if (logger.IsEnabled(LogLevel.Error)) LogArtworkFailure(logger, ex, game.DisplayName);

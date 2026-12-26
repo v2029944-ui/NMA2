@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using NexusMods.Sdk.Localization;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.MnemonicDB.Abstractions;
@@ -12,11 +14,22 @@ internal sealed partial class VersionCatalog
     public UpdateHistory[] History() => UpdateRecords.All<UpdateHistory>(connection.Db, UpdateRecords.History)
         .OrderByDescending(x => x.Time).ToArray();
 
+    private static bool CanChangeRelation(IDb db, ModRelation link) =>
+        db.CanEditArchive(LibraryItemId.From(EntityId.From(link.Primary))) &&
+        db.CanEditArchive(LibraryItemId.From(EntityId.From(link.Partner)));
+
+    private static void ProtectRelation(ITransaction tx, IDb db, ModRelation link)
+    {
+        tx.ProtectArchive(db, LibraryItemId.From(EntityId.From(link.Primary)));
+        tx.ProtectArchive(db, LibraryItemId.From(EntityId.From(link.Partner)));
+    }
+
     private static UpdateHistory Receipt(IDb db, IReadOnlyList<ModChoice> completed, DateTimeOffset? retainUntil)
     {
         var changes = completed.Select(VersionChange.FromChoice).ToArray();
         var old = changes.Where(c => c.Sites.Count > 0).Select(c => c.From).ToHashSet();
         var moved = Relations(db).Where(r => old.Contains(r.Primary) || old.Contains(r.Partner)).ToArray();
+        if (moved.Any(link => !CanChangeRelation(db, link))) throw new InvalidOperationException(UiText.GameChangesUnavailable);
         return new UpdateHistory(Guid.NewGuid(), DateTimeOffset.UtcNow, db.BasisTxId.Value, changes, retainUntil, moved);
     }
 
@@ -27,7 +40,10 @@ internal sealed partial class VersionCatalog
         UpdateRecords.Save(tx, db, receipt.Key, receipt);
         foreach (var change in reserved) Reserve(tx, db, change.File, receipt.RetainUntil!.Value);
         foreach (var link in receipt.MovedLinks)
+        {
+            ProtectRelation(tx, db, link);
             UpdateRecords.Save(tx, db, link.Key, link.Advance(receipt.Changes));
+        }
         if (pending != null)
         {
             UpdateRecords.RequireUnchanged(tx, db, pending.Key);
@@ -40,12 +56,19 @@ internal sealed partial class VersionCatalog
     private static LoadoutReplacement[]? Reverse(IDb db, UpdateHistory receipt, DateTimeOffset now)
     {
         if (receipt.Undone != null) return null;
+        foreach (var link in receipt.MovedLinks)
+        {
+            var latest = link.Advance(receipt.Changes);
+            if (UpdateRecords.Read<ModRelation>(db, link.Key) == latest &&
+                (!CanChangeRelation(db, link) || !CanChangeRelation(db, latest))) return null;
+        }
         var changes = new List<LoadoutReplacement>();
         foreach (var file in receipt.Changes.Where(c => c.Sites.Count > 0))
         {
             var old = LibraryItemId.From(EntityId.From(file.From));
             var current = LibraryItemId.From(EntityId.From(file.To));
-            if (!LibraryFile.Load(db, old).IsValid() || !LibraryFile.Load(db, current).IsValid() ||
+            if (!db.CanEditArchive(old) || !db.CanEditArchive(current) ||
+                !LibraryFile.Load(db, old).IsValid() || !LibraryFile.Load(db, current).IsValid() ||
                 Rule(db, current).Pinned) return null;
             if (!HasProvider(db, old))
             {
@@ -91,8 +114,11 @@ internal sealed partial class VersionCatalog
                 foreach (var link in receipt.MovedLinks)
                 {
                     // Do not overwrite a relationship the user has since changed or removed.
-                    if (UpdateRecords.Read<ModRelation>(db, link.Key) == link.Advance(receipt.Changes))
-                        UpdateRecords.Save(tx, db, link.Key, link);
+                    var latest = link.Advance(receipt.Changes);
+                    if (UpdateRecords.Read<ModRelation>(db, link.Key) != latest) continue;
+                    ProtectRelation(tx, db, link);
+                    ProtectRelation(tx, db, latest);
+                    UpdateRecords.Save(tx, db, link.Key, link);
                 }
                 UpdateRecords.Save(tx, db, receipt.Key, receipt with { Undone = DateTimeOffset.UtcNow });
             });

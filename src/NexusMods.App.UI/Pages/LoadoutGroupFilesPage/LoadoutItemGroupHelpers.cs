@@ -1,3 +1,4 @@
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Abstractions.TxFunctions;
@@ -28,11 +29,13 @@ public static class LoadoutItemGroupHelpers
     /// <exception cref="InvalidOperationException">Thrown when requireAllGroups is true and any group is missing</exception>
     public static async Task<GroupOperationStatus> RemoveFileOrFolder(IConnection connection, LoadoutItemGroupId[] groupIds, GamePath gamePath, bool requireAllGroups = true)
     {
+        ArgumentNullException.ThrowIfNull(connection);
         var (validGroups, missingGroups) = LoadAllGroups(connection, groupIds, requireAllGroups);
-        
+
         if (validGroups.Length == 0)
             return GroupOperationStatus.NoItemsDeleted;
-            
+
+        RequireWritableGroups(connection.Db, validGroups);
         var loadoutItemsToDelete = validGroups
             .SelectMany(group => group
                 .Children
@@ -60,11 +63,13 @@ public static class LoadoutItemGroupHelpers
     /// <exception cref="InvalidOperationException">Thrown when requireAllGroups is true and any group is missing</exception>
     public static async Task<GroupOperationStatus> RemoveFilesOrFolders(IConnection connection, LoadoutItemGroupId[] groupIds, GamePath[] gamePaths, bool requireAllGroups = true)
     {
+        ArgumentNullException.ThrowIfNull(connection);
         var (validGroups, missingGroups) = LoadAllGroups(connection, groupIds, requireAllGroups);
-        
+
         if (validGroups.Length == 0)
             return GroupOperationStatus.NoItemsDeleted;
-            
+
+        RequireWritableGroups(connection.Db, validGroups);
         var loadoutItemsToDelete = validGroups
             .SelectMany(group => group
                 .Children
@@ -91,10 +96,10 @@ public static class LoadoutItemGroupHelpers
     public static LoadoutItemWithTargetPath.ReadOnly? FindMatchingFile(IConnection connection, LoadoutItemGroupId[] groupIds, GamePath gamePath, bool requireAllGroups = true)
     {
         var (validGroups, _) = LoadAllGroups(connection, groupIds, requireAllGroups);
-        
+
         if (validGroups.Length == 0)
             return null;
-            
+
         foreach (var group in validGroups)
         {
             foreach (var item in group.Children.OfTypeLoadoutItemWithTargetPath())
@@ -103,7 +108,7 @@ public static class LoadoutItemGroupHelpers
                     return item;
             }
         }
-        
+
         return null;
     }
 
@@ -149,15 +154,38 @@ public static class LoadoutItemGroupHelpers
         return (validGroups.ToArray(), missingGroups.ToArray());
     }
 
+    internal static bool CanEditGroups(IDb db, ReadOnlySpan<LoadoutItemGroupId> ids)
+    {
+        var found = false;
+        foreach (var id in ids)
+        {
+            // The files page allows already removed groups to be absent.
+            if (!LoadoutItemGroup.Load(db, id).IsValid()) continue;
+            if (!db.CanEditItem(id.Value)) return false;
+            found = true;
+        }
+        return found;
+    }
+
+    private static void RequireWritableGroups(IDb db, LoadoutItemGroup.ReadOnly[] groups)
+    {
+        foreach (var group in groups)
+            db.RequireWritableItem(group.Id, group.AsLoadoutItem().LoadoutId);
+    }
+
     private static async Task DeleteFiles(IConnection connection, LoadoutItemWithTargetPath.ReadOnly[] loadoutItemsToDelete)
     {
+        var db = connection.Db;
         using var tx = connection.BeginTransaction();
         foreach (var loadoutItem in loadoutItemsToDelete)
+        {
+            tx.ProtectItem(db, loadoutItem.Id, loadoutItem.AsLoadoutItem().LoadoutId);
             tx.Delete(loadoutItem, recursive: false);
+        }
 
         await tx.Commit();
     }
-    
+
     /// <summary>
     /// Gets the first valid <see cref="LoadoutItemGroup"/> from the specified group IDs.
     /// </summary>
@@ -175,7 +203,7 @@ public static class LoadoutItemGroupHelpers
 
         return null;
     }
-    
+
     /// <summary>
     /// Gets the first valid <see cref="LoadoutItemGroup"/> from the specified group IDs.
     /// </summary>
@@ -203,12 +231,12 @@ public static class LoadoutItemGroupHelpers
         /// No items were deleted from any of the groups.
         /// </summary>
         NoItemsDeleted,
-        
+
         /// <summary>
         /// Some groups were missing but delete operation completed for existing ones
         /// </summary>
         MissingGroups,
-        
+
         /// <summary>
         /// All items from all groups were deleted successfully
         /// </summary>

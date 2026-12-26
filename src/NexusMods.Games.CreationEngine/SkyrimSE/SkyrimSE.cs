@@ -32,7 +32,9 @@ public class SkyrimSE : ICreationEngineGame, IGameData<SkyrimSE>
     public static string DisplayName => "Skyrim Special Edition";
     public static Optional<Sdk.NexusModsApi.NexusModsGameId> NexusModsGameId => Sdk.NexusModsApi.NexusModsGameId.From(1704);
 
-    public StoreIdentifiers StoreIdentifiers { get; } = new(GameId)
+    public StoreIdentifiers StoreIdentifiers => RegisteredStores;
+
+    public static StoreIdentifiers RegisteredStores { get; } = new(GameId)
     {
         SteamAppIds = [489830u],
         GOGProductIds = [1711230643L],
@@ -47,7 +49,7 @@ public class SkyrimSE : ICreationEngineGame, IGameData<SkyrimSE>
     private readonly Lazy<ISortOrderManager> _sortOrderManager;
     public ISortOrderManager SortOrderManager => _sortOrderManager.Value;
     public IDiagnosticEmitter[] DiagnosticEmitters { get; }
-    
+
     public SkyrimSE(IServiceProvider provider)
     {
         _streamSource = provider.GetRequiredService<IStreamSourceDispatcher>();
@@ -78,7 +80,7 @@ public class SkyrimSE : ICreationEngineGame, IGameData<SkyrimSE>
                 TopLevelDirs = KnownPaths.CommonTopLevelFolders,
                 StopPatterns = ["(^|/)skse(/|$)"],
                 EngineFiles = [@"skse64_loader\.exe", @"skse64_.*\.dll"],
-                
+
             }.Build(),
         ];
     }

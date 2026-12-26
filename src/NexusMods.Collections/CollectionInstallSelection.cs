@@ -3,6 +3,7 @@ using NexusMods.Abstractions.Collections.Json;
 using NexusMods.Abstractions.NexusModsLibrary;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
 using NexusMods.Abstractions.NexusWebApi;
+using NexusMods.Abstractions.Games;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.MnemonicDB.Abstractions.TxFunctions;
 using NexusMods.Networking.NexusWebApi;
@@ -27,6 +28,15 @@ internal sealed class CollectionInstallSelection(InstallCollectionJob job, Cance
         {
             token.ThrowIfCancellationRequested();
             ValidateDownload(db, job.RevisionMetadata.Id, expected);
+        }
+
+        // Validate the whole selection before creating a parent or starting any child job.
+        db.RequireAvailableArchive(LibraryItemId.From(job.SourceCollection.Id), readDescriptor: true);
+        foreach (var item in job.Items)
+        {
+            token.ThrowIfCancellationRequested();
+            if (CollectionDownloader.GetStatus(item.Rebase(db), db).IsInLibrary(out var source))
+                db.RequireAvailableArchive(source.LibraryItemId);
         }
     }
 

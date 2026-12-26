@@ -10,6 +10,15 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="NMA2" />
+        <InternalsVisibleTo Include="NexusMods.App.Cli" />
+        <InternalsVisibleTo Include="NexusMods.App.UI" />
+        <InternalsVisibleTo Include="NexusMods.Collections" />
+        <InternalsVisibleTo Include="NexusMods.DataModel" />
+        <InternalsVisibleTo Include="NexusMods.Features.Updates" />
+        <InternalsVisibleTo Include="NexusMods.Games.DragonsDogma2" />
+        <InternalsVisibleTo Include="NexusMods.Games.REEngine.Tests" />
+        <InternalsVisibleTo Include="NexusMods.Library" />
         <InternalsVisibleTo Include="NexusMods.DataModel.Tests" />
     </ItemGroup>
 

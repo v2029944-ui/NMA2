@@ -24,57 +24,35 @@ public class GameWidgetViewModel : AViewModel<IGameWidgetViewModel>, IGameWidget
         ViewGameCommand = ReactiveCommand.Create(() => { });
         RemoveAllLoadoutsCommand = ReactiveCommand.Create(() => { });
 
-        _image = this
-            .WhenAnyValue(vm => vm.Installation)
-            .Select(installation => installation?.Game)
-            .DistinctUntilChanged()
-            .Select(game => Observable.FromAsync(() => ImageHelper.LoadGameTileAsync(game, (int)ImageSizes.GameTile.Width, logger).AsTask()))
-            .Switch()
-            .WhereNotNull()
-            .ToProperty(this, vm => vm.Image, scheduler: RxApp.MainThreadScheduler);
-
         this.WhenActivated(disposables =>
             {
-                this.WhenAnyValue(vm => vm.Installation)
-                    .WhereNotNull()
-                    .Select(inst => $"{inst.Game.DisplayName}")
-                    .BindToVM(this, vm => vm.Name)
-                    .DisposeWith(disposables);
+                ShowDetails(Installation);
 
                 this.WhenAnyValue(vm => vm.Installation)
-                    .WhereNotNull()
-                    .SelectMany(async installation =>
-                    {
-                        await fileHashesService.GetFileHashesDb();
-                        var locatorIds = installation.LocatorResult.LocatorIds.ToArray();
-                        if (!fileHashesService.TryGetVanityVersion((installation.LocatorResult.Store, locatorIds), out var vanityVersion))
-                            return Language.GameWidget_VersionUnknown;
-                        return string.Format(UiText.VersionOf, vanityVersion.Value);
-                    })
+                    .Select(installation => installation == null
+                        ? Observable.Return("")
+                        : Observable.FromAsync(async cancellationToken =>
+                        {
+                            await fileHashesService.GetFileHashesDb().AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);
+                            var locatorIds = installation.LocatorResult.LocatorIds.ToArray();
+                            if (!fileHashesService.TryGetVanityVersion((installation.LocatorResult.Store, locatorIds), out var vanityVersion))
+                                return Language.GameWidget_VersionUnknown;
+                            return UiMessage.Format(UiText.VersionOf, vanityVersion.Value);
+                        }).ObserveOn(RxApp.MainThreadScheduler))
+                    .Switch()
                     .BindToVM(this, vm => vm.Version)
                     .DisposeWith(disposables);
 
-                this.WhenAnyValue(vm => vm.Installation)
-                    .WhereNotNull()
-                    .Select(inst => inst.LocatorResult.Store == GameStore.ManuallyAdded
-                        ? $"{UiText.ManualSource} · {inst.LocatorResult.Path}"
-                        : inst.LocatorResult.Store.Value)
-                    .BindToVM(this, vm => vm.Store)
-                    .DisposeWith(disposables);
-
-                this.WhenAnyValue(vm => vm.Installation)
-                    .WhereNotNull()
-                    .Select(inst => MapGameStoreToIcon(inst.LocatorResult.Store))
-                    .BindToVM(this, vm => vm.GameStoreIcon)
-                    .DisposeWith(disposables);
-                
                 IsManagedObservable
                     .Select(v => v ? GameWidgetState.ManagedGame : GameWidgetState.DetectedGame)
                     .OnUI()
                     .BindToVM(this, vm => vm.State)
                     .DisposeWith(disposables);
 
-                _image.DisposeWith(disposables);
+                var games = this.WhenAnyValue(vm => vm.Installation).Select(installation => installation?.Game);
+                ImageHelper.ObserveCardImage(games, tile: true, logger)
+                    .Subscribe(_ => this.RaisePropertyChanged(nameof(Image)))
+                    .DisposeWith(disposables);
             }
         );
     }
@@ -103,23 +81,45 @@ public class GameWidgetViewModel : AViewModel<IGameWidgetViewModel>, IGameWidget
         return IconValues.Help;
     }
 
-    [Reactive] public GameInstallation? Installation { get; set; }
+    private void ShowDetails(GameInstallation? installation)
+    {
+        var location = installation?.LocatorResult;
+        Name = installation?.Game.DisplayName ?? "";
+        Store = location?.Store == GameStore.ManuallyAdded
+            ? $"{UiText.ManualSource} · {location.Path}"
+            : location?.Store.Value ?? "";
+        GameStoreIcon = location == null ? new IconValue() : MapGameStoreToIcon(location.Store);
+    }
+
+    private GameInstallation? _installation;
+
+    public GameInstallation? Installation
+    {
+        get => _installation;
+        set
+        {
+            if (value == _installation) return;
+            // The view reads the label before activation, including when a card is recycled.
+            Version = "";
+            ShowDetails(value);
+            this.RaiseAndSetIfChanged(ref _installation, value);
+        }
+    }
 
     [Reactive] public string Name { get; set; } = "";
     [Reactive] public string Version { get; set; } = "";
     [Reactive] public string Store { get; set; } = "";
-    public IconValue GameStoreIcon { get; set; } = new IconValue();
+    [Reactive] public IconValue GameStoreIcon { get; set; } = new IconValue();
 
-    private readonly ObservableAsPropertyHelper<Bitmap> _image;
-    public Bitmap Image => _image.Value;
+    public Bitmap Image => ImageHelper.CachedCardImage(Installation?.Game, tile: true)!;
 
     [Reactive] public ReactiveCommand<Unit, Unit> AddGameCommand { get; set; }
 
     [Reactive] public ReactiveCommand<Unit, Unit> ViewGameCommand { get; set; }
 
     [Reactive] public ReactiveCommand<Unit, Unit> RemoveAllLoadoutsCommand { get; set; }
-    public ReactiveCommand<Unit, Unit> ForgetFolderCommand { get; set; } = Initializers.DisabledReactiveCommand;
-    
+    [Reactive] public ReactiveCommand<Unit, Unit> ForgetFolderCommand { get; set; } = Initializers.DisabledReactiveCommand;
+
     public IObservable<bool> IsManagedObservable { get; set; } = Observable.Return(false);
 
 

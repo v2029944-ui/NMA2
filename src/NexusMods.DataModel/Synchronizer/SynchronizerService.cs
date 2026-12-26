@@ -88,6 +88,7 @@ public sealed class SynchronizerService : ISynchronizerService, IReviewedOrderSe
         ArgumentNullException.ThrowIfNull(confirm);
         var profile = Loadout.Load(_conn.Db, id);
         if (!profile.IsValid()) return false;
+        profile.Db.RequireWritableProfile(id);
         var order = profile.InstallationInstance.GetGame().Synchronizer is ALoadoutSynchronizer sync
             ? await sync.PreviewPluginOrderAsync(profile).ConfigureAwait(false)
             : null;
@@ -98,6 +99,9 @@ public sealed class SynchronizerService : ISynchronizerService, IReviewedOrderSe
 
     private async Task SynchronizeCoreAsync(LoadoutId loadoutId, PluginOrderPreview? order)
     {
+        var requested = Loadout.Load(_conn.Db, loadoutId);
+        if (!requested.IsValid()) return;
+        requested.Db.RequireWritableProfile(loadoutId);
         using var definition = new SynchronizeLoadoutJob(loadoutId) { ApprovedOrder = order };
         await _jobMonitor.Begin(definition,
             async ctx =>
@@ -111,6 +115,7 @@ public sealed class SynchronizerService : ISynchronizerService, IReviewedOrderSe
                     {
                         return Unit.Default;
                     }
+                    loadout.Db.RequireWritableProfile(loadoutId);
                     ApplyFiles.CheckGame(loadout.InstallationInstance);
 
                     var loadoutState = GetOrAddLoadoutState(loadoutId);

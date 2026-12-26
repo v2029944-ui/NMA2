@@ -31,8 +31,15 @@ public sealed partial class VersionPanel
 
     private void AskUpdate(VersionRow row, ModChoice choice)
     {
-        if (row.Profile != Page.Selected?.Id || !choice.HasUpdate) return;
-        AskBatch([choice]);
+        if (!choice.HasUpdate || !CanReviewVersion(row)) return;
+        AskBatch([choice], source: row);
+    }
+
+    private bool CanConfirmVersion(VersionRow? source)
+    {
+        if (source == null || CanEditVersion(source)) return true;
+        Page.Notify(UiText.VChanged, true);
+        return false;
     }
 
     private void RequestAllUpdates(object? sender, RoutedEventArgs e)
@@ -42,7 +49,7 @@ public sealed partial class VersionPanel
             .Select(row => row.Choice));
     }
 
-    private void AskBatch(IEnumerable<ModChoice> requested, PendingBatch? resume = null, bool changed = false)
+    private void AskBatch(IEnumerable<ModChoice> requested, PendingBatch? resume = null, bool changed = false, VersionRow? source = null)
     {
         if (Page.Busy != Operation.None || Page.DialogOpen) return;
         var roots = requested.ToArray();
@@ -61,6 +68,7 @@ public sealed partial class VersionPanel
         var selected = Page.Selected?.Id;
         AskVersions(title, message, button, plan.AllowCleanup, async remove =>
         {
+            if (!CanConfirmVersion(source)) return;
             var options = plan.Options(selected, remove, Page.RetainPreviousVersion.IsChecked == true);
             var stale = false;
             await UpdateVersionsAsync(review.Choices, remove, plan.Snapshot, options, () => stale = true).ConfigureAwait(true);
@@ -254,7 +262,7 @@ public sealed partial class VersionPanel
     private void ConfirmCleanup(VersionRow? single, VersionRow[]? refreshed = null)
     {
         if (Page.Busy != Operation.None) return;
-        if (single is { CanRemove: false }) return;
+        if (single != null && (!single.CanRemove || !CanReviewVersion(single))) return;
         if (single == null) ApplyVersionSearch();
         var rows = refreshed ?? (single == null ? _filteredVersions.Where(x => x.CanRemove).ToArray() : [single]);
         if (rows.Length == 0) { Page.Notify(UiText.VNoVersions); return; }
@@ -268,6 +276,7 @@ public sealed partial class VersionPanel
         var profile = Page.Selected?.Id;
         AskVersions(title, info, UiText.Delete, false, async _ =>
         {
+            if (!CanConfirmVersion(single)) return;
             var stale = false;
             await Page.RunAsync(Operation.Versions, UiText.VRemoving, async token =>
             {

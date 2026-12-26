@@ -34,7 +34,7 @@ public class MyLoadoutsViewModel : APageViewModel<IMyLoadoutsViewModel>, IMyLoad
         {
             HasSnapshot = false;
             var changes = Loadout.ObserveAll(conn).Publish();
-            changes.Filter(l => l.IsVisible())
+            changes.Filter(l => l.IsVisibleProfile())
                 .DistinctValues(loadout => loadout.InstallationInstance)
                 .Transform(managedGameInstall =>
                     {

@@ -67,6 +67,7 @@ internal partial class LoadoutManager : IPortableProfiles
         string name, CancellationToken token)
     {
         var basis = _connection.Db;
+        _serviceProvider.RequireWritable(Loadout.Load(basis, baseProfile));
         var (confirmed, changes) = ReadLayout(basis, baseProfile, file, token);
         if (confirmed != preview) throw new InvalidDataException();
 

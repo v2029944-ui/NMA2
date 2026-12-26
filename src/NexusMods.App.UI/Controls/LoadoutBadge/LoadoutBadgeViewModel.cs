@@ -3,6 +3,7 @@ using System.Reactive.Linq;
 using DynamicData;
 using DynamicData.Aggregation;
 using DynamicData.Kernel;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk.Loadouts;
@@ -14,22 +15,22 @@ namespace NexusMods.App.UI.Controls.LoadoutBadge;
 
 public class LoadoutBadgeViewModel : AViewModel<ILoadoutBadgeViewModel>, ILoadoutBadgeViewModel
 {
- 
+
     [Reactive] public Optional<Loadout.ReadOnly> LoadoutValue { get; set; }
-    
+
     public LoadoutBadgeViewModel(IConnection conn, ISynchronizerService syncService, bool hideOnSingleLoadout = false)
     {
         this.WhenActivated(d =>
         {
             var applyStatusSerialDisposable = new SerialDisposable().DisposeWith(d);
-            
+
             this.WhenAnyValue(vm => vm.LoadoutValue)
                 .Where(l => l.HasValue)
                 .Select(l => l!.Value)
                 .Do(loadout =>
                 {
                     LoadoutShortName = loadout.ShortName;
-                    
+
                     applyStatusSerialDisposable.Disposable = Observable.FromAsync(() => syncService.StatusForLoadout(loadout.LoadoutId))
                     .Switch()
                     .OnUI()
@@ -39,16 +40,15 @@ public class LoadoutBadgeViewModel : AViewModel<ILoadoutBadgeViewModel>, ILoadou
                             IsLoadoutInProgress = applyStatus is LoadoutSynchronizerState.Pending;
                         }
                     )
-                    .SubscribeWithErrorLogging();;
+                    .SubscribeWithErrorLogging();
                 })
                 .SubscribeWithErrorLogging()
                 .DisposeWith(d);
-            
+
             if (hideOnSingleLoadout)
             {
-                var startingLoadouts = Loadout.All(conn.Db);
                 Loadout.ObserveAll(conn)
-                    .Filter(l => l.InstallationId == LoadoutValue.Value.InstallationId)
+                    .Filter(l => l.InstallationId == LoadoutValue.Value.InstallationId && l.Db.CanEditProfile(l.LoadoutId))
                     .Count()
                     .Select(count => count > 1)
                     .OnUI()

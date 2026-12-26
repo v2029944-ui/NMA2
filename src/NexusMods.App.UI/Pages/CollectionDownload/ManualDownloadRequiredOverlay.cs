@@ -2,7 +2,9 @@ using NexusMods.Sdk.Localization;
 using Avalonia.Platform.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using NexusMods.Sdk.Games;
+using NexusMods.Abstractions.Games;
+using NexusMods.Abstractions.Loadouts;
+using NexusMods.Sdk.Library;
 using NexusMods.Abstractions.Library;
 using NexusMods.Abstractions.NexusModsLibrary.Models;
 using NexusMods.Abstractions.NexusWebApi;
@@ -79,7 +81,10 @@ public class ManualDownloadRequiredOverlayViewModel : AOverlayViewModel<IManualD
         CommandCancel = new ReactiveCommand(_ => { base.Close(); });
         CommandOpenBrowser = new ReactiveCommand(execute: _ => osInterop.OpenUri(downloadEntity.Uri));
 
-        CommandAddFile = new ReactiveCommand(
+        var registration = serviceProvider.Registration(revision.Collection.GameId);
+        CommandAddFile = !registration.Managed
+            ? new ReactiveCommand(canExecuteSource: R3.Observable.Return(false), initialCanExecute: false)
+            : new ReactiveCommand(
             executeAsync: async (_, _) =>
             {
                 var paths = await avaloniaInterop.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -92,9 +97,8 @@ public class ManualDownloadRequiredOverlayViewModel : AOverlayViewModel<IManualD
 
                 IsCheckingFile = true;
 
-                var game = serviceProvider.GetServices<IGameData>()
-                    .FirstOrDefault(g => g.NexusModsGameId == revision.Collection.GameId);
-                var localFile = await libraryService.AddLocalFile(file, game?.GameId);
+                var before = connection.Db;
+                var localFile = await libraryService.AddLocalFile(file, registration.Id);
                 var receivedHash = localFile.AsLibraryFile().Md5.Value;
                 ReceivedHash = receivedHash.ToString();
 
@@ -110,11 +114,17 @@ public class ManualDownloadRequiredOverlayViewModel : AOverlayViewModel<IManualD
                 IsCheckingFile = false;
                 IsIncorrectFile = true;
 
+                var id = LibraryItemId.From(localFile.Id);
+                if (LibraryItem.Load(before, id).IsValid()) return;
+                var discard = new UnusedDownload(localFile);
+                await ProfileAccess.RunAsync(connection, db => db.CanEditArchive(id) && discard.CanDiscard(db), async () =>
                 {
                     using var tx = connection.BeginTransaction();
+                    tx.ProtectArchive(connection.Db, id);
+                    tx.Add(discard);
                     tx.Delete(localFile, recursive: true);
-                    await tx.Commit();
-                }
+                    await tx.Commit().ConfigureAwait(false);
+                }).ConfigureAwait(false);
             },
             awaitOperation: AwaitOperation.Drop,
             configureAwait: false
@@ -129,6 +139,26 @@ public class ManualDownloadRequiredOverlayViewModel : AOverlayViewModel<IManualD
         });
 
         CommandReportBug = new ReactiveCommand(execute: _ => osInterop.OpenUri(revisionBugsUri));
+    }
+
+    // Do not discard a previously known, replaced or newly linked archive on a checksum mismatch.
+    private sealed class UnusedDownload(LocalFile.ReadOnly added) : ITxFunction
+    {
+        public bool Equals(ITxFunction? other) => ReferenceEquals(this, other);
+
+        public bool CanDiscard(IDb db)
+        {
+            var current = LocalFile.Load(db, added.Id);
+            return current.IsValid() &&
+                   string.Equals(current.OriginalPath, added.OriginalPath, StringComparison.Ordinal) &&
+                   current.AsLibraryFile().Hash == added.AsLibraryFile().Hash &&
+                   LibraryLinkedLoadoutItem.FindByLibraryItem(db, added.Id).Count == 0;
+        }
+
+        public void Apply(ITransaction tx, IDb basis)
+        {
+            if (!CanDiscard(basis)) throw new InvalidOperationException("The download changed or is now in use.");
+        }
     }
 
     public string DownloadName { get; }

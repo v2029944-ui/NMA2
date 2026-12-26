@@ -37,20 +37,20 @@ public class LoadoutCardViewModel : AViewModel<ILoadoutCardViewModel>, ILoadoutC
         var badgeVm = serviceProvider.GetRequiredService<ILoadoutBadgeViewModel>();
         badgeVm.LoadoutValue = loadout;
         LoadoutBadgeViewModel = badgeVm;
-        
+
         DeleteLoadoutCommand = ReactiveCommand.CreateFromTask(() =>
             {
                 IsDeleting = true;
                 return DeleteLoadout(loadout);
             }
         );
-        
+
         CloneLoadoutCommand = ReactiveCommand.CreateFromTask(() =>
             {
                 return CopyLoadout(loadout);
             }
         );
-        
+
         this.WhenActivated(d =>
         {
             Observable.FromAsync(() => ImageHelper.LoadGameIconAsync(
@@ -58,13 +58,13 @@ public class LoadoutCardViewModel : AViewModel<ILoadoutCardViewModel>, ILoadoutC
                 .OnUI()
                 .BindToVM(this, x => x.LoadoutImage)
                 .DisposeWith(d);
-            
+
             Loadout.Observe(conn, loadout.Id)
                 .Select(l => l.Name)
                 .OnUI()
                 .BindToVM(this, x => x.LoadoutName)
                 .DisposeWith(d);
-            
+
             applyService.LastAppliedRevisionFor(loadout.InstallationInstance)
                 .Select(rev => rev.Id == loadout.LoadoutId)
                 .OnUI()
@@ -72,7 +72,7 @@ public class LoadoutCardViewModel : AViewModel<ILoadoutCardViewModel>, ILoadoutC
                 .DisposeWith(d);
 
             var interval = Observable.Interval(TimeSpan.FromMinutes(1)).Prepend(0);
-            
+
             interval.Select(_ => FormatCreatedTime(loadout.GetCreatedAt()))
                 .OnUI()
                 .BindToVM(this, x => x.HumanizedLoadoutCreationTime)
@@ -99,7 +99,7 @@ public class LoadoutCardViewModel : AViewModel<ILoadoutCardViewModel>, ILoadoutC
                 .DisposeWith(d);
 
             Loadout.ObserveAll(conn)
-                .Filter(l => l.IsVisible() && l.Installation.Path == loadout.Installation.Path && l.LoadoutId != loadout.LoadoutId)
+                .Filter(l => l.IsVisibleProfile() && string.Equals(l.Installation.Path, loadout.Installation.Path, StringComparison.Ordinal) && l.LoadoutId != loadout.LoadoutId)
                 .Count()
                 .Select(count => count == 0)
                 .OnUI()
@@ -107,36 +107,36 @@ public class LoadoutCardViewModel : AViewModel<ILoadoutCardViewModel>, ILoadoutC
                 .DisposeWith(d);
 
         });
-        
+
     }
-    
+
     public Loadout.ReadOnly LoadoutVal { get; }
     public ILoadoutBadgeViewModel LoadoutBadgeViewModel { get; private set; }
     [Reactive] public string LoadoutName { get; private set; }
-    [Reactive] public IImage? LoadoutImage { get; private set; } 
+    [Reactive] public IImage? LoadoutImage { get; private set; }
     [Reactive] public bool IsLoadoutApplied { get; private set; } = false;
     [Reactive] public string HumanizedLoadoutLastApplyTime { get; private set; } = "";
     [Reactive] public string HumanizedLoadoutCreationTime { get; private set; } = "";
     [Reactive] public string LoadoutModCount { get; private set; } = "";
-    [Reactive] public bool IsDeleting { get;  private set; } = false;
+    [Reactive] public bool IsDeleting { get; private set; } = false;
     public bool IsSkeleton => false;
     public required ReactiveCommand<Unit, Unit> VisitLoadoutCommand { get; init; }
-    public ReactiveCommand<Unit, Unit> CloneLoadoutCommand { get; } 
+    public ReactiveCommand<Unit, Unit> CloneLoadoutCommand { get; }
     public ReactiveCommand<Unit, Unit> DeleteLoadoutCommand { get; }
-    
+
     [Reactive] public bool IsLastLoadout { get; set; } = true;
-    
-    
+
+
     private static string FormatNumMods(int numMods)
     {
         return string.Format(Language.LoadoutCardViewModel_FormatNumMods_Mods__0_, numMods);
     }
-    
+
     private static string FormatCreatedTime(DateTimeOffset creationTime)
     {
         return string.Format(Language.LoadoutCardViewModel_CreationTimeConverter_Created__0_, creationTime.Humanize());
     }
-    
+
     private static string FormatLastAppliedTime(DateTimeOffset lastAppliedTime)
     {
         var stringTime = lastAppliedTime == DateTimeOffset.MinValue ? Language.HumanizedDateTime_Never : lastAppliedTime.Humanize();

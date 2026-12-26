@@ -4,6 +4,7 @@ using NexusMods.Abstractions.Games;
 using NexusMods.MnemonicDB.Abstractions;
 using NexusMods.Sdk;
 using NexusMods.Sdk.Loadouts;
+using NexusMods.Sdk.Localization;
 using NexusMods.Sdk.ProxyConsole;
 
 namespace NexusMods.CLI.OptionParsers;
@@ -23,22 +24,20 @@ internal class LoadoutParser(IConnection conn, IOptionParser<IGame> gameParser) 
             var loadout = Loadout.Load(db, parsedId);
             if (loadout.IsValid())
             {
-                value = loadout;
-                return true;
+                return Accept(loadout, out value, out error);
             }
         }
-        
+
         // An id in the format of: LoadoutId:00000000000000000000000000
         if (input.StartsWith("LoadoutId:") && input.Length == 25)
         {
             var loadout = Loadout.Load(db, EntityId.From(ulong.Parse(input[10..], NumberStyles.HexNumber)));
             if (loadout.IsValid())
             {
-                value = loadout;
-                return true;
+                return Accept(loadout, out value, out error);
             }
         }
-        
+
         // In the format of "<Game>/<ShortName>"
         if (input.Contains("/"))
         {
@@ -52,8 +51,7 @@ internal class LoadoutParser(IConnection conn, IOptionParser<IGame> gameParser) 
                     .FindByShortName(db, shortName)
                     .TryGetFirst(l => l.Installation.GameId == gameValue.NexusModsGameId, out var foundLoadout))
                 {
-                    value = foundLoadout;
-                    return true;
+                    return Accept(foundLoadout, out value, out error);
                 }
             }
         }
@@ -67,10 +65,17 @@ internal class LoadoutParser(IConnection conn, IOptionParser<IGame> gameParser) 
             case > 1:
                 throw new Exception($"Multiple loadouts found with name {input}");
             case 1:
-                value = found[0];
-                return true;
+                return Accept(found[0], out value, out error);
             default:
                 throw new Exception($"No loadout found with name {input}");
         }
+    }
+
+    private static bool Accept(Loadout.ReadOnly candidate, out Loadout.ReadOnly value, out string error)
+    {
+        var allowed = candidate.Db.CanEditProfile(candidate.LoadoutId);
+        value = allowed ? candidate : default;
+        error = allowed ? string.Empty : UiText.GameChangesUnavailable;
+        return allowed;
     }
 }

@@ -144,6 +144,9 @@ function Test-Nma2Analysis([string] $Directory, [hashtable] $Delta, [int] $Jobs,
     Invoke-Nma2Checked dotnet (@('restore',$inspector) + $restore)
     Invoke-Nma2Checked dotnet @('build',$inspector,'-c','Release','--no-restore','-v:q',"-m:$Jobs")
     $projects = @($Delta.Keys | ForEach-Object { $_.Split('/')[1] } | Sort-Object -Unique)
+    # The opt-in DD2 manifest references RE Engine. Neither is in the default application graph.
+    $dd2 = 'src/NexusMods.Games.DragonsDogma2/NexusMods.Games.DragonsDogma2.csproj'
+    $includeDd2 = $projects -contains 'NexusMods.Games.DragonsDogma2' -or $projects -contains 'NexusMods.Games.REEngine'
     $paths = @($projects | ForEach-Object { "src/$_/$_.csproj" })
     $reports = New-Item -ItemType Directory -Force -Path (Join-Path $Directory 'analysis')
     $generated = Join-Path $PWD 'src/NexusMods.App.UI/obj/nma2-quality'
@@ -158,11 +161,21 @@ function Test-Nma2Analysis([string] $Directory, [hashtable] $Delta, [int] $Jobs,
     }
     try {
         Invoke-Nma2Checked dotnet (@('restore',$app,'-p:Nma2Analysis=true','-p:SelfContained=true','-r','win-x64') + $restore)
+        if ($includeDd2) {
+            Invoke-Nma2Checked dotnet (@('restore',$dd2,'-p:Nma2Analysis=true','-p:SelfContained=true','-r','win-x64') + $restore)
+        }
         Invoke-Nma2Checked dotnet (@('tools/Nma2.Analysis/bin/Release/net10.0/Nma2.Analysis.dll',$reports.FullName,$generated) + $paths)
         Test-Nma2Findings -Directory $reports.FullName -Delta $Delta -Projects $projects
     }
     finally {
         # Return the assets graph to the normal build including the .NET compiler checks.
-        Invoke-Nma2Checked dotnet (@('restore',$app,'-p:SelfContained=true','-r','win-x64') + $restore)
+        try {
+            if ($includeDd2) {
+                Invoke-Nma2Checked dotnet (@('restore',$dd2,'-p:SelfContained=true','-r','win-x64') + $restore)
+            }
+        }
+        finally {
+            Invoke-Nma2Checked dotnet (@('restore',$app,'-p:SelfContained=true','-r','win-x64') + $restore)
+        }
     }
 }

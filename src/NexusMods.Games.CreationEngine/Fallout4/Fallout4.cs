@@ -32,7 +32,9 @@ public class Fallout4 : ICreationEngineGame, IGameData<Fallout4>
     public static string DisplayName => "Fallout 4";
     public static Optional<Sdk.NexusModsApi.NexusModsGameId> NexusModsGameId => Sdk.NexusModsApi.NexusModsGameId.From(1151);
 
-    public StoreIdentifiers StoreIdentifiers { get; } = new(GameId)
+    public StoreIdentifiers StoreIdentifiers => RegisteredStores;
+
+    public static StoreIdentifiers RegisteredStores { get; } = new(GameId)
     {
         SteamAppIds = [377160u],
         GOGProductIds = [1998527297L],
@@ -65,7 +67,7 @@ public class Fallout4 : ICreationEngineGame, IGameData<Fallout4>
             new MissingMasterEmitter(this),
         ];
 
-        LibraryItemInstallers = 
+        LibraryItemInstallers =
         [
             FomodXmlInstaller.Create(provider, new GamePath(LocationId.Game, "Data")),
             new SingleGameFileInstaller(provider, new GamePath(LocationId.Game, "Data"),
@@ -78,7 +80,7 @@ public class Fallout4 : ICreationEngineGame, IGameData<Fallout4>
                 StopPatterns = ["(^|/)f4se(/|$)"],
                 EngineFiles = [
                     // F4SE
-                    @"f4se_loader\.exe", 
+                    @"f4se_loader\.exe",
                     @"f4se_.*\.dll",
                     // Plugin Preloader (new
                     @"winhttp\.dll",

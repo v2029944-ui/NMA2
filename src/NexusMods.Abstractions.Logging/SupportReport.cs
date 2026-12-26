@@ -12,8 +12,10 @@ public sealed class SupportReport
     private readonly string _failure;
     private readonly string _build;
     private readonly string _events;
+    private readonly string _archiveCheck;
 
-    internal SupportReport(string system, string drivers, string profiles, string failure, string build, string events)
+    internal SupportReport(string system, string drivers, string profiles, string failure, string build, string events,
+        ArchiveCheckSnapshot? archiveCheck = null)
     {
         _system = LogPrivacy.Redact(system);
         _drivers = LogPrivacy.Redact(drivers);
@@ -21,6 +23,7 @@ public sealed class SupportReport
         _failure = LogPrivacy.Redact(failure);
         _build = build;
         _events = events;
+        _archiveCheck = archiveCheck is null ? "" : LogPrivacy.Redact(archiveCheck.Format()) + Environment.NewLine;
     }
 
     public bool HasDrivers => _drivers.Length > 0;
@@ -28,11 +31,14 @@ public sealed class SupportReport
     public bool HasError => _failure.Length > 0;
     public bool HasBuild => _build.Length > 0;
     public bool HasEvents => _events.Length > 0;
+    public bool HasArchiveCheck => _archiveCheck.Length > 0;
 
     public string Summary(SupportSections sections)
     {
         ArgumentNullException.ThrowIfNull(sections);
-        return _system + (sections.Drivers ? _drivers : "") + (sections.Profiles ? _profiles : "") +
+        // Keep the whole selected line inside the 1200-character preview even with many profiles.
+        return (sections.ArchiveCheck ? _archiveCheck : "") + _system +
+            (sections.Drivers ? _drivers : "") + (sections.Profiles ? _profiles : "") +
             (sections.Error ? _failure : "");
     }
 

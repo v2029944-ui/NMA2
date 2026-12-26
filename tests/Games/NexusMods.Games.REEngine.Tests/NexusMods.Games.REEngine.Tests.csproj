@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <ProjectReference Include="../../../src/NexusMods.Games.REEngine/NexusMods.Games.REEngine.csproj" />
+        <ProjectReference Include="../../../src/NexusMods.Abstractions.Games/NexusMods.Abstractions.Games.csproj" />
+        <ProjectReference Include="../../../src/NexusMods.Games.DragonsDogma2/NexusMods.Games.DragonsDogma2.csproj" />
+        <EmbeddedResource Include="../../NexusMods.UI.Tests/Resources/data_7zip_lzma2.7z" LogicalName="re-sample.7z" />
+    </ItemGroup>
+</Project>

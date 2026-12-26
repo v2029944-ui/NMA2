@@ -33,15 +33,24 @@ public sealed class VersionRow : INotifyPropertyChanged
     public bool CanChooseFile { get; }
     public bool Pinned => Choice.File.Pinned;
     public bool Installed { get; }
-    public bool Locked => Choice.File.IsLocked(Profile);
+    public bool IsReadOnly => Choice.File.IsReadOnly;
+    public bool Locked => IsReadOnly || Choice.File.IsLocked(Profile);
     public string Status { get; }
     public string Summary => $"{File}    ·    {Size}    ·    {Date}";
     public string Usage => Choice.File.Usage;
-    public bool ShowUsage => Choice.File.Collection || Choice.File.Uses.Any(use => use.Profile != Profile);
-    public string Description => Usage.Length == 0 ? Summary : $"{Summary}\n{Usage}";
+    public bool ShowUsage => Choice.File.Collection || Choice.File.Uses.Any(use => IsReadOnly || use.Profile != Profile);
+    public string Description
+    {
+        get
+        {
+            var description = Usage.Length == 0 ? Summary : $"{Summary}\n{Usage}";
+            return IsReadOnly ? $"{description}\n{UiText.GameChangesUnavailable}" : description;
+        }
+    }
     public IBrush Color { get; }
     public string Action { get; }
-    public string AccessibleLabel => HasUpdate ? $"{UpdateLabel} · {Status}" : $"{Name} · {Version} · {Status}";
+    public string AccessibleLabel => IsReadOnly ? $"{Name} · {Version} · {UiText.GameChangesUnavailable}" :
+        HasUpdate ? $"{UpdateLabel} · {Status}" : $"{Name} · {Version} · {Status}";
     public string UpdateLabel => UiMessage.Format(UiText.VChangeNamed, Action, Name, Version, Target);
     public string RemoveLabel => UiMessage.Format(UiText.VRemoveNamed, Name, Version);
     public string? TargetDetails => Choice.Download is { } remote
@@ -58,9 +67,9 @@ public sealed class VersionRow : INotifyPropertyChanged
         HasUpdate = choice.HasUpdate;
         CanChooseFile = choice.File.Available && Installed && !Pinned && !Locked && (choice.Download.HasValue ||
             (choice.File.PageId == null || choice.File.Linked != null) && choice.File.Info.Number != null && choice.File.Info.Family.Length > 0);
-        Status = !choice.File.Available ? UiText.LinkedArchiveMissing : Pinned ? UiText.RPinned : Installed ? UiText.VInstalled : CanRemove ? UiText.VPrevious :
+        Status = IsReadOnly ? UiText.ReadOnly : !choice.File.Available ? UiText.LinkedArchiveMissing : Pinned ? UiText.RPinned : Installed ? UiText.VInstalled : CanRemove ? UiText.VPrevious :
             Protected ? UiText.VKept : !choice.File.Unused ? UiText.VUsed : UiText.VStored;
-        Color = Brush.Parse(!choice.File.Available ? "#FFC686" : Pinned ? "#D4BEFF" : Installed ? "#7EE1BA" : CanRemove ? "#FFC686" : "#BEC0D4");
+        Color = Brush.Parse(IsReadOnly || !choice.File.Available ? "#FFC686" : Pinned ? "#D4BEFF" : Installed ? "#7EE1BA" : CanRemove ? "#FFC686" : "#BEC0D4");
         Action = choice.Download.HasValue && (!direct || !choice.Installations.Any())
             ? UiText.VDownload : UiText.VUpdate;
     }

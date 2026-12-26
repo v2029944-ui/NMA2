@@ -1,5 +1,4 @@
 using NexusMods.Sdk.Localization;
-using System.Diagnostics;
 using System.IO.Hashing;
 using System.Reactive;
 using System.Reactive.Disposables;
@@ -8,6 +7,7 @@ using System.Text;
 using AvaloniaEdit.Document;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Sdk.Settings;
 using NexusMods.App.UI.Extensions;
@@ -21,6 +21,7 @@ using NexusMods.Paths;
 using NexusMods.Sdk.FileStore;
 using NexusMods.Sdk.IO;
 using NexusMods.Sdk.Library;
+using NexusMods.Sdk.Loadouts;
 using ReactiveUI;
 using ReactiveUI.Fody.Helpers;
 using TextMateSharp.Grammars;
@@ -76,6 +77,8 @@ public class TextEditorPageViewModel : APageViewModel<ITextEditorPageViewModel>,
             return (context, contents);
         });
 
+        TextEditorPageContext? displayed = null;
+        LoadoutId? owner = null;
         var canSaveObservable = this.WhenAnyValue(
             vm => vm.Document,
             vm => vm.IsModified,
@@ -85,32 +88,32 @@ public class TextEditorPageViewModel : APageViewModel<ITextEditorPageViewModel>,
 
         SaveCommand = ReactiveCommand.CreateFromTask(async () =>
         {
-            Debug.Assert(Context is not null);
-
-            var loadoutFileId = Context.FileId.AsT0;
-            var text = Document.Text;
-
-            // hash and store the new contents
-            var bytes = Encoding.UTF8.GetBytes(text);
-            var hash = Hash.From(XxHash3.HashToUInt64(bytes));
-            var size = Size.From((ulong)bytes.Length);
-
-            using (var streamFactory = new MemoryStreamFactory(Context.FilePath, new MemoryStream(bytes, writable: false)))
+            if (IsReadOnly || displayed == null || displayed != Context || owner is not { } profile) return;
+            var loadoutFileId = displayed.FileId.AsT0;
+            var document = Document;
+            var path = displayed.FilePath;
+            bool CanSave(IDb db) => db.CanEditItem(loadoutFileId.Value, profile);
+            await ProfileAccess.RunAsync(connection, CanSave, async () =>
             {
+                var bytes = Encoding.UTF8.GetBytes(document.Text);
+                var hash = Hash.From(XxHash3.HashToUInt64(bytes));
+                var size = Size.From((ulong)bytes.Length);
+
                 if (!await fileStore.HaveFile(hash))
-                    await fileStore.BackupFiles([new ArchivedFileEntry(streamFactory, hash, size)], deduplicate: false);
-            }
+                {
+                    connection.Db.RequireWritableItem(loadoutFileId.Value, profile);
+                    using var streamFactory = new MemoryStreamFactory(path, new MemoryStream(bytes, writable: false));
+                    await fileStore.BackupFiles([new ArchivedFileEntry(streamFactory, hash, size)], deduplicate: false).ConfigureAwait(true);
+                }
 
-            // update the file
-            using (var tx = connection.BeginTransaction())
-            {
+                using var tx = connection.BeginTransaction();
+                tx.ProtectItem(connection.Db, loadoutFileId.Value, profile);
                 tx.Add(loadoutFileId, LoadoutFile.Hash, hash);
                 tx.Add(loadoutFileId, LoadoutFile.Size, size);
-                // TODO: Revise
-                await tx.Commit();
-            }
-
-            IsModified = false;
+                await tx.Commit().ConfigureAwait(true);
+                if (document == Document) IsModified = false;
+            }).ConfigureAwait(true);
+            if (document == Document && !CanSave(connection.Db)) IsReadOnly = true;
         }, canSaveObservable);
 
         this.WhenActivated(disposables =>
@@ -136,6 +139,7 @@ public class TextEditorPageViewModel : APageViewModel<ITextEditorPageViewModel>,
                 .SubscribeWithErrorLogging(output =>
                 {
                     var (context, contents) = output;
+                    if (context != Context) return;
                     var filePath = context.FilePath;
                     var fileName = filePath.FileName.ToString();
                     TabTitle = fileName;
@@ -145,8 +149,13 @@ public class TextEditorPageViewModel : APageViewModel<ITextEditorPageViewModel>,
                         FileName = fileName,
                     };
 
+                    var db = connection.Db;
+                    displayed = context;
+                    owner = !context.IsReadOnly && context.FileId.IsT0 && db.CanEditItem(context.FileId.AsT0.Value)
+                        ? LoadoutItem.Load(db, context.FileId.AsT0.Value).LoadoutId
+                        : null;
+                    IsReadOnly = owner == null;
                     Document = document;
-                    IsReadOnly = context.IsReadOnly || context.FileId.IsT1;
                 })
                 .DisposeWith(disposables);
 

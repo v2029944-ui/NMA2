@@ -613,16 +613,17 @@ public class CollectionDownloader
     /// </summary>
     public async ValueTask DeleteCollectionLoadoutGroup(CollectionRevisionMetadata.ReadOnly revision, CancellationToken cancellationToken)
     {
-        var db = _connection.Db;
+        await RemoveAsync(revision.Id, RemovalScope.Groups, cancellationToken).ConfigureAwait(false);
+    }
+
+    internal ValueTask DeleteInstalledRevisionAsync(CollectionRevisionMetadata.ReadOnly revision, CancellationToken token) =>
+        RemoveAsync(revision.Id, RemovalScope.InstalledRevision, token);
+
+    private async ValueTask RemoveAsync(EntityId id, RemovalScope scope, CancellationToken token)
+    {
         using var tx = _connection.BeginTransaction();
-
-        var groupDatoms = db.Datoms(NexusCollectionLoadoutGroup.Revision, revision);
-        foreach (var datom in groupDatoms)
-        {
-            tx.Delete(datom.E, recursive: true);
-        }
-
-        await tx.Commit();
+        CollectionRemoval.Stage(tx, _connection.Db, id, scope, token);
+        await tx.Commit().ConfigureAwait(false);
     }
 
     /// <summary>
@@ -702,18 +703,7 @@ public class CollectionDownloader
     /// </summary>
     public async ValueTask DeleteRevision(CollectionRevisionMetadataId revisionId)
     {
-        var db = _connection.Db;
-        using var tx = _connection.BeginTransaction();
-
-        var downloadIds = db.Datoms(CollectionDownload.CollectionRevision, revisionId);
-        foreach (var downloadId in downloadIds)
-        {
-            tx.Delete(downloadId.E, recursive: false);
-        }
-
-        tx.Delete(revisionId, recursive: false);
-
-        await tx.Commit();
+        await RemoveAsync(revisionId.Value, RemovalScope.Revision, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -721,24 +711,7 @@ public class CollectionDownloader
     /// </summary>
     public async ValueTask DeleteCollection(CollectionMetadataId collectionMetadataId)
     {
-        var db = _connection.Db;
-        using var tx = _connection.BeginTransaction();
-
-        var revisionIds = db.Datoms(CollectionRevisionMetadata.CollectionId, collectionMetadataId);
-        foreach (var revisionId in revisionIds)
-        {
-            var downloadIds = db.Datoms(CollectionDownload.CollectionRevision, revisionId.E);
-            foreach (var downloadId in downloadIds)
-            {
-                tx.Delete(downloadId.E, recursive: false);
-            }
-
-            tx.Delete(revisionId.E, recursive: false);
-        }
-
-        tx.Delete(collectionMetadataId, recursive: false);
-
-        await tx.Commit();
+        await RemoveAsync(collectionMetadataId.Value, RemovalScope.Collection, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>

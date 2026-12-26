@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <InternalsVisibleTo Include="NexusMods.Games.REEngine.Tests" />
+        <ProjectReference Include="../NexusMods.Abstractions.Games/NexusMods.Abstractions.Games.csproj" />
+        <ProjectReference Include="../NexusMods.Abstractions.Logging/NexusMods.Abstractions.Logging.csproj" />
+        <ProjectReference Include="../NexusMods.Games.REEngine/NexusMods.Games.REEngine.csproj" />
+        <EmbeddedResource Include="../NexusMods.App.UI/Assets/mod-thumbnail-fallback.png" LogicalName="DD2.Icon.png" />
+        <EmbeddedResource Include="../NexusMods.App.UI/Assets/collection-tile-fallback.png" LogicalName="DD2.Tile.png" />
+    </ItemGroup>
+</Project>

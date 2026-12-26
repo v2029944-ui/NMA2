@@ -4,6 +4,7 @@ using DynamicData;
 using DynamicData.Kernel;
 using Microsoft.Extensions.DependencyInjection;
 using NexusMods.Abstractions.Collections;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Extensions;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
@@ -129,6 +130,8 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
         if (collectionGroupId.HasValue)
         {
             var collectionGroup = LoadoutItem.Load(_connection.Db, collectionGroupId.Value);
+            bool CanEditCollection(IDb db) => db.CanEditItem(collectionGroupId.Value.Value, loadoutId);
+            var editable = Observable.Return(CanEditCollection(_connection.Db));
             IsCollection = true;
             TabTitle = collectionGroup.Name;
             TabIcon = IconValues.CollectionsOutline;
@@ -166,7 +169,7 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                 canEditObservable: isSingleCollectionObservable
             );
 
-            CommandShareCollection = Adapter.IsSourceEmpty.Select(b => !b).ToReactiveCommand<Unit>(async (unit, cancellationToken) =>
+            CommandShareCollection = Adapter.IsSourceEmpty.Select(b => !b && CanEditCollection(_connection.Db)).ToReactiveCommand<Unit>(async (unit, cancellationToken) =>
                 {
                     // pass in current collection status
                     var shareViewModel = new DialogShareCollectionViewModel(CollectionStatus.Value == Abstractions.NexusModsLibrary.Models.CollectionStatus.Listed);
@@ -197,6 +200,7 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                         ? Abstractions.NexusModsLibrary.Models.CollectionStatus.Listed
                         : Abstractions.NexusModsLibrary.Models.CollectionStatus.Unlisted;
 
+                    if (!CanEditCollection(_connection.Db)) return;
                     var collection = await CollectionCreator.CreateCollection(serviceProvider, collectionGroupId.Value, initialCollectionStatus,
                         cancellationToken
                     );
@@ -248,8 +252,9 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                 }
             );
 
-            CommandUploadDraftRevision = IsCollectionUploaded.ToReactiveCommand<Unit>(async (unit, cancellationToken) =>
+            CommandUploadDraftRevision = IsCollectionUploaded.Select(uploaded => uploaded && CanEditCollection(_connection.Db)).ToReactiveCommand<Unit>(async (unit, cancellationToken) =>
                 {
+                    if (!CanEditCollection(_connection.Db)) return;
                     _notificationService.ShowToast(Language.ToastNotification_Uploading_draft_collection_revision___);
 
                     _ = await CollectionCreator.UploadDraftRevision(serviceProvider, collectionGroupId.Value.Value, cancellationToken);
@@ -259,8 +264,9 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                 }, maxSequential: 1, configureAwait: false
             );
 
-            CommandUploadAndPublishRevision = IsCollectionUploaded.ToReactiveCommand<Unit>(async (unit, cancellationToken) =>
+            CommandUploadAndPublishRevision = IsCollectionUploaded.Select(uploaded => uploaded && CanEditCollection(_connection.Db)).ToReactiveCommand<Unit>(async (unit, cancellationToken) =>
                 {
+                    if (!CanEditCollection(_connection.Db)) return;
                     _notificationService.ShowToast(Language.ToastNotification_Uploading_new_collection_revision___);
 
                     _ = await CollectionCreator.UploadAndPublishRevision(serviceProvider, collectionGroupId.Value.Value, cancellationToken);
@@ -311,7 +317,7 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                 }, maxSequential: 1, configureAwait: false
             );
 
-            CommandChangeVisibility = new ReactiveCommand<Unit>(async (unit, cancellationToken) =>
+            CommandChangeVisibility = editable.ToReactiveCommand<Unit>(async (unit, cancellationToken) =>
                 {
                     // pass in current collection status
                     var shareViewModel = new DialogShareCollectionViewModel(CollectionStatus.Value == Abstractions.NexusModsLibrary.Models.CollectionStatus.Listed);
@@ -342,6 +348,7 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                         ? Abstractions.NexusModsLibrary.Models.CollectionStatus.Listed
                         : Abstractions.NexusModsLibrary.Models.CollectionStatus.Unlisted;
 
+                    if (!CanEditCollection(_connection.Db)) return;
                     var result = await CollectionCreator.ChangeCollectionStatus(serviceProvider, collectionGroupId.Value.Value, CollectionStatus.Value,
                         cancellationToken
                     );
@@ -385,8 +392,9 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                 }, configureAwait: false
             );
 
-            CommandRenameGroup = new ReactiveCommand<Unit>(async (_, cancellationToken) =>
+            CommandRenameGroup = editable.ToReactiveCommand<Unit>(async (_, cancellationToken) =>
                 {
+                    if (!CanEditCollection(_connection.Db)) return;
                     var dialog = LoadoutDialogs.RenameCollection(CollectionName.Value);
                     var result = await windowManager.ShowDialog(dialog, DialogWindowType.Modal);
                     if (result.ButtonId != ButtonDefinitionId.Accept) return;
@@ -394,27 +402,29 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                     var newName = result.InputText;
                     if (string.IsNullOrWhiteSpace(newName)) return;
 
-                    if (CollectionCreator.IsCollectionUploaded(_connection, collectionGroupId.Value, out var collection))
+                    await ProfileAccess.RunAsync(_connection, CanEditCollection, async () =>
                     {
-                        await _nexusModsLibrary.EditCollectionName(collection, newName, cancellationToken);
-                    }
+                        if (CollectionCreator.IsCollectionUploaded(_connection, collectionGroupId.Value, out var collection))
+                            await _nexusModsLibrary.EditCollectionName(collection, newName, cancellationToken).ConfigureAwait(true);
 
-                    using var tx = _connection.BeginTransaction();
-                    tx.Add(collectionGroupId.Value, LoadoutItem.Name, newName);
-                    await tx.Commit();
+                        using var tx = _connection.BeginTransaction();
+                        tx.ProtectItem(_connection.Db, collectionGroupId.Value.Value, loadoutId);
+                        tx.Add(collectionGroupId.Value, LoadoutItem.Name, newName);
+                        await tx.Commit().ConfigureAwait(true);
 
-                    CollectionName.Value = newName;
-                    TabTitle = newName;
+                        CollectionName.Value = newName;
+                        TabTitle = newName;
+                    }).ConfigureAwait(true);
                 }
             );
 
             var canDelete = CollectionDeleteHelpers.ObserveCanDeleteCollection(collectionGroupId.Value, _connection, Activator)
                 .ToObservable();
 
-            CommandDeleteGroup = canDelete.ToReactiveCommand<Unit>(async (_, _) =>
+            CommandDeleteGroup = canDelete.Select(can => can && CanEditCollection(_connection.Db)).ToReactiveCommand<Unit>(async (_, _) =>
             {
                 var confirmed = await CollectionDeleteHelpers.ShowDeleteConfirmationDialogAsync(collectionGroup.Name, WindowManager);
-                if (confirmed && await CollectionDeleteHelpers.DeleteCollectionAsync(
+                if (confirmed && CanEditCollection(_connection.Db) && await CollectionDeleteHelpers.DeleteCollectionAsync(
                         collectionGroupId.Value, _loadoutManager, GetWorkspaceController(), _connection, _notificationService).ConfigureAwait(true))
                 {
                     CommandOpenLibraryPage?.Execute(NavigationInformation.From(OpenPageBehaviorType.ReplaceTab));
@@ -497,7 +507,7 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
 
                     return Observable.CombineLatest(observables)
                         // if all items are readonly, or list is empty, no valid selection
-                        .Select(list => !list.All(x => x.HasValue));
+                        .Select(list => !list.All(x => x.HasValue) && _connection.Db.CanEditProfile(loadoutId));
                 }
             );
 
@@ -511,13 +521,17 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                         .Select(x => (LoadoutItemGroupId)x.Value)
                         .ToArray();
 
-                    if (ids.Length == 0) return;
+                    bool Allowed(IDb db) => ids.All(id => db.CanEditSubtree(id.Value, loadoutId));
+                    if (ids.Length == 0 || !Allowed(_connection.Db)) return;
 
                     var result = await ShowUninstallModsConformationDialog(ids, windowManager, _connection);
                     if (result.ButtonId != ButtonDefinitionId.Accept) return;
 
-                    await _loadoutManager.RemoveItems(ids);
-                    _notificationService.ShowToast(Language.ToastNotification_Mods_removed);
+                    await ProfileAccess.RunAsync(_connection, Allowed, async () =>
+                    {
+                        await _loadoutManager.RemoveItems(ids).ConfigureAwait(true);
+                        _notificationService.ShowToast(Language.ToastNotification_Mods_removed);
+                    }).ConfigureAwait(true);
                 },
                 awaitOperation: AwaitOperation.Sequential,
                 initialCanExecute: false,
@@ -532,7 +546,8 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                     {
                         await message.Match<Task>(
                             toggleEnableStateMessage =>
-                                HandleToggleItemEnabledState(toggleEnableStateMessage.Ids, _connection),
+                                ProfileAccess.RunAsync(_connection, db => toggleEnableStateMessage.Ids.All(id => db.CanEditItem(id.Value, loadoutId)),
+                                    () => HandleToggleItemEnabledState(toggleEnableStateMessage.Ids, _connection)),
                             openCollectionMessage =>
                             {
                                 HandleOpenItemCollectionPage(openCollectionMessage.Ids,
@@ -554,7 +569,8 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
                                     _connection, GetWorkspaceController());
                                 return Task.CompletedTask;
                             },
-                            uninstallItemMessage => HandleUninstallItem(uninstallItemMessage.Ids, windowManager, _connection)
+                            uninstallItemMessage => ProfileAccess.RunAsync(_connection, db => uninstallItemMessage.Ids.All(id => db.CanEditSubtree(id.Value, loadoutId)),
+                                () => HandleUninstallItem(uninstallItemMessage.Ids, windowManager, _connection))
                         ).ConfigureAwait(true);
                     }, awaitOperation: AwaitOperation.Parallel, configureAwait: false
                 ).AddTo(disposables);
@@ -693,10 +709,20 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
         return uri;
     }
 
+    internal static async Task SetCollectionEnabledAsync(IConnection connection, CollectionGroupId group, LoadoutId profile, bool enabled)
+    {
+        using var tx = connection.BeginTransaction();
+        tx.ProtectItem(connection.Db, group.Value, profile);
+        if (enabled) tx.Retract(group.Value, LoadoutItem.Disabled, Null.Instance);
+        else tx.Add(group.Value, LoadoutItem.Disabled, Null.Instance);
+        await tx.Commit().ConfigureAwait(false);
+    }
+
     internal static async Task HandleToggleItemEnabledState(LoadoutItemId[] ids, IConnection connection)
     {
+        var db = connection.Db;
         var toggleableItems = ids
-            .Select(loadoutItemId => LoadoutItem.Load(connection.Db, loadoutItemId))
+            .Select(id => db.RequireWritableItem(id.Value))
             // Exclude collection required items
             .Where(item => !IsRequired(item.Id, connection))
             // Exclude items that are part of a collection that is disabled
@@ -714,6 +740,7 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
 
         foreach (var id in toggleableItems)
         {
+            tx.ProtectItem(db, id.Id, id.LoadoutId);
             if (shouldEnable)
             {
                 tx.Retract(id, LoadoutItem.Disabled, Null.Instance);
@@ -805,12 +832,15 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
 
     public static async Task HandleUninstallItem(LoadoutItemId[] ids, IWindowManager windowManager, IConnection connection)
     {
+        ArgumentNullException.ThrowIfNull(connection);
         if (ids.Length == 0) return;
 
+        var db = connection.Db;
         var removableIds = ids
-            .ToHashSet()
-            .Where(id => !IsRequired(id, connection))
-            .Select(x => (LoadoutItemGroupId)x.Value)
+            .Distinct()
+            .Select(id => db.RequireWritableItem(id.Value))
+            .Where(item => !IsRequired(item.Id, connection))
+            .Select(item => (LoadoutItemGroupId)item.Id)
             .ToArray();
 
         if (removableIds.Length == 0) return;
@@ -822,20 +852,28 @@ public class LoadoutViewModel : APageViewModel<ILoadoutViewModel>, ILoadoutViewM
 
         using var tx = connection.BeginTransaction();
 
+        var current = connection.Db;
         foreach (var itemId in removableIds)
+        {
+            tx.ProtectSubtree(current, itemId.Value, LoadoutItem.Load(db, itemId).LoadoutId);
             tx.Delete(itemId, recursive: true);
+        }
 
         await tx.Commit();
     }
 
     private async ValueTask UpdateCollectionInfo(ManagedCollectionLoadoutGroup.ReadOnly managedCollectionLoadoutGroup, CancellationToken cancellationToken)
     {
+        if (!_connection.Db.CanEditItem(managedCollectionLoadoutGroup.Id)) return;
         var graphQlResult = await _nexusModsLibrary.GetLastPublishedRevisionNumber(managedCollectionLoadoutGroup.Collection, cancellationToken);
 
         // TODO: handle errors
         var lastPublishedRevisionNumber = graphQlResult.AssertHasData();
 
+        var current = _connection.Db;
+        if (!current.CanEditItem(managedCollectionLoadoutGroup.Id)) return;
         using var tx = _connection.BeginTransaction();
+        tx.ProtectItem(current, managedCollectionLoadoutGroup.Id);
         if (lastPublishedRevisionNumber.HasValue)
         {
             tx.Add(managedCollectionLoadoutGroup, ManagedCollectionLoadoutGroup.LastPublishedRevisionNumber, lastPublishedRevisionNumber.Value);

@@ -11,6 +11,8 @@ namespace NexusMods.App.UI.Pages.MyGames;
 
 public interface IMyGamesViewModel : IPageViewModelInterface
 {
+    public IReadOnlyList<NexusMods.Abstractions.Games.GamePreviewSession> PreviewGames => [];
+
     public bool IsDetecting { get; }
     public string DetectionStatus { get; }
 

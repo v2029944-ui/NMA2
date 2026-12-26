@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
 using NexusMods.Abstractions.Loadouts.Synchronizers.Conflicts;
 using NexusMods.MnemonicDB.Abstractions;
@@ -19,7 +20,7 @@ internal sealed class ConflictPriorityEditor(IConnection connection, ILoadoutMan
     private Move? _last;
     private int _busy;
 
-    internal bool CanUndo => _last != null;
+    internal bool CanUndo => _last != null && connection.Db.CanEditProfile(profile);
 
     private static Row[] Read(IDb db, LoadoutId id) =>
         LoadoutItemGroupPriority.FindByLoadout(db, id)
@@ -32,7 +33,9 @@ internal sealed class ConflictPriorityEditor(IConnection connection, ILoadoutMan
         if (Interlocked.Exchange(ref _busy, 1) != 0) return false;
         try
         {
-            var before = Read(connection.Db, profile);
+            var db = connection.Db;
+            db.RequireWritableProfile(profile);
+            var before = Read(db, profile);
             var selected = items.Select(x => x.Value).ToHashSet();
             var moving = before.Where(x => selected.Contains(x.Id)).ToArray();
             if (moving.Length == 0 || moving.Length != items.Length) return false;
@@ -65,10 +68,13 @@ internal sealed class ConflictPriorityEditor(IConnection connection, ILoadoutMan
         if (Interlocked.Exchange(ref _busy, 1) != 0) return false;
         try
         {
+            var db = connection.Db;
+            db.RequireWritableProfile(profile);
             if (_last is not { } move) return false;
             _last = null;
-            if (!Read(connection.Db, profile).SequenceEqual(move.After)) return false;
+            if (!Read(db, profile).SequenceEqual(move.After)) return false;
             using var tx = connection.BeginTransaction();
+            tx.ProtectProfile(db, profile);
             var restore = new Restore(profile, move);
             tx.Add(restore);
             await tx.Commit().ConfigureAwait(false);

@@ -25,7 +25,9 @@ public sealed class Bannerlord : IGame, IGameData<Bannerlord>
     public static string DisplayName => "Mount & Blade II: Bannerlord";
     public static Optional<Sdk.NexusModsApi.NexusModsGameId> NexusModsGameId => Sdk.NexusModsApi.NexusModsGameId.From(3174);
 
-    public StoreIdentifiers StoreIdentifiers { get; } = new(GameId)
+    public StoreIdentifiers StoreIdentifiers => RegisteredStores;
+
+    public static StoreIdentifiers RegisteredStores { get; } = new(GameId)
     {
         SteamAppIds = [261550u],
         GOGProductIds = [1802539526L, 1564781494L],

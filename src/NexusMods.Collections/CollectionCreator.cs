@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NexusMods.Abstractions.Collections;
 using NexusMods.Abstractions.Collections.Json;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.Games.FileHashes;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.Loadouts.Synchronizers;
@@ -68,10 +69,13 @@ public static class CollectionCreator
         CollectionGroupId collectionGroupId,
         string newName)
     {
+        ArgumentNullException.ThrowIfNull(conn);
         var cloneId = await loadoutManager.CloneCollection(collectionGroupId);
-        var cloneEnt = NexusCollectionLoadoutGroup.Load(conn.Db, cloneId);
+        var db = conn.Db;
+        var cloneEnt = NexusCollectionLoadoutGroup.Load(db, cloneId);
 
         using var tx = conn.BeginTransaction();
+        tx.ProtectSubtree(db, cloneEnt.Id);
         // Remap the name
         tx.Add(cloneId, LoadoutItem.Name, newName);
         // Make it editable
@@ -82,7 +86,6 @@ public static class CollectionCreator
         tx.Retract(cloneId, NexusCollectionLoadoutGroup.LibraryFileId, NexusCollectionLoadoutGroup.LibraryFileId.Get(cloneEnt));
 
         // Retract the Nexus references in items so that this is no longer associated with the official collection
-        var db = conn.Db;
         foreach (var item in conn.Query<EntityId>($"SELECT Id FROM mdb_NexusCollectionItemLoadoutGroup(Db=>{db}) WHERE Parent = {cloneId.Id}"))
         {
             var ent = NexusCollectionItemLoadoutGroup.Load(db, item);
@@ -172,7 +175,8 @@ public static class CollectionCreator
     /// </summary>
     public static async ValueTask<CollectionGroup.ReadOnly> CreateNewCollectionGroup(IConnection connection, LoadoutId loadoutId, string newName)
     {
-        var loadout = Loadout.Load(connection.Db, loadoutId);
+        ArgumentNullException.ThrowIfNull(connection);
+        var loadout = connection.Db.RequireWritableProfile(loadoutId);
 
         if (string.IsNullOrWhiteSpace(newName))
         {
@@ -181,6 +185,7 @@ public static class CollectionCreator
         }
 
         using var tx = connection.BeginTransaction();
+        tx.ProtectProfile(loadout.Db, loadoutId);
 
         var group = new CollectionGroup.New(tx, out var id)
         {
@@ -206,6 +211,7 @@ public static class CollectionCreator
         CancellationToken cancellationToken)
     {
         var connection = serviceProvider.GetRequiredService<IConnection>();
+        connection.Db.RequireWritableItem(groupId.Value);
         var loginManager = serviceProvider.GetRequiredService<ILoginManager>();
         var nexusModsLibrary = serviceProvider.GetRequiredService<NexusModsLibrary>();
         var temporaryFileManager = serviceProvider.GetRequiredService<TemporaryFileManager>();
@@ -248,6 +254,7 @@ public static class CollectionCreator
     {
         var nexusModsLibrary = serviceProvider.GetRequiredService<NexusModsLibrary>();
         var connection = serviceProvider.GetRequiredService<IConnection>();
+        var owner = connection.Db.RequireWritableItem(groupId.Value);
 
         var managedGroup = ManagedCollectionLoadoutGroup.Load(connection.Db, groupId);
         var collection = managedGroup.Collection;
@@ -262,6 +269,7 @@ public static class CollectionCreator
 
         if (result.HasErrors) return newStatus;
         using var tx = connection.BeginTransaction();
+        tx.ProtectItem(connection.Db, groupId.Value, owner.LoadoutId);
 
         tx.Add(collection.Id, CollectionMetadata.Status, newStatus);
 
@@ -280,12 +288,14 @@ public static class CollectionCreator
     {
         var nexusModsLibrary = serviceProvider.GetRequiredService<NexusModsLibrary>();
         var connection = serviceProvider.GetRequiredService<IConnection>();
+        var owner = connection.Db.RequireWritableItem(groupId.Value);
 
         var (streamFactory, archiveFile, collectionManifest) = await PrepareForUpload(serviceProvider, groupId, cancellationToken);
         await using var _ = archiveFile;
 
         var group = CollectionGroup.Load(connection.Db, groupId);
         using var tx = connection.BeginTransaction();
+        tx.ProtectItem(connection.Db, groupId.Value, owner.LoadoutId);
 
         var (collection, revisionId) = await nexusModsLibrary.CreateCollection(streamFactory, collectionManifest, cancellationToken);
         var uploadTime = DateTimeOffset.UtcNow;
@@ -324,6 +334,7 @@ public static class CollectionCreator
     {
         var nexusModsLibrary = serviceProvider.GetRequiredService<NexusModsLibrary>();
         var connection = serviceProvider.GetRequiredService<IConnection>();
+        var owner = connection.Db.RequireWritableItem(groupId.Value);
         var client = serviceProvider.GetRequiredService<IGraphQlClient>();
         var loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
         var logger = loggerFactory.CreateLogger(nameof(CollectionCreator));
@@ -359,6 +370,7 @@ public static class CollectionCreator
         _ = result.AssertHasData();
 
         using var tx = connection.BeginTransaction();
+        tx.ProtectItem(connection.Db, groupId.Value, owner.LoadoutId);
         tx.Add(groupId, ManagedCollectionLoadoutGroup.LastPublishedRevisionNumber, managedGroup.CurrentRevisionNumber);
         tx.Add(groupId, ManagedCollectionLoadoutGroup.CurrentRevisionNumber, RevisionNumber.From(managedGroup.CurrentRevisionNumber.Value + 1));
         tx.Add(groupId, ManagedCollectionLoadoutGroup.LastUploadDate, DateTimeOffset.UtcNow);
@@ -376,6 +388,7 @@ public static class CollectionCreator
     {
         var nexusModsLibrary = serviceProvider.GetRequiredService<NexusModsLibrary>();
         var connection = serviceProvider.GetRequiredService<IConnection>();
+        var owner = connection.Db.RequireWritableItem(groupId.Value);
 
         var (streamFactory, archiveFile, collectionManifest) = await PrepareForUpload(serviceProvider, groupId.Value, cancellationToken);
         await using var _ = archiveFile;
@@ -385,6 +398,7 @@ public static class CollectionCreator
         var (revisionNumber, revisionId) = await nexusModsLibrary.UploadDraftRevision(collection, streamFactory, collectionManifest, cancellationToken);
 
         using var tx = connection.BeginTransaction();
+        tx.ProtectItem(connection.Db, groupId.Value, owner.LoadoutId);
         tx.Add(groupId, ManagedCollectionLoadoutGroup.CurrentRevisionNumber, revisionNumber);
         tx.Add(groupId, ManagedCollectionLoadoutGroup.CurrentRevisionId, revisionId);
         tx.Add(groupId, ManagedCollectionLoadoutGroup.LastUploadDate, DateTimeOffset.UtcNow);

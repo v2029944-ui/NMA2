@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:NexusMods.Sdk.Localization;assembly=NexusMods.Localization"
+             xmlns:games="clr-namespace:NexusMods.Abstractions.Games;assembly=NexusMods.Abstractions.Games"
+             xmlns:local="clr-namespace:NexusMods.App.UI.Pages.MyGames"
+             xmlns:controls="clr-namespace:NexusMods.App.UI.Controls"
+             xmlns:icons="clr-namespace:NexusMods.UI.Sdk.Icons;assembly=NexusMods.UI.Sdk"
+             x:Class="NexusMods.App.UI.Pages.MyGames.GameInspectionCard"
+             x:DataType="games:GamePreviewSession">
+    <UserControl.Resources>
+        <DataTemplate x:Key="Fact" DataType="games:InspectionFact">
+            <Grid ColumnDefinitions="2*,3*" ColumnSpacing="12" Margin="0,3">
+                <TextBlock Text="{CompiledBinding Name}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource NeutralSubduedBrush}" />
+                <SelectableTextBlock Grid.Column="1" Text="{CompiledBinding Value}" TextWrapping="Wrap"
+                                     Foreground="{DynamicResource NeutralStrongBrush}" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Border Padding="16" CornerRadius="10" Background="{DynamicResource SurfaceLowBrush}"
+            BorderThickness="1" BorderBrush="{DynamicResource StrokeTranslucentWeakBrush}">
+        <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Border Width="48" Height="48" CornerRadius="8" Background="{DynamicResource SurfaceHighBrush}">
+                    <icons:UnifiedIcon Value="{x:Static icons:IconValues.GamepadOutline}" Size="28" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                    <WrapPanel>
+                        <TextBlock Text="{CompiledBinding Card.DisplayName}" Theme="{StaticResource HeadingXSSemiTheme}"
+                                   VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" />
+                        <Border Background="{DynamicResource SurfaceHighBrush}" CornerRadius="5" Padding="8,3">
+                            <TextBlock Text="{x:Static loc:UiText.InspectOnly}" FontSize="12" TextWrapping="Wrap" />
+                        </Border>
+                    </WrapPanel>
+                    <Grid MinHeight="22">
+                        <TextBlock x:Name="ResultSummary" AutomationProperties.LiveSetting="Polite"
+                                   TextWrapping="Wrap" Theme="{StaticResource BodyMDNormalTheme}" />
+                        <TextBlock x:Name="ReadProgress" Text="{x:Static loc:UiText.InspectCheckFiles}"
+                                   IsVisible="False" IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite"
+                                   TextWrapping="Wrap" Theme="{StaticResource BodyMDNormalTheme}" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <ComboBox x:Name="InstallationChoice" IsVisible="False" HorizontalAlignment="Stretch"
+                      PlaceholderText="{x:Static loc:UiText.InspectChoose}"
+                      AutomationProperties.Name="{x:Static loc:UiText.InspectChoose}"/>
+            <SelectableTextBlock x:Name="SelectedRoot" TextWrapping="Wrap" IsVisible="False"
+                                 Foreground="{DynamicResource NeutralSubduedBrush}" />
+            <ItemsControl x:Name="Capabilities" ItemTemplate="{StaticResource Fact}" MinHeight="78" />
+            <WrapPanel>
+                <controls:StandardButton x:Name="Locate" ShowIcon="Left" Type="Secondary"
+                                         LeftIcon="{x:Static icons:IconValues.Folder}" Margin="0,0,8,4"
+                                         Text="{x:Static loc:UiText.LocateGameFolder}"
+                                         AutomationProperties.Name="{x:Static loc:UiText.LocateGameFolder}" />
+                <Grid Margin="0,0,8,4">
+                    <controls:StandardButton x:Name="RefreshInspection" ShowIcon="None" Type="Tertiary"
+                                             Text="{x:Static loc:UiText.InspectCheckAgain}"
+                                             AutomationProperties.Name="{x:Static loc:UiText.InspectCheckAgain}" />
+                    <controls:StandardButton x:Name="CancelInspection" IsVisible="False" ShowIcon="None"
+                                             HorizontalAlignment="Stretch" Type="Secondary"
+                                             Text="{x:Static loc:UiText.Cancel}" AutomationProperties.Name="{x:Static loc:UiText.Cancel}" />
+                </Grid>
+            </WrapPanel>
+
+            <local:GameArchivePanel x:Name="ArchivePanel" IsVisible="False" />
+            <Expander x:Name="Compatibility" Header="{x:Static loc:UiText.InspectCompatibility}" HorizontalAlignment="Stretch">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="LastInspection" TextWrapping="Wrap" />
+                    <ItemsControl x:Name="Facts" ItemTemplate="{StaticResource Fact}" />
+                    <Expander x:Name="Digests" Header="SHA-256" HorizontalAlignment="Stretch">
+                        <ItemsControl x:Name="HashRows" ItemTemplate="{StaticResource Fact}" />
+                    </Expander>
+                    <Expander Header="{x:Static loc:UiText.RHistory}" HorizontalAlignment="Stretch">
+                        <StackPanel>
+                            <TextBlock x:Name="EmptyHistory" Text="{x:Static loc:UiText.InspectHistoryEmpty}" TextWrapping="Wrap" />
+                            <ItemsControl x:Name="Changes" ItemTemplate="{StaticResource Fact}" />
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+    </Border>
+</UserControl>

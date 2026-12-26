@@ -7,6 +7,7 @@ param(
     [Parameter(Mandatory)] [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version,
     [ValidatePattern('^[a-f0-9]{40}$')] [string] $SourceRevision,
     [string] $Symbols = (Join-Path $PSScriptRoot '../src/NexusMods.App/bin/Release/net10.0/win-x64'),
+    [switch] $Dd2Preview,
     [switch] $RequireSignature
 )
 
@@ -145,6 +146,7 @@ if ('NMA2.pdb' -notin $matching.Name -or 'NexusMods.App.UI.pdb' -notin $matching
 }
 [IO.Directory]::CreateDirectory($Distribution) | Out-Null
 $stem = "NMA2-$Version"
+if ($Dd2Preview) { $stem += '-dd2-preview' }
 Write-Nma2Archive "$stem-win-x64-selfcontained.zip" $Full $fullFiles
 Write-Nma2Archive "$stem-win-x64-framework-dependent.zip" $Light $lightFiles
 Write-Nma2Archive "$stem-symbols.zip" $Symbols $matching

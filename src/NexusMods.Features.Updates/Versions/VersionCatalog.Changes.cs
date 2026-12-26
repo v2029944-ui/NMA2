@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NexusMods.Abstractions.Games;
 using NexusMods.Abstractions.GC;
 using NexusMods.Abstractions.Loadouts;
 using NexusMods.Abstractions.NexusModsLibrary;
@@ -21,6 +22,11 @@ internal sealed partial class VersionCatalog
     {
         token.ThrowIfCancellationRequested();
         var db = reviewed ?? connection.Db;
+        foreach (var choice in confirmed)
+        {
+            db.RequireWritableArchive(choice.File.Id);
+            if (choice.Next is { } next) db.RequireWritableArchive(next.Id);
+        }
         var (removal, linked) = await FindRemovableAsync(db, confirmed, token).ConfigureAwait(false);
         if (reviewed != null && removal.Count != confirmed.Count) throw new SelectionChangedException();
         if (removal.Count == 0) return 0;
@@ -107,6 +113,8 @@ internal sealed partial class VersionCatalog
                 throw new SelectionChangedException();
             foreach (var (id, keep) in removal)
             {
+                basis.RequireWritableArchive(id);
+                basis.RequireWritableArchive(keep);
                 var file = LibraryFile.Load(basis, id);
                 if (!file.IsValid() || !LibraryFile.Load(basis, keep).IsValid() || Rule(basis, id).Pinned ||
                     !HasProvider(basis, id) || !HasProvider(basis, keep) ||

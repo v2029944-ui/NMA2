@@ -252,7 +252,6 @@ fn ini_and_manifest_share_one_case_insensitive_total() {
         assert_eq!(entry["descriptionHex"], Value::Null);
     }
 
-    let mut rows = rows;
     rows.push(("plain/modinfo.ini", b"x"));
     let report = Package::new("zip", &zip_bytes(&rows)).inspect();
     refused_metadata(&report, 16, "plain/modinfo.ini", 1);

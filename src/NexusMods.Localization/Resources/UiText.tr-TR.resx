@@ -1737,7 +1737,7 @@
     <data name="InspectCompatibility" xml:space="preserve"><value>Uyumluluk</value></data>
     <data name="InspectChoose" xml:space="preserve"><value>Kurulum seçin</value></data>
     <data name="InspectMissing" xml:space="preserve"><value>Kurulum bulunamadı</value></data>
-    <data name="InspectNoStore" xml:space="preserve"><value>Eşleşen Steam kaydı yok</value></data>
+    <data name="InspectNoStore" xml:space="preserve"><value>Eşleşen Steam kaydı doğrulanmadı</value></data>
     <data name="InspectDetected" xml:space="preserve"><value>Oyun bulundu · uyumluluk doğrulanmadı</value></data>
     <data name="InspectUnverified" xml:space="preserve"><value>Doğrulanmadı</value></data>
     <data name="InspectNoRecord" xml:space="preserve"><value>Bu sürüm birleşimi için test kaydı yok</value></data>

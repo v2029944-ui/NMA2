@@ -1737,7 +1737,7 @@
     <data name="InspectCompatibility" xml:space="preserve"><value>Сумісність</value></data>
     <data name="InspectChoose" xml:space="preserve"><value>Виберіть інсталяцію</value></data>
     <data name="InspectMissing" xml:space="preserve"><value>Інсталяцію не знайдено</value></data>
-    <data name="InspectNoStore" xml:space="preserve"><value>Немає відповідного запису Steam</value></data>
+    <data name="InspectNoStore" xml:space="preserve"><value>Не вдалося підтвердити запис Steam</value></data>
     <data name="InspectDetected" xml:space="preserve"><value>Гру знайдено · сумісність не підтверджено</value></data>
     <data name="InspectUnverified" xml:space="preserve"><value>Не підтверджено</value></data>
     <data name="InspectNoRecord" xml:space="preserve"><value>Для цього поєднання версій немає результатів випробувань</value></data>

@@ -1737,7 +1737,7 @@
     <data name="InspectCompatibility" xml:space="preserve"><value>Compatibilité</value></data>
     <data name="InspectChoose" xml:space="preserve"><value>Choisir une installation</value></data>
     <data name="InspectMissing" xml:space="preserve"><value>Installation introuvable</value></data>
-    <data name="InspectNoStore" xml:space="preserve"><value>Aucune entrée Steam correspondante</value></data>
+    <data name="InspectNoStore" xml:space="preserve"><value>Impossible de confirmer l’entrée Steam correspondante</value></data>
     <data name="InspectDetected" xml:space="preserve"><value>Jeu détecté · compatibilité non confirmée</value></data>
     <data name="InspectUnverified" xml:space="preserve"><value>Non confirmé</value></data>
     <data name="InspectNoRecord" xml:space="preserve"><value>Aucun test enregistré pour cette combinaison</value></data>

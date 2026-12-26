@@ -94,7 +94,11 @@ jobs:
           ./scripts/Test-Nma2Signing.ps1
       - name: Build and test all release suites
         run: |
-          ./build-nma2.ps1 -Test -Coverage -OutputDirectory ./artifacts/ci -PackageDirectory ./artifacts/packages -DeslopPath deslop-please.exe
+          $buildLog = Join-Path $env:RUNNER_TEMP 'nma2-build.out'
+          pwsh -NoProfile -NonInteractive -File ./build-nma2.ps1 -Test -Coverage -OutputDirectory ./artifacts/ci -PackageDirectory ./artifacts/packages -DeslopPath deslop-please.exe > $buildLog
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/Test-Nma2Dd2Graph.ps1 -Directory ./artifacts/ci -Runtime win-x64 -Mode Default
+          ./scripts/Test-Nma2Dd2Graph.ps1 -Directory ./artifacts/ci-framework-dependent -Runtime win-x64 -Mode Default
       - name: Test the packaged archive worker with bounded synthetic inputs
         run: python -B -X utf8 scripts/test_archive_corpus.py artifacts/ci/nma2-engine.exe --results artifacts/quality/corpus
       - name: Exercise extended archive corpus
@@ -103,6 +107,8 @@ jobs:
         run: python -B -X utf8 scripts/test_archive_corpus.py artifacts/ci/nma2-engine.exe --results artifacts/quality/corpus-extended --extended
       - name: Exercise distribution inventory safeguards
         run: python -B -X utf8 scripts/test_distribution_inventory.py -v
+      - name: Check exact inventories and public artifact boundaries
+        run: python -B -X utf8 scripts/test_ci_evidence.py -v
       - name: Check build receipt evidence
         run: python -B -X utf8 scripts/test_build_receipts.py -v
       - name: Test dependency verification
@@ -120,24 +126,36 @@ jobs:
       - name: Check formatting, warnings and new-file coverage
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: ./scripts/Test-Nma2Quality.ps1 -Base $env:PR_BASE
-      - name: Upload test and coverage reports
+        run: |
+          $base = $env:PR_BASE
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and $env:GITHUB_REF -eq 'refs/heads/feature/dd2-p0') {
+            $base = git merge-base HEAD origin/main
+            if ($LASTEXITCODE -or !$base -or $base -eq $env:GITHUB_SHA) { throw 'Invalid feature baseline.' }
+          }
+          ./scripts/Test-Nma2Quality.ps1 -Base $base -CiBuildLog (Join-Path $env:RUNNER_TEMP 'nma2-build.out')
+      - name: Bind the public package set to the verified inventories
+        run: python -B -X utf8 scripts/ci_packages.py windows
+      - name: Write a public summary without logs or machine paths
+        id: report
         if: always()
+        shell: pwsh
+        env:
+          CHECK_STATUS: ${{ job.status }}
+        run: python -B -X utf8 scripts/ci_evidence.py report windows $env:CHECK_STATUS
+      - name: Upload verification summary
+        if: always() && steps.report.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results
-          path: |
-            artifacts/tests/**/*.trx
-            artifacts/tests/**/*.trx.inventory.json
-            artifacts/quality/
-          retention-days: 7
+          path: ${{ runner.temp }}/nma2-summary/checks.json
+          retention-days: 14
           if-no-files-found: error
       - name: Upload verified archives
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nma2-windows
-          path: artifacts/packages/
-          retention-days: ${{ github.ref_type == 'tag' && 14 || 2 }}
+          path: ${{ runner.temp }}/nma2-packages/
+          retention-days: ${{ github.ref_type == 'tag' && 14 || 7 }}
           compression-level: 0
           if-no-files-found: error
 
@@ -181,7 +199,9 @@ jobs:
           rustup default 1.100.1
       - name: Build and test Linux distributions
         shell: pwsh
-        run: ./scripts/Build-Nma2Linux.ps1 -Test
+        run: |
+          ./scripts/Build-Nma2Linux.ps1 -Test
+          ./scripts/Test-Nma2Dd2Graph.ps1 -Directory ./artifacts/linux/publish -Runtime linux-x64 -Mode Default
       - name: Test the packaged archive worker with bounded synthetic inputs
         run: python3 -B -X utf8 scripts/test_archive_corpus.py artifacts/linux/publish/nma2-engine --results artifacts/linux/tests/corpus
       - name: Exercise extended archive corpus
@@ -190,6 +210,8 @@ jobs:
         run: python3 -B -X utf8 scripts/test_archive_corpus.py artifacts/linux/publish/nma2-engine --results artifacts/linux/tests/corpus-extended --extended
       - name: Exercise distribution inventory safeguards
         run: python3 -B scripts/test_distribution_inventory.py -v
+      - name: Check exact inventories and public artifact boundaries
+        run: python3 -B -X utf8 scripts/test_ci_evidence.py -v
       - name: Check build receipt evidence
         run: python3 -B scripts/test_build_receipts.py -v
       - name: Test dependency verification
@@ -202,31 +224,168 @@ jobs:
         run: dbus-run-session -- bash scripts/smoke-linux.sh
       - name: Confirm the AppImage self-test leaves a pre-existing profile intact
         run: dbus-run-session -- bash scripts/linux-tests/profile.sh
-      - name: Upload Linux package inventories
+      - name: Bind the public package set to the verified inventories
+        run: python3 -B -X utf8 scripts/ci_packages.py linux
+      - name: Write a public summary without logs or machine paths
+        id: report
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: linux-components
-          path: artifacts/linux/components/
-          if-no-files-found: error
-          retention-days: 7
-      - name: Upload test results
-        if: always()
+        shell: pwsh
+        env:
+          CHECK_STATUS: ${{ job.status }}
+        run: python3 -B -X utf8 scripts/ci_evidence.py report linux $env:CHECK_STATUS
+      - name: Upload verification summary
+        if: always() && steps.report.outcome == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-test-results
-          path: |
-            artifacts/linux/tests/*.trx
-            artifacts/linux/tests/*.trx.inventory.json
-            artifacts/linux/tests/corpus*/**
+          path: ${{ runner.temp }}/nma2-summary/checks.json
+          retention-days: 14
           if-no-files-found: error
-          retention-days: 7
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Upload verified archives
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nma2-linux
-          path: artifacts/linux/packages/
-          retention-days: ${{ github.ref_type == 'tag' && 14 || 2 }}
+          path: ${{ runner.temp }}/nma2-packages/
+          retention-days: ${{ github.ref_type == 'tag' && 14 || 7 }}
           compression-level: 0
+          if-no-files-found: error
+
+  windows-dd2:
+    name: Windows x64 (DD2 preview)
+    if: github.ref_type != 'tag' && !inputs.sign_windows
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.405
+      - name: Set up Rust and deslop-please
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup default 1.100.1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustup target add x86_64-pc-windows-gnu
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo install deslop-please --version 0.2.0 --locked
+      - name: Build and test all release suites
+        run: |
+          $buildLog = Join-Path $env:RUNNER_TEMP 'nma2-build.out'
+          pwsh -NoProfile -NonInteractive -File ./build-nma2.ps1 -Test -Coverage -Dd2Preview -OutputDirectory ./artifacts/ci -PackageDirectory ./artifacts/packages -DeslopPath deslop-please.exe > $buildLog
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/Test-Nma2Dd2Graph.ps1 -Directory ./artifacts/ci -Runtime win-x64 -Mode DD2
+          ./scripts/Test-Nma2Dd2Graph.ps1 -Directory ./artifacts/ci-framework-dependent -Runtime win-x64 -Mode DD2
+      - name: Test the packaged archive worker with bounded synthetic inputs
+        run: python -B -X utf8 scripts/test_archive_corpus.py artifacts/ci/nma2-engine.exe --results artifacts/quality/corpus
+      - name: Exercise extended archive corpus
+        if: github.event_name == 'workflow_dispatch' && inputs.archive_stress
+        timeout-minutes: 16
+        run: python -B -X utf8 scripts/test_archive_corpus.py artifacts/ci/nma2-engine.exe --results artifacts/quality/corpus-extended --extended
+      - name: Exercise distribution inventory safeguards
+        run: python -B -X utf8 scripts/test_distribution_inventory.py -v
+      - name: Check exact inventories and public artifact boundaries
+        run: python -B -X utf8 scripts/test_ci_evidence.py -v
+      - name: Check build receipt evidence
+        run: python -B -X utf8 scripts/test_build_receipts.py -v
+      - name: Test dependency verification
+        run: python -B -X utf8 scripts/test_dependency_contract.py -v
+      - name: Verify restored packages and reproduce SQL generation
+        run: python -B -X utf8 scripts/dependency_contract.py --sql
+      - name: Inventory final Windows distributions and audit the application graph
+        run: python -B -X utf8 scripts/distribution_inventory.py artifacts/packages artifacts/quality/components $env:GITHUB_SHA --audit --dd2-preview
+      - name: Verify data pins reject changes
+        run: |
+          New-Item -ItemType Directory -Path ./artifacts/input-check | Out-Null
+          Copy-Item -LiteralPath ./src/NexusMods.Networking.NexusWebApi/obj/games.json -Destination ./artifacts/input-check
+          Copy-Item -LiteralPath ./src/NexusMods.Games.FileHashes/obj/games_hashes_db.zip -Destination ./artifacts/input-check
+          ./scripts/Test-Nma2BuildInputs.ps1 -DataDirectory (Resolve-Path ./artifacts/input-check).Path
+      - name: Check formatting, warnings and new-file coverage
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          $base = $env:PR_BASE
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and $env:GITHUB_REF -eq 'refs/heads/feature/dd2-p0') {
+            $base = git merge-base HEAD origin/main
+            if ($LASTEXITCODE -or !$base -or $base -eq $env:GITHUB_SHA) { throw 'Invalid feature baseline.' }
+          }
+          ./scripts/Test-Nma2Quality.ps1 -Base $base -CiBuildLog (Join-Path $env:RUNNER_TEMP 'nma2-build.out')
+      - name: Bind the public package set to the verified inventories
+        run: python -B -X utf8 scripts/ci_packages.py windows-dd2
+      - name: Write a public summary without logs or machine paths
+        id: report
+        if: always()
+        shell: pwsh
+        env:
+          CHECK_STATUS: ${{ job.status }}
+        run: python -B -X utf8 scripts/ci_evidence.py report windows-dd2 $env:CHECK_STATUS
+      - name: Upload verification summary
+        if: always() && steps.report.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dd2-test-results
+          path: ${{ runner.temp }}/nma2-summary/checks.json
+          retention-days: 14
+          if-no-files-found: error
+      - name: Upload verified archives
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nma2-windows-dd2
+          path: ${{ runner.temp }}/nma2-packages/
+          retention-days: ${{ github.ref_type == 'tag' && 14 || 7 }}
+          compression-level: 0
+          if-no-files-found: error
+
+  dd2-manifest:
+    name: DD2 manifest (${{ matrix.runtime }})
+    if: github.ref_type != 'tag' && !inputs.sign_windows
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            runtime: win-x64
+            python: python
+          - runner: ubuntu-24.04
+            runtime: linux-x64
+            python: python3
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.405
+      - name: Verify game snapshot
+        run: ./scripts/Test-Nma2GameSnapshot.ps1
+      - name: Build and check the opt-in graph in a fresh native checkout
+        run: ./scripts/Build-Nma2Dd2Manifest.ps1 -Runtime ${{ matrix.runtime }}
+      - name: Write a public summary without logs or machine paths
+        id: report
+        if: always()
+        shell: pwsh
+        env:
+          CHECK_STATUS: ${{ job.status }}
+        run: ${{ matrix.python }} -B -X utf8 scripts/ci_evidence.py report manifest-${{ matrix.runtime }} $env:CHECK_STATUS
+      - name: Upload verification summary
+        if: always() && steps.report.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dd2-manifest-${{ matrix.runtime }}
+          path: ${{ runner.temp }}/nma2-summary/checks.json
+          retention-days: 14
           if-no-files-found: error
 
   sign:

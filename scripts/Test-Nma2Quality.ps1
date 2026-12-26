@@ -4,6 +4,7 @@ param(
     [string] $Base,
     [string] $ResultsDirectory,
     [string] $ReportGenerator,
+    [string] $CiBuildLog,
     [ValidateRange(1,16)][int] $Jobs = 2,
     [switch] $Offline
 )
@@ -21,13 +22,23 @@ try {
     Write-Host "Checking $($delta.Count) production C# files since $commit."
 
     if (!$ResultsDirectory) {
-        $marker = 'artifacts/tests/latest-coverage.txt'
+        $testsRoot = [IO.Path]::GetFullPath('artifacts/tests', $PWD.Path)
+        $marker = Join-Path $testsRoot 'latest-coverage.txt'
         if (!(Test-Path -LiteralPath $marker)) { throw 'Build with -Test -Coverage first.' }
         $run = (Get-Content -LiteralPath $marker -Raw).Trim()
         if ($run -notmatch '^[a-f0-9]{12}$') { throw 'Invalid coverage run ID.' }
-        $ResultsDirectory = Join-Path 'artifacts/tests' $run
+        $ResultsDirectory = Join-Path $testsRoot $run
     }
-    $reports = @(Get-ChildItem -LiteralPath $ResultsDirectory -Filter 'coverage.cobertura.xml' -File -Recurse)
+    if ($CiBuildLog) {
+        if (![IO.Path]::IsPathFullyQualified($ResultsDirectory)) { throw 'Expected an absolute CI results path.' }
+        $json = @(python -B -X utf8 scripts/ci_evidence.py select $ResultsDirectory $CiBuildLog)
+        if ($LASTEXITCODE -or $json.Count -ne 1) { throw 'Invalid coverage evidence.' }
+        $selected = @(ConvertFrom-Json -InputObject $json[0])
+        if ($selected.Count -ne 18) { throw 'Cannot verify all 18 coverage groups.' }
+        $reports = @($selected | ForEach-Object { Get-Item -LiteralPath $_ })
+    } else {
+        $reports = @(Get-ChildItem -LiteralPath $ResultsDirectory -Filter 'coverage.cobertura.xml' -File -Recurse)
+    }
     if (!$reports.Count) { throw 'No Coverlet results found for the selected run.' }
     if (!$ReportGenerator) {
         $toolDir = Join-Path 'artifacts' 'reportgenerator-5.6.3'

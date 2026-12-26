@@ -175,7 +175,7 @@ def manifest(directory):
     return result
 
 
-def inventory(directory, output, revision, runtime=None):
+def inventory(directory, output, revision, runtime=None, *, dd2_preview=False):
     require(re.fullmatch("[a-f0-9]{40}", revision), "Expected full source revision")
     checks = manifest(directory)
     pattern = r"NMA2-([0-9]+\.[0-9]+\.[0-9]+)-"
@@ -183,6 +183,9 @@ def inventory(directory, output, revision, runtime=None):
     require(len(versions) == 1, "Expected a single release")
     stem = "NMA2-" + versions.pop() + "-"
     linux = stem + "linux-x64"
+    if dd2_preview:
+        require(runtime is None, "DD2 ZIP set requires Windows")
+        stem += "dd2-preview-"
     expected = ({linux + ".zip", linux + ".AppImage"} if runtime else
                 {stem + "win-x64-selfcontained.zip", stem + "win-x64-framework-dependent.zip",
                  stem + "symbols.zip", "BUILD-DATA.txt"})
@@ -194,6 +197,9 @@ def inventory(directory, output, revision, runtime=None):
         # Disk text and zip entries may use different platform line endings.
         # Keep the original byte digests for both in the inventory.
         receipt = receipt_file.read_bytes().decode("utf-8-sig").replace("\r\n", "\n")
+        if dd2_preview:
+            require(receipt.splitlines()[0] == "NMA2 " + stem.split("-")[1] + " win-x64 (DD2 preview only)",
+                    "Not a DD2 preview receipt")
     delivered = set()
     documents = {}
     for name in sorted(checks):
@@ -209,6 +215,22 @@ def inventory(directory, output, revision, runtime=None):
             if not runtime:
                 require(metadata["BUILD-DATA.txt"].replace("\r\n", "\n") == receipt,
                         f"Windows build receipt differs from {name}")
+            if dd2_preview:
+                deps = json.loads(metadata["NMA2.deps.json"])
+                target = deps["runtimeTarget"]["name"]
+                require(target.endswith("/win-x64"), "DD2 preview runtime mismatch")
+                graph = deps["targets"][target]
+                parent = None
+                for assembly in ("NMA2", "NexusMods.Games.DragonsDogma2", "NexusMods.Games.REEngine"):
+                    dll = assembly + ".dll"
+                    matches = [key for key, node in graph.items() if dll in node.get("runtime", {})]
+                    require(len(matches) == 1 and deps["libraries"][matches[0]]["type"] == "project"
+                            and [p for p in files if p.split("/")[-1].lower() == dll.lower()] == [dll],
+                            "Unexpected DD2 assembly")
+                    if parent is not None:
+                        require(assembly + "/" + graph[parent]["dependencies"][assembly] == matches[0],
+                                "Wrong DD2 dependency")
+                    parent = matches[0]
             delivered.update(packages)
             if not name.endswith("-framework-dependent.zip"):
                 require(any(c["properties"][1]["value"] == "runtimepack" for c in packages.values()),
@@ -284,8 +306,9 @@ def main():
     parser.add_argument("revision")
     parser.add_argument("--runtime", type=Path)
     parser.add_argument("--audit", action="store_true")
+    parser.add_argument("--dd2-preview", action="store_true")
     args = parser.parse_args()
-    delivered = inventory(args.distribution, args.output, args.revision, args.runtime)
+    delivered = inventory(args.distribution, args.output, args.revision, args.runtime, dd2_preview=args.dd2_preview)
     if args.audit:
         audit(ROOT / "src/NexusMods.App/NexusMods.App.csproj", args.output, args.revision, delivered)
 

@@ -6,6 +6,24 @@
              xmlns:icons="clr-namespace:NexusMods.UI.Sdk.Icons;assembly=NexusMods.UI.Sdk"
              x:Class="NexusMods.App.UI.Pages.MyGames.GameArchivePanel"
              x:DataType="games:GamePreviewSession">
+    <UserControl.Styles>
+        <Style Selector="TextBox#FindEntry:empty:not(:disabled) /template/ TextBlock#PART_Watermark">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource NeutralStrongBrush}" />
+        </Style>
+        <Style Selector="TextBox#FindEntry:pointerover:not(:disabled) /template/ TextBlock#PART_Watermark">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource NeutralStrongBrush}" />
+        </Style>
+        <Style Selector="TextBox#FindEntry:focus:not(:disabled) /template/ TextBlock#PART_Watermark">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource NeutralStrongBrush}" />
+        </Style>
+        <Style Selector="TextBox#FindEntry:focus-within:not(:disabled) /template/ TextBlock#PART_Watermark">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource NeutralStrongBrush}" />
+        </Style>
+    </UserControl.Styles>
     <StackPanel Spacing="8">
         <WrapPanel>
             <controls:StandardButton x:Name="OpenArchive" Type="Primary" ShowIcon="Left"
@@ -88,6 +106,14 @@
                     <ListBox.Styles>
                         <Style Selector="ListBoxItem">
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="AutomationProperties.Name">
+                                <Setter.Value>
+                                    <MultiBinding StringFormat="{}{0} · {1}">
+                                        <ReflectionBinding Path="Name" />
+                                        <ReflectionBinding Path="Role" />
+                                    </MultiBinding>
+                                </Setter.Value>
+                            </Setter>
                         </Style>
                     </ListBox.Styles>
                     <ListBox.ItemsPanel>

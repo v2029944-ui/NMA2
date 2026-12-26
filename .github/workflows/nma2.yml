@@ -40,7 +40,23 @@ jobs:
       - name: Check signing prerequisites on explicit requests
         if: github.event_name == 'workflow_dispatch' && inputs.sign_windows && (github.ref_type != 'tag' || !startsWith(github.ref_name, 'v') || !github.ref_protected || vars.NMA2_SIGNING_ENABLED != 'true' || !vars.NMA2_SIGNING_PUBLISHER)
         run: throw 'Signing requires a protected version tag, enabled signing and a configured publisher.'
+      - name: Select LF for Windows debugger source documents
+        id: debugger
+        run: |
+          if (Test-Path Env:GIT_CONFIG_COUNT) { throw 'Unexpected Git environment' }
+          $file = Join-Path $env:RUNNER_TEMP ("source-" + [guid]::NewGuid() + ".attributes")
+          @(
+            'src/NexusMods.*/**/*.axaml eol=lf'
+            'src/NexusMods.*/**/*.xaml eol=lf'
+            'src/SMAPI.Toolkit/**/*.cs eol=lf'
+            'src/SMAPI.Toolkit.CoreInterfaces/**/*.cs eol=lf'
+          ) | Set-Content -LiteralPath $file -Encoding utf8NoBOM
+          "attributes=$file" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: core.attributesFile
+          GIT_CONFIG_VALUE_0: ${{ steps.debugger.outputs.attributes }}
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -93,12 +109,18 @@ jobs:
           ./scripts/Test-Nma2AnalysisResults.ps1
           ./scripts/Test-Nma2Signing.ps1
       - name: Build and test all release suites
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: core.attributesFile
+          GIT_CONFIG_VALUE_0: ${{ steps.debugger.outputs.attributes }}
         run: |
           $buildLog = Join-Path $env:RUNNER_TEMP 'nma2-build.out'
           pwsh -NoProfile -NonInteractive -File ./build-nma2.ps1 -Test -Coverage -OutputDirectory ./artifacts/ci -PackageDirectory ./artifacts/packages -DeslopPath deslop-please.exe > $buildLog
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./scripts/Test-Nma2Dd2Graph.ps1 -Directory ./artifacts/ci -Runtime win-x64 -Mode Default
           ./scripts/Test-Nma2Dd2Graph.ps1 -Directory ./artifacts/ci-framework-dependent -Runtime win-x64 -Mode Default
+      - name: Check portable PDB documents against both Git trees
+        run: python -I -B -X utf8 scripts/verify_documents.py
       - name: Test the packaged archive worker with bounded synthetic inputs
         run: python -B -X utf8 scripts/test_archive_corpus.py artifacts/ci/nma2-engine.exe --results artifacts/quality/corpus
       - name: Exercise extended archive corpus
@@ -259,7 +281,23 @@ jobs:
       run:
         shell: pwsh
     steps:
+      - name: Select LF for Windows debugger source documents
+        id: debugger
+        run: |
+          if (Test-Path Env:GIT_CONFIG_COUNT) { throw 'Unexpected Git environment' }
+          $file = Join-Path $env:RUNNER_TEMP ("source-" + [guid]::NewGuid() + ".attributes")
+          @(
+            'src/NexusMods.*/**/*.axaml eol=lf'
+            'src/NexusMods.*/**/*.xaml eol=lf'
+            'src/SMAPI.Toolkit/**/*.cs eol=lf'
+            'src/SMAPI.Toolkit.CoreInterfaces/**/*.cs eol=lf'
+          ) | Set-Content -LiteralPath $file -Encoding utf8NoBOM
+          "attributes=$file" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: core.attributesFile
+          GIT_CONFIG_VALUE_0: ${{ steps.debugger.outputs.attributes }}
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -276,12 +314,18 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo install deslop-please --version 0.2.0 --locked
       - name: Build and test all release suites
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: core.attributesFile
+          GIT_CONFIG_VALUE_0: ${{ steps.debugger.outputs.attributes }}
         run: |
           $buildLog = Join-Path $env:RUNNER_TEMP 'nma2-build.out'
           pwsh -NoProfile -NonInteractive -File ./build-nma2.ps1 -Test -Coverage -Dd2Preview -OutputDirectory ./artifacts/ci -PackageDirectory ./artifacts/packages -DeslopPath deslop-please.exe > $buildLog
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./scripts/Test-Nma2Dd2Graph.ps1 -Directory ./artifacts/ci -Runtime win-x64 -Mode DD2
           ./scripts/Test-Nma2Dd2Graph.ps1 -Directory ./artifacts/ci-framework-dependent -Runtime win-x64 -Mode DD2
+      - name: Check portable PDB documents against both Git trees
+        run: python -I -B -X utf8 scripts/verify_documents.py
       - name: Test the packaged archive worker with bounded synthetic inputs
         run: python -B -X utf8 scripts/test_archive_corpus.py artifacts/ci/nma2-engine.exe --results artifacts/quality/corpus
       - name: Exercise extended archive corpus

@@ -50,6 +50,9 @@ public sealed class GameInspectionCardTests(AvaloniaApp app)
         await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
         await WindowHost.OnUi(async () =>
         {
+            // Process any pending host batch before the target controls exist.
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+
             var reader = new Reader();
             var card = new GameInspectionCard { DataContext = reader };
             var window = new Window { Width = 820, Height = 720, Content = card };

@@ -53,6 +53,9 @@ public sealed class CollectionActivationTests(AvaloniaApp app)
         var (_, revision) = await CollectionRepeatTests.Import(provider, fixture, omitLast: false);
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
+            // Process any pending host batch before the target controls exist.
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+
             CollectionDownloadViewModel NewPageModel()
             {
                 var model = ActivatorUtilities.CreateInstance<CollectionDownloadViewModel>(provider, revision, profile.LoadoutId);

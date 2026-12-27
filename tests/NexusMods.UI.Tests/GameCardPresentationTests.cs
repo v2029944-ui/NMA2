@@ -48,6 +48,9 @@ public sealed class GameCardPresentationTests(AvaloniaApp app, IServiceProvider 
         await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
         await WindowHost.OnUi(async () =>
         {
+            // Process any pending host batch before the target controls exist.
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+
             var game = services.GetRequiredService<IGameWidgetViewModel>();
             game.Installation = services.GetRequiredService<IGameRegistry>().LocateGameInstallations().First();
             game.State = GameWidgetState.DetectedGame;

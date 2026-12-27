@@ -1767,6 +1767,7 @@
     <data name="InspectMode" xml:space="preserve"><value>PAK-Lademodus</value></data>
     <data name="InspectNoVersion" xml:space="preserve"><value>Keine Versionsangabe</value></data>
     <data name="InspectReplacement" xml:space="preserve"><value>Datei geändert</value></data>
+    <data name="InspectFolderPickFailed" xml:space="preserve"><value>Der Ordner konnte nicht ausgewählt werden. Bitte erneut versuchen.</value></data>
     <data name="InspectUnavailable" xml:space="preserve"><value>Prüfung unterbrochen. Ordner prüfen und erneut versuchen.</value></data>
     <data name="InspectDepots" xml:space="preserve"><value>Depot-Manifeste</value></data>
     <data name="InspectLayout" xml:space="preserve"><value>Vorhanden · nur Größe geprüft</value></data>
@@ -1809,7 +1810,7 @@
     <data name="PkgCoverTimeout" xml:space="preserve"><value>Zeit zum Lesen des Titelbilds abgelaufen.</value></data>
     <data name="PkgShowCover" xml:space="preserve"><value>Titelbild anzeigen</value></data>
     <data name="PkgLink" xml:space="preserve"><value>Link zur Mod-Seite nicht verfügbar.</value></data>
-    <data name="PkgRefresh" xml:space="preserve"><value>Auswahl geändert. Archiv erneut prüfen.</value></data>
+    <data name="PkgRefresh" xml:space="preserve"><value>Archiv prüfen.</value></data>
     <data name="PkgDetails" xml:space="preserve"><value>Eintragsdetails</value></data>
     <data name="PkgCheckAgain" xml:space="preserve"><value>Archiv erneut prüfen</value></data>
     <data name="PkgDiagnostic" xml:space="preserve"><value>Archivprüfung (Status, Vorgangs-ID, Dauer und Zähler, ohne Pfade)</value></data>

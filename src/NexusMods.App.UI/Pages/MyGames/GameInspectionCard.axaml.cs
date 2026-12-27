@@ -113,7 +113,7 @@ public sealed partial class GameInspectionCard : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
         {
             if (_activation == epoch && session.State.Generation == generation)
-                ResultSummary.Text = UiText.InspectUnavailable;
+                ResultSummary.Text = UiText.InspectFolderPickFailed;
             return;
         }
         finally

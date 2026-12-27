@@ -1767,6 +1767,7 @@
     <data name="InspectMode" xml:space="preserve"><value>Modo de carregamento de PAK</value></data>
     <data name="InspectNoVersion" xml:space="preserve"><value>Versão não informada</value></data>
     <data name="InspectReplacement" xml:space="preserve"><value>Arquivo alterado</value></data>
+    <data name="InspectFolderPickFailed" xml:space="preserve"><value>Não foi possível selecionar uma pasta. Tente de novo.</value></data>
     <data name="InspectUnavailable" xml:space="preserve"><value>Verificação interrompida. Verifique a pasta e tente de novo.</value></data>
     <data name="InspectDepots" xml:space="preserve"><value>Manifestos de componentes</value></data>
     <data name="InspectLayout" xml:space="preserve"><value>Presente · somente o tamanho foi verificado</value></data>
@@ -1809,7 +1810,7 @@
     <data name="PkgCoverTimeout" xml:space="preserve"><value>Tempo de leitura da capa esgotado.</value></data>
     <data name="PkgShowCover" xml:space="preserve"><value>Mostrar capa</value></data>
     <data name="PkgLink" xml:space="preserve"><value>O link da página do mod não está disponível.</value></data>
-    <data name="PkgRefresh" xml:space="preserve"><value>A seleção mudou. Verifique o arquivo novamente.</value></data>
+    <data name="PkgRefresh" xml:space="preserve"><value>Verifique o arquivo.</value></data>
     <data name="PkgDetails" xml:space="preserve"><value>Detalhes do item</value></data>
     <data name="PkgCheckAgain" xml:space="preserve"><value>Verificar arquivo novamente</value></data>
     <data name="PkgDiagnostic" xml:space="preserve"><value>Verificação do arquivo (estado, ID da operação, duração e contadores, sem caminhos)</value></data>

@@ -1767,6 +1767,7 @@
     <data name="InspectMode" xml:space="preserve"><value>Режим загрузки PAK</value></data>
     <data name="InspectNoVersion" xml:space="preserve"><value>Версия не указана</value></data>
     <data name="InspectReplacement" xml:space="preserve"><value>Изменился файл</value></data>
+    <data name="InspectFolderPickFailed" xml:space="preserve"><value>Не удалось выбрать папку. Повторите попытку.</value></data>
     <data name="InspectUnavailable" xml:space="preserve"><value>Проверка прервалась. Проверьте папку и повторите попытку.</value></data>
     <data name="InspectDepots" xml:space="preserve"><value>Манифесты компонентов</value></data>
     <data name="InspectLayout" xml:space="preserve"><value>Есть на диске · проверен только размер</value></data>
@@ -1809,7 +1810,7 @@
     <data name="PkgCoverTimeout" xml:space="preserve"><value>Время чтения обложки истекло.</value></data>
     <data name="PkgShowCover" xml:space="preserve"><value>Показать обложку</value></data>
     <data name="PkgLink" xml:space="preserve"><value>Ссылка на страницу мода недоступна.</value></data>
-    <data name="PkgRefresh" xml:space="preserve"><value>Выбор изменился. Проверьте архив заново.</value></data>
+    <data name="PkgRefresh" xml:space="preserve"><value>Проверьте архив.</value></data>
     <data name="PkgDetails" xml:space="preserve"><value>Сведения о записи</value></data>
     <data name="PkgCheckAgain" xml:space="preserve"><value>Проверить архив снова</value></data>
     <data name="PkgDiagnostic" xml:space="preserve"><value>Проверка архива (статус, номер операции, время и счётчики, без путей)</value></data>

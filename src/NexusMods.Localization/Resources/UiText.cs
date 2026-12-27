@@ -842,6 +842,7 @@ public static class UiText
     public static string InspectDepots => Get(nameof(InspectDepots));
     public static string InspectDetected => Get(nameof(InspectDetected));
     public static string InspectFilePresent => Get(nameof(InspectFilePresent));
+    public static string InspectFolderPickFailed => Get(nameof(InspectFolderPickFailed));
     public static string InspectForeign => Get(nameof(InspectForeign));
     public static string InspectHistoryEmpty => Get(nameof(InspectHistoryEmpty));
     public static string InspectLast => Get(nameof(InspectLast));

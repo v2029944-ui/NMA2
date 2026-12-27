@@ -1767,6 +1767,7 @@
     <data name="InspectMode" xml:space="preserve"><value>Режим завантаження PAK</value></data>
     <data name="InspectNoVersion" xml:space="preserve"><value>Версію не вказано</value></data>
     <data name="InspectReplacement" xml:space="preserve"><value>Файл змінився</value></data>
+    <data name="InspectFolderPickFailed" xml:space="preserve"><value>Не вдалося вибрати теку. Повторіть спробу.</value></data>
     <data name="InspectUnavailable" xml:space="preserve"><value>Перевірку перервано. Перевірте теку й повторіть спробу.</value></data>
     <data name="InspectDepots" xml:space="preserve"><value>Маніфести компонентів</value></data>
     <data name="InspectLayout" xml:space="preserve"><value>Є на диску · перевірено лише розмір</value></data>
@@ -1809,7 +1810,7 @@
     <data name="PkgCoverTimeout" xml:space="preserve"><value>Час читання обкладинки вичерпано.</value></data>
     <data name="PkgShowCover" xml:space="preserve"><value>Показати обкладинку</value></data>
     <data name="PkgLink" xml:space="preserve"><value>Посилання на сторінку мода недоступне.</value></data>
-    <data name="PkgRefresh" xml:space="preserve"><value>Вибір змінився. Перевірте архів знову.</value></data>
+    <data name="PkgRefresh" xml:space="preserve"><value>Перевірте архів.</value></data>
     <data name="PkgDetails" xml:space="preserve"><value>Відомості про запис</value></data>
     <data name="PkgCheckAgain" xml:space="preserve"><value>Перевірити архів ще раз</value></data>
     <data name="PkgDiagnostic" xml:space="preserve"><value>Перевірка архіву (стан, номер операції, час і лічильники, без шляхів)</value></data>

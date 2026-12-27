@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -7,6 +8,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -107,6 +109,89 @@ public sealed class GameInspectionCardTests(AvaloniaApp app)
             }
             finally
             {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public async Task FolderPickerFailureDoesNotReportAnInterruptedInspectionOrOverwriteANewerResult()
+    {
+        await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
+        await WindowHost.OnUi(async () =>
+        {
+            var initial = Report();
+            var reader = new Reader();
+            reader.Reply.SetResult(initial);
+            await reader.CheckAsync().WaitAsync(TimeSpan.FromSeconds(30));
+            var generation = reader.State.Generation;
+            var card = new GameInspectionCard { DataContext = reader };
+            var provider = Substitute.For<IStorageProvider>();
+            var pending = new TaskCompletionSource<IReadOnlyList<IStorageFolder>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var calls = 0;
+            provider.OpenFolderPickerAsync(Arg.Any<FolderPickerOpenOptions>()).Returns(_ => (++calls) switch
+            {
+                1 => Task.FromResult<IReadOnlyList<IStorageFolder>>([]),
+                2 => Task.FromException<IReadOnlyList<IStorageFolder>>(new IOException("picker-marker")),
+                3 => pending.Task,
+                _ => throw new InvalidOperationException("Unexpected picker invocation"),
+            });
+
+            // Replace only this headless window's provider. Never open a system picker.
+            var field = typeof(TopLevel).GetField("_storageProvider", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new MissingFieldException(nameof(TopLevel), "_storageProvider");
+            var window = new Window { Width = 820, Height = 720, Content = card };
+            var saved = field.GetValue(window);
+            try
+            {
+                field.SetValue(window, provider);
+                window.Show();
+                Frame(window);
+                Assert.Same(provider, window.StorageProvider);
+                var locate = Find<Button>(card, "Locate");
+                var summary = Find<TextBlock>(card, "ResultSummary");
+                var original = summary.Text;
+                Assert.Contains(Status, original, StringComparison.Ordinal);
+
+                locate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(1, calls);
+                Assert.True(locate.IsEffectivelyEnabled);
+                Assert.Equal(original, summary.Text);
+                Assert.Equal(generation, reader.State.Generation);
+                Assert.Same(initial, reader.State.Result);
+
+                locate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(2, calls);
+                Assert.True(locate.IsEffectivelyEnabled);
+                Assert.NotEqual(UiText.InspectUnavailable, UiText.InspectFolderPickFailed);
+                Assert.Equal(UiText.InspectFolderPickFailed, summary.Text);
+                Assert.Equal(generation, reader.State.Generation);
+                Assert.Same(initial, reader.State.Result);
+                Assert.False(reader.State.Reading);
+                Assert.Null(reader.State.Message);
+
+                locate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(3, calls);
+                Assert.False(locate.IsEffectivelyEnabled);
+                var next = Report() with { Status = "Updated inspection" };
+                reader.Reply = new TaskCompletionSource<GameInspection>(TaskCreationOptions.RunContinuationsAsynchronously);
+                reader.Reply.SetResult(next);
+                await reader.CheckAsync(Root, force: true).WaitAsync(TimeSpan.FromSeconds(30));
+                await UntilAsync(() => summary.Text?.Contains(next.Status, StringComparison.Ordinal) == true);
+                var updated = summary.Text;
+                pending.SetException(new IOException("late-marker"));
+                await UntilAsync(() => locate.IsEffectivelyEnabled);
+                Frame(window);
+                Assert.Equal(updated, summary.Text);
+                Assert.Equal(generation + 1, reader.State.Generation);
+                Assert.Same(next, reader.State.Result);
+                Assert.Null(reader.State.Message);
+                Assert.Equal(3, calls);
+            }
+            finally
+            {
+                pending.TrySetResult([]);
+                field.SetValue(window, saved);
                 window.Close();
             }
         });

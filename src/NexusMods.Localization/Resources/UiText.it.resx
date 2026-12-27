@@ -1767,6 +1767,7 @@
     <data name="InspectMode" xml:space="preserve"><value>Modalità di caricamento PAK</value></data>
     <data name="InspectNoVersion" xml:space="preserve"><value>Versione non indicata</value></data>
     <data name="InspectReplacement" xml:space="preserve"><value>File modificato</value></data>
+    <data name="InspectFolderPickFailed" xml:space="preserve"><value>Impossibile selezionare una cartella. Riprova.</value></data>
     <data name="InspectUnavailable" xml:space="preserve"><value>Verifica interrotta. Controlla la cartella e riprova.</value></data>
     <data name="InspectDepots" xml:space="preserve"><value>Manifest dei depositi</value></data>
     <data name="InspectLayout" xml:space="preserve"><value>Presente · verificata solo la dimensione</value></data>
@@ -1809,7 +1810,7 @@
     <data name="PkgCoverTimeout" xml:space="preserve"><value>Tempo di lettura dell’immagine scaduto.</value></data>
     <data name="PkgShowCover" xml:space="preserve"><value>Mostra copertina</value></data>
     <data name="PkgLink" xml:space="preserve"><value>Link alla pagina della mod non disponibile.</value></data>
-    <data name="PkgRefresh" xml:space="preserve"><value>Selezione cambiata. Verifica di nuovo l’archivio.</value></data>
+    <data name="PkgRefresh" xml:space="preserve"><value>Verifica l’archivio.</value></data>
     <data name="PkgDetails" xml:space="preserve"><value>Dettagli della voce</value></data>
     <data name="PkgCheckAgain" xml:space="preserve"><value>Controlla di nuovo l’archivio</value></data>
     <data name="PkgDiagnostic" xml:space="preserve"><value>Controllo archivio (stato, ID operazione, durata e conteggi, senza percorsi)</value></data>

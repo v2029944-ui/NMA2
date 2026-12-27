@@ -1767,6 +1767,7 @@
     <data name="InspectMode" xml:space="preserve"><value>PAK loading mode</value></data>
     <data name="InspectNoVersion" xml:space="preserve"><value>Version not reported</value></data>
     <data name="InspectReplacement" xml:space="preserve"><value>File changed</value></data>
+    <data name="InspectFolderPickFailed" xml:space="preserve"><value>Could not select a folder. Try again.</value></data>
     <data name="InspectUnavailable" xml:space="preserve"><value>Inspection interrupted. Check the folder and try again.</value></data>
     <data name="InspectDepots" xml:space="preserve"><value>Depot manifests</value></data>
     <data name="InspectLayout" xml:space="preserve"><value>Present · size checked only</value></data>
@@ -1809,7 +1810,7 @@
     <data name="PkgCoverTimeout" xml:space="preserve"><value>Reading the cover timed out.</value></data>
     <data name="PkgShowCover" xml:space="preserve"><value>Show cover</value></data>
     <data name="PkgLink" xml:space="preserve"><value>The mod page link is unavailable.</value></data>
-    <data name="PkgRefresh" xml:space="preserve"><value>The selection changed. Check the archive again.</value></data>
+    <data name="PkgRefresh" xml:space="preserve"><value>Check the archive.</value></data>
     <data name="PkgDetails" xml:space="preserve"><value>Entry details</value></data>
     <data name="PkgCheckAgain" xml:space="preserve"><value>Check archive again</value></data>
     <data name="PkgDiagnostic" xml:space="preserve"><value>Archive check (status, operation ID, duration and counts, no paths)</value></data>

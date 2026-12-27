@@ -1,12 +1,15 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Globalization;
+using System.Reflection;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NexusMods.Abstractions.Games;
@@ -58,6 +61,124 @@ public sealed class GameArchivePanelTests(AvaloniaApp app)
         protected override Task<Observation> InspectAsync(string? root, long generation, Observation? previous,
             CancellationToken cancellationToken) => Task.FromResult(new Observation(new GameInspection(
             DateTimeOffset.UnixEpoch, [], root, "fixture", "1", [], [], [])));
+    }
+
+    [Fact]
+    public Task ArchivePromptDoesNotClaimAChangeForTheSameRoot() => WithPanel(async (window, panel, session) =>
+    {
+        await session.CheckAsync("Alpha", force: true);
+        panel.Bind(session, session.State);
+        var generation = session.State.Generation;
+        Assert.Equal("Alpha", session.State.Result?.Selected);
+        panel.Open("sample.zip");
+        var first = await session.Reader.NextAsync("sample.zip");
+        first.Completion.SetResult(Result("Original"));
+        await UntilAsync(() => Title(panel) == "Original");
+        var report = Get<StackPanel>(panel, "Report");
+        var recheck = Get<Button>(panel, "Recheck");
+        Frame(window);
+        Assert.True(report.IsEffectivelyVisible);
+
+        await session.CheckAsync();
+        panel.Bind(session, session.State);
+        Assert.Equal(generation, session.State.Generation);
+        Assert.Equal("Original", Title(panel));
+        Assert.True(report.IsEffectivelyVisible);
+        Assert.Empty(session.Reader.Reads);
+
+        await session.CheckAsync("Alpha", force: true);
+        Assert.Equal(generation + 1, session.State.Generation);
+        Assert.Equal("Alpha", session.State.Result?.Selected);
+        BindWithLanguage(panel, session, "ru-RU");
+        Frame(window);
+        Assert.False(report.IsVisible);
+        Assert.True(string.IsNullOrEmpty(Title(panel)));
+        Assert.True(recheck.IsEffectivelyVisible);
+        Assert.True(recheck.IsEffectivelyEnabled);
+        Assert.Empty(session.Reader.Reads);
+        Assert.Equal("Проверьте архив.", Summary(panel));
+
+        Click(panel, "Recheck");
+        var second = await session.Reader.NextAsync("sample.zip");
+        Assert.NotSame(first, second);
+        second.Completion.SetResult(Result("Fresh"));
+        await UntilAsync(() => Title(panel) == "Fresh");
+        Assert.True(report.IsEffectivelyVisible);
+        Assert.Empty(session.Reader.Reads);
+    });
+
+    [Fact]
+    public Task ArchivePromptDoesNotAssumeAnEarlierReadWhileChoosingAFile() => WithPanel(async (window, panel, session) =>
+    {
+        await session.CheckAsync("Alpha", force: true);
+        panel.Bind(session, session.State);
+        var generation = session.State.Generation;
+        var open = Get<Button>(panel, "OpenArchive");
+        var recheck = Get<Button>(panel, "Recheck");
+        var picker = Substitute.For<IStorageProvider>();
+        var files = new TaskCompletionSource<IReadOnlyList<IStorageFile>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        picker.OpenFilePickerAsync(Arg.Any<FilePickerOpenOptions>()).Returns(_ =>
+        {
+            calls++;
+            return files.Task;
+        });
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var storage = typeof(TopLevel).GetField("_storageProvider", flags)
+            ?? throw new MissingFieldException(nameof(TopLevel), "_storageProvider");
+        var pick = typeof(GameArchivePanel).GetMethod("PickAsync", flags)
+            ?? throw new MissingMethodException(nameof(GameArchivePanel), "PickAsync");
+        var saved = storage.GetValue(window);
+        try
+        {
+            storage.SetValue(window, picker);
+            Assert.Same(picker, window.StorageProvider);
+            Assert.True(open.IsEffectivelyEnabled);
+            Assert.False(recheck.IsVisible);
+            // Keep the real handler task so its exit is observed even after the selection is invalidated.
+            var pending = Assert.IsAssignableFrom<Task>(pick.Invoke(panel, null));
+            Assert.Equal(1, calls);
+            Assert.False(pending.IsCompleted);
+            Assert.False(open.IsEffectivelyEnabled);
+
+            await session.CheckAsync("Alpha", force: true);
+            Assert.Equal(generation + 1, session.State.Generation);
+            Assert.Equal("Alpha", session.State.Result?.Selected);
+            BindWithLanguage(panel, session, "en-US");
+            Frame(window);
+            var message = Summary(panel);
+            Assert.True(open.IsEffectivelyEnabled);
+            Assert.False(recheck.IsVisible);
+            Assert.False(Get<StackPanel>(panel, "Report").IsVisible);
+            Assert.Empty(session.Reader.Reads);
+
+            files.SetResult([]);
+            await pending.WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Equal(1, calls);
+            Assert.False(recheck.IsVisible);
+            Assert.Empty(session.Reader.Reads);
+            Assert.Equal(message, Summary(panel));
+            Assert.Equal("Check the archive.", message);
+        }
+        finally
+        {
+            files.TrySetResult([]);
+            storage.SetValue(window, saved);
+        }
+    });
+
+    private static void BindWithLanguage(GameArchivePanel panel, Session session, string name)
+    {
+        var saved = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(name);
+            panel.Bind(session, session.State);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = saved;
+        }
     }
 
     [Fact]

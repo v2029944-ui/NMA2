@@ -39,7 +39,40 @@ function Test-Project([string] $Project, [string] $Filter, [string] $Suffix = ""
     $options = @('test', $Project, '--filter', $Filter, '--results-directory', $testResults,
         '--logger', "trx;LogFileName=$suite.trx") + $common
     if ($Coverage) { $options += @('--collect', 'XPlat Code Coverage', '--settings', 'scripts/coverage.runsettings') }
-    Invoke-Checked 'dotnet' $options
+    # Observe only the first UI suite in the two Windows jobs, in this invocation.
+    $frameStart = $null
+    if ($suite -ceq 'NexusMods.UI.Tests' -and $Test -and $Coverage -and
+        $env:GITHUB_ACTIONS -ceq 'true' -and $env:RUNNER_OS -ceq 'Windows' -and
+        $env:GITHUB_EVENT_NAME -ceq 'workflow_dispatch' -and $env:GITHUB_REPOSITORY -ceq 'v2029944-ui/NMA2' -and
+        $env:GITHUB_REF -ceq 'refs/heads/feature/dd2-p0' -and $env:GITHUB_SHA -ceq $SourceRevision -and
+        $env:GITHUB_RUN_ID -cmatch '^[1-9][0-9]*$' -and $env:GITHUB_RUN_ATTEMPT -cmatch '^[1-9][0-9]*$' -and
+        $env:GITHUB_JOB -ceq $(if ($Dd2Preview) { 'windows-dd2' } else { 'windows' })) {
+        try {
+            if (!(Test-Path -LiteralPath $testResults -ErrorAction Stop)) { $frameStart = [DateTimeOffset]::UtcNow }
+        } catch { $frameStart = $null }
+    }
+    try {
+        Invoke-Checked 'dotnet' $options
+    } catch {
+        $rc = $LASTEXITCODE
+        if ($frameStart -and $rc -ne 0 -and $_.Exception.Message -ceq "dotnet failed with exit code $rc") {
+            try {
+                $code = 'UNKNOWN'
+                try {
+                    $answer = & "$PSScriptRoot/scripts/Read-Nma2FrameFailure.ps1" $testResults $frameStart ([DateTimeOffset]::UtcNow) *>&1
+                    if ($answer -is [string]) {
+                        switch -CaseSensitive ($answer) {
+                            'NO_REPORT' { $code = 'NO_REPORT' }
+                            'GAME_CARD_FIRST_FRAME_NULL' { $code = 'GAME_CARD_FIRST_FRAME_NULL' }
+                            'GAME_CARD_SECOND_FRAME_NULL' { $code = 'GAME_CARD_SECOND_FRAME_NULL' }
+                        }
+                    }
+                } catch { $code = 'UNKNOWN' }
+                [Console]::Error.WriteLine($code)
+            } catch { } finally { $global:LASTEXITCODE = $rc }
+        }
+        throw
+    }
     $trx = [xml][IO.File]::ReadAllText((Join-Path $testResults "$suite.trx"))
     $total = $trx.TestRun.ResultSummary.Counters
     if ([int]$total.passed -eq 0 -or [int]$total.passed -ne [int]$total.total) {

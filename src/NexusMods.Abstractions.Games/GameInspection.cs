@@ -13,5 +13,8 @@ public sealed record GameInspection(
     ImmutableArray<InspectionFact> Details,
     ImmutableArray<InspectionFact> Fingerprints)
 {
+    /// <summary>True only when an installation is selected and its executable has no version. Defaults to false.</summary>
+    public bool IsVersionMissing { get; init; }
+
     public override string ToString() => nameof(GameInspection);
 }

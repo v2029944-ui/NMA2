@@ -1190,6 +1190,7 @@
     "NexusMods.UI.Tests.GameArchivePanelTests.LargeListsStayVirtualAndOnlyShowRelatedNamesForTheirOwnRow",
     "NexusMods.UI.Tests.GameArchivePanelTests.TwoViewsShareOnlyPendingWorkAndRecheckTheInstallationAfterAChange",
     "NexusMods.UI.Tests.GameInspectionCardTests.FiftyVisibilityAndAttachmentChangesRetainTheCorrectSnapshotAtAllScales",
+    "NexusMods.UI.Tests.GameInspectionCardTests.MissingVersionIsShownOnceAcrossCultures",
     "NexusMods.UI.Tests.GameInspectionCardTests.SlowReadIsCancellableFromTheKeyboardAndQuickResultsReplaceOnlyTheirOwnFrame",
     "NexusMods.UI.Tests.ActiveGridTests.ClosingVisibleSortPagesWithoutAModel(conflicts: False)",
     "NexusMods.UI.Tests.ActiveGridTests.ClosingVisibleSortPagesWithoutAModel(conflicts: True)",

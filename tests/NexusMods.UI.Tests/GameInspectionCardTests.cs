@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -103,6 +104,68 @@ public sealed class GameInspectionCardTests(AvaloniaApp app)
             }
             finally
             {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public async Task MissingVersionIsShownOnceAcrossCultures()
+    {
+        await using var host = await app.GetMainWindow().WaitAsync(TimeSpan.FromSeconds(30));
+        await WindowHost.OnUi(async () =>
+        {
+            var saved = CultureInfo.CurrentUICulture;
+            var window = new Window { Width = 820, Height = 720 };
+            try
+            {
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ru-RU");
+                var missing = Report() with
+                {
+                    Status = UiText.InspectNoStore,
+                    Version = UiText.InspectNoVersion,
+                    IsVersionMissing = true,
+                };
+                var reader = new Reader();
+                reader.Reply.SetResult(missing);
+                await reader.CheckAsync().WaitAsync(TimeSpan.FromSeconds(30));
+                var card = new GameInspectionCard { DataContext = reader };
+                window.Content = card;
+                window.Show();
+                Frame(window);
+                var summary = Find<TextBlock>(card, "ResultSummary");
+                Assert.Equal($"{missing.Status}  ·  {UiText.InspectNoVersion}", summary.Text);
+
+                window.Content = null;
+                Frame(window);
+                Assert.True(string.IsNullOrEmpty(summary.Text));
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+                Assert.NotEqual(missing.Version, UiText.InspectNoVersion);
+                window.Content = card;
+                Frame(window);
+                Assert.Same(missing, reader.State.Result);
+                Assert.Equal($"{missing.Status}  ·  {UiText.InspectNoVersion}", summary.Text);
+
+                var known = new Reader();
+                known.Reply.SetResult(Report());
+                await known.CheckAsync().WaitAsync(TimeSpan.FromSeconds(30));
+                card.DataContext = known;
+                Frame(window);
+                Assert.Equal($"{Status}  ·  {UiText.Version} 1.2.3", summary.Text);
+
+                var unselected = new Reader();
+                unselected.Reply.SetResult(Report() with { Candidates = [], Selected = null });
+                await unselected.CheckAsync().WaitAsync(TimeSpan.FromSeconds(30));
+                card.DataContext = unselected;
+                Frame(window);
+                Assert.Equal(Status, summary.Text);
+                card.DataContext = null;
+                Frame(window);
+                Assert.True(string.IsNullOrEmpty(summary.Text));
+            }
+            finally
+            {
+                CultureInfo.CurrentUICulture = saved;
                 window.Close();
             }
         });

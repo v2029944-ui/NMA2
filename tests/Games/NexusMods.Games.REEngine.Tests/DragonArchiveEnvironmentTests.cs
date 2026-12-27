@@ -196,6 +196,7 @@ public sealed class DragonArchiveEnvironmentTests : IDisposable
         {
             Assert.Equal(UiText.InspectNoStore, result.Status);
             Assert.Equal(UiText.InspectNoVersion, result.Version);
+            Assert.True(result.IsVersionMissing);
             Assert.Equal(UiText.InspectNoValue, Detail(result, "BuildID"));
             Assert.Equal(UiText.InspectNoStore, Detail(result, "Steam AppID"));
         }

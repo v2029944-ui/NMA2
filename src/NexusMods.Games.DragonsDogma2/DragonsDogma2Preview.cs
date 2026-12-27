@@ -125,7 +125,10 @@ public sealed class DragonsDogma2Preview(GamePreview card, Func<IReadOnlyList<st
         reasons.Add(new InspectionFact("PAK", Capability(selected?.Decisions.Pak, missing)));
         reasons.Add(new InspectionFact("Lua + PAK", Capability(selected?.Decisions.Mixed, missing)));
         return new GameInspection(report.ObservedAt, picks, selected?.Root, status, version, reasons.ToImmutable(),
-            facts.ToImmutable(), fingerprints.ToImmutable());
+            facts.ToImmutable(), fingerprints.ToImmutable())
+        {
+            IsVersionMissing = selected is not null && selected.Executable.Version is null,
+        };
     }
 
     private static string Capability(ReCapabilityDecision? decision, bool missing) =>

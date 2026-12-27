@@ -174,7 +174,9 @@ public sealed partial class GameInspectionCard : UserControl
         }
 
         ResultSummary.Text = result is null ? state?.Message : result.Selected is null
-            ? result.Status : $"{result.Status}  ·  {UiText.Version} {result.Version}";
+            ? result.Status : result.IsVersionMissing
+                ? $"{result.Status}  ·  {UiText.InspectNoVersion}"
+                : $"{result.Status}  ·  {UiText.Version} {result.Version}";
         SelectedRoot.Text = result?.Selected;
         SelectedRoot.IsVisible = result?.Selected is not null;
         Capabilities.ItemsSource = result?.Capabilities;
